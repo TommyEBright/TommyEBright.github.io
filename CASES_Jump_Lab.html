@@ -572,7 +572,7 @@ function analyse(key){
   let peak = 0, sum = 0; for (let i = ps; i < to; i++){ peak = Math.max(peak, F[i]); sum += F[i]; }
   const vto = v[to];
   const metrics = {height:vto * vto / (2 * G) * 100, vto, depth:-s[ps] * 100, pushTime:(to - ps) / fs,
-    fStart:F[ps] / bw, avgPush:sum / (to - ps) / bw, peak:peak / bw, flight:(td - to) / fs};
+    upDist:(s[to] - s[ps]) * 100, fStart:F[ps] / bw, avgPush:sum / (to - ps) / bw, peak:peak / bw, flight:(td - to) / fs};
   metrics.heightFT = G * metrics.flight * metrics.flight / 8 * 100;
   let fastDown = onset, vmin = 0; for (let i = onset; i < ps; i++){ if (v[i] < vmin){ vmin = v[i]; fastDown = i; } }
   let half = ps; const sh = (s[ps] + s[to]) / 2; while (half < to && s[half] < sh) half++;
@@ -1041,31 +1041,30 @@ function markActiveMoment(){
 /* metrics */
 const METRICS = [
   {k:'height', name:'Jump height', unit:'cm', d:1, key:true, p:'How far the centre of mass rose after take-off. Worked out from take-off speed.'},
-  {k:'heightFT', name:'Jump height (time in the air)', unit:'cm', d:1, p:'A second way to work it out: height = 9.81 × time in the air² ÷ 8. It should agree with the one above.'},
-  {k:'flight', name:'Time in the air', unit:'s', d:3, p:'From the moment the force drops to zero until it comes back at landing.'},
-  {k:'vto', name:'Take-off speed', unit:'m/s', d:2, p:'How fast they were moving upwards as their feet left the plate.'},
-  {k:'depth', name:'How low they went', unit:'cm', d:1, p:'How far the centre of mass dropped below standing before the push started.'},
-  {k:'pushTime', name:'Push time', unit:'s', d:2, p:'Time from the lowest point to take-off.'},
-  {k:'fStart', name:'Force at the start of the push', unit:'× BW', d:2, key:true, p:'How hard they were already pushing at the lowest point, compared with body weight.'},
-  {k:'avgPush', name:'Average push force', unit:'× BW', d:2, key:true, p:'The average force from the lowest point to take-off.'},
+  {k:'depth', name:'Distance on the way down', unit:'cm', d:1, cmjOnly:true, p:'How far the centre of mass dropped below standing before the push started. Countermovement jump only, as the squat jump starts from the bottom.'},
+  {k:'upDist', name:'Distance on the way up', unit:'cm', d:1, p:'How far the centre of mass rose during the push, from the start of the push to take-off. It is more than the way down because they leave the ground on their toes with legs straight, higher than when standing.'},
+  {k:'pushTime', name:'Push time', unit:'s', d:2, p:'Time from the start of the push to take-off.'},
+  {k:'fStart', name:'Force at the start of the push', unit:'× BW', d:2, key:true, p:'How hard they were already pushing at the start of the push, compared with body weight.'},
+  {k:'avgPush', name:'Average push force', unit:'× BW', d:2, key:true, p:'The average force from the start of the push to take-off.'},
   {k:'peak', name:'Peak push force', unit:'× BW', d:2, p:'The biggest force during the push.'}
 ];
+const mv = (J, m) => m.cmjOnly && J.key !== 'cmj' ? null : J.metrics[m.k];
 function renderMetrics(){
   const host = $('#metrics');
   if (S.view === 'both'){
     $('#resultsNote').textContent = 'Squat jump and countermovement jump side by side, same athlete.';
     host.innerHTML = METRICS.map(m => {
-      const a = S.J.sj.metrics[m.k], b = S.J.cmj.metrics[m.k], d = b - a;
+      const a = mv(S.J.sj, m), b = mv(S.J.cmj, m), d = a == null ? null : b - a;
       const pct = m.k === 'height' ? ` (${d >= 0 ? '+' : ''}${fmt(d / a * 100, 0)}%)` : '';
       return `<div class="metric${m.key ? ' key' : ''}"><div class="name">${m.name}</div>
-        <div class="vals"><div><span class="lab">SJ</span><span class="v sj">${fmt(a, m.d)}<small>${m.unit}</small></span></div>
+        <div class="vals"><div><span class="lab">SJ</span><span class="v sj">${a == null ? '–' : fmt(a, m.d) + '<small>' + m.unit + '</small>'}</span></div>
         <div><span class="lab">CMJ</span><span class="v cmj">${fmt(b, m.d)}<small>${m.unit}</small></span></div></div>
-        <span class="diff">CMJ − SJ: ${d >= 0 ? '+' : ''}${fmt(d, m.d)} ${m.unit}${pct}</span><p>${m.p}</p></div>`;
+        ${d == null ? '' : `<span class="diff">CMJ − SJ: ${d >= 0 ? '+' : ''}${fmt(d, m.d)} ${m.unit}${pct}</span>`}<p>${m.p}</p></div>`;
     }).join('');
   } else {
     const J = S.J[S.view];
     $('#resultsNote').textContent = `${J.name}. Body weight ${Math.round(J.bw)} N, mass ${fmt(J.m, 1)} kg.`;
-    host.innerHTML = METRICS.map(m => `<div class="metric${m.key ? ' key' : ''}"><div class="name">${m.name}</div>
+    host.innerHTML = METRICS.filter(m => mv(J, m) != null).map(m => `<div class="metric${m.key ? ' key' : ''}"><div class="name">${m.name}</div>
       <span class="v ${J.key}">${fmt(J.metrics[m.k], m.d)}<small>${m.unit}</small></span><p>${m.p}</p></div>`).join('');
   }
 }
@@ -1073,7 +1072,7 @@ function renderThink(){
   const a = S.J.sj.metrics, b = S.J.cmj.metrics;
   const Q = [
     ['Which jump went higher, and by how much?', `The countermovement jump went ${fmt(b.height - a.height, 1)} cm higher (${fmt(b.height, 1)} cm against ${fmt(a.height, 1)} cm). That is about ${fmt((b.height - a.height) / a.height * 100, 0)}% higher, from the same athlete on the same day.`],
-    ['Did the athlete go lower in one of the jumps?', `Hardly at all. The centre of mass dropped ${fmt(a.depth, 1)} cm in the squat jump and ${fmt(b.depth, 1)} cm in the countermovement jump, so the push covered about the same distance. The extra height did not come from a bigger range of movement.`],
+    ['Did the athlete push over a longer distance in one of the jumps?', `Hardly at all. The centre of mass rose ${fmt(a.upDist, 1)} cm during the push in the squat jump and ${fmt(b.upDist, 1)} cm in the countermovement jump, so the push covered about the same distance. The extra height did not come from a bigger range of movement.`],
     ['Look at the very start of the push (the lowest point). Which jump is already pushing harder?', `In the countermovement jump the force at the lowest point is already ${fmt(b.fStart, 2)} × body weight, because the athlete had to push hard to stop moving down. In the squat jump the push starts from ${fmt(a.fStart, 2)} × body weight, so time is spent building force up from scratch.`],
     ['Which jump has the bigger average push force, and what does that do?', `The countermovement jump averages ${fmt(b.avgPush, 2)} × body weight during the push against ${fmt(a.avgPush, 2)} × in the squat jump. More force over the push gives a faster take-off speed (${fmt(b.vto, 2)} m/s against ${fmt(a.vto, 2)} m/s), and take-off speed decides jump height.`],
     ['Extra challenge: the squat jump has the bigger peak force. Why doesn\'t it win?', `The squat jump peaks at ${fmt(a.peak, 2)} × body weight but only for a moment, and the force is low at the start of the push. The countermovement jump keeps force high (around ${fmt(b.avgPush, 1)}–${fmt(b.peak, 1)} × body weight) for most of the push. What matters is how much force is applied across the whole push, which scientists call impulse.`],
@@ -1299,12 +1298,12 @@ function exportTable(){
   y += rowH;
   METRICS.forEach((m, r) => {
     ctx.fillStyle = r % 2 ? '#fff' : PRINT_PAL.panel; ctx.fillRect(60, y, W - 120, rowH);
-    const a = S.J.sj.metrics[m.k], b = S.J.cmj.metrics[m.k], d = b - a;
+    const a = mv(S.J.sj, m), b = mv(S.J.cmj, m), d = a == null ? null : b - a;
     ctx.fillStyle = PRINT_PAL.ink; ctx.font = `600 30px ${FONT_B}`; ctx.textAlign = 'left'; ctx.fillText(`${m.name} (${m.unit})`, cols[0] + 24, y + rowH / 2);
     ctx.font = `700 40px ${FONT_D}`;
-    ctx.fillStyle = PRINT_PAL.sj; ctx.fillText(fmt(a, m.d), cols[1] + 24, y + rowH / 2);
+    ctx.fillStyle = PRINT_PAL.sj; ctx.fillText(a == null ? '–' : fmt(a, m.d), cols[1] + 24, y + rowH / 2);
     ctx.fillStyle = PRINT_PAL.cmj; ctx.fillText(fmt(b, m.d), cols[2] + 24, y + rowH / 2);
-    ctx.fillStyle = PRINT_PAL.ink; ctx.fillText((d >= 0 ? '+' : '') + fmt(d, m.d), cols[3] + 24, y + rowH / 2);
+    ctx.fillStyle = PRINT_PAL.ink; ctx.fillText(d == null ? '–' : (d >= 0 ? '+' : '') + fmt(d, m.d), cols[3] + 24, y + rowH / 2);
     y += rowH;
   });
   footer(ctx, W, H); return c;
@@ -1339,7 +1338,7 @@ function exportSheet(){
   });
   // table
   ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = `700 34px ${FONT_D}`; ctx.fillText('3. Key numbers', 90, y); y += 54;
-  const rows = ['Jump height (cm)', 'How low they went (cm)', 'Force at start of push (× BW)', 'Average push force (× BW)'];
+  const rows = ['Jump height (cm)', 'Distance on the way up (cm)', 'Force at start of push (× BW)', 'Average push force (× BW)'];
   const cx = [90, 760, 1100, W - 90]; ctx.strokeStyle = ink; ctx.lineWidth = 2;
   ctx.font = `700 28px ${FONT_D}`; ['', 'Squat jump', 'Countermovement jump'].forEach((t, i) => ctx.fillText(t, cx[i] + 16, y + 14));
   for (let r = 0; r <= rows.length + 1; r++){ ctx.beginPath(); ctx.moveTo(90, y + r * 56); ctx.lineTo(W - 90, y + r * 56); ctx.stroke(); }
@@ -1357,7 +1356,7 @@ function subtitle(){
 }
 function csvMetrics(){
   const lines = ['Measure,Units,Squat jump,Countermovement jump,Difference (CMJ - SJ)'];
-  METRICS.forEach(m => { const a = S.J.sj.metrics[m.k], b = S.J.cmj.metrics[m.k]; lines.push(`${m.name},${m.unit},${fmt(a, m.d + 1)},${fmt(b, m.d + 1)},${fmt(b - a, m.d + 1)}`); });
+  METRICS.forEach(m => { const a = mv(S.J.sj, m), b = mv(S.J.cmj, m); lines.push(`${m.name},${m.unit},${a == null ? '' : fmt(a, m.d + 1)},${fmt(b, m.d + 1)},${a == null ? '' : fmt(b - a, m.d + 1)}`); });
   lines.push(`Body weight,N,${fmt(S.J.sj.bw, 1)},${fmt(S.J.cmj.bw, 1)},`);
   lines.push(`Flight time,s,${fmt(S.J.sj.metrics.flight, 3)},${fmt(S.J.cmj.metrics.flight, 3)},${fmt(S.J.cmj.metrics.flight - S.J.sj.metrics.flight, 3)}`);
   return lines.join('\n');
