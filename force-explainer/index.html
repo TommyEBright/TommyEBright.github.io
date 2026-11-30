@@ -4,23 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Force to Motion</title>
-<meta name="description" content="How a force platform turns force into acceleration, velocity and displacement, one step at a time, for countermovement, squat and drop jumps.">
+<meta name="description" content="How a force platform turns force into acceleration, velocity and displacement, one step at a time, for the countermovement jump and squat jump.">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.2.0">
+<link rel="stylesheet" href="css/style.css?v=2.0.0">
 </head>
 <body>
 <header class="top">
   <div>
     <h1><img src="icons/icon-192.png" alt="">Force to Motion</h1>
-    <p>How a force platform gets from force to acceleration, velocity and displacement, one step at a time.</p>
+    <p>From force to velocity, displacement and jump height, one step at a time.</p>
   </div>
   <div class="jumps" role="tablist" aria-label="Choose a jump">
     <button type="button" class="jbtn" data-j="cmj" role="tab">Countermovement jump</button>
     <button type="button" class="jbtn" data-j="sj" role="tab">Squat jump</button>
-    <button type="button" class="jbtn" data-j="dj" role="tab">Drop jump</button>
   </div>
 </header>
 
@@ -29,18 +28,20 @@
 
   <div class="layout">
     <section class="card graphcard">
-      <div class="card-head"><h2 id="graphTitle">The force platform</h2><span class="muted small" id="graphHint">Hover over the graph: the numbers on the right follow the cursor.</span></div>
-      <div class="gtools" id="gtools"><label title="Low-pass filter, cut-off chosen by residual analysis (step 2)"><input type="checkbox" id="filtOn"> <span>Filter the force (<span id="filtFc"></span>)</span></label><span id="plateBox" class="hide"><label><input type="checkbox" id="showPlates"> Show each platform</label><span class="small" id="plateKey"></span></span></div>
-      <div class="graphwrap" id="graphWrap">
-        <canvas id="cv" aria-label="Force, acceleration, velocity and displacement over time"></canvas>
-        <canvas id="ov" aria-hidden="true"></canvas>
+      <div class="graphwrap">
+        <canvas id="cv" aria-label="Graph for this step"></canvas>
       </div>
-      <div id="extra"></div>
+      <div class="scrub">
+        <label for="t">Move through the jump</label>
+        <input type="range" id="t" min="0" max="100" value="0">
+      </div>
+      <div class="readout" id="readout" aria-live="polite"></div>
     </section>
 
-    <section class="card stepcard" aria-live="polite">
-      <div class="card-head"><h2 id="stepTitle"></h2><span class="muted small" id="stepCount"></span></div>
+    <section class="card stepcard">
       <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
         <div id="stepBody"></div>
         <div class="nav">
           <button type="button" class="btn ghost" id="back">&larr; Back</button>
@@ -50,8 +51,8 @@
     </section>
   </div>
 
-  <footer class="foot muted small">Force to Motion. Real jumps on two force platforms (1000 Hz); take-off, landing and the start of movement found with <a href="../force-analyser/">Force Analysis</a>. Works offline once loaded; nothing is uploaded. Built by Dr Tommy Bright.</footer>
+  <footer class="foot muted small">Real jumps on force platforms (1000 Hz). Works offline once loaded and nothing is uploaded. When you are ready, analyse your own jumps in <a href="../force-analyser/">Force Analysis</a>. Built by Dr Tommy Bright, Plymouth Marjon University.</footer>
 </main>
-<script type="module" src="js/app.js?v=1.2.0"></script>
+<script type="module" src="js/app.js?v=2.0.0"></script>
 </body>
 </html>
