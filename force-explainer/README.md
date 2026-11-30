@@ -19,7 +19,7 @@ Each step has one plain sentence, the equation, the jump's own numbers at the cu
 Links to a jump and step work, e.g. `index.html#sj-5` opens the squat jump at step 5.
 
 ## Method
-Both jumps: bodyweight is the mean force during the still period before the jump (standing for the CMJ, in the held squat for the SJ). Velocity and displacement are found by forward integration (trapezoid rule) from the start of that still period, where both are zero. This matches Force Analysis. Start of movement: bodyweight ± 5 SD of the weighing, minus 30 ms (Owen et al., 2014). Take-off and landing: force crossing a threshold from the empty plate.
+Both jumps: bodyweight is the mean force during the still period before the jump (standing for the CMJ, in the held squat for the SJ). Velocity and displacement are found by forward integration (trapezoid rule) from the start of movement, where both are zero. This matches Force Analysis. Start of movement: bodyweight ± 5 SD of the weighing, minus 30 ms (Owen et al., 2014). Take-off and landing: force crossing a threshold from the empty plate.
 
 ## Data
 `data/*.json`: real jumps on two force platforms (summed), 1000 Hz, plate offset removed. `weigh`, `onset`, `TO` and `LD` are sample indices. The CMJ (725 N) and SJ (760 N) are different participants.

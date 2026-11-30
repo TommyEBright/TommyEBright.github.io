@@ -1,6 +1,6 @@
 // Force to Motion v2: force -> bodyweight -> net force -> acceleration -> velocity -> displacement -> phases -> jump height.
 // Both jumps: bodyweight from the still period before the jump, then forward integration (trapezoid rule) from the
-// start of that still period, where velocity and displacement are zero. This matches Force Analysis.
+// start of movement, where the person is still, so velocity and displacement are zero. This matches Force Analysis.
 const g = 9.81;
 const $ = (id) => document.getElementById(id);
 const f = (x, d = 0) => (Number.isFinite(x) ? x.toFixed(d) : '-');
@@ -13,14 +13,14 @@ function compute(D, bwScale = 1) {
   const BW0 = sum / (w1 - w0); let sq = 0; for (let k = w0; k < w1; k++) sq += (F[k] - BW0) ** 2;
   const BW = BW0 * bwScale, sd = Math.sqrt(sq / (w1 - w0)), m = BW / g;
   const Fn = F.map((x) => x - BW), a = Fn.map((x) => x / m), v = new Array(n).fill(0), s = new Array(n).fill(0);
-  for (let k = w0 + 1; k < n; k++) { v[k] = v[k - 1] + 0.5 * (a[k - 1] + a[k]) * dt; s[k] = s[k - 1] + 0.5 * (v[k - 1] + v[k]) * dt; }
+  for (let k = D.onset + 1; k < n; k++) { v[k] = v[k - 1] + 0.5 * (a[k - 1] + a[k]) * dt; s[k] = s[k - 1] + 0.5 * (v[k - 1] + v[k]) * dt; }
   const { onset, TO, LD } = D;
   let pk = -1, z0 = -1;
   if (D.jump === 'cmj') { pk = onset; for (let k = onset; k < TO; k++) if (v[k] < v[pk]) pk = k; z0 = pk; while (z0 < TO && v[z0] < 0) z0++; }
   const push = D.jump === 'cmj' ? z0 : onset;
   let sTop = TO; for (let k = TO; k < LD; k++) if (s[k] > s[sTop]) sTop = k;
   let fl = 0; for (let k = TO + 20; k < LD - 20; k++) fl += a[k]; fl /= (LD - TO - 40);
-  let vMinPre = 0; for (let k = w0; k < onset; k++) vMinPre = Math.min(vMinPre, v[k]);
+  let vMinPre = 0; for (let k = onset; k < TO; k++) { if (F[k] > BW + 5 * sd) break; vMinPre = Math.min(vMinPre, v[k]); }
   const vTO = v[TO], tf = (LD - TO) / fs;
   return { F, Fn, a, v, s, n, fs, dt, BW, sd, m, w0, w1, onset, TO, LD, pk, z0, push, sTop, vTO, h: vTO * vTO / (2 * g), tf, hFT: g * tf * tf / 8, flA: fl, vMinPre, end: Math.min(n - 1, LD + 100) };
 }
@@ -84,11 +84,11 @@ function STEPS() {
       read: (i) => 't = ' + t(i) + ' s<div class="calc">a = ' + sg(C.Fn[i]) + ' &divide; ' + f(C.m, 1) + ' = <b>' + sg(C.a[i], 2) + ' m/s&sup2;</b></div>' },
 
     { title: 'Velocity', panels: ['a', 'v'], area: 'a', at: C.TO,
-      body: '<p class="big">Velocity is the area under the acceleration curve, added up from a moment when we know the person is still (velocity = 0).</p>'
+      body: '<p class="big">Velocity is the area under the acceleration curve, added up from the start of movement, when the person was still (velocity = 0).</p>'
         + box('look', 'What to look for', '<p>Move the slider. Green area (above zero) makes velocity go up. Red area (below zero) makes it go down. The velocity at the cursor is all the area so far.</p>')
         + box('eq', 'The equation (one sample at a time)', eq('<var>v</var><sub>new</sub> = <var>v</var><sub>old</sub> + &frac12;(<var>a</var><sub>old</sub> + <var>a</var><sub>new</sub>) &times; &Delta;<var>t</var>') + '<ul class="key"><li><var>v</var> velocity (m/s), up is positive</li><li>&Delta;<var>t</var> = 1 &divide; ' + C.fs + ' = 0.001 s</li></ul>')
         + stuck('<p>Velocity changes by <em>acceleration &times; time</em>. Work that out for every 0.001 s and keep a running total. That running total is called integration, and it is the same as the area under the curve.</p>',
-          '<p>Each thin strip under the curve is a trapezoid, so we use the average of its two sides, &frac12;(<var>a</var><sub>old</sub> + <var>a</var><sub>new</sub>), times its width, &Delta;<var>t</var>. The readout under the graph shows this sum for the sample at the cursor.</p><p>The total starts at zero in the still ' + (cmj ? 'standing' : 'squat') + ', because the person is not moving. Negative velocity means moving down, positive means moving up. At take-off it is ' + f(C.vTO, 2) + ' m/s.</p>'),
+          '<p>Each thin strip under the curve is a trapezoid, so we use the average of its two sides, &frac12;(<var>a</var><sub>old</sub> + <var>a</var><sub>new</sub>), times its width, &Delta;<var>t</var>. The readout under the graph shows this sum for the sample at the cursor.</p><p>The total starts at zero at the start of movement, because the person was still until then. Negative velocity means moving down, positive means moving up. At take-off it is ' + f(C.vTO, 2) + ' m/s.</p>'),
       q: { q: 'Acceleration has been below zero since the jumper started moving. What is velocity doing?', o: ['Getting more negative (moving down faster)', 'Getting more positive', 'Staying at zero'], a: 0, why: 'Adding negative area makes the running total more negative, so they move down faster.' },
       read: (i) => { const k = Math.max(1, i); return 't = ' + t(k) + ' s<div class="calc">v = ' + sg(C.v[k - 1], 3) + ' + &frac12;(' + pm(C.a[k - 1], C.a[k], 2) + ') &times; 0.001 = <b>' + sg(C.v[k], 3) + ' m/s</b></div>'; } },
 
@@ -151,7 +151,7 @@ function draw() {
     for (let v = Math.ceil(lo / stp) * stp; v <= hi; v += stp) { x.strokeStyle = Math.abs(v) < stp / 1e6 ? '#64748b' : '#e5e7eb'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillStyle = '#64748b'; x.fillText(+v.toFixed(6) + '', L - 6, Y(v) + 4); }
     // area under the input curve, from the start of the still period to the cursor
     if (st.area === key) {
-      for (let i = C.w0 + 1; i <= Math.min(S.i, i1); i++) { x.fillStyle = arr[i] >= 0 ? 'rgba(22,163,74,.35)' : 'rgba(220,38,38,.3)'; x.fillRect(X(i - 1), Math.min(Y(0), Y(arr[i])), X(i) - X(i - 1) + 0.6, Math.abs(Y(arr[i]) - Y(0))); }
+      for (let i = C.onset + 1; i <= Math.min(S.i, i1); i++) { x.fillStyle = arr[i] >= 0 ? 'rgba(22,163,74,.35)' : 'rgba(220,38,38,.3)'; x.fillRect(X(i - 1), Math.min(Y(0), Y(arr[i])), X(i) - X(i - 1) + 0.6, Math.abs(Y(arr[i]) - Y(0))); }
     }
     if (key === 'F' && st.bw) { x.setLineDash([6, 4]); x.strokeStyle = '#475569'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L, Y(C.BW)); x.lineTo(W - R, Y(C.BW)); x.stroke(); x.setLineDash([]); x.fillStyle = '#475569'; x.textAlign = 'right'; x.fillText('bodyweight ' + f(C.BW) + ' N', W - R - 4, Y(C.BW) - 14); }
     // curve
