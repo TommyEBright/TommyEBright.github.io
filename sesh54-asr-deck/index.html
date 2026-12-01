@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maximal Aerobic Speed and the Anaerobic Speed Reserve</title>
+<meta name="description" content="Interactive SESH54 deck: maximal aerobic speed, maximal sprint speed, the anaerobic speed reserve, athlete profiles and individualised interval prescription.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/deck.css?v=1">
+<style>
+  .card.t-navy { border-top: 6px solid var(--navy); }
+  .big-eq { font-size: 40px; font-weight: 800; color: var(--navy); }
+  .big-eq .t { color: var(--teal); }
+  .stat { font-size: 46px; font-weight: 800; color: var(--teal); line-height: 1.05; }
+  .prio { font-size: 20px; line-height: 1.4; margin: 0; padding-left: 22px; }
+  .prio li { margin-bottom: 4px; }
+  .lvl { font-size: 14px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
+  .lvl.p { color: #a27100; } .lvl.r { color: var(--teal-d); } .lvl.m { color: var(--faint); }
+  .ex-box { display: flex; gap: 18px; align-items: center; justify-content: center; font-size: 28px; }
+  .ex-box .pill { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; text-align: center; }
+  .ex-box .pill.res { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .ex-box .pill small { display: block; font-size: 17px; color: var(--muted); font-weight: 600; }
+  .ex-box .pill.res small { color: #cfe2e7; }
+  .ex-box .op { font-size: 40px; font-weight: 800; color: var(--navy); }
+</style>
+</head>
+<body>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<main class="stage" aria-label="Lecture slides">
+
+<section class="slide divider" data-title="MAS and the anaerobic speed reserve" data-time="1">
+  <div class="part">SESH54 · Exercise Physiology</div>
+  <div class="big">Maximal aerobic speed<br><span class="q">and the anaerobic speed reserve</span></div>
+  <div class="sub">Why the same interval session is easy for one player and exhausting for another, and how to fix it with two field tests.</div>
+  <aside class="notes"><p>Open with the question in the subtitle. Ask who has run a 15 s on, 15 s off session set at a percentage of MAS, and whether everyone found it equally hard.</p><p>Students can open the deck on their own devices from Canvas and try the interactive slide.</p></aside>
+</section>
+
+<section class="slide" data-title="Learning outcomes" data-time="3">
+  <header class="head"><h2>Learning outcomes</h2><div class="kicker">By the end of this week you should be able to:</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:40px"><div class="col" style="flex:1.35"><ol class="plain" style="font-size:26px;line-height:1.45">
+<li>Define <b>MAS</b>, <b>MSS</b> and the <b>anaerobic speed reserve</b>, and explain the physiology behind each.</li>
+<li>Describe valid <b>field tests</b> for MAS and MSS and the main sources of error.</li>
+<li><b>Calculate</b> ASR and the speed reserve ratio (SRR).</li>
+<li><b>Classify</b> athletes as speed, hybrid or endurance profiles, and explain the limits of the labels.</li>
+<li>Explain why <b>%MAS</b> gives uneven demands above MAS, and apply <b>%ASR</b> to set interval distances.</li>
+<li>Apply a locomotor profile to justify training priorities in a <b>needs analysis</b>.</li></ol></div>
+<div class="col"><div class="card t-teal"><h3>This week</h3><ul><li class="step">Two anchors: MAS and MSS</li><li class="step">Why %MAS falls short</li><li class="step">Athlete profiles</li><li class="step">From profile to programme</li><li class="step">Workshop: test and profile the group</li></ul></div><div class="card t-amber" style="margin-top:14px"><h3>Warm-up question</h3><p>Two players have the same MAS. Why might one find 120% MAS much harder than the other?</p></div></div></div></div>
+  <aside class="notes"><p>Take answers to the warm-up question. Steer towards sprint speed: the player with the lower top speed has less room above MAS. That idea is the whole session.</p></aside>
+</section>
+
+<section class="slide" data-title="Two anchors" data-time="5">
+  <header class="head"><h2>Two anchors, one reserve</h2><div class="kicker">MAS marks the aerobic ceiling, MSS marks the top of the speed range. The <b>ASR</b> is everything in between.</div></header>
+  <div class="body" style="top:170px">
+    <div class="row" style="gap:20px">
+      <div class="col step"><div class="card t-aer" style="height:250px"><h3>Maximal aerobic speed</h3><p>The lowest running speed that elicits V̇O₂max.</p><p class="small">Field test: 1600 to 2200 m time trial, 2000 m closest (Bellenger et al., 2015).</p></div></div>
+      <div class="col step"><div class="card t-gly" style="height:250px"><h3>Maximal sprint speed</h3><p>The fastest speed an athlete can reach.</p><p class="small">Field test: flying sprint after a 20 to 30 m build-up, timed with gates, laser or radar. Not GPS (Thron et al., 2024).</p></div></div>
+      <div class="col step"><div class="card t-teal" style="height:250px"><h3>Anaerobic speed reserve</h3><p class="big-eq" style="font-size:30px;margin:6px 0">ASR = MSS − MAS</p><p class="big-eq" style="font-size:30px;margin:6px 0">SRR = MSS ÷ MAS</p><p class="small">First described by Bundle, Hoyt and Weyand (2003).</p></div></div>
+    </div>
+    <div class="step" style="margin-top:34px">
+      <div class="ex-box">
+        <div class="pill"><b>MSS 8.20 m·s⁻¹</b><small>20 m flying zone in 2.44 s</small></div><div class="op">−</div>
+        <div class="pill"><b>MAS 4.40 m·s⁻¹</b><small>2000 m in 7:34.5</small></div><div class="op">=</div>
+        <div class="pill res"><b>ASR 3.80 m·s⁻¹</b><small>13.7 km·h⁻¹ · SRR 1.86</small></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><p>Reveal the three cards, then the worked example. Ask the room to calculate ASR before the last reveal.</p><p>Behind the reserve sit aerobic power (MAS), neuromuscular and mechanical ability (MSS) and metabolic capacity (phosphocreatine, glycolysis and buffering).</p></aside>
+</section>
+
+<section class="slide" data-title="Move the anchors" data-time="6">
+  <header class="head"><h2>Move the anchors</h2><div class="kicker">Change MAS and MSS. Watch what the same <b>120% MAS</b> run does to the share of the reserve used.</div></header>
+  <div class="body tall" style="top:150px"><div data-widget="reserve"></div></div>
+  <aside class="notes"><p>Press Speed player, then Endurance player. The speed player uses 20% of the reserve at 120% MAS; the endurance player uses 40%. Same %MAS, twice the anaerobic demand.</p><p>Then point at the amber marker: setting the run at MAS + 20% ASR gives both players the same relative demand.</p></aside>
+</section>
+
+<section class="slide" data-title="Why %MAS falls short" data-time="5">
+  <header class="head"><h2>Same %MAS, different effort</h2><div class="kicker">Two players run 15 s efforts at <b>120% MAS</b>.</div></header>
+  <div class="body" style="top:160px">
+    <table class="data" style="width:100%;font-size:24px">
+      <thead><tr><th>Player</th><th>MAS · MSS · ASR (km·h⁻¹)</th><th>120% MAS</th><th>Share of ASR</th><th>At 20% ASR instead</th></tr></thead>
+      <tbody>
+        <tr class="step"><td><b>A</b> · speed profile</td><td>16.0 · 32.0 · 16.0</td><td>19.2 km·h⁻¹ · 80 m</td><td><b>20%</b></td><td>19.2 km·h⁻¹ · 80 m</td></tr>
+        <tr class="step"><td><b>B</b> · endurance profile</td><td>18.0 · 27.0 · 9.0</td><td>21.6 km·h⁻¹ · 90 m</td><td><b class="c-red">40%</b></td><td>19.8 km·h⁻¹ · 83 m</td></tr>
+      </tbody>
+    </table>
+    <div class="key step" style="margin-top:36px"><div class="lbl">The fix</div><span class="big-eq" style="font-size:36px">Target speed = MAS + (<span class="t">%ASR</span> × ASR)</span><p class="small" style="margin:8px 0 0">Above MAS, the share of the reserve used appears to matter more than %MAS (Sandford, Laursen and Buchheit, 2021).</p></div>
+  </div>
+  <aside class="notes"><p>Player B works twice as deep into their reserve. Ask what that does to lactate, RPE and time to exhaustion.</p><p>Distances are per 15 s rep: speed in km/h divided by 3.6, times 15.</p></aside>
+</section>
+
+<section class="slide" data-title="What the evidence says" data-time="4">
+  <header class="head"><h2>What the evidence says</h2><div class="kicker">Studies comparing ASR-based and MAS-based prescription. Samples are small, so look at the direction of the evidence.</div></header>
+  <div class="body" style="top:170px"><div class="row" style="gap:18px">
+    <div class="col step"><div class="card t-teal" style="height:330px"><h3>Julio et al. (2020)</h3><p class="stat">−52%</p><p>spread in time to exhaustion with ASR rather than 110% MAS, and about −48% in blood lactate.</p><p class="small">Runners and rugby players, 15 s on, 15 s off.</p></div></div>
+    <div class="col step"><div class="card t-aer" style="height:330px"><h3>Collison et al. (2022)</h3><p class="stat">−29%</p><p>spread in time to exhaustion at 20% ASR compared with 120% MAS.</p><p class="small">Junior Australian football. Wide confidence interval.</p></div></div>
+    <div class="col step"><div class="card t-gly" style="height:330px"><h3>Bok et al. (2023)</h3><p class="stat">Lactate, RPE</p><p>were the responses where ASR reduced variability in a practically meaningful way.</p><p class="small">10 min short HIIT.</p></div></div>
+    <div class="col step"><div class="card t-amber" style="height:330px"><h3>Aspin et al. (2024)</h3><p class="stat">3.1%</p><p>test–retest error for ASR (1.8% MAS, 0.8% MSS). A larger ASR went with a lower heart rate in repeated sprints.</p><p class="small">Female soccer players.</p></div></div>
+  </div></div>
+  <aside class="notes"><p>The acute evidence supports ASR for runs above MAS. Long-term evidence that profile-based programmes give better adaptation is still missing; Sandford, Laursen and Buchheit (2021) list it as a research priority.</p></aside>
+</section>
+
+<section class="slide" data-title="Athlete profiles" data-time="5">
+  <header class="head"><h2>Speed, hybrid or endurance?</h2><div class="kicker">Sandford et al. (2019) grouped elite 800 m runners by <b>SRR = MSS ÷ MAS</b>.</div></header>
+  <div class="body" style="top:170px"><div class="row" style="gap:30px">
+    <div class="col" style="flex:1.2">
+      <table class="data" style="width:100%">
+        <thead><tr><th>Profile</th><th>SRR</th><th>Features</th></tr></thead>
+        <tbody>
+          <tr><td><b class="c-fat">Speed</b></td><td>≥ 1.58</td><td style="text-align:left">Moderate MAS, very high MSS, large ASR</td></tr>
+          <tr><td><b class="c-teal">Hybrid</b></td><td>1.48 to 1.57</td><td style="text-align:left">High MAS and high MSS</td></tr>
+          <tr><td><b class="c-cho">Endurance</b></td><td>≤ 1.47</td><td style="text-align:left">Very high MAS, moderate MSS, small ASR</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col">
+      <div class="myth step"><b>Careful.</b> These bands come from middle-distance runners. Team-sport players sprint fast relative to MAS, so many sit above 1.58 and would all be called speed type.</div>
+      <div class="fact step" style="margin-top:16px"><b>Better.</b> Rank players within their own team: lower, middle and upper third of SRR.</div>
+      <div class="key step" style="margin-top:16px"><div class="lbl">Remember</div>Fibre type is inferred from the profile, never measured. Treat the labels as descriptions of speed qualities.</div>
+    </div>
+  </div></div>
+  <aside class="notes"><p>Ask: what SRR would a typical footballer have? Use the worked example: 1.86, so speed type on these bands, which tells the coach very little. Ranking within the squad is more useful.</p></aside>
+</section>
+
+<section class="slide" data-title="From profile to programme" data-time="6">
+  <header class="head"><h2>So what? From profile to programme</h2><div class="kicker">Stimulus priorities by profile, from Sandford, Laursen and Buchheit (2021), Table 3.</div></header>
+  <div class="body" style="top:165px"><div class="row" style="gap:18px">
+    <div class="col step"><div class="card t-fat" style="height:430px"><h3>Speed profile</h3>
+      <p class="lvl p">Priority</p><ul class="prio"><li>Short intervals set by %ASR</li><li>Repeated sprints</li></ul>
+      <p class="lvl r" style="margin-top:10px">Regular</p><ul class="prio"><li>Long intervals</li><li>Max-velocity sprints</li></ul>
+      <p class="lvl m" style="margin-top:10px">Minor</p><ul class="prio"><li>Slow continuous running</li></ul>
+      <p class="small" style="margin-top:10px">Lower volume, longer recovery between hard days.</p></div></div>
+    <div class="col step"><div class="card t-teal" style="height:430px"><h3>Hybrid profile</h3>
+      <p class="lvl p">Priority</p><ul class="prio"><li>Short intervals</li></ul>
+      <p class="lvl r" style="margin-top:10px">Regular</p><ul class="prio"><li>Long intervals</li><li>Repeated sprints</li><li>Slow continuous running</li></ul>
+      <p class="small" style="margin-top:10px">A mixed week. Target the weaker end of the profile.</p></div></div>
+    <div class="col step"><div class="card t-cho" style="height:430px"><h3>Endurance profile</h3>
+      <p class="lvl p">Priority</p><ul class="prio"><li>Slow continuous running</li><li>Short and long intervals</li><li>Max-velocity sprints to raise MSS</li></ul>
+      <p class="lvl m" style="margin-top:10px">Minor</p><ul class="prio"><li>Repeated sprints</li></ul>
+      <p class="small" style="margin-top:10px">Copes with higher volume and back-to-back days.</p></div></div>
+  </div></div>
+  <aside class="notes"><p>Speed profiles recover more slowly after repeated all-out efforts (Lievens et al., 2020) and are more likely to overreach when volume rises (Bellinger et al., 2020). Endurance profiles cope with volume but need speed work to widen a small reserve.</p><p>The ASR Programming Guide shows the full formats, doses and four-week blocks for any athlete.</p></aside>
+</section>
+
+<section class="slide" data-title="Workshop" data-time="3">
+  <header class="head"><h2>Workshop: test, then profile the group</h2><div class="kicker">Sports hall and outdoor facilities. Wear running kit and trainers suitable for sprinting.</div></header>
+  <div class="body" style="top:165px"><div class="row" style="gap:18px">
+    <div class="col step"><div class="card t-gly" style="height:330px"><h3>1 · Maximal sprint speed</h3><ul><li>Timing gates at 20 m and 40 m</li><li>Three maximal trials, 3 min recovery</li><li>MSS = 20 ÷ fastest time</li></ul></div></div>
+    <div class="col step"><div class="card t-aer" style="height:330px"><h3>2 · Maximal aerobic speed</h3><ul><li>2000 m time trial, five laps of the track</li><li>Even pacing, partners call splits</li><li>MAS = 2000 ÷ time in seconds</li></ul></div></div>
+    <div class="col step"><div class="card t-teal" style="height:330px"><h3>3 · Speed Reserve Profiler</h3><ul><li>Enter your results and group name, then Save to team</li><li>Set 15 s on, 15 s off at 20% ASR</li><li>Press <b>So what?</b> to plan training</li></ul></div></div>
+  </div>
+  <div class="key step" style="margin-top:26px"><div class="lbl">Data quality</div>Short time trials overestimate MAS. The 30-15 IFT final speed is not MAS. Changes smaller than about 3% in ASR may be noise.</div></div>
+  <aside class="notes"><p>Run sprints before the time trial. The Speed Reserve Profiler is embedded on the Canvas page and works on phones.</p></aside>
+</section>
+
+<section class="slide task" data-title="Task: profile a wide midfielder" data-time="10">
+  <div class="badge">TASK</div><div class="who">Small groups · 10 minutes</div>
+  <div class="prompt">A wide midfielder runs 2000 m in 6:50 and a 20 m flying zone in 2.48 s. The squad mean SRR is 1.88.
+    <ol>
+      <li>Calculate MAS, MSS, ASR and SRR.</li>
+      <li>Describe the profile against the 800 m bands and against the squad.</li>
+      <li>Set a 15 s on, 15 s off run at 20% ASR and compare it with 120% MAS.</li>
+      <li>Pick two training priorities for the next six weeks.</li>
+    </ol>
+  </div>
+  <div class="tools"><div data-widget="timer" data-seconds="600"></div></div>
+  <aside class="notes"><p>Answers: MAS 17.6 km/h (4.88 m/s), MSS 29.0 km/h (8.06 m/s), ASR 11.5 km/h, SRR 1.65. Speed type on the 800 m bands, but endurance-leaning against a squad mean of 1.88.</p><p>120% MAS is 21.1 km/h, 88 m per rep, about 31% of the reserve. 20% ASR is 19.9 km/h, 83 m per rep.</p><p>Priorities: max-velocity sprinting and strength to raise MSS, long and short intervals set by %ASR.</p></aside>
+</section>
+
+</main>
+
+<div class="progress" aria-hidden="true"></div>
+<nav class="hud" aria-label="Slide controls">
+  <button type="button" data-act="prev" aria-label="Previous">‹ Prev</button>
+  <span class="count" aria-live="off"></span>
+  <button type="button" data-act="next" aria-label="Next">Next ›</button>
+  <button type="button" data-act="overview">Overview</button>
+  <button type="button" data-act="presenter">Presenter view</button>
+  <button type="button" data-act="full">Full screen</button>
+  <button type="button" data-act="help" aria-label="Help">?</button>
+</nav>
+<div class="blackout" aria-hidden="true"></div>
+
+<div class="overlay" id="overview" role="dialog" aria-label="All slides">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>All slides</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+  <div class="ov-grid"></div>
+</div>
+
+<div class="overlay" id="help" role="dialog" aria-label="Help">
+  <div class="help-box">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Presenting this deck</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next reveal or next slide (clickers work)</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Back</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Presenter view: notes, timer, next slide (opens a second window; drag it to your laptop screen)</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Overview of all slides</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
+      <tr><td><kbd>B</kbd> or <kbd>.</kbd></td><td>Black screen</td></tr>
+      <tr><td>Type a number, then <kbd>Enter</kbd></td><td>Jump to that slide</td></tr>
+    </table>
+    <p><a href="?handout" target="_blank" rel="noopener">Open the handout with speaker notes</a> (print or save it as a PDF).</p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.slide:not(.divider)').forEach(function (s) {
+    var b = document.createElement('div'); b.className = 'brand'; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = 'Plymouth Marjon University <span>SESH54 · Anaerobic Speed Reserve</span>'; s.appendChild(b);
+  });
+</script>
+<script src="assets/w-asr.js?v=1"></script>
+<script src="assets/deck.js?v=1"></script>
+</body>
+</html>
