@@ -208,6 +208,25 @@ button{font:inherit;color:inherit}
 .sheet .hint{color:var(--muted);font-size:.9rem;margin:0}
 .btn{border:0;border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;background:var(--ink);color:var(--bg);text-decoration:none;display:inline-block}
 .btn.ghost{background:var(--surface-2);color:var(--ink)}
+.sheet.wide{max-width:1320px}
+.xs{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;align-items:start}
+@media (max-width:880px){.xs{grid-template-columns:1fr}}
+.xs-prev{position:sticky;top:48px;display:grid;gap:10px}
+.xs-canvas{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;place-items:center;padding:10px;min-height:200px}
+.xs-canvas canvas{display:block;max-width:100%;max-height:68vh;width:auto;height:auto}
+.xs-ctl{display:grid;gap:16px}
+.xg{display:grid;gap:7px}
+.xg h4{margin:0;font-family:var(--display);font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.xg .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.xg .chip{font-size:.84rem;padding:5px 10px}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:3px solid var(--violet);outline-offset:2px}
+.xcol{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px;cursor:pointer}
+.xcol input{width:26px;height:26px;border:0;padding:0;background:none;cursor:pointer}
+.xlab{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted)}
+.xs-ctl input[type=text]{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink)}
+.xs-ctl input[type=range]{width:100%;accent-color:var(--violet)}
+.xg .seg button{font-size:.84rem;padding:5px 10px}
 footer{border-top:1px solid var(--line);margin-top:30px}
 footer .wrap{padding-block:18px;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;color:var(--muted);font-size:.85rem}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
@@ -353,7 +372,7 @@ footer .wrap{padding-block:18px;display:flex;flex-wrap:wrap;gap:10px 24px;justif
     <div class="section-h"><h2>Think like a sports scientist</h2><p>Answer each question yourself first, then check.</p></div>
     <div class="think" id="think"></div>
 
-    <div class="section-h"><h2>Save for your poster</h2><p>Saves what is on screen now. Switch to <b>Compare both</b> to save both jumps together.</p></div>
+    <div class="section-h"><h2>Save for your poster</h2><p>Pick a picture, then make it yours: change the colours, background, size and what is shown before you download it.</p></div>
     <div class="exgrid" id="exports">
       <button class="ex" data-ex="poster"><svg viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="3"/><path d="M7 15c3-1 4-6 6-6s3 8 5 8 3-5 5-5 3 3 6 3"/><circle cx="10" cy="25" r="2"/><circle cx="18" cy="25" r="2"/><circle cx="26" cy="25" r="2"/></svg><div><b>Poster figure</b><span>Graph with stick people underneath</span></div></button>
       <button class="ex" data-ex="graph"><svg viewBox="0 0 36 36"><path d="M4 4v28h28"/><path d="M8 24c4-2 5-12 8-12s4 14 7 14 4-8 9-8"/></svg><div><b>Graph only</b><span>Force–time graph as a picture</span></div></button>
@@ -504,8 +523,9 @@ const $ = s => document.querySelector(s);
 const PH_NAME = ['Still', 'Moving down', 'Moving up', 'In the air'];
 const FONT_D = '"Barlow Condensed","Arial Narrow",sans-serif';
 const FONT_B = 'Barlow,system-ui,-apple-system,"Segoe UI",sans-serif';
-const PRINT_PAL = {bg:'#FFFFFF', ink:'#141833', muted:'#596183', line:'#D5DAEA', grid:'#E8EBF4', panel:'#F1F3F9',
+const BASE_PAL = {bg:'#FFFFFF', ink:'#141833', muted:'#596183', line:'#D5DAEA', grid:'#E8EBF4', panel:'#F1F3F9',
   sj:'#0B8F80', cmj:'#7A2FE0', down:'#2D6BEE', up:'#E8820E', air:'#8D97B5', still:'#C9CEDF', violet:'#7A2FE0', blue:'#2D6BEE'};
+let PRINT_PAL = BASE_PAL;
 function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 function screenPal(){
   return {bg:css('--surface'), ink:css('--ink'), muted:css('--muted'), line:css('--line'), grid:css('--line'), panel:css('--surface-2'),
@@ -667,7 +687,7 @@ function drawGraph(ctx, W, H, o){
   ctx.font = `${13 * k}px ${FONT_B}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let v = 0; v <= ymax + 1e-9; v += ystep){
     const yy = y0 + h - v / ymax * h;
-    ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 + w, yy); ctx.stroke(); ctx.globalAlpha = 1;
+    if (o.grid !== false){ ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 + w, yy); ctx.stroke(); ctx.globalAlpha = 1; }
     ctx.fillText(o.units === 'BW' ? fmt(v, ystep < 1 ? 1 : 0) : Math.round(v).toString(), x0 - 8 * k, yy);
   }
   const J0 = o.jumps[0];
@@ -717,8 +737,8 @@ function drawGraph(ctx, W, H, o){
   // force curves
   ctx.save(); ctx.beginPath(); ctx.rect(x0, y0 - 2, w, h + 4); ctx.clip();
   for (const J of o.jumps){
-    ctx.strokeStyle = single ? pal.ink : pal[J.colourKey];
-    ctx.lineWidth = 2.6 * k; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.strokeStyle = single ? (pal.curve || pal.ink) : pal[J.colourKey];
+    ctx.lineWidth = 2.6 * k * (o.lw || 1); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
     const ia = Math.max(0, Math.floor(iOf2(o, J, xa)) - 1), ib = Math.min(J.n - 1, Math.ceil(iOf2(o, J, xb)) + 1);
     const per = Math.max(1, Math.floor((ib - ia) / (w * 1.5)));
     let first = true;
@@ -1226,14 +1246,31 @@ $('#skipBtn').addEventListener('click', () => { clearTimeout(loadTimer); finishL
 
 /* ---------------- exports ---------------- */
 const logos = {cases:new Image(), marjon:new Image()}; logos.cases.src = LOGO_CASES; logos.marjon.src = LOGO_MARJON;
-function newCanvas(W, H){ const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); return {c, ctx}; }
+let XZ = 1, XBG = '#fff'; // picture scale (bigger text and lines) and background (null = see-through), set while making a styled picture
+const MCTX = document.createElement('canvas').getContext('2d');
+function newCanvas(W, H){ const c = document.createElement('canvas'); c.width = Math.round(W * XZ); c.height = Math.round(H * XZ); const ctx = c.getContext('2d'); ctx.scale(XZ, XZ); if (XBG){ ctx.fillStyle = XBG; ctx.fillRect(0, 0, W, H); } return {c, ctx}; }
+const LW = () => Math.round(2200 / XZ); // layout width: a smaller layout drawn bigger makes everything larger on the picture
+function fitSize(ctx, text, maxW, px, weight, fam, min){ ctx.font = `${weight} ${px}px ${fam}`; while (px > min && ctx.measureText(text).width > maxW){ px -= 2; ctx.font = `${weight} ${px}px ${fam}`; } return px; }
+// title, subtitle and logos; returns where the content starts. With no ctx it only measures.
 function header(ctx, W, title, sub){
-  ctx.fillStyle = PRINT_PAL.ink; ctx.font = `700 54px ${FONT_D}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(title, 60, 44);
-  if (sub){ ctx.fillStyle = PRINT_PAL.muted; ctx.font = `500 26px ${FONT_B}`; ctx.fillText(sub, 62, 108); }
-  const lh = 74, cw = logos.cases.naturalWidth / logos.cases.naturalHeight * lh;
-  try { ctx.drawImage(logos.cases, W - 60 - cw, 36, cw, lh); const mw = logos.marjon.naturalWidth / logos.marjon.naturalHeight * 58; ctx.drawImage(logos.marjon, W - 60 - cw - 30 - mw, 44, mw, 58); } catch(e){}
+  const sh = STY.show, P = PRINT_PAL, draw = !!ctx; ctx = ctx || MCTX; let right = W - 60;
+  if (sh.logos){
+    const lh = 74, cw = logos.cases.naturalWidth / logos.cases.naturalHeight * lh || 0, mw = logos.marjon.naturalWidth / logos.marjon.naturalHeight * 58 || 0, lx = W - 60 - cw - 30 - mw;
+    if (draw){
+      if (P.dark){ ctx.fillStyle = '#fff'; roundRect(ctx, lx - 22, 22, W - 30 - lx, 102, 22); ctx.fill(); }
+      try { ctx.drawImage(logos.cases, W - 60 - cw, 36, cw, lh); ctx.drawImage(logos.marjon, lx, 44, mw, 58); } catch(e){}
+    }
+    right = lx - 30;
+  }
+  let y = 44;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  if (sh.title && title){ const fs = fitSize(ctx, title, right - 60, 54, 700, FONT_D, 28); if (draw){ ctx.fillStyle = P.ink; ctx.fillText(title, 60, y); } y += fs + 10; }
+  if (sh.sub && sub){ const fs = fitSize(ctx, sub, right - 62, 26, 500, FONT_B, 16); if (draw){ ctx.fillStyle = P.muted; ctx.fillText(sub, 62, y); } y += fs + 16; }
+  return y === 44 ? (sh.logos ? 128 : 30) : Math.max(y, sh.logos ? 128 : 0);
 }
+const footH = () => (STY.show.foot ? 80 : 24);
 function footer(ctx, W, H){
+  if (!STY.show.foot) return;
   ctx.fillStyle = PRINT_PAL.muted; ctx.font = `500 20px ${FONT_B}`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   ctx.fillText('Plymouth Marjon University · CASES outreach biomechanics workshop · Force plate data at 1000 Hz', 60, H - 26);
 }
@@ -1244,68 +1281,79 @@ function legendRow(ctx, x, y, items){
     ctx.fillStyle = PRINT_PAL.ink; ctx.fillText(lab, x + (line ? 46 : 34), y); x += ctx.measureText(lab).width + (line ? 46 : 34) + 34;
   }
 }
-function graphOpts(extra){ return {pal:PRINT_PAL, jumps:viewJumps(), xr:xRange(), units:S.units, ymaxN:yMaxN(), phases:S.phases, bwLine:S.bwLine, moments:S.moments, numbers:S.moments, cursor:null, fill:false, scale:2, ...extra}; }
+const legendH = () => (STY.show.legend && legendItems().length ? 60 : 10);
+function legendAt(ctx, y){ if (legendH() > 10) legendRow(ctx, 64, y + 26, legendItems()); return y + legendH(); }
+function graphOpts(extra){ return {pal:PRINT_PAL, jumps:viewJumps(), xr:xRange(), units:S.units, ymaxN:yMaxN(), phases:S.phases, bwLine:S.bwLine, moments:S.moments, numbers:S.moments, cursor:null, fill:false, scale:2, grid:STY.show.grid, lw:STY.lw, ...extra}; }
 function legendItems(){
   return S.view === 'both' ? [[PRINT_PAL.sj, 'Squat jump', true], [PRINT_PAL.cmj, 'Countermovement jump', true]]
     : (S.phases ? [[PRINT_PAL.down, 'Moving down'], [PRINT_PAL.up, 'Moving up'], [PRINT_PAL.air, 'In the air']] : []);
 }
 function stripRow(ctx, x, y, W, H, J, numbered){
-  const n = J.moments.length, cw = W / n;
+  const sh = STY.show, n = J.moments.length, cw = W / n, nums = numbered && sh.nums;
+  const capB = sh.names && sh.values ? 88 : sh.names ? 58 : sh.values ? 46 : 16, figTop = nums ? 52 : 18;
   J.moments.forEach((m, mi) => {
     const bx = x + mi * cw;
-    ctx.fillStyle = PRINT_PAL.panel; roundRect(ctx, bx + 8, y, cw - 16, H, 18); ctx.fill();
+    if (sh.boxes){ ctx.fillStyle = PRINT_PAL.panel; roundRect(ctx, bx + 8, y, cw - 16, H, 18); ctx.fill(); }
     const col = PRINT_PAL[J.colourKey];
-    drawFigure(ctx, {x:bx + 14, y:y + 52, w:cw - 28, h:H - 140}, J, m.i / J.fs, {pal:{...PRINT_PAL, bg:PRINT_PAL.panel}, com:S.com, arrows:S.arrows, angle:S.angle, trail:false, colour:col, plateLabel:false, arrowLabels:false});
-    if (numbered){ ctx.fillStyle = S.view === 'both' ? PRINT_PAL[J.colourKey] : PRINT_PAL.violet; ctx.beginPath(); ctx.arc(bx + 40, y + 34, 20, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `700 26px ${FONT_D}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(mi + 1), bx + 40, y + 35); }
-    ctx.fillStyle = PRINT_PAL.ink; ctx.font = `700 30px ${FONT_D}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(m.label, bx + cw / 2, y + H - 52);
-    const P = poseAt(J, m.i / J.fs);
-    ctx.fillStyle = PRINT_PAL.muted; ctx.font = `500 21px ${FONT_B}`;
-    ctx.fillText(`${S.units === 'BW' ? fmt(Math.max(0, J.F[m.i]) / J.bw, 2) + ' × BW' : Math.round(Math.max(0, J.F[m.i])) + ' N'} · knee ${Math.round(kneeAngle(P))}°`, bx + cw / 2, y + H - 20);
+    drawFigure(ctx, {x:bx + 14, y:y + figTop, w:cw - 28, h:H - figTop - capB}, J, m.i / J.fs, {pal:{...PRINT_PAL, bg:sh.boxes ? PRINT_PAL.panel : PRINT_PAL.bg}, com:S.com, arrows:S.arrows, angle:S.angle, trail:false, colour:col, plateLabel:false, arrowLabels:false});
+    if (nums){ ctx.fillStyle = S.view === 'both' ? PRINT_PAL[J.colourKey] : PRINT_PAL.violet; ctx.beginPath(); ctx.arc(bx + 40, y + 34, 20, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `700 26px ${FONT_D}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(mi + 1), bx + 40, y + 35); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    if (sh.names){ fitSize(ctx, m.label, cw - 28, 30, 700, FONT_D, 16); ctx.fillStyle = PRINT_PAL.ink; ctx.fillText(m.label, bx + cw / 2, y + H - (sh.values ? 52 : 22)); }
+    if (sh.values){
+      const P = poseAt(J, m.i / J.fs), t = `${S.units === 'BW' ? fmt(Math.max(0, J.F[m.i]) / J.bw, 2) + ' × BW' : Math.round(Math.max(0, J.F[m.i])) + ' N'} · knee ${Math.round(kneeAngle(P))}°`;
+      fitSize(ctx, t, cw - 28, 21, 500, FONT_B, 13); ctx.fillStyle = PRINT_PAL.muted; ctx.fillText(t, bx + cw / 2, y + H - 20);
+    }
   });
 }
 function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function rowLabel(ctx, J, y){ ctx.fillStyle = PRINT_PAL[J.colourKey]; ctx.font = `700 34px ${FONT_D}`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(J.name, 60, y); }
+const SHAPES = {wide:0.59, square:0.92, tall:1.25};
 function exportGraph(){
-  const W = 2200, H = 1300, {c, ctx} = newCanvas(W, H);
-  header(ctx, W, S.titles[S.view] || 'Force–time graph', subtitle());
-  legendRow(ctx, 64, 176, legendItems());
-  ctx.save(); ctx.translate(30, 210); drawGraph(ctx, W - 60, H - 290, graphOpts()); ctx.restore();
+  const W = LW(), H = Math.round(W * SHAPES[STY.shape]), {c, ctx} = newCanvas(W, H);
+  let y = header(ctx, W, ...txt('graph')); y = legendAt(ctx, y);
+  ctx.save(); ctx.translate(30, y); drawGraph(ctx, W - 60, H - y - footH(), graphOpts()); ctx.restore();
   footer(ctx, W, H); return c;
 }
 function exportPoster(){
-  const js = viewJumps(), W = 2200, gh = 980, rh = 520, H = 230 + gh + js.length * (rh + 70) + 90, {c, ctx} = newCanvas(W, H);
-  header(ctx, W, S.titles[S.view] || 'Force–time graph', subtitle());
-  legendRow(ctx, 64, 176, legendItems());
-  ctx.save(); ctx.translate(30, 210); drawGraph(ctx, W - 60, gh, graphOpts({numbers:true, moments:true, icons:false, forceNumbers:true})); ctx.restore();
-  let y = 210 + gh + 60;
+  const js = viewJumps(), W = LW(), gh = Math.round(W * 0.445), rh = Math.round(W * 0.236), [t, sb] = txt('poster');
+  const top = header(null, W, t, sb) + legendH(), H = top + gh + 60 + js.length * (rh + 70) + footH() - 30, {c, ctx} = newCanvas(W, H);
+  legendAt(ctx, header(ctx, W, t, sb));
+  ctx.save(); ctx.translate(30, top); drawGraph(ctx, W - 60, gh, graphOpts({numbers:true, moments:true, icons:false, forceNumbers:true})); ctx.restore();
+  let y = top + gh + 60;
   js.forEach(J => { if (js.length > 1) rowLabel(ctx, J, y); stripRow(ctx, 60, y + 10, W - 120, rh, J, true); y += rh + 70; });
   footer(ctx, W, H); return c;
 }
 function exportStrip(){
-  const js = viewJumps(), W = 2200, rh = 560, H = 210 + js.length * (rh + 70) + 70, {c, ctx} = newCanvas(W, H);
-  header(ctx, W, S.view === 'both' ? 'Key moments: squat jump vs countermovement jump' : `Key moments: ${JUMP_INFO[S.view].name.toLowerCase()}`, 'Body position at each moment, driven by the centre of mass from the force plate');
-  let y = 220; js.forEach(J => { rowLabel(ctx, J, y + 10); stripRow(ctx, 60, y + 20, W - 120, rh, J, true); y += rh + 70; });
+  const js = viewJumps(), W = LW(), rh = Math.round(W * 0.255), [t, sb] = txt('strip');
+  const top = header(null, W, t, sb), H = top + 70 + js.length * (rh + 70) + footH() - 10, {c, ctx} = newCanvas(W, H);
+  header(ctx, W, t, sb);
+  let y = top + 70; js.forEach(J => { rowLabel(ctx, J, y + 10); stripRow(ctx, 60, y + 20, W - 120, rh, J, true); y += rh + 70; });
   footer(ctx, W, H); return c;
 }
 function exportTable(){
-  const W = 2200, rowH = 92, H = 300 + METRICS.length * rowH + 100, {c, ctx} = newCanvas(W, H);
-  header(ctx, W, 'Key numbers', `Same athlete · body weight ${Math.round(S.J.cmj.bw)} N · mass ${fmt(S.J.cmj.m, 1)} kg`);
-  const cols = [60, 900, 1260, 1620, W - 60]; let y = 210;
-  ctx.fillStyle = PRINT_PAL.ink; ctx.fillRect(60, y, W - 120, rowH);
-  ctx.fillStyle = '#fff'; ctx.font = `700 34px ${FONT_D}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ['Measure', 'Squat jump', 'Countermovement jump', 'Difference'].forEach((t, i) => ctx.fillText(t, cols[i] + 24, y + rowH / 2));
+  const sh = STY.show, P = PRINT_PAL, st = STY.tstyle, W = LW(), rowH = 92, rows = METRICS.filter(m => STY.rows[m.k] !== false), [t, sb] = txt('table');
+  const heads = ['Measure', 'Squat jump', 'Countermovement jump'].concat(sh.diff ? ['Difference'] : []), alt = ['Measure', 'SJ', 'CMJ', 'Diff.'];
+  const inner = W - 120, mw = inner * (sh.diff ? 0.4 : 0.48), vw = (inner - mw) / (heads.length - 1), cols = heads.map((_, i) => i ? 60 + mw + (i - 1) * vw : 60);
+  const top = header(null, W, t, sb) + 60, H = top + rowH * (rows.length + 1) + footH() + 18, {c, ctx} = newCanvas(W, H);
+  header(ctx, W, t, sb);
+  let y = top;
+  const head = STY.head || (st === 'clean' ? P.ink : P.head), headTxt = st === 'clean' ? head : lum(head) < 0.55 ? '#FFFFFF' : '#141833';
+  if (st === 'clean'){ ctx.fillStyle = head; ctx.fillRect(60, y, inner, 3); ctx.fillRect(60, y + rowH - 4, inner, 4); }
+  else { ctx.fillStyle = head; ctx.fillRect(60, y, inner, rowH); }
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  heads.forEach((h, i) => { const w = (i ? vw : mw) - 36; let tx = h; if (fitSize(ctx, h, w, 34, 700, FONT_D, 24) <= 24 && ctx.measureText(h).width > w){ tx = alt[i]; fitSize(ctx, tx, w, 34, 700, FONT_D, 18); } ctx.fillStyle = headTxt; ctx.fillText(tx, cols[i] + 24, y + rowH / 2); });
   y += rowH;
-  METRICS.forEach((m, r) => {
-    ctx.fillStyle = r % 2 ? '#fff' : PRINT_PAL.panel; ctx.fillRect(60, y, W - 120, rowH);
-    const a = mv(S.J.sj, m), b = mv(S.J.cmj, m), d = a == null ? null : b - a;
-    ctx.fillStyle = PRINT_PAL.ink; ctx.font = `600 30px ${FONT_B}`; ctx.textAlign = 'left'; ctx.fillText(`${m.name} (${m.unit})`, cols[0] + 24, y + rowH / 2);
-    ctx.font = `700 40px ${FONT_D}`;
-    ctx.fillStyle = PRINT_PAL.sj; ctx.fillText(a == null ? '–' : fmt(a, m.d), cols[1] + 24, y + rowH / 2);
-    ctx.fillStyle = PRINT_PAL.cmj; ctx.fillText(fmt(b, m.d), cols[2] + 24, y + rowH / 2);
-    ctx.fillStyle = PRINT_PAL.ink; ctx.fillText(d == null ? '–' : (d >= 0 ? '+' : '') + fmt(d, m.d), cols[3] + 24, y + rowH / 2);
+  rows.forEach((m, r) => {
+    if (st === 'stripes' && r % 2 === 0){ ctx.fillStyle = P.panel; ctx.fillRect(60, y, inner, rowH); }
+    if (st === 'lines' && r < rows.length - 1){ ctx.fillStyle = P.line; ctx.fillRect(60, y + rowH - 1.5, inner, 3); }
+    const a = mv(S.J.sj, m), b = mv(S.J.cmj, m), d = a == null ? null : b - a, lab = `${m.name} (${m.unit})`;
+    ctx.fillStyle = P.ink; ctx.textAlign = 'left'; fitSize(ctx, lab, mw - 36, 30, 600, FONT_B, 18); ctx.fillText(lab, cols[0] + 24, y + rowH / 2);
+    const vals = [[a == null ? '–' : fmt(a, m.d), sh.colnums ? P.sj : P.ink], [fmt(b, m.d), sh.colnums ? P.cmj : P.ink]];
+    if (sh.diff) vals.push([d == null ? '–' : (d >= 0 ? '+' : '') + fmt(d, m.d), P.ink]);
+    vals.forEach(([v, col], i) => { ctx.fillStyle = col; fitSize(ctx, v, vw - 36, 40, 700, FONT_D, 22); ctx.fillText(v, cols[i + 1] + 24, y + rowH / 2); });
     y += rowH;
   });
+  if (st === 'clean'){ ctx.fillStyle = head; ctx.fillRect(60, y - 3, inner, 3); }
   footer(ctx, W, H); return c;
 }
 function exportSheet(){
@@ -1387,7 +1435,143 @@ function showText(text, title, name){
   $('#modalHint').textContent = 'CSV files open in Excel, Numbers or Google Sheets.';
   openModal();
 }
-function openModal(){ $('#modal').hidden = false; $('#closeModal').focus(); }
+function openModal(wide){ $('#modal .sheet').classList.toggle('wide', !!wide); $('#modal').hidden = false; $('#closeModal').focus(); }
+
+/* ---------------- make it yours: styling the poster pictures ---------------- */
+const hexRGB = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
+const lum = h => { const [r, g, b] = hexRGB(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+const xe = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+const PRESETS = {
+  original:{name:'Original', l:{sj:'#0B8F80', cmj:'#7A2FE0', down:'#2D6BEE', up:'#E8820E', air:'#8D97B5', violet:'#7A2FE0'}, d:{sj:'#2BC2AC', cmj:'#A472F6', down:'#5E8FF8', up:'#F5A547', air:'#7A86AC', violet:'#A472F6'}},
+  bright:{name:'Bright', l:{sj:'#00A6A6', cmj:'#F0306E', down:'#3A86FF', up:'#FF8C00', air:'#9AA5B8', violet:'#F0306E'}, d:{sj:'#2EE6D6', cmj:'#FF5C9A', down:'#5AA0FF', up:'#FFB238', air:'#8D99AE', violet:'#FF5C9A'}},
+  ocean:{name:'Ocean', l:{sj:'#0096C7', cmj:'#023E8A', down:'#48CAE4', up:'#0077B6', air:'#9DB4C8', violet:'#023E8A'}, d:{sj:'#48CAE4', cmj:'#CAF0F8', down:'#00B4D8', up:'#90E0EF', air:'#5E7A96', violet:'#90E0EF'}},
+  sunset:{name:'Sunset', l:{sj:'#F4A261', cmj:'#C1121F', down:'#2A9D8F', up:'#E76F51', air:'#B9AFA6', violet:'#C1121F'}, d:{sj:'#F9C74F', cmj:'#F94144', down:'#43AA8B', up:'#F8961E', air:'#8C8279', violet:'#F94144'}},
+  cb:{name:'Colour-blind safe', l:{sj:'#0072B2', cmj:'#D55E00', down:'#56B4E9', up:'#E69F00', air:'#999999', violet:'#CC79A7'}, d:{sj:'#56B4E9', cmj:'#E69F00', down:'#56B4E9', up:'#E69F00', air:'#999999', violet:'#CC79A7'}},
+  mono:{name:'Black and white', l:{sj:'#8C8C8C', cmj:'#111111', down:'#B5B5B5', up:'#4D4D4D', air:'#DADADA', violet:'#111111'}, d:{sj:'#9A9A9A', cmj:'#FFFFFF', down:'#6E6E6E', up:'#D0D0D0', air:'#4A4A4A', violet:'#FFFFFF'}}
+};
+const BGS = [['#FFFFFF', 'White'], ['#F6F3EC', 'Cream'], ['#EEF0F5', 'Light grey'], ['#141833', 'Navy'], ['#222222', 'Charcoal'], ['#000000', 'Black']];
+const STY_DEF = () => ({bg:'#FFFFFF', clear:false, scale:1, lw:1, shape:'wide', preset:'original', col:{...PRESETS.original.l, curve:null}, head:null, tstyle:'stripes',
+  show:{title:true, sub:true, logos:true, foot:true, legend:true, grid:true, boxes:true, names:true, values:true, nums:true, diff:true, colnums:true}, rows:{}, text:{}});
+let STY = STY_DEF();
+try { const sv = JSON.parse(localStorage.getItem('casesJumpStyle') || 'null'); if (sv){ const d = STY_DEF(); STY = {...d, ...sv, show:{...d.show, ...sv.show}, col:{...d.col, ...sv.col}, rows:{...sv.rows}, text:{...sv.text}}; } } catch(e){}
+const saveSty = () => { try { localStorage.setItem('casesJumpStyle', JSON.stringify(STY)); } catch(e){} };
+const isDark = () => lum(STY.bg) < 0.5;
+function applyPreset(){ const p = PRESETS[STY.preset]; if (p) STY.col = {...p[isDark() ? 'd' : 'l'], curve:null}; }
+// neutrals (text, grid, panels) follow the background so the picture works on a light or a dark poster
+function exportPal(){
+  const bg = STY.bg, dark = isDark(), base = dark ? '#FFFFFF' : '#141833';
+  const P = bg.toUpperCase() === '#FFFFFF' ? {...BASE_PAL} : {bg, ink:dark ? '#F3F5FC' : '#141833', muted:hexMix(bg, base, dark ? 0.66 : 0.68), line:hexMix(bg, base, 0.18), grid:hexMix(bg, base, 0.1), panel:hexMix(bg, base, dark ? 0.08 : 0.05), still:hexMix(bg, base, 0.25)};
+  return {...P, ...STY.col, blue:STY.col.down, curve:STY.col.curve || P.ink, head:STY.head || (dark ? hexMix(bg, '#FFFFFF', 0.2) : '#141833'), dark};
+}
+const XT = {
+  graph:() => [S.titles[S.view] || 'Force–time graph', subtitle()],
+  poster:() => [S.titles[S.view] || 'Force–time graph', subtitle()],
+  strip:() => [S.view === 'both' ? 'Key moments: squat jump vs countermovement jump' : `Key moments: ${JUMP_INFO[S.view].name.toLowerCase()}`, 'Body position at each moment, driven by the centre of mass from the force plate'],
+  table:() => ['Key numbers', `Same athlete · body weight ${Math.round(S.J.cmj.bw)} N · mass ${fmt(S.J.cmj.m, 1)} kg`]
+};
+function txt(kind){ const [t, sb] = XT[kind](), o = STY.text[kind] || {}; return [kind === 'graph' || kind === 'poster' ? t : (o.title || t), o.sub || sb]; }
+const XNAME = {graph:['Graph', () => `${fileStem()}_force_time_graph.png`], poster:['Poster figure', () => `${fileStem()}_poster_figure.png`], strip:['Stick people', () => `${fileStem()}_stick_people.png`], table:['Results table', () => 'SJ_CMJ_results_table.png']};
+const XFN = {graph:() => exportGraph(), poster:() => exportPoster(), strip:() => exportStrip(), table:() => exportTable()};
+let XK = null, XC = null, xTimer = 0;
+function renderX(kind){
+  const keep = [PRINT_PAL, XZ, XBG]; PRINT_PAL = exportPal(); XZ = STY.scale; XBG = STY.clear ? null : STY.bg;
+  try { return XFN[kind](); } finally { [PRINT_PAL, XZ, XBG] = keep; }
+}
+function drawPrev(){
+  XC = renderX(XK); const box = $('#xsBox'); if (!box) return;
+  box.style.background = STY.clear ? `repeating-conic-gradient(rgba(128,128,128,.28) 0 25%, transparent 0 50%) 0 0/18px 18px, ${STY.bg}` : STY.bg;
+  box.innerHTML = ''; box.appendChild(XC); saveSty();
+}
+function schedule(){ clearTimeout(xTimer); xTimer = setTimeout(drawPrev, 70); }
+function colourKeys(k){
+  if (k === 'table') return [['sj', 'Squat jump'], ['cmj', 'Countermovement jump'], ['head', 'Table header']];
+  if (S.view === 'both') return [['sj', 'Squat jump'], ['cmj', 'Countermovement jump']].concat(k !== 'graph' ? [['up', 'Force arrows']] : []);
+  const ath = [S.view, 'Athlete'];
+  if (k === 'strip') return [ath, ['violet', 'Numbers'], ['up', 'Force arrows']];
+  const g = [['curve', 'Force line'], ['down', 'Moving down'], ['up', 'Moving up'], ['air', 'In the air'], ['violet', 'Key moments']];
+  return k === 'poster' ? g.concat([ath]) : g;
+}
+function buildCtl(){
+  const k = XK, P = exportPal(), sh = STY.show, gr = k === 'graph' || k === 'poster', st = k === 'strip' || k === 'poster', both = S.view === 'both';
+  const grp = (t, inner) => `<div class="xg"><h4>${t}</h4>${inner}</div>`;
+  const chip = (key, lab, on) => `<button class="chip" data-xs="${key}" aria-pressed="${!!on}">${lab}</button>`;
+  const seg = (name, opts, cur) => `<div class="seg" data-xseg="${name}">${opts.map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
+  let h = '';
+  if (k !== 'table') h += grp('Which jump', `<div class="row">${seg('view', [['sj', 'Squat jump'], ['cmj', 'Countermovement'], ['both', 'Both']], S.view)}</div>`
+    + (gr ? `<div class="row">${seg('units', [['N', 'Newtons'], ['BW', '× body weight']], S.units)}${seg('zoom', [['all', 'Whole trial'], ['jump', 'Zoom to jump']], S.zoom)}</div>` : ''));
+  h += grp('Size', `<label class="xlab" for="xsScale"><span>Text and lines</span><b id="xsScaleV">${Math.round(STY.scale * 100)}%</b></label><input type="range" id="xsScale" min="0.8" max="2" step="0.05" value="${STY.scale}">`
+    + (gr ? `<label class="xlab" for="xsLw"><span>Force line thickness</span><b id="xsLwV">${Math.round(STY.lw * 100)}%</b></label><input type="range" id="xsLw" min="0.6" max="3" step="0.1" value="${STY.lw}">` : '')
+    + (k === 'graph' ? `<div class="row"><span class="xlab">Shape</span>${seg('shape', [['wide', 'Wide'], ['square', 'Square'], ['tall', 'Tall']], STY.shape)}</div>` : '')
+    + '<p class="hint">Looks small on your poster? Make the text and lines bigger here.</p>');
+  h += grp('Background', `<div class="row">${BGS.map(([c, n]) => `<button class="sw" data-bg="${c}" title="${n}" aria-label="${n}" aria-pressed="${STY.bg.toUpperCase() === c}" style="background:${c}"></button>`).join('')}<label class="xcol"><input type="color" data-bgpick value="${STY.bg}">Your poster colour</label></div>`
+    + `<div class="row">${chip('clear', 'See-through (no background)', STY.clear)}</div>` + (STY.clear ? '<p class="hint">Now pick your poster&rsquo;s colour above, so the text and small labels suit it.</p>' : ''));
+  h += grp('Colours', `<div class="row">${Object.entries(PRESETS).map(([id, p]) => `<button class="chip" data-preset="${id}" aria-pressed="${STY.preset === id}">${p.name}</button>`).join('')}</div>`
+    + `<div class="row">${colourKeys(k).map(([kk, l]) => `<label class="xcol"><input type="color" data-col="${kk}" value="${kk === 'curve' ? P.curve : kk === 'head' ? P.head : STY.col[kk]}">${l}</label>`).join('')}</div>`);
+  const ch = [['title', 'Title'], ['sub', 'Subtitle'], ['logos', 'Logos'], ['foot', 'Small print']];
+  if (gr) ch.push(['legend', 'Key'], ['s:phases', both ? 'Push labels' : 'Phase colours'], ['s:bwLine', 'Body weight line'], ['grid', 'Grid lines']);
+  if (k === 'graph') ch.push(['s:moments', 'Key moments']);
+  if (st) ch.push(['boxes', 'Grey boxes'], ['nums', 'Numbers'], ['names', 'Moment names'], ['values', 'Force and knee angle'], ['s:com', 'Centre of mass'], ['s:arrows', 'Force arrows'], ['s:angle', 'Knee angle']);
+  if (k === 'table') ch.push(['diff', 'Difference column'], ['colnums', 'Coloured numbers']);
+  h += grp('Show or hide', `<div class="row">${ch.map(([kk, l]) => chip(kk, l, kk.startsWith('s:') ? S[kk.slice(2)] : sh[kk])).join('')}</div>`);
+  if (k === 'table') h += grp('Table', `<div class="row">${seg('tstyle', [['stripes', 'Stripes'], ['lines', 'Lines'], ['clean', 'Clean']], STY.tstyle)}</div><span class="xlab">Rows</span><div class="row">${METRICS.map(m => `<button class="chip" data-row="${m.k}" aria-pressed="${STY.rows[m.k] !== false}">${m.name}</button>`).join('')}</div>`);
+  const [t0, s0] = XT[k](), o = STY.text[k] || {};
+  h += grp('Words', `<label class="xlab" for="xsT">Title</label><input type="text" id="xsT" value="${xe(gr ? S.titles[S.view] || '' : o.title || '')}" placeholder="${xe(t0)}"><label class="xlab" for="xsS">Subtitle</label><input type="text" id="xsS" value="${xe(o.sub || '')}" placeholder="${xe(s0)}">`);
+  h += '<div class="row"><button class="btn ghost" id="xsReset" type="button">Start again</button></div>';
+  $('#xsCtl').innerHTML = h; bindCtl();
+}
+function bindCtl(){
+  const ctl = $('#xsCtl'), k = XK, sh = STY.show, all = sel => ctl.querySelectorAll(sel);
+  const OPT = {phases:'#opt-phases', bwLine:'#opt-bw', moments:'#opt-moments', com:'#opt-com', arrows:'#opt-arrows', angle:'#opt-angle'};
+  all('[data-xs]').forEach(b => b.addEventListener('click', () => {
+    const kk = b.dataset.xs;
+    if (kk.startsWith('s:')){ const key = kk.slice(2); S[key] = !S[key]; $(OPT[key]).setAttribute('aria-pressed', S[key]); b.setAttribute('aria-pressed', S[key]); renderAll(); }
+    else if (kk === 'clear'){ STY.clear = !STY.clear; buildCtl(); }
+    else { sh[kk] = !sh[kk]; b.setAttribute('aria-pressed', sh[kk]); }
+    schedule();
+  }));
+  all('[data-xseg]').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const n = g.dataset.xseg, v = b.dataset.v;
+    if (n === 'view'){ setView(v); buildCtl(); }
+    else if (n === 'units' || n === 'zoom') document.querySelector(`[data-${n}="${v}"]`).click();
+    else STY[n] = v;
+    g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); schedule();
+  })));
+  const setBg = (c, rebuild) => { STY.bg = c.toUpperCase(); if (STY.preset !== 'custom') applyPreset(); if (rebuild) buildCtl(); schedule(); };
+  all('[data-bg]').forEach(b => b.addEventListener('click', () => setBg(b.dataset.bg, true)));
+  all('[data-bgpick]').forEach(i => { i.addEventListener('input', () => setBg(i.value, false)); i.addEventListener('change', () => setBg(i.value, true)); });
+  all('[data-preset]').forEach(b => b.addEventListener('click', () => { STY.preset = b.dataset.preset; STY.head = null; applyPreset(); buildCtl(); schedule(); }));
+  all('[data-col]').forEach(i => i.addEventListener('input', () => {
+    const kk = i.dataset.col; if (kk === 'head') STY.head = i.value; else { STY.col[kk] = i.value; STY.preset = 'custom'; all('[data-preset]').forEach(b => b.setAttribute('aria-pressed', false)); }
+    schedule();
+  }));
+  all('[data-row]').forEach(b => b.addEventListener('click', () => {
+    const r = b.dataset.row, on = STY.rows[r] !== false;
+    if (on && METRICS.filter(m => STY.rows[m.k] !== false).length < 2) return; // keep at least one row
+    STY.rows[r] = !on; b.setAttribute('aria-pressed', !on); schedule();
+  }));
+  const rng = (id, key) => { const i = $(id); if (i) i.addEventListener('input', () => { STY[key] = +i.value; $(id + 'V').textContent = Math.round(STY[key] * 100) + '%'; schedule(); }); };
+  rng('#xsScale', 'scale'); rng('#xsLw', 'lw');
+  $('#xsT').addEventListener('input', e => { if (k === 'graph' || k === 'poster'){ S.titles[S.view] = e.target.value; $('#chartTitle').value = e.target.value; } else (STY.text[k] = STY.text[k] || {}).title = e.target.value; schedule(); });
+  $('#xsS').addEventListener('input', e => { (STY.text[k] = STY.text[k] || {}).sub = e.target.value; schedule(); });
+  $('#xsReset').addEventListener('click', () => { STY = STY_DEF(); buildCtl(); schedule(); });
+}
+function showCustom(kind){
+  XK = kind;
+  $('#modalTitle').textContent = `${XNAME[kind][0]}: make it yours`;
+  $('#modalBody').innerHTML = `<div class="xs"><div class="xs-prev"><div class="xs-canvas" id="xsBox"></div>
+    <div class="row"><button class="btn" id="xsDl" type="button">Download picture</button><button class="btn ghost" id="xsCopy" type="button">Copy picture</button></div>
+    <p class="hint">Your choices are kept for every picture, so everything on your poster matches. Copy picture lets you paste straight into PowerPoint or Google Slides.</p></div>
+    <div class="xs-ctl" id="xsCtl"></div></div>`;
+  $('#modalActions').innerHTML = ''; $('#modalHint').textContent = '';
+  buildCtl(); drawPrev(); openModal(true);
+  $('#xsDl').addEventListener('click', () => XC.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = XNAME[XK][1](); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'));
+  $('#xsCopy').addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    try { await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r => XC.toBlob(r, 'image/png'))})]); btn.textContent = 'Copied: now paste it'; }
+    catch(err){ btn.textContent = 'Copy does not work here: use Download'; }
+    setTimeout(() => { btn.textContent = 'Copy picture'; }, 2500);
+  });
+}
 const JUMP_LAB_URL = 'https://tommyebright.github.io/marjon/jump-lab.html';
 const JUMP_LAB_QR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code for Jump Lab"><rect width="37" height="37" fill="#fff"/><path d="M2,2h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM5,2h1v1h-1zM6,2h1v1h-1zM7,2h1v1h-1zM8,2h1v1h-1zM10,2h1v1h-1zM11,2h1v1h-1zM12,2h1v1h-1zM13,2h1v1h-1zM18,2h1v1h-1zM20,2h1v1h-1zM21,2h1v1h-1zM22,2h1v1h-1zM23,2h1v1h-1zM25,2h1v1h-1zM28,2h1v1h-1zM29,2h1v1h-1zM30,2h1v1h-1zM31,2h1v1h-1zM32,2h1v1h-1zM33,2h1v1h-1zM34,2h1v1h-1zM2,3h1v1h-1zM8,3h1v1h-1zM10,3h1v1h-1zM13,3h1v1h-1zM14,3h1v1h-1zM16,3h1v1h-1zM18,3h1v1h-1zM19,3h1v1h-1zM22,3h1v1h-1zM25,3h1v1h-1zM26,3h1v1h-1zM28,3h1v1h-1zM34,3h1v1h-1zM2,4h1v1h-1zM4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM8,4h1v1h-1zM13,4h1v1h-1zM14,4h1v1h-1zM15,4h1v1h-1zM16,4h1v1h-1zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h1v1h-1zM28,4h1v1h-1zM30,4h1v1h-1zM31,4h1v1h-1zM32,4h1v1h-1zM34,4h1v1h-1zM2,5h1v1h-1zM4,5h1v1h-1zM5,5h1v1h-1zM6,5h1v1h-1zM8,5h1v1h-1zM10,5h1v1h-1zM11,5h1v1h-1zM12,5h1v1h-1zM14,5h1v1h-1zM20,5h1v1h-1zM21,5h1v1h-1zM24,5h1v1h-1zM25,5h1v1h-1zM26,5h1v1h-1zM28,5h1v1h-1zM30,5h1v1h-1zM31,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM2,6h1v1h-1zM4,6h1v1h-1zM5,6h1v1h-1zM6,6h1v1h-1zM8,6h1v1h-1zM11,6h1v1h-1zM15,6h1v1h-1zM18,6h1v1h-1zM19,6h1v1h-1zM20,6h1v1h-1zM26,6h1v1h-1zM28,6h1v1h-1zM30,6h1v1h-1zM31,6h1v1h-1zM32,6h1v1h-1zM34,6h1v1h-1zM2,7h1v1h-1zM8,7h1v1h-1zM11,7h1v1h-1zM13,7h1v1h-1zM16,7h1v1h-1zM17,7h1v1h-1zM18,7h1v1h-1zM19,7h1v1h-1zM20,7h1v1h-1zM28,7h1v1h-1zM34,7h1v1h-1zM2,8h1v1h-1zM3,8h1v1h-1zM4,8h1v1h-1zM5,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM14,8h1v1h-1zM16,8h1v1h-1zM18,8h1v1h-1zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h1v1h-1zM26,8h1v1h-1zM28,8h1v1h-1zM29,8h1v1h-1zM30,8h1v1h-1zM31,8h1v1h-1zM32,8h1v1h-1zM33,8h1v1h-1zM34,8h1v1h-1zM10,9h1v1h-1zM11,9h1v1h-1zM12,9h1v1h-1zM13,9h1v1h-1zM17,9h1v1h-1zM18,9h1v1h-1zM19,9h1v1h-1zM20,9h1v1h-1zM21,9h1v1h-1zM24,9h1v1h-1zM25,9h1v1h-1zM26,9h1v1h-1zM2,10h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM17,10h1v1h-1zM18,10h1v1h-1zM19,10h1v1h-1zM20,10h1v1h-1zM23,10h1v1h-1zM25,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM31,10h1v1h-1zM33,10h1v1h-1zM34,10h1v1h-1zM4,11h1v1h-1zM5,11h1v1h-1zM10,11h1v1h-1zM11,11h1v1h-1zM13,11h1v1h-1zM15,11h1v1h-1zM18,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM21,11h1v1h-1zM23,11h1v1h-1zM25,11h1v1h-1zM28,11h1v1h-1zM29,11h1v1h-1zM31,11h1v1h-1zM32,11h1v1h-1zM33,11h1v1h-1zM34,11h1v1h-1zM2,12h1v1h-1zM4,12h1v1h-1zM5,12h1v1h-1zM6,12h1v1h-1zM8,12h1v1h-1zM11,12h1v1h-1zM14,12h1v1h-1zM15,12h1v1h-1zM20,12h1v1h-1zM22,12h1v1h-1zM23,12h1v1h-1zM25,12h1v1h-1zM26,12h1v1h-1zM29,12h1v1h-1zM30,12h1v1h-1zM31,12h1v1h-1zM33,12h1v1h-1zM34,12h1v1h-1zM2,13h1v1h-1zM5,13h1v1h-1zM6,13h1v1h-1zM10,13h1v1h-1zM11,13h1v1h-1zM12,13h1v1h-1zM14,13h1v1h-1zM17,13h1v1h-1zM19,13h1v1h-1zM21,13h1v1h-1zM22,13h1v1h-1zM24,13h1v1h-1zM26,13h1v1h-1zM27,13h1v1h-1zM28,13h1v1h-1zM29,13h1v1h-1zM31,13h1v1h-1zM6,14h1v1h-1zM7,14h1v1h-1zM8,14h1v1h-1zM9,14h1v1h-1zM16,14h1v1h-1zM18,14h1v1h-1zM25,14h1v1h-1zM26,14h1v1h-1zM27,14h1v1h-1zM29,14h1v1h-1zM30,14h1v1h-1zM31,14h1v1h-1zM4,15h1v1h-1zM6,15h1v1h-1zM11,15h1v1h-1zM13,15h1v1h-1zM14,15h1v1h-1zM15,15h1v1h-1zM16,15h1v1h-1zM22,15h1v1h-1zM26,15h1v1h-1zM27,15h1v1h-1zM29,15h1v1h-1zM31,15h1v1h-1zM33,15h1v1h-1zM3,16h1v1h-1zM6,16h1v1h-1zM7,16h1v1h-1zM8,16h1v1h-1zM12,16h1v1h-1zM13,16h1v1h-1zM21,16h1v1h-1zM23,16h1v1h-1zM24,16h1v1h-1zM26,16h1v1h-1zM28,16h1v1h-1zM29,16h1v1h-1zM32,16h1v1h-1zM3,17h1v1h-1zM5,17h1v1h-1zM7,17h1v1h-1zM10,17h1v1h-1zM11,17h1v1h-1zM12,17h1v1h-1zM13,17h1v1h-1zM17,17h1v1h-1zM22,17h1v1h-1zM23,17h1v1h-1zM27,17h1v1h-1zM28,17h1v1h-1zM30,17h1v1h-1zM31,17h1v1h-1zM32,17h1v1h-1zM2,18h1v1h-1zM3,18h1v1h-1zM4,18h1v1h-1zM6,18h1v1h-1zM8,18h1v1h-1zM9,18h1v1h-1zM10,18h1v1h-1zM13,18h1v1h-1zM16,18h1v1h-1zM20,18h1v1h-1zM21,18h1v1h-1zM23,18h1v1h-1zM24,18h1v1h-1zM27,18h1v1h-1zM28,18h1v1h-1zM30,18h1v1h-1zM31,18h1v1h-1zM32,18h1v1h-1zM5,19h1v1h-1zM6,19h1v1h-1zM9,19h1v1h-1zM10,19h1v1h-1zM12,19h1v1h-1zM14,19h1v1h-1zM15,19h1v1h-1zM16,19h1v1h-1zM17,19h1v1h-1zM18,19h1v1h-1zM20,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM25,19h1v1h-1zM26,19h1v1h-1zM28,19h1v1h-1zM30,19h1v1h-1zM31,19h1v1h-1zM33,19h1v1h-1zM34,19h1v1h-1zM2,20h1v1h-1zM4,20h1v1h-1zM5,20h1v1h-1zM6,20h1v1h-1zM7,20h1v1h-1zM8,20h1v1h-1zM10,20h1v1h-1zM11,20h1v1h-1zM12,20h1v1h-1zM14,20h1v1h-1zM15,20h1v1h-1zM17,20h1v1h-1zM20,20h1v1h-1zM24,20h1v1h-1zM27,20h1v1h-1zM29,20h1v1h-1zM30,20h1v1h-1zM32,20h1v1h-1zM33,20h1v1h-1zM2,21h1v1h-1zM3,21h1v1h-1zM4,21h1v1h-1zM5,21h1v1h-1zM6,21h1v1h-1zM7,21h1v1h-1zM9,21h1v1h-1zM10,21h1v1h-1zM12,21h1v1h-1zM14,21h1v1h-1zM16,21h1v1h-1zM17,21h1v1h-1zM19,21h1v1h-1zM20,21h1v1h-1zM22,21h1v1h-1zM25,21h1v1h-1zM26,21h1v1h-1zM27,21h1v1h-1zM28,21h1v1h-1zM30,21h1v1h-1zM33,21h1v1h-1zM34,21h1v1h-1zM4,22h1v1h-1zM6,22h1v1h-1zM8,22h1v1h-1zM12,22h1v1h-1zM14,22h1v1h-1zM16,22h1v1h-1zM18,22h1v1h-1zM23,22h1v1h-1zM25,22h1v1h-1zM31,22h1v1h-1zM32,22h1v1h-1zM34,22h1v1h-1zM2,23h1v1h-1zM5,23h1v1h-1zM11,23h1v1h-1zM13,23h1v1h-1zM14,23h1v1h-1zM15,23h1v1h-1zM16,23h1v1h-1zM17,23h1v1h-1zM18,23h1v1h-1zM21,23h1v1h-1zM22,23h1v1h-1zM23,23h1v1h-1zM25,23h1v1h-1zM26,23h1v1h-1zM28,23h1v1h-1zM29,23h1v1h-1zM34,23h1v1h-1zM5,24h1v1h-1zM8,24h1v1h-1zM9,24h1v1h-1zM12,24h1v1h-1zM14,24h1v1h-1zM15,24h1v1h-1zM16,24h1v1h-1zM17,24h1v1h-1zM19,24h1v1h-1zM20,24h1v1h-1zM23,24h1v1h-1zM25,24h1v1h-1zM27,24h1v1h-1zM28,24h1v1h-1zM30,24h1v1h-1zM31,24h1v1h-1zM32,24h1v1h-1zM33,24h1v1h-1zM34,24h1v1h-1zM3,25h1v1h-1zM4,25h1v1h-1zM5,25h1v1h-1zM6,25h1v1h-1zM7,25h1v1h-1zM9,25h1v1h-1zM10,25h1v1h-1zM13,25h1v1h-1zM15,25h1v1h-1zM17,25h1v1h-1zM21,25h1v1h-1zM22,25h1v1h-1zM24,25h1v1h-1zM27,25h1v1h-1zM29,25h1v1h-1zM31,25h1v1h-1zM34,25h1v1h-1zM2,26h1v1h-1zM6,26h1v1h-1zM8,26h1v1h-1zM9,26h1v1h-1zM11,26h1v1h-1zM12,26h1v1h-1zM14,26h1v1h-1zM19,26h1v1h-1zM21,26h1v1h-1zM24,26h1v1h-1zM26,26h1v1h-1zM27,26h1v1h-1zM28,26h1v1h-1zM29,26h1v1h-1zM30,26h1v1h-1zM10,27h1v1h-1zM11,27h1v1h-1zM17,27h1v1h-1zM18,27h1v1h-1zM21,27h1v1h-1zM23,27h1v1h-1zM25,27h1v1h-1zM26,27h1v1h-1zM30,27h1v1h-1zM31,27h1v1h-1zM2,28h1v1h-1zM3,28h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM6,28h1v1h-1zM7,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM11,28h1v1h-1zM12,28h1v1h-1zM13,28h1v1h-1zM14,28h1v1h-1zM15,28h1v1h-1zM19,28h1v1h-1zM20,28h1v1h-1zM21,28h1v1h-1zM22,28h1v1h-1zM24,28h1v1h-1zM25,28h1v1h-1zM26,28h1v1h-1zM28,28h1v1h-1zM30,28h1v1h-1zM2,29h1v1h-1zM8,29h1v1h-1zM10,29h1v1h-1zM11,29h1v1h-1zM12,29h1v1h-1zM13,29h1v1h-1zM14,29h1v1h-1zM15,29h1v1h-1zM16,29h1v1h-1zM17,29h1v1h-1zM18,29h1v1h-1zM19,29h1v1h-1zM20,29h1v1h-1zM21,29h1v1h-1zM22,29h1v1h-1zM23,29h1v1h-1zM25,29h1v1h-1zM26,29h1v1h-1zM30,29h1v1h-1zM31,29h1v1h-1zM32,29h1v1h-1zM33,29h1v1h-1zM34,29h1v1h-1zM2,30h1v1h-1zM4,30h1v1h-1zM5,30h1v1h-1zM6,30h1v1h-1zM8,30h1v1h-1zM11,30h1v1h-1zM12,30h1v1h-1zM15,30h1v1h-1zM18,30h1v1h-1zM19,30h1v1h-1zM20,30h1v1h-1zM22,30h1v1h-1zM23,30h1v1h-1zM24,30h1v1h-1zM25,30h1v1h-1zM26,30h1v1h-1zM27,30h1v1h-1zM28,30h1v1h-1zM29,30h1v1h-1zM30,30h1v1h-1zM32,30h1v1h-1zM33,30h1v1h-1zM2,31h1v1h-1zM4,31h1v1h-1zM5,31h1v1h-1zM6,31h1v1h-1zM8,31h1v1h-1zM10,31h1v1h-1zM11,31h1v1h-1zM14,31h1v1h-1zM15,31h1v1h-1zM16,31h1v1h-1zM18,31h1v1h-1zM19,31h1v1h-1zM22,31h1v1h-1zM23,31h1v1h-1zM25,31h1v1h-1zM26,31h1v1h-1zM29,31h1v1h-1zM31,31h1v1h-1zM32,31h1v1h-1zM34,31h1v1h-1zM2,32h1v1h-1zM4,32h1v1h-1zM5,32h1v1h-1zM6,32h1v1h-1zM8,32h1v1h-1zM10,32h1v1h-1zM12,32h1v1h-1zM13,32h1v1h-1zM14,32h1v1h-1zM15,32h1v1h-1zM16,32h1v1h-1zM17,32h1v1h-1zM18,32h1v1h-1zM20,32h1v1h-1zM23,32h1v1h-1zM25,32h1v1h-1zM28,32h1v1h-1zM29,32h1v1h-1zM31,32h1v1h-1zM2,33h1v1h-1zM8,33h1v1h-1zM13,33h1v1h-1zM15,33h1v1h-1zM16,33h1v1h-1zM19,33h1v1h-1zM24,33h1v1h-1zM26,33h1v1h-1zM27,33h1v1h-1zM29,33h1v1h-1zM30,33h1v1h-1zM34,33h1v1h-1zM2,34h1v1h-1zM3,34h1v1h-1zM4,34h1v1h-1zM5,34h1v1h-1zM6,34h1v1h-1zM7,34h1v1h-1zM8,34h1v1h-1zM10,34h1v1h-1zM11,34h1v1h-1zM12,34h1v1h-1zM14,34h1v1h-1zM15,34h1v1h-1zM16,34h1v1h-1zM19,34h1v1h-1zM20,34h1v1h-1zM21,34h1v1h-1zM23,34h1v1h-1zM25,34h1v1h-1zM30,34h1v1h-1zM32,34h1v1h-1z" fill="#000"/></svg>`;
 $('#qrBtn').addEventListener('click', () => {
@@ -1411,10 +1595,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').
 document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => {
   pause(); const t = b.dataset.ex;
   const go = () => {
-    if (t === 'graph') showImage(exportGraph(), 'Graph', `${fileStem()}_force_time_graph.png`);
-    if (t === 'poster') showImage(exportPoster(), 'Poster figure', `${fileStem()}_poster_figure.png`);
-    if (t === 'strip') showImage(exportStrip(), 'Stick people', `${fileStem()}_stick_people.png`);
-    if (t === 'table') showImage(exportTable(), 'Results table', 'SJ_CMJ_results_table.png');
+    if (XFN[t]) showCustom(t);
     if (t === 'sheet') showImage(exportSheet(), 'Drawing sheet (A4)', 'Jump_drawing_sheet_A4.png');
     if (t === 'csvm') showText(csvMetrics(), 'Key numbers (CSV)', 'SJ_CMJ_key_numbers.csv');
     if (t === 'csvd') showText(csvData(), 'Force data (CSV)', `${fileStem()}_force_data.csv`);
