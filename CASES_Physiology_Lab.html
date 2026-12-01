@@ -463,20 +463,24 @@ function setDs(ds) {
   $('#dsClass').classList.toggle('on', ds === 'class'); $('#dsClass').setAttribute('aria-pressed', ds === 'class');
   clearInterval(classTimer); classTimer = null;
   if (ds === 'class') { loadClass(); classTimer = setInterval(function () { if (!document.hidden) loadClass(); }, 20000); }
-  $('#classLine').textContent = ds === 'class' ? 'Updates every 20 seconds while Whole class is on.' : '';
+  if (ds !== 'class') classLine('');
 }
 $('#dsSquad').addEventListener('click', function () { setDs('squad'); syncSelects(); render(); });
 $('#dsOurs').addEventListener('click', function () { setDs('ours'); state.preset = null; syncSelects(); render(); });
 $('#dsClass').addEventListener('click', function () { setDs('class'); state.preset = null; syncSelects(); render(); });
+function classLine(msg, bad) { var el = $('#classLine'); el.textContent = msg; el.className = 'note' + (bad ? ' status-bad' : ''); }
 function loadClass() {
   var code = sessionCode();
-  if (!CLASS_URL) { classInfo.err = 'Class sharing is not set up on this copy of the lab.'; render(); return; }
-  if (!code) { classInfo.err = 'Type the session code in Step 5 first.'; render(); return; }
-  fetch(CLASS_URL + '?session=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j.ok) throw new Error(j.error || 'The class sheet said no');
-    classRaw = j.rows || []; classInfo = { at: new Date(), err: '', code: code };
+  if (!CLASS_URL) { classInfo.err = 'Class sharing is not set up on this copy of the lab.'; classLine(classInfo.err, true); render(); return; }
+  if (!code) { classInfo.err = 'Type the session code in Step 5 first.'; classLine(classInfo.err, true); render(); return; }
+  classLine('Loading session ' + code + '...');
+  fetch(CLASS_URL + '?session=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+    var j; try { j = JSON.parse(t); } catch (e) { throw new Error('the class sheet sent back a page instead of data'); }
+    if (!j.ok) throw new Error(j.error || 'the class sheet said no');
+    classRaw = j.rows || []; classInfo = { at: new Date(), err: classRaw.length ? '' : 'No results for session ' + code + ' yet. Check this code matches the one the phones sent to.', code: code };
+    classLine('Session ' + code + ': ' + classRaw.length + (classRaw.length === 1 ? ' person' : ' people') + ' found at ' + classInfo.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '. Updates every 20 seconds.', !classRaw.length);
     if (state.ds === 'class') render();
-  }).catch(function (e) { classInfo.err = 'Could not load the class data (' + e.message + ').'; if (state.ds === 'class') render(); });
+  }).catch(function (e) { classInfo.err = 'Could not load the class data: ' + e.message + '.'; classLine(classInfo.err, true); if (state.ds === 'class') render(); });
 }
 
 /* ---------- data for the chart ---------- */
@@ -596,7 +600,7 @@ function render() {
       (Math.abs(c.r) < 0.1 ? 'Knowing one of these tells you almost nothing about the other.' : c.r > 0 ? 'Athletes with a higher ' + vx.label.toLowerCase() + ' tend to have a higher ' + vy.label.toLowerCase() + '.' : 'Athletes with a higher ' + vx.label.toLowerCase() + ' tend to have a lower ' + vy.label.toLowerCase() + '.') + '</p>' +
       (state.ds !== 'squad' && pts.length < 10 ? '<p class="note">With only ' + pts.length + ' people, one unusual result can change r a lot.</p>' : '');
   } else {
-    ins.innerHTML = '<p>' + (state.ds === 'ours' ? 'Add at least 3 people with both of these measures in Step 5.' : state.ds === 'class' ? (classInfo.err || 'Waiting for at least 3 people with both of these measures.') : 'Pick two different measures.') + '</p>';
+    ins.innerHTML = '<p>' + (state.ds === 'ours' ? 'Add at least 3 people with both of these measures in Step 5.' : state.ds === 'class' ? (classInfo.err || classRaw.length + (classRaw.length === 1 ? ' person' : ' people') + ' found for session ' + (classInfo.code || '') + ', but fewer than 3 have both of these measures. Try other measures in the drop-downs.') : 'Pick two different measures.') + '</p>';
   }
 }
 
