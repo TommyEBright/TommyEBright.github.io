@@ -190,6 +190,13 @@ details.think p{margin:8px 0 0;color:var(--muted)}
 .save .btn{margin-top:auto}
 footer{padding-block:30px 40px;color:var(--muted);font-size:.9rem}
 footer p{max-width:90ch}
+.qrwrap{position:fixed;inset:0;z-index:30;background:rgba(13,16,33,.88);display:flex;align-items:center;justify-content:center;padding:20px}
+.qrcard{background:#fff;color:#141833;border-radius:18px;padding:24px 28px;text-align:center;max-width:min(92vw,720px);width:100%}
+.qrcard h2{font-size:clamp(1.6rem,4vw,2.4rem)}
+.qrcard .code{font-family:var(--display);font-weight:700;font-size:clamp(2.2rem,7vw,4rem);letter-spacing:.06em;color:#0B8F80;line-height:1.1;margin:6px 0 10px}
+.qrcard .qr{width:min(60vh,78vw,460px);margin:0 auto;line-height:0}
+.qrcard .qr svg{width:100%;height:auto}
+.qrcard p{margin:10px 0 0;color:#596183;word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
 </style>
 </head>
@@ -299,7 +306,7 @@ footer p{max-width:90ch}
 
 <section class="block" id="ours"><div class="wrap">
   <div class="shead"><span class="num">Step 5</span><h2>Test yourselves</h2></div>
-  <p class="sub">Add your group's results (or your family's at home). Strength for your size and power for your size are worked out for you. Leave a box empty if you did not do that test. Then press <b>Plot our data</b> and see whether the same relationships appear. Use initials, not full names. Nothing you type leaves this device.</p>
+  <p class="sub">Add your group's results (or your family's at home). Strength for your size and power for your size are worked out for you. Leave a box empty if you did not do that test. Then press <b>Plot our data</b> and see whether the same relationships appear. Use initials, not full names. Your results stay on this device unless you press <b>Send to class</b>.</p>
   <div class="panel" style="margin-bottom:12px"><p style="margin:0"><b>Back dyno:</b> type the reading in <b>kg</b>, exactly as the dial shows it. The lab turns it into newtons for you: <b>peak force (N) = back dyno (kg) &times; 9.81</b>. One kilogram of force is the pull of gravity on 1 kg, which is 9.81 N. If you see <b>Check: kg?</b>, the number is too big to be a dial reading in kg.</p></div>
   <div class="tablewrap"><table class="ours"><thead><tr><th>Initials</th><th>Body mass (kg)</th><th>Back dyno (kg)</th><th>Jump height (cm)</th><th>Wattbike peak power (W)</th><th>RSI</th><th>Peak force (N)</th><th>Strength for size (N/kg)</th><th>Power for size (W/kg)</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead><tbody id="oursBody"></tbody></table></div>
   <div class="rowbtns"><button class="btn" id="addRow">+ Add a person</button><button class="btn primary" id="plotOurs">Plot our data</button><button class="btn" id="clearOurs">Clear table</button></div>
@@ -310,6 +317,7 @@ footer p{max-width:90ch}
     <div class="field"><label for="grp">Group name (optional)</label><input id="grp" maxlength="20" autocomplete="off" placeholder="e.g. Team 3"></div>
     <button class="btn primary" id="sendClass" type="button">Send to class</button></div>
     <p class="note" id="sendStatus" role="status" style="margin:10px 0 0"></p>
+    <p class="note" style="margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)"><b>Teacher:</b> type the session code, then <button class="btn" id="showQR" type="button" style="padding:5px 10px">Show joining QR</button> on the projector. Students scan it and the lab opens here with the code already filled in.</p>
   </div>
   <p class="note">Peak force (N) = back dyno (kg) &times; 9.81. Peak power comes from the 6 second Wattbike sprint. At home you can leave the strength and power boxes empty and compare body mass with jump height. You need at least 3 people to work out a relationship.</p>
 </div></section>
@@ -765,6 +773,39 @@ $('#plotOurs').addEventListener('click', function () {
       .then(function () { btn.disabled = false; });
   });
 })();
+
+/* ---------- joining QR for the projector ---------- */
+var LAB_URL = 'https://tommyebright.github.io/CASES_Physiology_Lab.html';
+function loadQRLib() {
+  return new Promise(function (ok, no) {
+    if (window.qrcode) return ok();
+    var sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+    sc.onload = function () { ok(); }; sc.onerror = function () { no(new Error('QR maker did not load')); };
+    document.head.appendChild(sc);
+  });
+}
+function qrSvg(text) {
+  var q = window.qrcode(0, 'M'); q.addData(text); q.make();
+  var n = q.getModuleCount(), b = 3, d = '';
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + b) + ',' + (r + b) + 'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + 2 * b) + ' ' + (n + 2 * b) + '" shape-rendering="crispEdges" role="img" aria-label="QR code that opens the lab with the session code filled in"><rect width="100%" height="100%" fill="#fff"/><path fill="#141833" d="' + d + '"/></svg>';
+}
+$('#showQR').addEventListener('click', function () {
+  var code = sessionCode();
+  if (!code) { var st = $('#sendStatus'); st.className = 'note status-bad'; st.textContent = 'Type the session code first, then show the QR.'; $('#sess').focus(); return; }
+  var url = LAB_URL + '?session=' + encodeURIComponent(code) + '#ours';
+  var wrap = document.createElement('div'); wrap.className = 'qrwrap'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', 'Joining QR code');
+  wrap.innerHTML = '<div class="qrcard"><h2>Scan to send your results</h2><div class="code">' + code.replace(/[<>&"]/g, '') + '</div><div class="qr">Making the QR code...</div><p>' + url.replace(/&/g, '&amp;') + '</p><p><button class="btn primary" type="button">Close</button></p></div>';
+  document.body.appendChild(wrap);
+  function close() { wrap.remove(); document.removeEventListener('keydown', esc); }
+  function esc(e) { if (e.key === 'Escape') close(); }
+  wrap.addEventListener('click', function (e) { if (e.target === wrap || e.target.tagName === 'BUTTON') close(); });
+  document.addEventListener('keydown', esc);
+  wrap.querySelector('button').focus();
+  loadQRLib().then(function () { wrap.querySelector('.qr').innerHTML = qrSvg(url); })
+    .catch(function () { wrap.querySelector('.qr').innerHTML = '<p>The QR code could not be made without the internet. Students can type the address below instead.</p>'; });
+});
 
 /* ---------- saving ---------- */
 function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Saved ' + name); }
