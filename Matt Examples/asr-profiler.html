@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed Reserve Profiler | Dr Matthew Ellis</title>
+<meta name="description" content="Calculate maximal aerobic speed, maximal sprint speed and the anaerobic speed reserve, classify the locomotor profile and prescribe individual interval running distances. Runs entirely in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+/* Theme before first paint: saved choice, else light inside an iframe (Canvas), else the system setting */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('asr_theme'); } catch (e) {}
+  var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if (!t) t = framed ? 'light' : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+/* =====================================================================
+   DESIGN SYSTEM
+   Brand: Midnight #101820 · Deep teal #1F4E5A · Aqua #5B9BA6 · Amber #E9A23B · Ivory #F6F3EE
+   Every colour, radius and font used below comes from these tokens.
+   ===================================================================== */
+:root {
+  --midnight: #101820; --teal: #1F4E5A; --aqua: #5B9BA6; --amber: #E9A23B; --ivory: #F6F3EE;
+
+  /* Light theme: warm ivory editorial */
+  --bg: #F6F3EE;
+  --surface: #FFFFFF;
+  --surface-2: #FAF8F4;
+  --surface-3: #F1EDE6;
+  --border: #E4DFD6;
+  --border-strong: #CFC7BA;
+  --text: #101820;
+  --text-2: #3E4A53;
+  --text-3: #6A747C;
+  --accent: #1F4E5A;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(31, 78, 90, 0.08);
+  --accent-2: #5B9BA6;
+  --amber-ink: #9A6213;
+  --amber-soft: rgba(233, 162, 59, 0.16);
+  --danger: #A8432F;
+  --danger-soft: rgba(168, 67, 47, 0.09);
+  --ok: #2F6E57;
+  --ok-soft: rgba(47, 110, 87, 0.10);
+  --focus: #5B9BA6;
+
+  /* Chart tokens */
+  --c-trace: #101820;
+  --c-model: #1F4E5A;
+  --c-obs: #E9A23B;
+  --c-grid: #ECE7DF;
+  --c-axis: #8A9198;
+  --c-band-hi: rgba(168, 67, 47, 0.10);
+  --c-band-mid: rgba(233, 162, 59, 0.14);
+  --c-cum: #5B9BA6;
+  --z1: #D5E3E6; --z2: #A3C6CC; --z3: #5B9BA6; --z4: #E9A23B; --z5: #B8513A;
+
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-lg: 12px;
+  --font-head: 'Manrope', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --shadow: 0 1px 2px rgba(16, 24, 32, 0.04);
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+:root[data-theme="dark"] {
+  /* Dark theme: midnight laboratory */
+  --bg: #0B1218;
+  --surface: #101820;
+  --surface-2: #131E27;
+  --surface-3: #18252F;
+  --border: #22313C;
+  --border-strong: #31424F;
+  --text: #ECF0F2;
+  --text-2: #B3BEC5;
+  --text-3: #808D96;
+  --accent: #6FB0BB;
+  --accent-ink: #0B1218;
+  --accent-soft: rgba(111, 176, 187, 0.12);
+  --accent-2: #8CC3CC;
+  --amber-ink: #F0B65E;
+  --amber-soft: rgba(233, 162, 59, 0.14);
+  --danger: #E3836F;
+  --danger-soft: rgba(227, 131, 111, 0.12);
+  --ok: #6CC39A;
+  --ok-soft: rgba(108, 195, 154, 0.12);
+  --focus: #8CC3CC;
+
+  --c-trace: #E3E9EC;
+  --c-model: #6FB0BB;
+  --c-obs: #E9A23B;
+  --c-grid: #1C2932;
+  --c-axis: #6E7C86;
+  --c-band-hi: rgba(227, 131, 111, 0.13);
+  --c-band-mid: rgba(233, 162, 59, 0.11);
+  --c-cum: #8CC3CC;
+  --z1: #26414A; --z2: #33616B; --z3: #5B9BA6; --z4: #E9A23B; --z5: #D9694F;
+  --shadow: none;
+}
+
+/* =====================================================================
+   BASE
+   ===================================================================== */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 400 14.5px/1.55 var(--font-body);
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  transition: background-color .25s var(--ease), color .25s var(--ease);
+}
+h1, h2, h3, h4 { font-family: var(--font-head); color: var(--text); margin: 0; letter-spacing: -0.01em; }
+a { color: var(--accent); text-underline-offset: 2px; }
+p { margin: 0 0 10px; }
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.label { font: 600 10.5px/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.muted { color: var(--text-3); }
+.hidden { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.shell { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+@media (max-width: 640px) { .shell { padding: 0 14px; } }
+
+/* =====================================================================
+   MASTHEAD
+   ===================================================================== */
+.masthead { border-bottom: 1px solid var(--border); background: var(--surface); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.crumbs { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--text-3); flex-wrap: wrap; }
+.crumbs a { color: var(--text-2); text-decoration: none; }
+.crumbs a:hover { color: var(--accent); }
+.crumbs .sep { opacity: .5; }
+.tools { display: flex; gap: 8px; align-items: center; }
+
+.titleblock { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; padding: 28px 0 26px; align-items: end; }
+@media (max-width: 900px) { .titleblock { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px 0; } }
+.eyebrow { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.tag { font: 500 11px/1 var(--font-mono); padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text-2); background: var(--surface-2); }
+.tag.accent { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+.tag.amber { border-color: transparent; background: var(--amber-soft); color: var(--amber-ink); }
+.titleblock h1 { font-weight: 800; font-size: clamp(30px, 4.2vw, 46px); line-height: 1.04; letter-spacing: -0.025em; }
+.titleblock h1 span { color: var(--accent); }
+.titleblock .lede { margin: 12px 0 0; max-width: 620px; color: var(--text-2); font-size: 15px; }
+.meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-2); }
+.meta div { padding: 10px 12px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0 -1px -1px 0; min-width: 0; }
+.meta dt { margin: 0 0 4px; }
+.meta dd { margin: 0; font: 500 13px/1.3 var(--font-mono); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; font: 600 13px/1 var(--font-body); padding: 9px 13px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+  cursor: pointer; text-decoration: none; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); color: var(--accent-ink); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+.btn.ghost:hover { background: var(--surface-3); color: var(--text); }
+.btn.danger { color: var(--danger); }
+.btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.btn.sm { padding: 6px 10px; font-size: 12px; }
+.btn.icon { padding: 8px; width: 36px; height: 36px; justify-content: center; }
+.btn svg { width: 15px; height: 15px; flex: none; }
+
+/* Export menu */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 230px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 6px; box-shadow: 0 12px 32px -12px rgba(16,24,32,.28); }
+.menu-list button { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: center; background: none; border: 0; padding: 9px 10px; border-radius: 6px; font: 500 13px var(--font-body); color: var(--text); cursor: pointer; text-align: left; }
+.menu-list button:hover:not(:disabled) { background: var(--surface-3); }
+.menu-list button:disabled { opacity: .4; cursor: not-allowed; }
+.menu-list .ext { font: 500 11px var(--font-mono); color: var(--text-3); }
+
+/* =====================================================================
+   SECTION NAV
+   ===================================================================== */
+.secnav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--border); }
+.secnav .shell { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.secnav .shell::-webkit-scrollbar { display: none; }
+.tab {
+  position: relative; display: inline-flex; align-items: baseline; gap: 8px; padding: 14px 14px 13px; border: 0; background: none; cursor: pointer;
+  font: 600 13.5px/1 var(--font-head); color: var(--text-3); white-space: nowrap; transition: color .15s var(--ease);
+}
+.tab .n { font: 500 11px var(--font-mono); color: var(--text-3); }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); }
+.tab[aria-selected="true"] .n { color: var(--accent); }
+.tab::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); transform: scaleX(0); transition: transform .2s var(--ease); }
+.tab[aria-selected="true"]::after { transform: scaleX(1); }
+
+/* =====================================================================
+   LAYOUT AND PANELS
+   ===================================================================== */
+main { padding: 28px 0 56px; }
+.view { display: none; animation: fade .25s var(--ease); }
+.view.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .view { animation: none; } * { transition: none !important; } }
+
+.view-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+.view-head h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.view-head p { margin: 6px 0 0; color: var(--text-2); max-width: 720px; }
+.step-no { font: 500 12px var(--font-mono); color: var(--accent); margin-bottom: 6px; }
+
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+.span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+@media (max-width: 1020px) { .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; } }
+.stack { display: grid; gap: 16px; min-width: 0; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.card-head h3 { font-size: 14.5px; font-weight: 700; }
+.card-head .sub { font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+.card-body { padding: 18px; }
+.card-body.tight { padding: 0; }
+.card-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+@media (min-width: 1021px) { .sticky { position: sticky; top: 64px; } }
+
+/* Forms */
+.fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field label { font: 600 11px/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.field label .opt { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-3); opacity: .8; }
+.field input, .field select, .field textarea {
+  width: 100%; font: 400 14px var(--font-body); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); padding: 9px 11px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.field input[type="number"] { font-family: var(--font-mono); }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field .hint { font-size: 12px; color: var(--text-3); }
+.field input.err { border-color: var(--danger); background: var(--danger-soft); }
+fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+fieldset legend { padding: 0; margin-bottom: 10px; }
+.divider { height: 1px; background: var(--border); margin: 18px 0; border: 0; }
+
+/* Segmented control */
+.seg { display: inline-flex; background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; gap: 2px; }
+.seg button { border: 0; background: none; padding: 6px 10px; border-radius: 6px; font: 600 12px var(--font-body); color: var(--text-3); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+
+/* Callouts */
+.callout { display: grid; grid-template-columns: 3px 1fr; gap: 12px; padding: 11px 14px 11px 0; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13.5px; color: var(--text-2); margin: 0 0 10px; }
+.callout::before { content: ""; border-radius: 3px 0 0 3px; background: var(--accent-2); }
+.callout.warn::before { background: var(--amber); }
+.callout.err::before { background: var(--danger); }
+.callout.ok::before { background: var(--ok); }
+.callout strong { color: var(--text); }
+
+/* Upload */
+.drop {
+  border: 1.5px dashed var(--border-strong); border-radius: var(--radius); padding: 20px; text-align: center; cursor: pointer; background: var(--surface-2);
+  transition: border-color .15s var(--ease), background-color .15s var(--ease);
+}
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { font-family: var(--font-head); font-size: 14px; }
+.drop .small { font-size: 12px; color: var(--text-3); margin: 4px 0 0; }
+.file-chip { display: flex; gap: 10px; align-items: center; margin-top: 10px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: 12.5px; text-align: left; }
+.file-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.file-chip.loading .dot { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.file-chip .name { font-weight: 600; color: var(--text); word-break: break-all; }
+.file-chip .sub { font: 11.5px var(--font-mono); color: var(--text-3); }
+
+/* Metric cards */
+.metrics { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 13px; min-width: 0; position: relative; }
+.metric .label { display: flex; justify-content: space-between; gap: 6px; }
+.metric .value { font: 500 30px/1.1 var(--font-mono); letter-spacing: -0.03em; margin-top: 8px; color: var(--text); }
+.metric .value .u { font: 500 12px var(--font-mono); color: var(--text-3); margin-left: 5px; letter-spacing: 0; }
+.metric .note { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+.metric.hero { padding: 18px 18px 16px; }
+.metric.hero .value { font-size: 40px; }
+.metric.hero::before { content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.metric.hero.amber::before { background: var(--amber); }
+.metrics.compact { grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); }
+@media (max-width: 520px) { .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.metrics.compact .metric { padding: 11px 13px; }
+.metrics.compact .metric .value { font-size: 20px; margin-top: 6px; }
+
+/* Guideline bar: shows where a single value sits against a weekly guideline band */
+.guide { margin-top: 12px; }
+.guide .track { position: relative; height: 6px; background: var(--surface-3); border-radius: 99px; overflow: visible; }
+.guide .band { position: absolute; top: -3px; bottom: -3px; background: var(--accent-soft); border: 1px dashed var(--accent-2); border-radius: 4px; }
+.guide .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--accent); transition: width .5s var(--ease); }
+.guide.amber .fill { background: var(--amber); }
+.guide .cap { display: flex; justify-content: space-between; font: 11px var(--font-mono); color: var(--text-3); margin-top: 7px; gap: 8px; }
+
+/* Equation display */
+.equation { font: 500 clamp(17px, 2.2vw, 22px)/1.3 var(--font-mono); color: var(--text); padding: 18px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); text-align: center; overflow-x: auto; white-space: nowrap; }
+.equation sup { font-size: .62em; vertical-align: .9em; }
+.equation .k { color: var(--accent); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.data { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+table.data th { position: sticky; top: 0; background: var(--surface-2); text-align: left; padding: 10px 12px; font: 600 10.5px/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.data th.sortable { cursor: pointer; user-select: none; }
+table.data th.sortable:hover { color: var(--text); }
+table.data th .arrow { font-family: var(--font-mono); margin-left: 4px; opacity: .35; }
+table.data th[aria-sort="ascending"] .arrow, table.data th[aria-sort="descending"] .arrow { opacity: 1; color: var(--accent); }
+table.data td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text-2); }
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data tbody tr { transition: background-color .12s var(--ease); }
+table.data tbody tr:hover { background: var(--surface-2); }
+table.data .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+table.data th.num { text-align: right; }
+table.data .strong { color: var(--text); font-weight: 600; }
+table.data input, table.data select { font: 13px var(--font-body); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 7px; }
+table.data input[type="number"] { width: 78px; font-family: var(--font-mono); text-align: right; }
+table.data .resid-pos { color: var(--amber-ink); } table.data .resid-neg { color: var(--accent); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 600 11px/1 var(--font-body); padding: 5px 8px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.amber { background: var(--amber-soft); color: var(--amber-ink); }
+.pill.danger { background: var(--danger-soft); color: var(--danger); }
+.pill.accent { background: var(--accent-soft); color: var(--accent); }
+.pill.plain::before { display: none; }
+
+/* Charts */
+.chart-box { position: relative; }
+.chart-box canvas { display: block; width: 100%; height: 320px; }
+.chart-box.short canvas { height: 240px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-2); padding: 12px 18px 0; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.legend i.dot { width: 8px; height: 8px; border-radius: 50%; }
+.legend i.box { width: 12px; height: 10px; border-radius: 2px; }
+.tooltip {
+  position: absolute; pointer-events: none; z-index: 20; min-width: 150px; padding: 9px 11px; border-radius: var(--radius-sm);
+  background: var(--midnight); color: #F6F3EE; font: 12px/1.45 var(--font-body); box-shadow: 0 10px 24px -10px rgba(0,0,0,.45);
+  opacity: 0; transform: translateY(3px); transition: opacity .12s var(--ease), transform .12s var(--ease);
+}
+:root[data-theme="dark"] .tooltip { background: #F6F3EE; color: #101820; }
+.tooltip.show { opacity: 1; transform: none; }
+.tooltip .t-title { font: 600 11px var(--font-mono); opacity: .7; margin-bottom: 4px; }
+.tooltip .t-row { display: flex; justify-content: space-between; gap: 14px; }
+.tooltip .t-row b { font: 500 12px var(--font-mono); }
+
+/* Zone bars */
+.zones { display: grid; gap: 10px; }
+.zone .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; }
+.zone .row .num { font-family: var(--font-mono); color: var(--text); }
+.zone .row .w { font: 11px var(--font-mono); color: var(--text-3); }
+.zone .bar { height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+.zone .bar div { height: 100%; border-radius: 99px; transition: width .5s var(--ease); }
+.stackbar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--surface-3); margin: 4px 0 14px; }
+.stackbar div { height: 100%; transition: width .5s var(--ease); }
+
+/* Interpretation panel: three levels of explanation */
+.interp .levels { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.interp .levels button { border: 0; background: none; padding: 12px 8px; margin: 0 4px; font: 600 12.5px var(--font-head); color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.interp .levels button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.interp .level { display: none; padding: 16px 18px; font-size: 13.5px; color: var(--text-2); }
+.interp .level.active { display: block; }
+.interp .level p:last-child { margin-bottom: 0; }
+.interp .level ul { margin: 0; padding-left: 18px; }
+.interp .level li { margin-bottom: 6px; }
+.interp code, .methods code { font: 12.5px var(--font-mono); background: var(--surface-3); padding: 1px 5px; border-radius: 4px; color: var(--text); }
+
+/* Empty states */
+.empty { display: grid; place-items: center; text-align: center; padding: 44px 24px; color: var(--text-3); }
+.empty .glyph { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-3); color: var(--accent); margin-bottom: 14px; }
+.empty .glyph svg { width: 24px; height: 24px; }
+.empty h4 { font-size: 15.5px; margin-bottom: 6px; color: var(--text); }
+.empty p { max-width: 380px; margin: 0 auto 14px; font-size: 13.5px; }
+
+/* Methods page */
+.methods h3 { font-size: 17px; font-weight: 700; margin: 0 0 10px; }
+.methods p, .methods li { color: var(--text-2); }
+.formula { font: 500 14px var(--font-mono); padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); overflow-x: auto; white-space: nowrap; margin: 10px 0 14px; color: var(--text); }
+.refs { padding-left: 18px; }
+.refs li { margin-bottom: 8px; font-size: 13px; }
+.flow { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); counter-reset: s; }
+.flow div { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: 13.5px; color: var(--text-2); }
+.flow b { display: block; font: 700 13.5px var(--font-head); color: var(--text); margin-bottom: 4px; }
+.flow b::before { counter-increment: s; content: "0" counter(s) "  "; font: 500 12px var(--font-mono); color: var(--accent); }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); background: var(--midnight); color: var(--ivory); padding: 11px 16px; border-radius: var(--radius-sm); font-size: 13px; opacity: 0; pointer-events: none; transition: all .2s var(--ease); z-index: 100; max-width: calc(100vw - 28px); }
+:root[data-theme="dark"] .toast { background: var(--ivory); color: var(--midnight); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Footer */
+.site-foot { border-top: 1px solid var(--border); padding: 22px 0 28px; font-size: 12.5px; color: var(--text-3); }
+.site-foot .shell { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.site-foot a { color: var(--text-2); text-decoration: none; margin-right: 16px; }
+
+/* Embedded in Canvas: drop the site chrome, keep the tool */
+body.embed .crumbs .site, body.embed .site-foot, body.embed #site-nav-block { display: none; }
+body.embed .titleblock { padding: 18px 0; }
+body.embed .titleblock h1 { font-size: clamp(24px, 3.4vw, 32px); }
+body.embed .titleblock .lede { display: none; }
+body.embed main { padding-top: 20px; }
+.only-embed { display: none; }
+body.embed .only-embed { display: inline-flex; }
+</style>
+</head>
+<body>
+<style>
+/* Profiler additions */
+.method-seg { margin-bottom: 14px; display: flex; flex-wrap: wrap; }
+.calc-line { font: 500 12.5px var(--font-mono); color: var(--text-3); margin-top: 10px; overflow-wrap: anywhere; }
+.calc-line b { color: var(--text); font-weight: 600; }
+.band-key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-2); margin-top: 10px; }
+.band-key span { display: inline-flex; align-items: center; gap: 6px; }
+.band-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+table.data tr.hl td { background: var(--amber-soft); }
+table.data td.name-cell input { width: 130px; text-align: left; font-family: var(--font-body); }
+table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(--font-body); }
+.big-target { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.chart-box.ladder canvas { height: 150px; }
+.chart-box.tall canvas { height: 360px; }
+.metrics.two { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
+.metric .value { overflow-wrap: anywhere; }
+.quote { font-size: 13px; color: var(--text-2); border-left: 3px solid var(--accent-2); padding: 4px 0 4px 12px; margin: 10px 0 0; }
+</style>
+
+<header class="masthead">
+  <div class="shell">
+    <div class="topbar">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a class="site" href="../index.html">Dr Matthew Ellis</a><span class="sep site">/</span>
+        <a class="site" href="../teaching.html">Teaching &amp; Learning</a><span class="sep site">/</span>
+        <span>Physiology tools</span>
+        <a class="only-embed" href="https://tommyebright.github.io/Matt%20Examples/asr-profiler.html" target="_blank" rel="noopener" style="margin-left:6px;">Open full screen ↗</a>
+      </nav>
+      <div class="tools">
+        <details class="menu" id="export-menu">
+          <summary class="btn sm" aria-label="Export">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Export
+          </summary>
+          <div class="menu-list" role="menu">
+            <button type="button" role="menuitem" data-export="squad">Squad profile <span class="ext">.csv</span></button>
+            <button type="button" role="menuitem" data-export="plan">Session plan for the squad <span class="ext">.csv</span></button>
+            <button type="button" role="menuitem" data-export="template">Blank data template <span class="ext">.csv</span></button>
+            <button type="button" role="menuitem" data-export="chart">Chart on this page <span class="ext">.png</span></button>
+          </div>
+        </details>
+        <button class="btn icon" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="i-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z"/></svg>
+          <svg class="i-sun hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="titleblock">
+      <div>
+        <div class="eyebrow"><span class="tag accent">SESH54</span><span class="tag">Locomotor profile</span><span class="tag">HIIT prescription</span></div>
+        <h1>Speed Reserve <span>Profiler</span></h1>
+        <p class="lede">Calculate maximal aerobic speed, maximal sprint speed and the anaerobic speed reserve, classify the profile, then turn it into individual running distances for interval sessions. Compare a whole squad to see why the same percentage of MAS is not the same effort for everyone. Everything runs in your browser and no data leave your device.</p>
+      </div>
+      <dl class="meta" aria-label="Profile summary">
+        <div><dt class="label">Athlete</dt><dd id="meta-name">–</dd></div>
+        <div><dt class="label">ASR</dt><dd id="meta-asr">–</dd></div>
+        <div><dt class="label">SRR</dt><dd id="meta-srr">–</dd></div>
+        <div><dt class="label">Session</dt><dd id="meta-session">–</dd></div>
+        <div><dt class="label">Squad</dt><dd id="meta-squad">0</dd></div>
+        <div><dt class="label">Last change</dt><dd id="meta-updated">–</dd></div>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="secnav" aria-label="Profiler sections">
+  <div class="shell" role="tablist">
+    <button class="tab" role="tab" data-tab="profile" aria-selected="true" aria-controls="tab-profile"><span class="n">01</span>Athlete profile</button>
+    <button class="tab" role="tab" data-tab="plan" aria-selected="false" aria-controls="tab-plan"><span class="n">02</span>Session planner</button>
+    <button class="tab" role="tab" data-tab="squad" aria-selected="false" aria-controls="tab-squad"><span class="n">03</span>Squad comparison</button>
+    <button class="tab" role="tab" data-tab="help" aria-selected="false" aria-controls="tab-help"><span class="n">04</span>Methods &amp; guide</button>
+  </div>
+</nav>
+
+<main class="shell">
+  <div id="storage-warning" class="callout warn hidden"><span><strong>Storage is blocked in this browser</strong> (common inside Canvas on Safari). The profiler still works, but your squad will not be remembered after you close the tab. Export it as a CSV, or open the profiler in its own tab.</span></div>
+
+  <!-- ================================================================
+       01 ATHLETE PROFILE
+       ================================================================ -->
+  <section class="view active" id="tab-profile" role="tabpanel" aria-labelledby="h-profile">
+    <div class="view-head">
+      <div>
+        <div class="step-no">01 / 04</div>
+        <h2 id="h-profile">Athlete profile</h2>
+        <p>The anaerobic speed reserve (ASR) is the range of running speeds between maximal aerobic speed (MAS) and maximal sprint speed (MSS). Enter one athlete's field test results to calculate it.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="ex-load" type="button">Load the worked example</button>
+        <button class="btn ghost" id="ex-clear" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="span-5 stack">
+        <div class="card">
+          <div class="card-head"><div><h3>Athlete</h3><div class="sub">Name or code, used in the squad table</div></div></div>
+          <div class="card-body">
+            <div class="fields">
+              <div class="field"><label for="a-name">Name or code</label><input type="text" id="a-name" autocomplete="off" placeholder="e.g. Player 01"></div>
+              <div class="field"><label for="a-pos">Position or event <span class="opt">optional</span></label><input type="text" id="a-pos" autocomplete="off" placeholder="e.g. FB"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3>Maximal aerobic speed</h3><div class="sub">The lowest running speed that elicits V̇O₂max</div></div></div>
+          <div class="card-body">
+            <div class="seg method-seg" role="group" aria-label="MAS method">
+              <button type="button" data-mas="tt" aria-pressed="true">Time trial</button>
+              <button type="button" data-mas="speed" aria-pressed="false">Known speed</button>
+            </div>
+            <div class="fields" id="mas-tt">
+              <div class="field"><label for="tt-dist">Distance <span class="opt">m</span></label><input type="number" id="tt-dist" min="800" max="3200" step="100" inputmode="numeric"></div>
+              <div class="field"><label for="tt-time">Time <span class="opt">mm:ss</span></label><input type="text" id="tt-time" placeholder="7:34.5" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <div class="fields hidden" id="mas-speed-box">
+              <div class="field"><label for="mas-speed">MAS <span class="opt">km·h⁻¹</span></label><input type="number" id="mas-speed" min="8" max="26" step="0.1" inputmode="decimal"><span class="hint">From a lab test (vV̇O₂max) or an incremental field test such as the UMTT</span></div>
+            </div>
+            <div id="mas-note" class="calc-line"></div>
+            <div id="mas-warn" class="callout warn hidden" style="margin:10px 0 0;"><span></span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3>Maximal sprint speed</h3><div class="sub">The fastest speed the athlete can reach</div></div></div>
+          <div class="card-body">
+            <div class="seg method-seg" role="group" aria-label="MSS method">
+              <button type="button" data-mss="fly" aria-pressed="true">Flying sprint</button>
+              <button type="button" data-mss="speed" aria-pressed="false">Known speed</button>
+            </div>
+            <div class="fields" id="mss-fly">
+              <div class="field"><label for="fly-dist">Timed zone <span class="opt">m</span></label><input type="number" id="fly-dist" min="5" max="40" step="1" inputmode="numeric"></div>
+              <div class="field"><label for="fly-time">Fastest time <span class="opt">s</span></label><input type="number" id="fly-time" min="0.5" max="6" step="0.01" inputmode="decimal"></div>
+            </div>
+            <div class="fields hidden" id="mss-speed-box">
+              <div class="field"><label for="mss-speed">MSS <span class="opt">km·h⁻¹</span></label><input type="number" id="mss-speed" min="15" max="45" step="0.1" inputmode="decimal"><span class="hint">From radar, laser or timing gates. GPS is not recommended for MSS</span></div>
+            </div>
+            <div id="mss-note" class="calc-line"></div>
+            <div id="mss-warn" class="callout warn hidden" style="margin:10px 0 0;"><span></span></div>
+          </div>
+          <div class="card-foot">
+            <button class="btn primary" id="save-athlete" type="button">Add to squad</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="span-7 stack">
+        <div class="metrics two">
+          <div class="metric"><div class="label"><span>MAS</span></div><div class="value" id="m-mas">–</div><div class="note" id="m-mas-ms">–</div></div>
+          <div class="metric"><div class="label"><span>MSS</span></div><div class="value" id="m-mss">–</div><div class="note" id="m-mss-ms">–</div></div>
+          <div class="metric hero"><div class="label"><span>ASR = MSS − MAS</span></div><div class="value" id="m-asr">–</div><div class="note" id="m-asr-ms">–</div></div>
+          <div class="metric hero amber"><div class="label"><span>SRR = MSS ÷ MAS</span></div><div class="value" id="m-srr">–</div><div class="note" id="m-srr-band">–</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Speed ladder</h3><div class="sub">Where common %MAS intensities fall inside this athlete's reserve</div></div>
+            <button class="btn sm" type="button" data-png="ladder-chart">PNG</button>
+          </div>
+          <div class="chart-box ladder card-body" style="padding-top:8px;"><canvas id="ladder-chart" role="img" aria-label="Running speed scale from below MAS to MSS, with percentage of ASR ticks and percentage of MAS markers"></canvas><div class="tooltip" id="ladder-tip"></div></div>
+          <div class="legend" style="padding:0 18px 14px;">
+            <span><i class="box" style="background:var(--z2)"></i>Below MAS</span>
+            <span><i class="box" style="background:linear-gradient(90deg,var(--z3),var(--z4))"></i>Anaerobic speed reserve</span>
+            <span><i class="dot" style="background:var(--text)"></i>% of MAS</span>
+            <span><i class="dot" style="background:var(--amber)"></i>Planned session</span>
+          </div>
+        </div>
+
+        <div class="card interp" id="profile-interp">
+          <div class="card-head"><div><h3>What this profile means</h3><div class="sub">Three levels of explanation</div></div></div>
+          <div class="levels" role="tablist">
+            <button type="button" data-level="0" aria-selected="true">The numbers</button>
+            <button type="button" data-level="1" aria-selected="false">For a coach</button>
+            <button type="button" data-level="2" aria-selected="false">Cautions</button>
+          </div>
+          <div class="level active" data-level="0"></div>
+          <div class="level" data-level="1"></div>
+          <div class="level" data-level="2"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       02 SESSION PLANNER
+       ================================================================ -->
+  <section class="view" id="tab-plan" role="tabpanel" aria-labelledby="h-plan">
+    <div class="view-head">
+      <div>
+        <div class="step-no">02 / 04</div>
+        <h2 id="h-plan">Session planner</h2>
+        <p>Set the work interval and intensity, and the planner converts it into a target speed and a running distance for the athlete in tab 01. Intensity can be anchored to the ASR, to MAS or to MSS so you can compare the three.</p>
+      </div>
+    </div>
+
+    <div class="preset-row" id="presets" aria-label="Example sessions"></div>
+
+    <div class="grid">
+      <div class="span-5 stack">
+        <div class="card">
+          <div class="card-head"><div><h3>Session design</h3><div class="sub">Straight-line runs between cones</div></div></div>
+          <div class="card-body">
+            <div class="fields">
+              <div class="field"><label for="p-work">Work <span class="opt">s</span></label><input type="number" id="p-work" min="3" max="600" step="1" inputmode="numeric"></div>
+              <div class="field"><label for="p-rest">Recovery <span class="opt">s</span></label><input type="number" id="p-rest" min="0" max="600" step="1" inputmode="numeric"></div>
+              <div class="field"><label for="p-reps">Reps per set</label><input type="number" id="p-reps" min="1" max="60" step="1" inputmode="numeric"></div>
+              <div class="field"><label for="p-sets">Sets</label><input type="number" id="p-sets" min="1" max="10" step="1" inputmode="numeric"></div>
+            </div>
+            <hr class="divider">
+            <div class="field" style="margin-bottom:10px;"><span class="label">Anchor the intensity to</span></div>
+            <div class="seg method-seg" role="group" aria-label="Intensity anchor">
+              <button type="button" data-anchor="asr" aria-pressed="true">% of ASR above MAS</button>
+              <button type="button" data-anchor="mas" aria-pressed="false">% of MAS</button>
+              <button type="button" data-anchor="mss" aria-pressed="false">% of MSS</button>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="p-val" id="p-val-label">Intensity</label><input type="number" id="p-val" step="1" inputmode="decimal"><span class="hint" id="p-val-hint"></span></div>
+            </div>
+            <div class="equation" id="p-eq" style="margin-top:14px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="span-7 stack">
+        <div class="big-target">
+          <div class="metric hero"><div class="label"><span>Target speed</span></div><div class="value" id="t-speed">–</div><div class="note" id="t-speed-ms">–</div></div>
+          <div class="metric hero amber"><div class="label"><span>Distance per rep</span></div><div class="value" id="t-dist">–</div><div class="note" id="t-dist-note">–</div></div>
+          <div class="metric"><div class="label"><span>Session volume</span></div><div class="value" id="t-vol">–</div><div class="note" id="t-vol-note">–</div></div>
+        </div>
+        <div class="metrics compact">
+          <div class="metric"><div class="label"><span>% of ASR</span></div><div class="value" id="t-pasr">–</div></div>
+          <div class="metric"><div class="label"><span>% of MAS</span></div><div class="value" id="t-pmas">–</div></div>
+          <div class="metric"><div class="label"><span>% of MSS</span></div><div class="value" id="t-pmss">–</div></div>
+          <div class="metric"><div class="label"><span>Work : recovery</span></div><div class="value" id="t-ratio">–</div></div>
+        </div>
+        <div id="plan-warn" class="callout warn hidden"><span></span></div>
+
+        <div class="card">
+          <div class="card-head"><div><h3>Intensity ladder for this athlete</h3><div class="sub">Speed and distance per rep at each step of the reserve, using the work time above</div></div></div>
+          <div class="card-body tight table-wrap">
+            <table class="data">
+              <thead><tr><th>% ASR</th><th class="num">Speed <span class="muted">km·h⁻¹</span></th><th class="num">m·s⁻¹</th><th class="num">% MAS</th><th class="num">% MSS</th><th class="num">Distance <span class="muted">m</span></th></tr></thead>
+              <tbody id="ladder-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       03 SQUAD
+       ================================================================ -->
+  <section class="view" id="tab-squad" role="tabpanel" aria-labelledby="h-squad">
+    <div class="view-head">
+      <div>
+        <div class="step-no">03 / 04</div>
+        <h2 id="h-squad">Squad comparison</h2>
+        <p>Profile a whole group, plot MAS against MSS, and see how much of each athlete's reserve the same %MAS session would use. Distances in the table follow the session set in tab 02.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="sq-example" type="button">Load an example squad</button>
+        <button class="btn" id="sq-add" type="button">+ Add athlete</button>
+        <label class="btn" for="sq-file" style="cursor:pointer;">Upload CSV</label>
+        <input type="file" id="sq-file" accept=".csv,text/csv" class="sr-only">
+        <button class="btn ghost danger" id="sq-clear" type="button">Clear squad</button>
+      </div>
+    </div>
+
+    <div class="metrics compact" id="sq-metrics" style="margin-bottom:16px;"></div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head"><div><h3>Squad table</h3><div class="sub">Edit any value. Speeds in km·h⁻¹. Profile labels use the 800 m reference bands and the athlete's position within this squad</div></div></div>
+      <div class="card-body tight table-wrap">
+        <table class="data" id="sq-table">
+          <thead><tr>
+            <th class="sortable" data-sort="name">Athlete <span class="arrow">↕</span></th><th>Pos.</th>
+            <th class="num sortable" data-sort="mas">MAS <span class="arrow">↕</span></th>
+            <th class="num sortable" data-sort="mss">MSS <span class="arrow">↕</span></th>
+            <th class="num sortable" data-sort="asr">ASR <span class="arrow">↕</span></th>
+            <th class="num sortable" data-sort="srr">SRR <span class="arrow">↕</span></th>
+            <th>800 m band</th><th>Within squad</th>
+            <th class="num" id="sq-th-target">Target</th><th class="num" id="sq-th-dist">Dist.</th><th></th>
+          </tr></thead>
+          <tbody id="sq-tbody"></tbody>
+        </table>
+        <div class="empty" id="sq-empty">
+          <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.6c2.3.2 4 1.6 4.6 4.4"/></svg></div>
+          <h4>No athletes yet</h4>
+          <p>Add athletes from tab 01, type them in, paste from Excel, upload a CSV, or load the example squad.</p>
+        </div>
+      </div>
+      <details class="card-foot" style="display:block;">
+        <summary style="cursor:pointer;font:600 12.5px var(--font-body);color:var(--text-2);">Paste name, position, MAS and MSS columns from Excel</summary>
+        <div class="field" style="margin-top:10px;">
+          <label for="sq-paste" class="sr-only">Pasted squad data</label>
+          <textarea id="sq-paste" rows="5" placeholder="Player 01	CB	15.8	31.5&#10;Player 02	FB	17.6	32.4" style="font-family:var(--font-mono);font-size:13px;"></textarea>
+          <span class="hint">One athlete per line. Position is optional. Speeds in km·h⁻¹ (m·s⁻¹ values are detected and converted).</span>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;"><button class="btn sm" id="sq-paste-btn" type="button">Add pasted athletes</button></div>
+      </details>
+    </div>
+
+    <div class="grid">
+      <div class="span-6 card">
+        <div class="card-head"><div><h3>MAS against MSS</h3><div class="sub">Dashed lines show SRR 1.47 and 1.58 (Sandford et al., 2019)</div></div><button class="btn sm" type="button" data-png="scatter-chart">PNG</button></div>
+        <div class="chart-box tall card-body"><canvas id="scatter-chart" role="img" aria-label="Scatter plot of maximal aerobic speed against maximal sprint speed for each athlete, with speed reserve ratio reference lines"></canvas><div class="tooltip" id="scatter-tip"></div></div>
+        <div class="legend" style="padding:0 18px 14px;">
+          <span><i class="dot" style="background:var(--z3)"></i>Lower third of squad SRR</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Middle third</span>
+          <span><i class="dot" style="background:var(--amber)"></i>Upper third</span>
+        </div>
+      </div>
+      <div class="span-6 card">
+        <div class="card-head">
+          <div><h3>Same %MAS, different effort</h3><div class="sub">% of each athlete's ASR used when everyone runs at the same %MAS</div></div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <label for="cmp-pct" class="label" style="margin:0;">% MAS</label>
+            <input type="number" id="cmp-pct" min="100" max="160" step="5" style="width:72px;font:500 13px var(--font-mono);padding:6px 8px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface-2);color:var(--text);">
+            <button class="btn sm" type="button" data-png="spread-chart">PNG</button>
+          </div>
+        </div>
+        <div class="chart-box tall card-body"><canvas id="spread-chart" role="img" aria-label="Bar chart of the percentage of anaerobic speed reserve each athlete would use at the chosen percentage of MAS"></canvas><div class="tooltip" id="spread-tip"></div></div>
+        <div class="card-body" style="padding-top:0;"><div id="spread-note" class="callout" style="margin:0;"><span></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       04 METHODS AND GUIDE
+       ================================================================ -->
+  <section class="view" id="tab-help" role="tabpanel" aria-labelledby="h-help">
+    <div class="view-head">
+      <div>
+        <div class="step-no">04 / 04</div>
+        <h2 id="h-help">Methods &amp; guide</h2>
+        <p>How each value is calculated, how to collect good data, and what the evidence does and does not yet support.</p>
+      </div>
+    </div>
+    <div class="grid methods">
+      <div class="span-12 card"><div class="card-body">
+        <h3>Workflow</h3>
+        <div class="flow">
+          <div><b>Test MAS</b>A 1600 to 2200 m time trial, a lab test or an incremental track test.</div>
+          <div><b>Test MSS</b>Flying sprint with a 20 to 30 m build-up, timed with gates, laser or radar.</div>
+          <div><b>Calculate</b>ASR = MSS − MAS and SRR = MSS ÷ MAS.</div>
+          <div><b>Profile</b>Compare each athlete's SRR with the squad and the reference bands.</div>
+          <div><b>Prescribe</b>Set supramaximal runs as MAS + a % of the ASR, then convert to metres.</div>
+        </div>
+      </div></div>
+
+      <div class="span-6 card"><div class="card-body">
+        <h3>Formulas</h3>
+        <div class="formula">MAS (m·s⁻¹) = time-trial distance ÷ time</div>
+        <div class="formula">MSS (m·s⁻¹) = flying-zone distance ÷ fastest time</div>
+        <div class="formula">ASR = MSS − MAS</div>
+        <div class="formula">SRR = MSS ÷ MAS</div>
+        <div class="formula">Target = MAS + (%ASR ÷ 100) × ASR</div>
+        <div class="formula">Distance per rep = target (m·s⁻¹) × work time (s)</div>
+        <p>km·h⁻¹ = m·s⁻¹ × 3.6. Distances are straight-line. Shuttle runs add the cost of turning, so practitioners usually shorten the distance or lower the speed for shuttles (Buchheit and Laursen, 2013b).</p>
+      </div></div>
+
+      <div class="span-6 card"><div class="card-body">
+        <h3>Collecting good data</h3>
+        <ul>
+          <li><strong>MAS from a time trial.</strong> Average speed over 1200 and 1400 m was faster than MAS, while 1600 to 2200 m agreed with it, with 2000 m closest (Bellenger et al., 2015). The profiler warns when the distance is short.</li>
+          <li><strong>MSS.</strong> Radar, laser, timing gates and calibrated video showed good validity and reliability. GPS and LPS did not in most studies (Thron et al., 2024).</li>
+          <li><strong>The 30-15 IFT.</strong> The final speed (V<sub>IFT</sub>) includes changes of direction and an anaerobic contribution, so it is faster than MAS and should not be entered as MAS. It can be used as its own anchor for intermittent runs (Buchheit, 2008).</li>
+          <li><strong>Reliability.</strong> In female soccer players, test–retest CV was 0.8% for MSS, 1.8% for MAS and 3.1% for ASR (Aspin et al., 2024). Changes smaller than this are hard to tell apart from noise.</li>
+        </ul>
+      </div></div>
+
+      <div class="span-6 card"><div class="card-body">
+        <h3>Profile bands</h3>
+        <p>Sandford et al. (2019) grouped elite 800 m runners by speed reserve ratio. These bands come from middle-distance runners, so team-sport players with large sprint speeds often sit well above 1.58. Inside a squad, ranking players against each other (lower, middle and upper third) is usually more informative.</p>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Band</th><th class="num">SRR</th><th>Original group</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">Speed</td><td class="num">≥ 1.58</td><td>400 to 800 m runners</td></tr>
+            <tr><td class="strong">Hybrid</td><td class="num">1.48 to 1.57</td><td>800 m specialists</td></tr>
+            <tr><td class="strong">Endurance</td><td class="num">≤ 1.47</td><td>800 to 1500 m runners</td></tr>
+          </tbody>
+        </table></div>
+      </div></div>
+
+      <div class="span-6 card"><div class="card-body">
+        <h3>What the evidence suggests</h3>
+        <ul>
+          <li>Above MAS, the proportion of the ASR used appears to matter more than the %MAS (Sandford, Laursen and Buchheit, 2021).</li>
+          <li>15 s on, 15 s off runs to exhaustion: prescribing by ASR rather than %MAS reduced the spread in time to exhaustion by about 52% and in blood lactate by about 48% (Julio et al., 2020).</li>
+          <li>Australian football players: time to exhaustion residuals were 29% smaller at 20% ASR than at 120% MAS, although the confidence interval was wide (Collison et al., 2022).</li>
+          <li>10 min short HIIT: ASR-based prescription reduced the variability of most responses, but only the lactate and RPE reductions looked practically meaningful (Bok et al., 2023).</li>
+          <li>Youth runners doing 15 s on, 15 s off at 110% MAS: ASR and the share of it used were related to acute changes in creatine kinase, jump performance and reported fatigue, but not to heart rate recovery (Thron et al., 2025).</li>
+        </ul>
+      </div></div>
+
+      <div class="span-12 card"><div class="card-body">
+        <h3>References</h3>
+        <ul class="refs">
+          <li>Aspin, G.L., Graham, M., Franklin, J., Hicks, K.M. and Taylor, J.M. (2024) 'The relationship between the anaerobic speed reserve and acute responses to high-intensity interval training in female soccer players', <em>Journal of Strength and Conditioning Research</em>, 38(11), pp. 1911–1916. doi:10.1519/JSC.0000000000004900</li>
+          <li>Bellenger, C.R., Fuller, J.T., Nelson, M.J., Hartland, M., Buckley, J.D. and Debenedictis, T.A. (2015) 'Predicting maximal aerobic speed through set distance time-trials', <em>European Journal of Applied Physiology</em>, 115(12), pp. 2593–2598. doi:10.1007/s00421-015-3233-6</li>
+          <li>Bok, D., Gulin, J., Škegro, D., Šalaj, S. and Foster, C. (2023) 'Comparison of anaerobic speed reserve and maximal aerobic speed methods to prescribe short format high-intensity interval training', <em>Scandinavian Journal of Medicine and Science in Sports</em>, 33(9), pp. 1638–1647. doi:10.1111/sms.14411</li>
+          <li>Buchheit, M. (2008) 'The 30-15 intermittent fitness test: accuracy for individualizing interval training of young intermittent sport players', <em>Journal of Strength and Conditioning Research</em>, 22(2), pp. 365–374. doi:10.1519/JSC.0b013e3181635b2e</li>
+          <li>Buchheit, M. and Laursen, P.B. (2013a) 'High-intensity interval training, solutions to the programming puzzle. Part I: cardiopulmonary emphasis', <em>Sports Medicine</em>, 43(5), pp. 313–338. doi:10.1007/s40279-013-0029-x</li>
+          <li>Buchheit, M. and Laursen, P.B. (2013b) 'High-intensity interval training, solutions to the programming puzzle. Part II: anaerobic energy, neuromuscular load and practical applications', <em>Sports Medicine</em>, 43(10), pp. 927–954. doi:10.1007/s40279-013-0066-5</li>
+          <li>Bundle, M.W., Hoyt, R.W. and Weyand, P.G. (2003) 'High-speed running performance: a new approach to assessment and prediction', <em>Journal of Applied Physiology</em>, 95(5), pp. 1955–1962. doi:10.1152/japplphysiol.00921.2002</li>
+          <li>Collison, J., Debenedictis, T., Fuller, J.T., Gerschwitz, R., Ling, T., Gotch, L., Bishop, B., Sibley, L., Russell, J., Hobbs, A. and Bellenger, C.R. (2022) 'Supramaximal interval running prescription in Australian Rules football players: a comparison between maximal aerobic speed, anaerobic speed reserve, and the 30-15 intermittent fitness test', <em>Journal of Strength and Conditioning Research</em>, 36(12), pp. 3409–3414. doi:10.1519/JSC.0000000000004103</li>
+          <li>Julio, U.F., Panissa, V.L.G., Paludo, A.C., Alves, E.D., Campos, F.A.D. and Franchini, E. (2020) 'Use of the anaerobic speed reserve to normalize the prescription of high-intensity interval exercise intensity', <em>European Journal of Sport Science</em>, 20(2), pp. 166–173. doi:10.1080/17461391.2019.1624833</li>
+          <li>Sandford, G.N., Allen, S.V., Kilding, A.E., Ross, A. and Laursen, P.B. (2019) 'Anaerobic speed reserve: a key component of elite male 800-m running', <em>International Journal of Sports Physiology and Performance</em>, 14(4), pp. 501–508. doi:10.1123/ijspp.2018-0163</li>
+          <li>Sandford, G.N., Laursen, P.B. and Buchheit, M. (2021) 'Anaerobic speed/power reserve and sport performance: scientific basis, current applications and future directions', <em>Sports Medicine</em>, 51(10), pp. 2017–2028. doi:10.1007/s40279-021-01523-9</li>
+          <li>Thron, M., Düking, P., Ruf, L., Härtel, S., Woll, A. and Altmann, S. (2024) 'Assessing anaerobic speed reserve: a systematic review on the validity and reliability of methods to determine maximal aerobic speed and maximal sprinting speed in running-based sports', <em>PLoS ONE</em>, 19(1), e0296866. doi:10.1371/journal.pone.0296866</li>
+          <li>Thron, M., Ruf, L., Buchheit, M., Härtel, S., Woll, A. and Altmann, S. (2025) 'Anaerobic speed reserve and acute responses to a short-format high-intensity interval session in runners', <em>Journal of Science and Medicine in Sport</em>, 28(5), pp. 408–417. doi:10.1016/j.jsams.2024.12.012</li>
+        </ul>
+      </div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="shell">
+    <div><a href="../index.html">Home</a><a href="../teaching.html">Teaching &amp; Learning</a><a href="../site-map.html">Site map</a></div>
+    <div class="mono">Plymouth Marjon University · SESH54 Exercise Physiology</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ======================================================================
+   CONFIG
+   Reference values and example data, kept apart from the logic.
+   ====================================================================== */
+var CONFIG = {
+  storageKey: 'asr_profiler_v1',
+  // Speed reserve ratio bands for elite 800 m runners (Sandford et al., 2019)
+  bands: [
+    { key: 'speed', label: 'Speed', min: 1.575, cls: 'amber' },
+    { key: 'hybrid', label: 'Hybrid', min: 1.475, cls: 'accent' },
+    { key: 'endurance', label: 'Endurance', min: -Infinity, cls: 'ok' }
+  ],
+  // Worked example from the SESH54 page: 2 km in 7:34.5 (4.40 m/s), 20 m flying zone in 2.44 s (8.20 m/s)
+  example: { name: 'Worked example', pos: '', masMode: 'tt', ttDist: 2000, ttTime: '7:34.5', masSpeed: '', mssMode: 'fly', flyDist: 20, flyTime: 2.44, mssSpeed: '' },
+  // Illustrative football squad (km/h)
+  squad: [
+    ['Player 01', 'CB', 15.8, 31.5], ['Player 02', 'FB', 17.6, 32.4], ['Player 03', 'CM', 18.4, 29.2],
+    ['Player 04', 'W', 16.4, 34.0], ['Player 05', 'ST', 15.9, 33.1], ['Player 06', 'CM', 18.0, 30.1],
+    ['Player 07', 'FB', 17.2, 31.0], ['Player 08', 'W', 16.9, 33.6], ['Player 09', 'CB', 15.4, 30.4],
+    ['Player 10', 'CM', 17.9, 28.6], ['Player 11', 'ST', 16.2, 32.2], ['Player 12', 'W', 17.0, 32.9]
+  ],
+  presets: [
+    { label: '15:15 · 20% ASR', note: 'Collison et al. (2022)', p: { work: 15, rest: 15, reps: 10, sets: 2, anchor: 'asr', val: 20 } },
+    { label: '15:15 · 120% MAS', note: 'compare with the ASR version', p: { work: 15, rest: 15, reps: 10, sets: 2, anchor: 'mas', val: 120 } },
+    { label: '30:30 · 15% ASR', note: 'short HIIT', p: { work: 30, rest: 30, reps: 8, sets: 2, anchor: 'asr', val: 15 } },
+    { label: '20 s · 30% ASR', note: 'speed endurance emphasis', p: { work: 20, rest: 100, reps: 6, sets: 2, anchor: 'asr', val: 30 } },
+    { label: '3 min · 95% MAS', note: 'long intervals', p: { work: 180, rest: 120, reps: 4, sets: 1, anchor: 'mas', val: 95 } },
+    { label: '6 s · 95% MSS', note: 'repeated sprints', p: { work: 6, rest: 24, reps: 6, sets: 3, anchor: 'mss', val: 95 } }
+  ],
+  ladderSteps: [0, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100]
+};
+
+(function () {
+'use strict';
+
+/* ---------------- Embed mode ---------------- */
+var params = new URLSearchParams(location.search);
+var inFrame = false;
+try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+if (params.get('embed') === '1' || (inFrame && params.get('embed') !== '0')) document.body.classList.add('embed');
+
+/* ---------------- Helpers ---------------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return s == null ? '' : String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmt(v, dp) { if (v == null || !isFinite(v)) return '–'; return Number(v).toFixed(dp == null ? 1 : dp); }
+function num(v) {
+  if (typeof v === 'number') return v;
+  if (v == null) return NaN;
+  var s = String(v).trim().replace(/^"|"$/g, '');
+  if (s === '') return NaN;
+  if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+  return Number(s);
+}
+function parseTime(s) {
+  // Accepts 454.5, 7:34.5 or 0:07:34
+  if (s == null) return NaN;
+  s = String(s).trim().replace(',', '.');
+  if (s === '') return NaN;
+  if (s.indexOf(':') < 0) return Number(s);
+  var parts = s.split(':').map(Number);
+  if (parts.some(function (x) { return !isFinite(x) || x < 0; })) return NaN;
+  var t = 0; parts.forEach(function (x) { t = t * 60 + x; });
+  return t;
+}
+function mmss(sec) { if (!isFinite(sec)) return '–'; sec = Math.round(sec); var m = Math.floor(sec / 60), s = sec - m * 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }
+function sd(a) { if (a.length < 2) return NaN; var m = mean(a); return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1)); }
+function uid() { return 'a_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6); }
+function download(name, data, type) {
+  var blob = data instanceof Blob ? data : new Blob([data], { type: type || 'text/plain' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+function toCsv(rows) { return rows.map(function (r) { return r.map(function (c) { var s = c == null ? '' : String(c); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','); }).join('\r\n'); }
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+var toastT;
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+function stamp() { var d = new Date(); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+function today() { return new Date().toISOString().slice(0, 10); }
+
+/* ---------------- Core maths ---------------- */
+function profileOf(mas, mss) {
+  if (!(mas > 0) || !(mss > 0)) return null;
+  var asr = mss - mas, srr = mss / mas;
+  var band = CONFIG.bands.filter(function (b) { return srr >= b.min; })[0];
+  return { mas: mas, mss: mss, asr: asr, srr: srr, band: band, valid: asr > 0 };
+}
+function targetSpeed(pr, anchor, val) {
+  if (!pr || !isFinite(val)) return NaN;
+  if (anchor === 'asr') return pr.mas + val / 100 * pr.asr;
+  if (anchor === 'mas') return pr.mas * val / 100;
+  return pr.mss * val / 100;
+}
+function pctAsr(pr, v) { return (v - pr.mas) / pr.asr * 100; }
+
+/* ---------------- State ---------------- */
+var A = { name: '', pos: '', masMode: 'tt', ttDist: '', ttTime: '', masSpeed: '', mssMode: 'fly', flyDist: '', flyTime: '', mssSpeed: '' };
+var P = { work: 15, rest: 15, reps: 10, sets: 2, anchor: 'asr', val: 20 };
+var squad = [];
+var cmpPct = 120;
+var sortKey = null, sortDir = 1;
+var storageOk = true;
+
+function save() {
+  try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ A: A, P: P, squad: squad, cmpPct: cmpPct })); }
+  catch (e) { if (storageOk) { storageOk = false; $('storage-warning').classList.remove('hidden'); } }
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(CONFIG.storageKey);
+    if (!raw) return false;
+    var d = JSON.parse(raw);
+    if (d.A) Object.keys(A).forEach(function (k) { if (d.A[k] != null) A[k] = d.A[k]; });
+    if (d.P) Object.keys(P).forEach(function (k) { if (d.P[k] != null) P[k] = d.P[k]; });
+    if (Array.isArray(d.squad)) squad = d.squad.filter(function (r) { return r && typeof r === 'object'; }).map(function (r) { return { id: r.id || uid(), name: String(r.name || ''), pos: String(r.pos || ''), mas: num(r.mas), mss: num(r.mss) }; });
+    if (isFinite(d.cmpPct)) cmpPct = d.cmpPct;
+    return true;
+  } catch (e) { storageOk = false; $('storage-warning').classList.remove('hidden'); return false; }
+}
+function touched() { $('meta-updated').textContent = stamp(); save(); }
+
+/* ---------------- Theme ---------------- */
+function applyThemeIcon() {
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.querySelector('#theme-toggle .i-moon').classList.toggle('hidden', dark);
+  document.querySelector('#theme-toggle .i-sun').classList.toggle('hidden', !dark);
+  $('theme-toggle').setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+}
+$('theme-toggle').addEventListener('click', function () {
+  var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('asr_theme', next); } catch (e) {}
+  applyThemeIcon(); redrawAll();
+});
+applyThemeIcon();
+
+/* ---------------- Tabs ---------------- */
+var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+function showTab(name, focus) {
+  tabs.forEach(function (t) { var on = t.dataset.tab === name; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+  document.querySelectorAll('.view').forEach(function (c) { c.classList.toggle('active', c.id === 'tab-' + name); });
+  requestAnimationFrame(redrawAll);
+}
+tabs.forEach(function (t, i) {
+  t.addEventListener('click', function () { showTab(t.dataset.tab); });
+  t.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var j = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length; showTab(tabs[j].dataset.tab, true); }
+  });
+});
+document.querySelectorAll('.interp').forEach(function (box) {
+  box.querySelectorAll('.levels button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      box.querySelectorAll('.levels button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      box.querySelectorAll('.level').forEach(function (l) { l.classList.toggle('active', l.dataset.level === b.dataset.level); });
+    });
+  });
+});
+
+/* ---------------- Chart engine ---------------- */
+var charts = {};
+function setupCanvas(cv) {
+  var dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = cv.clientHeight || 300;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx: ctx, W: w, H: h };
+}
+function niceStep(range, target) { var raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag; }
+function pal() {
+  return { grid: cssVar('--c-grid'), axis: cssVar('--c-axis'), text: cssVar('--text'), text2: cssVar('--text-2'), text3: cssVar('--text-3'), accent: cssVar('--accent'), amber: cssVar('--amber'), amberInk: cssVar('--amber-ink'),
+    z2: cssVar('--z2'), z3: cssVar('--z3'), z4: cssVar('--z4'), surface: cssVar('--surface'), border: cssVar('--border-strong'), danger: cssVar('--danger') };
+}
+function axisFont(ctx) { ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace'; }
+function labelFont(ctx) { ctx.font = '500 11.5px Inter, system-ui, sans-serif'; }
+function registerChart(id, tipId, draw, hit) {
+  charts[id] = { draw: draw, hit: hit, hover: null };
+  var cv = $(id), tip = $(tipId);
+  if (cv.dataset.bound) return;
+  cv.dataset.bound = '1';
+  function move(e) {
+    var c = charts[id]; if (!c || !c.hit) return;
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    var h = c.hit(x, y);
+    c.hover = h; c.draw();
+    if (!h) { tip.classList.remove('show'); return; }
+    tip.innerHTML = h.html;
+    var box = cv.parentElement.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    var left = (r.left - box.left) + h.x + 14, top = (r.top - box.top) + (h.y != null ? h.y : y) - th - 10;
+    if (left + tw > box.width - 4) left = (r.left - box.left) + h.x - tw - 14;
+    if (top < 4) top = (r.top - box.top) + (h.y != null ? h.y : y) + 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = top + 'px'; tip.classList.add('show');
+  }
+  cv.addEventListener('mousemove', move);
+  cv.addEventListener('mouseleave', function () { var c = charts[id]; if (c) { c.hover = null; c.draw(); } tip.classList.remove('show'); });
+}
+function redrawAll() { Object.keys(charts).forEach(function (k) { var cv = $(k); if (cv && cv.offsetParent) charts[k].draw(); }); }
+var rT; window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(redrawAll, 120); });
+function exportPng(id) {
+  var cv = $(id); if (!cv || !cv.offsetParent || !charts[id]) { toast('Open a chart on this page first'); return; }
+  var out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height;
+  var c = out.getContext('2d'); c.fillStyle = cssVar('--surface'); c.fillRect(0, 0, out.width, out.height); c.drawImage(cv, 0, 0);
+  out.toBlob(function (b) { download(id + '_' + today() + '.png', b); });
+}
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-png]'); if (b) exportPng(b.dataset.png); });
+function tipRows(title, rows) { return '<div class="t-title">' + esc(title) + '</div>' + rows.map(function (r) { return '<div class="t-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join(''); }
+function emptyMsg(ctx, W, H, msg) { var c = pal(); labelFont(ctx); ctx.fillStyle = c.text3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H / 2); }
+
+/* ================================================================
+   01 ATHLETE PROFILE
+   ================================================================ */
+var inputs = { 'a-name': 'name', 'a-pos': 'pos', 'tt-dist': 'ttDist', 'tt-time': 'ttTime', 'mas-speed': 'masSpeed', 'fly-dist': 'flyDist', 'fly-time': 'flyTime', 'mss-speed': 'mssSpeed' };
+function fillAthleteInputs() {
+  Object.keys(inputs).forEach(function (id) { $(id).value = A[inputs[id]] == null ? '' : A[inputs[id]]; });
+  setSeg('[data-mas]', 'mas', A.masMode); setSeg('[data-mss]', 'mss', A.mssMode);
+  $('mas-tt').classList.toggle('hidden', A.masMode !== 'tt'); $('mas-speed-box').classList.toggle('hidden', A.masMode !== 'speed');
+  $('mss-fly').classList.toggle('hidden', A.mssMode !== 'fly'); $('mss-speed-box').classList.toggle('hidden', A.mssMode !== 'speed');
+}
+function setSeg(sel, key, val) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset[key] === val ? 'true' : 'false'); }); }
+Object.keys(inputs).forEach(function (id) {
+  $(id).addEventListener('input', function () { A[inputs[id]] = this.value; renderAll(); touched(); });
+});
+document.querySelectorAll('[data-mas]').forEach(function (b) { b.addEventListener('click', function () { A.masMode = b.dataset.mas; fillAthleteInputs(); renderAll(); touched(); }); });
+document.querySelectorAll('[data-mss]').forEach(function (b) { b.addEventListener('click', function () { A.mssMode = b.dataset.mss; fillAthleteInputs(); renderAll(); touched(); }); });
+
+function warn(id, msg) { var el = $(id); el.classList.toggle('hidden', !msg); if (msg) el.querySelector('span').innerHTML = msg; }
+
+function athleteMas() {
+  if (A.masMode === 'speed') { var v = num(A.masSpeed); return { kmh: v > 0 ? v : NaN, note: v > 0 ? 'Entered directly' : '' }; }
+  var d = num(A.ttDist), t = parseTime(A.ttTime);
+  if (!(d > 0) || !(t > 0)) return { kmh: NaN, note: '' };
+  var ms = d / t;
+  return { kmh: ms * 3.6, d: d, t: t, note: 'MAS = <b>' + d + ' m</b> ÷ <b>' + fmt(t, 1) + ' s</b> = <b>' + fmt(ms, 2) + ' m·s⁻¹</b> = <b>' + fmt(ms * 3.6, 2) + ' km·h⁻¹</b>' };
+}
+function athleteMss() {
+  if (A.mssMode === 'speed') { var v = num(A.mssSpeed); return { kmh: v > 0 ? v : NaN, note: v > 0 ? 'Entered directly' : '' }; }
+  var d = num(A.flyDist), t = num(A.flyTime);
+  if (!(d > 0) || !(t > 0)) return { kmh: NaN, note: '' };
+  var ms = d / t;
+  return { kmh: ms * 3.6, d: d, t: t, note: 'MSS = <b>' + d + ' m</b> ÷ <b>' + fmt(t, 2) + ' s</b> = <b>' + fmt(ms, 2) + ' m·s⁻¹</b> = <b>' + fmt(ms * 3.6, 2) + ' km·h⁻¹</b>' };
+}
+function currentProfile() { return profileOf(athleteMas().kmh, athleteMss().kmh); }
+
+function renderProfile() {
+  var m = athleteMas(), s = athleteMss(), pr = profileOf(m.kmh, s.kmh);
+  $('mas-note').innerHTML = m.note; $('mss-note').innerHTML = s.note;
+  var mw = '';
+  if (A.masMode === 'tt' && m.d) {
+    if (m.d < 1600) mw = '<strong>Short time trial.</strong> Average speed over 1200 and 1400 m was faster than MAS in Australian football players, so this value probably overestimates MAS. 1600 to 2200 m, ideally 2000 m, is closer (Bellenger et al., 2015).';
+    else if (m.d > 2200) mw = '<strong>Long time trial.</strong> Agreement with MAS has been tested between 1200 and 2200 m (Bellenger et al., 2015). Longer distances are likely to underestimate MAS.';
+  }
+  if (isFinite(m.kmh) && (m.kmh < 9 || m.kmh > 25)) mw = '<strong>Check the MAS value.</strong> ' + fmt(m.kmh, 1) + ' km·h⁻¹ is outside the usual range for running.';
+  warn('mas-warn', mw);
+  var sw = '';
+  if (A.mssMode === 'fly' && s.d && (s.d > 30)) sw = '<strong>Long timed zone.</strong> Maximal speed is usually held for only a short distance. A 10 to 20 m flying zone after a 20 to 30 m build-up gives a truer peak.';
+  if (isFinite(s.kmh) && (s.kmh < 18 || s.kmh > 44)) sw = '<strong>Check the MSS value.</strong> ' + fmt(s.kmh, 1) + ' km·h⁻¹ is outside the usual range for sprinting.';
+  if (pr && !pr.valid) sw = '<strong>MSS is not faster than MAS.</strong> Check the times and distances, as the reserve cannot be negative.';
+  warn('mss-warn', sw);
+
+  $('m-mas').innerHTML = isFinite(m.kmh) ? fmt(m.kmh, 2) + '<span class="u">km·h⁻¹</span>' : '–';
+  $('m-mas-ms').textContent = isFinite(m.kmh) ? fmt(m.kmh / 3.6, 2) + ' m·s⁻¹' : 'Enter a time trial or speed';
+  $('m-mss').innerHTML = isFinite(s.kmh) ? fmt(s.kmh, 2) + '<span class="u">km·h⁻¹</span>' : '–';
+  $('m-mss-ms').textContent = isFinite(s.kmh) ? fmt(s.kmh / 3.6, 2) + ' m·s⁻¹' : 'Enter a flying sprint or speed';
+  if (pr && pr.valid) {
+    $('m-asr').innerHTML = fmt(pr.asr, 2) + '<span class="u">km·h⁻¹</span>';
+    $('m-asr-ms').textContent = fmt(pr.asr / 3.6, 2) + ' m·s⁻¹';
+    $('m-srr').textContent = fmt(pr.srr, 2);
+    $('m-srr-band').innerHTML = '<span class="pill ' + pr.band.cls + '">' + pr.band.label + ' band</span> <span class="muted">800 m reference</span>';
+    $('meta-asr').textContent = fmt(pr.asr, 2) + ' km/h';
+    $('meta-srr').textContent = fmt(pr.srr, 2) + ' · ' + pr.band.label;
+  } else {
+    $('m-asr').textContent = '–'; $('m-asr-ms').textContent = '–'; $('m-srr').textContent = '–'; $('m-srr-band').textContent = '–';
+    $('meta-asr').textContent = '–'; $('meta-srr').textContent = '–';
+  }
+  $('meta-name').textContent = A.name || (pr ? 'Unnamed' : '–');
+  $('save-athlete').disabled = !(pr && pr.valid);
+  renderInterp(pr);
+  drawLadder();
+}
+
+function renderInterp(pr) {
+  var box = $('profile-interp');
+  if (!pr || !pr.valid) {
+    box.querySelectorAll('.level').forEach(function (l, i) { l.innerHTML = i === 0 ? '<p class="muted">Enter MAS and MSS, or load the worked example, to see an explanation of the profile.</p>' : '<p class="muted">Waiting for data.</p>'; });
+    return;
+  }
+  var at110 = pctAsr(pr, pr.mas * 1.1), at120 = pctAsr(pr, pr.mas * 1.2);
+  var who = A.name ? esc(A.name) : 'This athlete';
+  var l0 = '<ul>' +
+    '<li>' + who + ' has <strong>' + fmt(pr.asr, 1) + ' km·h⁻¹</strong> of running speed above MAS before reaching top speed.</li>' +
+    '<li>Top speed is <strong>' + fmt(pr.srr, 2) + ' times</strong> MAS (the speed reserve ratio).</li>' +
+    '<li>Running at 110% MAS (' + fmt(pr.mas * 1.1, 1) + ' km·h⁻¹) would use <strong>' + fmt(at110, 0) + '%</strong> of the reserve, and 120% MAS would use <strong>' + fmt(at120, 0) + '%</strong>.</li>' +
+    '</ul>';
+  var bandTxt = pr.band.key === 'speed'
+    ? 'The ratio sits in the speed band. Supramaximal runs set as %MAS will feel relatively easy for this athlete, so ASR-based targets help keep the anaerobic demand comparable with team-mates.'
+    : pr.band.key === 'hybrid'
+      ? 'The ratio sits in the hybrid band, with a balance of aerobic and sprint qualities. Both short and long interval formats are likely to be well tolerated.'
+      : 'The ratio sits in the endurance band. Small changes in %MAS above 100% take a large share of this athlete\'s reserve, so supramaximal sessions set by %MAS may be much harder than intended. Regular, low-volume exposure to high speed helps protect MSS.';
+  var l1 = '<p>' + bandTxt + '</p><p>For short 15 s runs at 20% of the reserve, ' + (A.name ? esc(A.name) : 'this athlete') + ' would run ' + fmt(targetSpeed(pr, 'asr', 20), 1) + ' km·h⁻¹, which is <strong>' + fmt(targetSpeed(pr, 'asr', 20) / 3.6 * 15, 0) + ' m</strong> per rep.</p>';
+  var l2 = '<ul>' +
+    '<li>The bands were built from elite 800 m runners (Sandford et al., 2019). Team-sport players often have SRR values well above 1.58, so compare players within the squad as well (tab 03).</li>' +
+    '<li>SRR and fibre type are linked in theory, but fibre type is not measured here. Treat the label as a description of speed qualities, not of muscle biology.</li>' +
+    '<li>A typical test–retest error for ASR is about 3% (Aspin et al., 2024). With this reserve that is about ±' + fmt(pr.asr * 0.031, 1) + ' km·h⁻¹, so small changes between tests may be noise.</li>' +
+    '</ul>';
+  [l0, l1, l2].forEach(function (h, i) { box.querySelector('.level[data-level="' + i + '"]').innerHTML = h; });
+}
+
+/* Speed ladder chart */
+var ladderHits = [];
+function drawLadder() {
+  var cv = $('ladder-chart'); if (!cv.offsetParent) return;
+  var g = setupCanvas(cv), ctx = g.ctx, W = g.W, H = g.H, c = pal();
+  var pr = currentProfile();
+  if (!pr || !pr.valid) { emptyMsg(ctx, W, H, 'Enter MAS and MSS to draw the speed ladder'); ladderHits = []; return; }
+  var L = 18, R = W - 18, lo = Math.floor(pr.mas * 0.8), hi = Math.ceil(pr.mss * 1.03);
+  var X = function (v) { return L + (v - lo) / (hi - lo) * (R - L); };
+  var yBar = 62, bh = 18;
+  // axis
+  axisFont(ctx); ctx.fillStyle = c.text3; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  var step = niceStep(hi - lo, 8);
+  for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    ctx.strokeStyle = c.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(v) + .5, yBar + bh + 4); ctx.lineTo(X(v) + .5, yBar + bh + 9); ctx.stroke();
+    ctx.fillText(fmt(v, 0), X(v), yBar + bh + 12);
+  }
+  labelFont(ctx); ctx.fillStyle = c.text3; ctx.fillText('Running speed (km·h⁻¹), with % of MAS shown underneath', (L + R) / 2, yBar + bh + 50); axisFont(ctx);
+  // aerobic segment
+  ctx.fillStyle = c.z2; roundRect(ctx, X(lo), yBar, X(pr.mas) - X(lo), bh, 4, true, 'left');
+  // reserve gradient
+  var gr = ctx.createLinearGradient(X(pr.mas), 0, X(pr.mss), 0); gr.addColorStop(0, c.z3); gr.addColorStop(1, c.z4);
+  ctx.fillStyle = gr; roundRect(ctx, X(pr.mas), yBar, X(pr.mss) - X(pr.mas), bh, 4, true, 'right');
+  // %ASR ticks above
+  ladderHits = [];
+  labelFont(ctx); ctx.textBaseline = 'bottom';
+  [0, 25, 50, 75, 100].forEach(function (p) {
+    var sp = pr.mas + p / 100 * pr.asr, x = X(sp);
+    ctx.strokeStyle = c.text2; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + .5, yBar - 2); ctx.lineTo(x + .5, yBar - 9); ctx.stroke();
+    ctx.fillStyle = c.text2; ctx.textAlign = p === 0 ? 'center' : p === 100 ? 'center' : 'center';
+    ctx.fillText(p === 0 ? 'MAS' : p === 100 ? 'MSS' : p + '% ASR', x, yBar - 12);
+    ladderHits.push({ x: x, y: yBar - 18, html: tipRows(p === 0 ? 'MAS' : p === 100 ? 'MSS' : p + '% of ASR', [['Speed', fmt(sp, 2) + ' km/h'], ['% MAS', fmt(sp / pr.mas * 100, 0) + '%']]) });
+  });
+  // %MAS markers below
+  ctx.textBaseline = 'top';
+  [110, 120, 130, 140].forEach(function (p) {
+    var sp = pr.mas * p / 100; if (sp > pr.mss) return;
+    var x = X(sp), yy = yBar + bh / 2;
+    ctx.fillStyle = c.surface; ctx.beginPath(); ctx.arc(x, yy, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = c.text; ctx.lineWidth = 1.6; ctx.stroke();
+    ladderHits.push({ x: x, y: yy, html: tipRows(p + '% MAS', [['Speed', fmt(sp, 2) + ' km/h'], ['% of ASR', fmt(pctAsr(pr, sp), 0) + '%']]) });
+  });
+  // %MAS labels row
+  axisFont(ctx); ctx.fillStyle = c.text3; ctx.textAlign = 'center';
+  var lastX = -99;
+  [110, 120, 130, 140].forEach(function (p) {
+    var sp = pr.mas * p / 100; if (sp > pr.mss) return; var x = X(sp);
+    if (x - lastX < 34) return; lastX = x;
+    ctx.fillStyle = c.text; ctx.fillText(p + '%', x, yBar + bh + 29);
+  });
+  // planned session marker
+  var t = targetSpeed(pr, P.anchor, P.val);
+  if (isFinite(t) && t >= lo && t <= hi) {
+    var tx = X(t), ty = yBar - 46;
+    ctx.fillStyle = c.amber; ctx.beginPath(); ctx.moveTo(tx, ty + 10); ctx.lineTo(tx - 6, ty); ctx.lineTo(tx + 6, ty); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = c.amber; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(tx + .5, ty + 10); ctx.lineTo(tx + .5, yBar - 27); ctx.stroke(); ctx.moveTo(0,0); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(tx + .5, yBar); ctx.lineTo(tx + .5, yBar + bh); ctx.strokeStyle = c.amber; ctx.lineWidth = 2.5; ctx.stroke(); ctx.lineWidth = 1;
+    labelFont(ctx); ctx.fillStyle = c.amberInk; ctx.textAlign = tx > R - 80 ? 'right' : tx < L + 80 ? 'left' : 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('Planned ' + fmt(t, 1), tx, ty - 2);
+    ladderHits.push({ x: tx, y: ty, html: tipRows('Planned session', [['Speed', fmt(t, 2) + ' km/h'], ['% of ASR', fmt(pctAsr(pr, t), 0) + '%'], ['% MAS', fmt(t / pr.mas * 100, 0) + '%']]) });
+  }
+  var hv = charts['ladder-chart'] && charts['ladder-chart'].hover;
+  if (hv) { ctx.strokeStyle = c.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hv.x, hv.y, 8, 0, Math.PI * 2); ctx.stroke(); }
+}
+function roundRect(ctx, x, y, w, h, r, fill, side) {
+  if (w <= 0) return;
+  var rl = side === 'right' ? 0 : r, rr = side === 'left' ? 0 : r;
+  ctx.beginPath(); ctx.moveTo(x + rl, y); ctx.lineTo(x + w - rr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr); ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h); ctx.lineTo(x + rl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rl); ctx.lineTo(x, y + rl); ctx.quadraticCurveTo(x, y, x + rl, y); ctx.closePath();
+  if (fill) ctx.fill();
+}
+function hitNearest(list, x, y, maxD) { var best = null, bd = maxD; list.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }); return best; }
+registerChart('ladder-chart', 'ladder-tip', drawLadder, function (x, y) { return hitNearest(ladderHits, x, y, 18); });
+
+$('ex-load').addEventListener('click', function () { Object.keys(CONFIG.example).forEach(function (k) { A[k] = CONFIG.example[k]; }); fillAthleteInputs(); renderAll(); touched(); toast('Worked example loaded: 2 km in 7:34.5 and a 20 m flying sprint in 2.44 s'); });
+$('ex-clear').addEventListener('click', function () { Object.keys(A).forEach(function (k) { A[k] = ''; }); A.masMode = 'tt'; A.mssMode = 'fly'; fillAthleteInputs(); renderAll(); touched(); });
+$('save-athlete').addEventListener('click', function () {
+  var pr = currentProfile(); if (!pr || !pr.valid) return;
+  var name = A.name || ('Athlete ' + (squad.length + 1));
+  var ex = squad.filter(function (r) { return r.name === name; })[0];
+  if (ex) { ex.mas = +pr.mas.toFixed(2); ex.mss = +pr.mss.toFixed(2); ex.pos = A.pos || ex.pos; toast(name + ' updated in the squad'); }
+  else { squad.push({ id: uid(), name: name, pos: A.pos || '', mas: +pr.mas.toFixed(2), mss: +pr.mss.toFixed(2) }); toast(name + ' added to the squad (tab 03)'); }
+  renderSquad(); touched();
+});
+
+/* ================================================================
+   02 SESSION PLANNER
+   ================================================================ */
+var pInputs = { 'p-work': 'work', 'p-rest': 'rest', 'p-reps': 'reps', 'p-sets': 'sets', 'p-val': 'val' };
+function fillPlanInputs() { Object.keys(pInputs).forEach(function (id) { $(id).value = P[pInputs[id]]; }); setSeg('[data-anchor]', 'anchor', P.anchor); anchorLabels(); }
+function anchorLabels() {
+  var lab = { asr: '% of ASR above MAS', mas: '% of MAS', mss: '% of MSS' }[P.anchor];
+  var hint = { asr: '0 = MAS, 100 = MSS. Short HIIT studies used about 15 to 25%', mas: '100 = MAS. Long intervals usually 90 to 100%', mss: '100 = MSS. Repeated sprints usually 90 to 100%' }[P.anchor];
+  $('p-val-label').innerHTML = 'Intensity <span class="opt">' + lab + '</span>'; $('p-val-hint').textContent = hint;
+}
+Object.keys(pInputs).forEach(function (id) { $(id).addEventListener('input', function () { var v = num(this.value); P[pInputs[id]] = isFinite(v) ? v : ''; renderPlan(); renderSquad(); drawLadder(); touched(); }); });
+document.querySelectorAll('[data-anchor]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var pr = currentProfile(), old = targetSpeed(pr, P.anchor, num(P.val));
+    P.anchor = b.dataset.anchor;
+    // Keep the same speed when switching anchor, so the comparison is direct
+    if (pr && pr.valid && isFinite(old)) P.val = +(P.anchor === 'asr' ? pctAsr(pr, old) : P.anchor === 'mas' ? old / pr.mas * 100 : old / pr.mss * 100).toFixed(1);
+    else P.val = { asr: 20, mas: 120, mss: 90 }[P.anchor];
+    fillPlanInputs(); renderPlan(); renderSquad(); drawLadder(); touched();
+  });
+});
+(function buildPresets() {
+  $('presets').innerHTML = CONFIG.presets.map(function (p, i) { return '<button class="btn sm" type="button" data-preset="' + i + '" title="' + esc(p.note) + '">' + esc(p.label) + '</button>'; }).join('');
+  $('presets').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-preset]'); if (!b) return;
+    var p = CONFIG.presets[+b.dataset.preset].p; Object.keys(p).forEach(function (k) { P[k] = p[k]; });
+    fillPlanInputs(); renderPlan(); renderSquad(); drawLadder(); touched(); toast(CONFIG.presets[+b.dataset.preset].label + ' · ' + CONFIG.presets[+b.dataset.preset].note);
+  });
+})();
+function sessionLabel() {
+  var u = { asr: '% ASR', mas: '% MAS', mss: '% MSS' }[P.anchor];
+  return (P.work || '?') + ':' + (P.rest === '' ? '?' : P.rest) + ' s · ' + fmt(num(P.val), 0) + u;
+}
+function renderPlan() {
+  var pr = currentProfile(), val = num(P.val), work = num(P.work), rest = num(P.rest), reps = num(P.reps), sets = num(P.sets);
+  $('meta-session').textContent = sessionLabel();
+  var asrTxt = { asr: 'MAS + (<span class="k">' + fmt(val, 0) + '%</span> × ASR)', mas: '<span class="k">' + fmt(val, 0) + '%</span> × MAS', mss: '<span class="k">' + fmt(val, 0) + '%</span> × MSS' }[P.anchor];
+  if (!pr || !pr.valid) {
+    $('p-eq').innerHTML = 'Target = ' + asrTxt;
+    ['t-speed', 't-dist', 't-vol', 't-pasr', 't-pmas', 't-pmss', 't-ratio'].forEach(function (id) { $(id).textContent = '–'; });
+    $('t-speed-ms').textContent = 'Complete tab 01 first'; $('t-dist-note').textContent = '–'; $('t-vol-note').textContent = '–';
+    $('ladder-tbody').innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">Enter MAS and MSS in tab 01 to build the ladder.</td></tr>';
+    warn('plan-warn', ''); return;
+  }
+  var t = targetSpeed(pr, P.anchor, val), ms = t / 3.6, d = ms * work;
+  $('p-eq').innerHTML = fmt(t, 2) + ' km·h⁻¹ = ' + (P.anchor === 'asr' ? fmt(pr.mas, 2) + ' + (<span class="k">' + fmt(val, 0) + '%</span> × ' + fmt(pr.asr, 2) + ')' : P.anchor === 'mas' ? '<span class="k">' + fmt(val, 0) + '%</span> × ' + fmt(pr.mas, 2) : '<span class="k">' + fmt(val, 0) + '%</span> × ' + fmt(pr.mss, 2));
+  $('t-speed').innerHTML = fmt(t, 1) + '<span class="u">km·h⁻¹</span>'; $('t-speed-ms').textContent = fmt(ms, 2) + ' m·s⁻¹';
+  $('t-dist').innerHTML = isFinite(d) ? fmt(d, 0) + '<span class="u">m</span>' : '–';
+  $('t-dist-note').textContent = isFinite(d) ? 'in ' + work + ' s · cone at ' + (Math.round(d / 5) * 5) + ' m to the nearest 5 m' : 'Enter a work time';
+  var vol = d * reps * sets;
+  $('t-vol').innerHTML = isFinite(vol) ? fmt(vol / 1000, 2) + '<span class="u">km</span>' : '–';
+  $('t-vol-note').textContent = isFinite(vol) ? reps + ' × ' + sets + ' reps · ' + mmss(work * reps * sets) + ' (min:s) of running' : '–';
+  var pa = pctAsr(pr, t);
+  $('t-pasr').textContent = fmt(pa, 0) + '%'; $('t-pmas').textContent = fmt(t / pr.mas * 100, 0) + '%'; $('t-pmss').textContent = fmt(t / pr.mss * 100, 0) + '%';
+  $('t-ratio').textContent = isFinite(rest) && rest > 0 ? '1 : ' + fmt(rest / work, 1) : (rest === 0 ? 'continuous' : '–');
+  var w = '';
+  if (t > pr.mss) w = '<strong>Faster than MSS.</strong> This target is above the athlete\'s maximal sprint speed and cannot be run.';
+  else if (pa > 60 && work > 20) w = '<strong>Very demanding.</strong> Runs above about 60% of the reserve rely heavily on anaerobic energy and are rarely held for more than 20 s.';
+  else if (P.anchor !== 'asr' && t > pr.mas && pa > 0) w = 'This %' + P.anchor.toUpperCase() + ' target uses <strong>' + fmt(pa, 0) + '% of this athlete\'s reserve</strong>. Open tab 03 to see how much that share varies across a squad.';
+  warn('plan-warn', w);
+  if (w && w.indexOf('Faster') < 0 && w.indexOf('Very') < 0) $('plan-warn').classList.remove('warn'); else $('plan-warn').classList.add('warn');
+  $('ladder-tbody').innerHTML = CONFIG.ladderSteps.map(function (p) {
+    var sp = pr.mas + p / 100 * pr.asr, isHl = Math.abs(p - pa) < 2.5;
+    return '<tr' + (isHl ? ' class="hl"' : '') + '><td class="strong">' + (p === 0 ? '0 (MAS)' : p === 100 ? '100 (MSS)' : p) + '</td><td class="num">' + fmt(sp, 1) + '</td><td class="num">' + fmt(sp / 3.6, 2) + '</td><td class="num">' + fmt(sp / pr.mas * 100, 0) + '%</td><td class="num">' + fmt(sp / pr.mss * 100, 0) + '%</td><td class="num">' + (isFinite(work) ? fmt(sp / 3.6 * work, 0) : '–') + '</td></tr>';
+  }).join('');
+}
+
+/* ================================================================
+   03 SQUAD
+   ================================================================ */
+function squadProfiles() {
+  var rows = squad.map(function (r) { var pr = profileOf(num(r.mas), num(r.mss)); return { r: r, pr: pr && pr.valid ? pr : null }; });
+  var valid = rows.filter(function (x) { return x.pr; });
+  // Within-squad thirds by SRR
+  if (valid.length >= 3) {
+    var sorted = valid.slice().sort(function (a, b) { return a.pr.srr - b.pr.srr; });
+    sorted.forEach(function (x, i) { var q = i / sorted.length; x.third = q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2; });
+  }
+  return rows;
+}
+var thirdLabel = ['Endurance-leaning', 'Middle', 'Speed-leaning'], thirdCls = ['ok', 'accent', 'amber'];
+function renderSquad() {
+  var rows = squadProfiles();
+  if (sortKey) {
+    rows.sort(function (a, b) {
+      var va, vb;
+      if (sortKey === 'name') { va = a.r.name.toLowerCase(); vb = b.r.name.toLowerCase(); return va < vb ? -sortDir : va > vb ? sortDir : 0; }
+      va = a.pr ? (sortKey === 'mas' ? a.pr.mas : sortKey === 'mss' ? a.pr.mss : sortKey === 'asr' ? a.pr.asr : a.pr.srr) : -Infinity;
+      vb = b.pr ? (sortKey === 'mas' ? b.pr.mas : sortKey === 'mss' ? b.pr.mss : sortKey === 'asr' ? b.pr.asr : b.pr.srr) : -Infinity;
+      return (va - vb) * sortDir;
+    });
+  }
+  document.querySelectorAll('#sq-table th.sortable').forEach(function (th) { th.setAttribute('aria-sort', th.dataset.sort === sortKey ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
+  $('sq-th-target').innerHTML = 'Target <span class="muted">km·h⁻¹</span>';
+  $('sq-th-dist').innerHTML = 'Dist. <span class="muted">' + (P.work || '?') + ' s</span>';
+  $('sq-empty').classList.toggle('hidden', squad.length > 0);
+  $('meta-squad').textContent = squad.length;
+  var val = num(P.val), work = num(P.work);
+  $('sq-tbody').innerHTML = rows.map(function (x) {
+    var r = x.r, pr = x.pr, t = pr ? targetSpeed(pr, P.anchor, val) : NaN;
+    return '<tr data-id="' + esc(r.id) + '">' +
+      '<td class="name-cell"><input type="text" data-f="name" value="' + esc(r.name) + '" aria-label="Athlete name"></td>' +
+      '<td class="pos-cell"><input type="text" data-f="pos" value="' + esc(r.pos) + '" aria-label="Position"></td>' +
+      '<td class="num"><input type="number" step="0.1" data-f="mas" value="' + esc(isFinite(num(r.mas)) ? r.mas : '') + '" aria-label="MAS km/h"></td>' +
+      '<td class="num"><input type="number" step="0.1" data-f="mss" value="' + esc(isFinite(num(r.mss)) ? r.mss : '') + '" aria-label="MSS km/h"></td>' +
+      '<td class="num">' + (pr ? fmt(pr.asr, 1) : '–') + '</td>' +
+      '<td class="num">' + (pr ? fmt(pr.srr, 2) : '–') + '</td>' +
+      '<td>' + (pr ? '<span class="pill ' + pr.band.cls + '">' + pr.band.label + '</span>' : '<span class="pill danger">Check values</span>') + '</td>' +
+      '<td>' + (x.third != null ? '<span class="pill ' + thirdCls[x.third] + '">' + thirdLabel[x.third] + '</span>' : '<span class="muted">–</span>') + '</td>' +
+      '<td class="num">' + fmt(t, 1) + (pr && t > pr.mss ? ' <span class="pill danger plain">&gt; MSS</span>' : '') + '</td>' +
+      '<td class="num">' + (isFinite(t) && isFinite(work) ? fmt(t / 3.6 * work, 0) : '–') + '</td>' +
+      '<td><button class="btn ghost sm" type="button" data-del="' + esc(r.id) + '" aria-label="Remove ' + esc(r.name) + '">✕</button></td>' +
+      '</tr>';
+  }).join('');
+  renderSquadMetrics(rows);
+  drawScatter(); drawSpread();
+}
+function renderSquadMetrics(rows) {
+  var v = rows.filter(function (x) { return x.pr; }).map(function (x) { return x.pr; });
+  if (!v.length) { $('sq-metrics').innerHTML = ''; return; }
+  function card(lab, arr, dp, u) { return '<div class="metric"><div class="label"><span>' + lab + '</span></div><div class="value">' + fmt(mean(arr), dp) + '<span class="u">' + u + '</span></div><div class="note">' + (arr.length > 1 ? 'SD ' + fmt(sd(arr), dp) + ' · range ' + fmt(Math.min.apply(null, arr), dp) + ' to ' + fmt(Math.max.apply(null, arr), dp) : 'one athlete') + '</div></div>'; }
+  $('sq-metrics').innerHTML = '<div class="metric"><div class="label"><span>Athletes</span></div><div class="value">' + v.length + '</div><div class="note">with valid MAS and MSS</div></div>' +
+    card('Mean MAS', v.map(function (p) { return p.mas; }), 1, 'km·h⁻¹') + card('Mean MSS', v.map(function (p) { return p.mss; }), 1, 'km·h⁻¹') +
+    card('Mean ASR', v.map(function (p) { return p.asr; }), 1, 'km·h⁻¹') + card('Mean SRR', v.map(function (p) { return p.srr; }), 2, '');
+}
+$('sq-tbody').addEventListener('input', function (e) {
+  var inp = e.target.closest('[data-f]'); if (!inp) return;
+  var id = inp.closest('tr').dataset.id, r = squad.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+  var f = inp.dataset.f; r[f] = (f === 'mas' || f === 'mss') ? num(inp.value) : inp.value;
+  clearTimeout(sqT); sqT = setTimeout(function () { refreshSquadKeepFocus(); touched(); }, 350);
+});
+var sqT;
+function refreshSquadKeepFocus() {
+  var a = document.activeElement, id = a && a.closest && a.closest('tr') ? a.closest('tr').dataset.id : null, f = a && a.dataset ? a.dataset.f : null, pos = null;
+  try { pos = a.selectionStart; } catch (e) {}
+  renderSquad();
+  if (id && f) { var el = document.querySelector('#sq-tbody tr[data-id="' + id + '"] [data-f="' + f + '"]'); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) {} } }
+}
+$('sq-tbody').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-del]'); if (!b) return;
+  squad = squad.filter(function (r) { return r.id !== b.dataset.del; }); renderSquad(); touched();
+});
+document.querySelectorAll('#sq-table th.sortable').forEach(function (th) {
+  th.addEventListener('click', function () { if (sortKey === th.dataset.sort) sortDir = -sortDir; else { sortKey = th.dataset.sort; sortDir = th.dataset.sort === 'name' ? 1 : -1; } renderSquad(); });
+});
+$('sq-example').addEventListener('click', function () {
+  if (squad.length && !confirm('Replace the current squad with the example squad?')) return;
+  squad = CONFIG.squad.map(function (s) { return { id: uid(), name: s[0], pos: s[1], mas: s[2], mss: s[3] }; });
+  sortKey = null; renderSquad(); touched(); toast('Example squad of 12 football players loaded');
+});
+$('sq-add').addEventListener('click', function () { squad.push({ id: uid(), name: 'Athlete ' + (squad.length + 1), pos: '', mas: NaN, mss: NaN }); renderSquad(); touched(); var rows = document.querySelectorAll('#sq-tbody tr'); var last = rows[rows.length - 1]; if (last) last.querySelector('[data-f="mas"]').focus(); });
+$('sq-clear').addEventListener('click', function () { if (!squad.length) return; if (!confirm('Remove all ' + squad.length + ' athletes from the squad?')) return; squad = []; renderSquad(); touched(); });
+
+function splitCsv(line) {
+  var out = [], cur = '', q = false, sep = line.indexOf(';') >= 0 ? ';' : ',';
+  for (var i = 0; i < line.length; i++) {
+    var ch = line[i];
+    if (ch === '"') { if (q && line[i + 1] === '"') { cur += '""'; i++; } else q = !q; }
+    else if (ch === sep && !q) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur); return out;
+}
+function parseRows(text) {
+  var lines = String(text).replace(/^﻿/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+  var out = [], converted = 0, skipped = 0;
+  lines.forEach(function (line) {
+    var cells = line.indexOf('\t') >= 0 ? line.split('\t') : splitCsv(line);
+    cells = cells.map(function (c) { return c.trim().replace(/^"|"$/g, '').replace(/""/g, '"'); });
+    var nums = [], texts = [];
+    cells.forEach(function (c) { var v = num(c); if (c !== '' && isFinite(v)) nums.push(v); else if (c !== '') texts.push(c); });
+    if (nums.length < 2) { skipped++; return; }
+    var mas = nums[nums.length - 2], mss = nums[nums.length - 1];
+    if (mas < 8 && mss < 13) { mas *= 3.6; mss *= 3.6; converted++; }
+    out.push({ id: uid(), name: texts[0] || 'Athlete ' + (squad.length + out.length + 1), pos: texts[1] || '', mas: +mas.toFixed(2), mss: +mss.toFixed(2) });
+  });
+  return { rows: out, converted: converted, skipped: skipped };
+}
+function addParsed(res) {
+  if (!res.rows.length) { toast('No rows with two speeds were found'); return; }
+  squad = squad.concat(res.rows); renderSquad(); touched();
+  toast(res.rows.length + ' athletes added' + (res.converted ? ' · ' + res.converted + ' converted from m/s' : '') + (res.skipped ? ' · ' + res.skipped + ' header or blank lines skipped' : ''));
+}
+$('sq-paste-btn').addEventListener('click', function () { addParsed(parseRows($('sq-paste').value)); $('sq-paste').value = ''; });
+$('sq-file').addEventListener('change', function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  var rd = new FileReader(); rd.onload = function () { addParsed(parseRows(rd.result)); }; rd.readAsText(f);
+  this.value = '';
+});
+$('cmp-pct').addEventListener('input', function () { var v = num(this.value); if (isFinite(v) && v > 0) { cmpPct = v; drawSpread(); touched(); } });
+
+/* Scatter: MAS against MSS */
+var scatterHits = [];
+function drawScatter() {
+  var cv = $('scatter-chart'); if (!cv.offsetParent) return;
+  var g = setupCanvas(cv), ctx = g.ctx, W = g.W, H = g.H, c = pal();
+  var rows = squadProfiles().filter(function (x) { return x.pr; });
+  scatterHits = [];
+  if (!rows.length) { emptyMsg(ctx, W, H, 'Add athletes to plot the squad'); return; }
+  var xs = rows.map(function (x) { return x.pr.mas; }), ys = rows.map(function (x) { return x.pr.mss; });
+  var x0 = Math.floor(Math.min.apply(null, xs) - 1), x1 = Math.ceil(Math.max.apply(null, xs) + 1);
+  var y0 = Math.floor(Math.min.apply(null, ys.concat([x0 * 1.45])) - 1), y1 = Math.ceil(Math.max.apply(null, ys) + 1);
+  var L = 46, R = W - 14, T = 14, B = H - 40;
+  var X = function (v) { return L + (v - x0) / (x1 - x0) * (R - L); }, Y = function (v) { return B - (v - y0) / (y1 - y0) * (B - T); };
+  axisFont(ctx); ctx.lineWidth = 1;
+  var sx = niceStep(x1 - x0, 6), sy = niceStep(y1 - y0, 6);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (var v = Math.ceil(x0 / sx) * sx; v <= x1; v += sx) { ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(X(v) + .5, T); ctx.lineTo(X(v) + .5, B); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(v, 0), X(v), B + 6); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (v = Math.ceil(y0 / sy) * sy; v <= y1; v += sy) { ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(L, Y(v) + .5); ctx.lineTo(R, Y(v) + .5); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(v, 0), L - 8, Y(v)); }
+  labelFont(ctx); ctx.fillStyle = c.text2; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('MAS (km·h⁻¹)', (L + R) / 2, H - 2);
+  ctx.save(); ctx.translate(12, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('MSS (km·h⁻¹)', 0, 0); ctx.restore();
+  // SRR reference lines
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, R - L, B - T); ctx.clip();
+  [1.47, 1.58].forEach(function (k) {
+    ctx.strokeStyle = c.axis; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X(x0), Y(k * x0)); ctx.lineTo(X(x1), Y(k * x1)); ctx.stroke(); ctx.setLineDash([]);
+  });
+  ctx.restore();
+  axisFont(ctx); ctx.fillStyle = c.text3; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  [1.47, 1.58].forEach(function (k) { var yy = Y(k * x1); if (yy > T + 8 && yy < B) ctx.fillText('SRR ' + k, R - 4, yy - 3); });
+  // points
+  var cols = [c.z3, c.accent, c.amber], hv = charts['scatter-chart'] && charts['scatter-chart'].hover;
+  rows.forEach(function (x) {
+    var px = X(x.pr.mas), py = Y(x.pr.mss);
+    ctx.fillStyle = x.third != null ? cols[x.third] : c.accent; ctx.globalAlpha = .9;
+    ctx.beginPath(); ctx.arc(px, py, hv && hv.id === x.r.id ? 7.5 : 5.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = c.surface; ctx.lineWidth = 1.5; ctx.stroke();
+    scatterHits.push({ id: x.r.id, x: px, y: py, html: tipRows(x.r.name + (x.r.pos ? ' · ' + x.r.pos : ''), [['MAS', fmt(x.pr.mas, 1) + ' km/h'], ['MSS', fmt(x.pr.mss, 1) + ' km/h'], ['ASR', fmt(x.pr.asr, 1) + ' km/h'], ['SRR', fmt(x.pr.srr, 2)]]) });
+  });
+  if (rows.length <= 14) {
+    labelFont(ctx); ctx.fillStyle = c.text2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    rows.forEach(function (x) { var lab = x.r.name.replace(/^Player\s*/i, 'P'); ctx.fillText(lab, X(x.pr.mas) + 9, Y(x.pr.mss)); });
+  }
+}
+registerChart('scatter-chart', 'scatter-tip', drawScatter, function (x, y) { return hitNearest(scatterHits, x, y, 14); });
+
+/* Spread: % of ASR used at the same %MAS */
+var spreadHits = [];
+function drawSpread() {
+  var cv = $('spread-chart'); if (!cv.offsetParent) { spreadNote(); return; }
+  var g = setupCanvas(cv), ctx = g.ctx, W = g.W, H = g.H, c = pal();
+  var rows = squadProfiles().filter(function (x) { return x.pr; });
+  spreadHits = [];
+  if (!rows.length) { emptyMsg(ctx, W, H, 'Add athletes to compare'); spreadNote(); return; }
+  var data = rows.map(function (x) { return { x: x, p: pctAsr(x.pr, x.pr.mas * cmpPct / 100) }; }).sort(function (a, b) { return b.p - a.p; });
+  var maxP = Math.max(100, Math.ceil(Math.max.apply(null, data.map(function (d) { return d.p; })) / 10) * 10);
+  var minP = Math.min(0, Math.floor(Math.min.apply(null, data.map(function (d) { return d.p; })) / 10) * 10);
+  labelFont(ctx);
+  var nameW = Math.min(120, Math.max.apply(null, data.map(function (d) { return ctx.measureText(d.x.r.name).width; })) + 12);
+  var L = nameW + 8, R = W - 46, T = 10, B = H - 30;
+  var X = function (v) { return L + (v - minP) / (maxP - minP) * (R - L); };
+  var rowH = (B - T) / data.length, bh = Math.max(4, Math.min(18, rowH * .64));
+  axisFont(ctx); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (var v = minP; v <= maxP; v += maxP - minP > 120 ? 25 : 20) { ctx.strokeStyle = c.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(v) + .5, T); ctx.lineTo(X(v) + .5, B); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(v + '%', X(v), B + 6); }
+  ctx.strokeStyle = c.danger; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(100) + .5, T); ctx.lineTo(X(100) + .5, B); ctx.stroke(); ctx.setLineDash([]);
+  var hv = charts['spread-chart'] && charts['spread-chart'].hover;
+  data.forEach(function (d, i) {
+    var yc = T + rowH * (i + .5), x0 = X(Math.max(0, minP)), x1 = X(d.p);
+    ctx.fillStyle = d.p > 100 ? c.danger : (hv && hv.i === i ? c.amber : c.accent);
+    roundRect(ctx, Math.min(x0, x1), yc - bh / 2, Math.abs(x1 - x0), bh, 3, true);
+    labelFont(ctx); ctx.fillStyle = c.text2; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(d.x.r.name, L - 8, yc);
+    axisFont(ctx); ctx.fillStyle = c.text; ctx.textAlign = 'left'; ctx.fillText(fmt(d.p, 0) + '%', Math.max(x0, x1) + 6, yc);
+    spreadHits.push({ i: i, x: Math.max(x0, x1), y: yc, top: yc - rowH / 2, bot: yc + rowH / 2, html: tipRows(d.x.r.name, [[cmpPct + '% MAS', fmt(d.x.pr.mas * cmpPct / 100, 1) + ' km/h'], ['% of ASR', fmt(d.p, 0) + '%'], ['ASR', fmt(d.x.pr.asr, 1) + ' km/h']]) });
+  });
+  spreadNote(data);
+}
+function spreadNote(data) {
+  var el = $('spread-note');
+  $('cmp-pct').value = cmpPct;
+  if (!data || data.length < 2) { el.querySelector('span').innerHTML = 'Add two or more athletes to compare how much of the reserve the same %MAS uses.'; return; }
+  var ps = data.map(function (d) { return d.p; }), lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
+  var over = ps.filter(function (p) { return p > 100; }).length;
+  el.querySelector('span').innerHTML = 'At <strong>' + cmpPct + '% MAS</strong> the squad would use between <strong>' + fmt(lo, 0) + '% and ' + fmt(hi, 0) + '%</strong> of their reserve, a ' + fmt(hi / Math.max(lo, 0.1), 1) + '-fold difference (mean ' + fmt(mean(ps), 0) + '%, SD ' + fmt(sd(ps), 0) + '). Setting the session as MAS + a fixed % of ASR would give every athlete the same relative demand above MAS.' + (over ? ' <strong>' + over + ' athlete' + (over > 1 ? 's' : '') + '</strong> would need to run faster than their MSS.' : '');
+}
+registerChart('spread-chart', 'spread-tip', drawSpread, function (x, y) { var h = null; spreadHits.forEach(function (s) { if (y >= s.top && y <= s.bot) h = s; }); return h; });
+
+/* ---------------- Export ---------------- */
+document.querySelectorAll('[data-export]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    $('export-menu').removeAttribute('open');
+    var k = b.dataset.export, rows = squadProfiles();
+    if (k === 'template') { download('asr_squad_template.csv', toCsv([['Name', 'Position', 'MAS (km/h)', 'MSS (km/h)'], ['Player 01', 'CM', '', ''], ['Player 02', 'W', '', '']]), 'text/csv'); return; }
+    if (k === 'chart') { var vis = ['ladder-chart', 'scatter-chart', 'spread-chart'].filter(function (id) { return $(id).offsetParent; }); if (!vis.length) { toast('Open a tab with a chart first'); return; } vis.forEach(exportPng); return; }
+    if (!rows.length) { toast('The squad is empty'); return; }
+    if (k === 'squad') {
+      var out = [['Name', 'Position', 'MAS (km/h)', 'MSS (km/h)', 'ASR (km/h)', 'SRR', '800 m band', 'Within squad', '% of ASR at ' + cmpPct + '% MAS']];
+      rows.forEach(function (x) { var p = x.pr; out.push([x.r.name, x.r.pos, fmt(num(x.r.mas), 2), fmt(num(x.r.mss), 2), p ? fmt(p.asr, 2) : '', p ? fmt(p.srr, 3) : '', p ? p.band.label : 'Check values', x.third != null ? thirdLabel[x.third] : '', p ? fmt(pctAsr(p, p.mas * cmpPct / 100), 1) : '']); });
+      download('asr_squad_' + today() + '.csv', toCsv(out), 'text/csv');
+    } else {
+      var val = num(P.val), work = num(P.work);
+      var o = [['Session', sessionLabel()], ['Reps x sets', P.reps + ' x ' + P.sets], [], ['Name', 'Position', 'Target (km/h)', 'Target (m/s)', 'Distance per rep (m)', 'Cone to nearest 5 m', '% ASR', '% MAS', '% MSS']];
+      rows.forEach(function (x) { var p = x.pr; if (!p) return; var t = targetSpeed(p, P.anchor, val), d = t / 3.6 * work; o.push([x.r.name, x.r.pos, fmt(t, 2), fmt(t / 3.6, 2), fmt(d, 1), Math.round(d / 5) * 5, fmt(pctAsr(p, t), 1), fmt(t / p.mas * 100, 1), fmt(t / p.mss * 100, 1)]); });
+      download('asr_session_plan_' + today() + '.csv', toCsv(o), 'text/csv');
+    }
+  });
+});
+document.addEventListener('click', function (e) { var m = $('export-menu'); if (m.open && !m.contains(e.target)) m.removeAttribute('open'); });
+
+/* ---------------- Start ---------------- */
+function renderAll() { renderProfile(); renderPlan(); renderSquad(); }
+var had = load();
+if (!had) {
+  Object.keys(CONFIG.example).forEach(function (k) { A[k] = CONFIG.example[k]; });
+  squad = CONFIG.squad.map(function (s) { return { id: uid(), name: s[0], pos: s[1], mas: s[2], mss: s[3] }; });
+}
+fillAthleteInputs(); fillPlanInputs();
+renderAll();
+
+/* Test hook */
+window.__asr = { profileOf: profileOf, targetSpeed: targetSpeed, pctAsr: pctAsr, parseTime: parseTime, parseRows: parseRows, state: function () { return { A: A, P: P, squad: squad, cmpPct: cmpPct }; } };
+})();
+</script>
+
+<!-- SITE-NAV:START -->
+<nav id="site-nav-block" aria-label="Site navigation" style="font:14px/1.6 system-ui,sans-serif;padding:14px 20px;border-top:1px solid #8884;text-align:center;opacity:.85"><a href="../index.html" style="color:inherit">Home</a> · <a href="../site-map.html" style="color:inherit">Site map</a> · <a href="../teaching.html#physiology" style="color:inherit">Physiology</a> · <a href="trimp.html" style="color:inherit">Training Load Calculator →</a></nav>
+<!-- SITE-NAV:END -->
+</body>
+</html>
