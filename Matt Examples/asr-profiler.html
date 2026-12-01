@@ -430,6 +430,16 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
 table.data td .src { font: 400 11px var(--font-mono); color: var(--text-3); margin-top: 2px; white-space: nowrap; }
 .team-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
 .team-bar .field { min-width: 220px; }
+/* Navigation between the two pages and through the tabs */
+.pagebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 14px; padding-bottom: 12px; }
+.pagebar a { display: inline-flex; align-items: center; gap: 8px; font: 600 13px var(--font-head); padding: 8px 14px; border-radius: 99px; border: 1px solid var(--border-strong); color: var(--text-2); background: var(--surface); text-decoration: none; }
+.pagebar a .k { font: 500 11px var(--font-mono); color: var(--text-3); }
+.pagebar a:hover { border-color: var(--accent); color: var(--accent); }
+.pagebar a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pagebar a[aria-current="page"] .k { color: var(--accent-ink); opacity: .75; }
+.pagebar .sep { color: var(--text-3); font: 500 13px var(--font-mono); }
+.next-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); }
+.next-row .spacer { flex: 1; }
 .quote { font-size: 13px; color: var(--text-2); border-left: 3px solid var(--accent-2); padding: 4px 0 4px 12px; margin: 10px 0 0; }
 </style>
 
@@ -479,6 +489,11 @@ table.data td .src { font: 400 11px var(--font-mono); color: var(--text-3); marg
   </div>
 </header>
 
+<div class="shell pagebar" aria-label="Tool pages">
+  <a href="asr-profiler.html" aria-current="page"><span class="k">Step 1</span>Test and profile</a>
+  <span class="sep" aria-hidden="true">→</span>
+  <a class="go-prog" href="asr-programming.html"><span class="k">Step 2</span>So what? Plan training</a>
+</div>
 <nav class="secnav" aria-label="Profiler sections">
   <div class="shell" role="tablist">
     <button class="tab" role="tab" data-tab="profile" aria-selected="true" aria-controls="tab-profile"><span class="n">01</span>Athlete profile</button>
@@ -598,6 +613,7 @@ table.data td .src { font: 400 11px var(--font-mono); color: var(--text-3); marg
         </div>
       </div>
     </div>
+    <div class="next-row"><span class="spacer"></span><button class="btn primary" type="button" data-goto="plan">Next: Session planner →</button></div>
   </section>
 
   <!-- ================================================================
@@ -665,6 +681,7 @@ table.data td .src { font: 400 11px var(--font-mono); color: var(--text-3); marg
         </div>
       </div>
     </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="profile">← Athlete profile</button><span class="spacer"></span><button class="btn primary" type="button" data-goto="squad">Next: Teams →</button></div>
   </section>
 
   <!-- ================================================================
@@ -757,6 +774,7 @@ table.data td .src { font: 400 11px var(--font-mono); color: var(--text-3); marg
         <div class="card-body" style="padding-top:0;"><div id="spread-note" class="callout" style="margin:0;"><span></span></div></div>
       </div>
     </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="plan">← Session planner</button><span class="spacer"></span><a class="btn primary go-prog" href="asr-programming.html">Step 2: So what? Plan training →</a></div>
   </section>
 
   <!-- ================================================================
@@ -847,6 +865,7 @@ table.data td .src { font: 400 11px var(--font-mono); color: var(--text-3); marg
         </ul>
       </div></div>
     </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="squad">← Teams</button><span class="spacer"></span><a class="btn primary go-prog" href="asr-programming.html">Step 2: So what? Plan training →</a></div>
   </section>
 </main>
 
@@ -1013,6 +1032,7 @@ function showTab(name, focus) {
   document.querySelectorAll('.view').forEach(function (c) { c.classList.toggle('active', c.id === 'tab-' + name); });
   requestAnimationFrame(redrawAll);
 }
+document.addEventListener('click', function (e) { var g = e.target.closest('[data-goto]'); if (!g) return; showTab(g.dataset.goto); var nav = document.querySelector('.secnav'); window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 4, behavior: 'smooth' }); });
 tabs.forEach(function (t, i) {
   t.addEventListener('click', function () { showTab(t.dataset.tab); });
   t.addEventListener('keydown', function (e) {
