@@ -166,7 +166,7 @@ canvas#chart{width:100%;height:auto;display:block;touch-action:manipulation;bord
 
 /* our data */
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-table.ours{border-collapse:collapse;width:100%;min-width:880px;font-size:.95rem}
+table.ours{border-collapse:collapse;width:100%;min-width:1060px;font-size:.95rem}
 table.ours th,table.ours td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 table.ours th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2)}
 table.ours input{width:100%;min-width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
@@ -316,9 +316,9 @@ footer p{max-width:90ch}
 
 <section class="block" id="ours"><div class="wrap">
   <div class="shead"><span class="num">Step 5</span><h2>Test yourselves</h2></div>
-  <p class="sub">Add your group's results (or your family's at home). Strength for your size and power for your size are worked out for you. Leave a box empty if you did not do that test. Then press <b>Plot our data</b> and see whether the same relationships appear. Use initials, not full names. Your results stay on this device unless you press <b>Send to class</b>.</p>
+  <p class="sub">Add your group's results (or your family's at home). Peak force, strength for your size, power for your size and RSI are worked out for you. Leave a box empty if you did not do that test. Then press <b>Plot our data</b> and see whether the same relationships appear. Use initials, not full names. Your results stay on this device unless you press <b>Send to class</b>.</p>
   <div class="panel" style="margin-bottom:12px"><p style="margin:0"><b>Back dyno:</b> type the reading in <b>kg</b>, exactly as the dial shows it. The lab turns it into newtons for you: <b>peak force (N) = back dyno (kg) &times; 9.81</b>. One kilogram of force is the pull of gravity on 1 kg, which is 9.81 N. If you see <b>Check: kg?</b>, the number is too big to be a dial reading in kg.</p></div>
-  <div class="tablewrap"><table class="ours"><thead><tr><th>Initials</th><th>Body mass (kg)</th><th>Back dyno (kg)</th><th>Jump height (cm)</th><th>Wattbike peak power (W)</th><th>RSI</th><th>Peak force (N)</th><th>Strength for size (N/kg)</th><th>Power for size (W/kg)</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead><tbody id="oursBody"></tbody></table></div>
+  <div class="tablewrap"><table class="ours"><thead><tr><th>Initials</th><th>Body mass (kg)</th><th>Back dyno (kg)</th><th>Jump height (cm)</th><th>Wattbike peak power (W)</th><th>Drop jump height (m)</th><th>Contact time (s)</th><th>Peak force (N)</th><th>Strength for size (N/kg)</th><th>Power for size (W/kg)</th><th>RSI</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead><tbody id="oursBody"></tbody></table></div>
   <div class="rowbtns"><button class="btn" id="addRow">+ Add a person</button><button class="btn primary" id="plotOurs">Plot our data</button><button class="btn" id="clearOurs">Clear table</button></div>
   <div class="panel share" id="sharePanel" style="margin-top:14px">
     <h3 style="font-size:1.35rem;margin-bottom:6px">Share with the class</h3>
@@ -329,7 +329,7 @@ footer p{max-width:90ch}
     <p class="note" id="sendStatus" role="status" style="margin:10px 0 0"></p>
     <p class="note" style="margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)"><b>Teacher:</b> start a session from <b>Class session</b> in Step 2. It makes the code and the joining QR for you. <button class="btn" id="showQR" type="button" style="padding:5px 10px">Show joining QR</button></p>
   </div>
-  <p class="note">Peak force (N) = back dyno (kg) &times; 9.81. Peak power comes from the 6 second Wattbike sprint. At home you can leave the strength and power boxes empty and compare body mass with jump height. You need at least 3 people to work out a relationship.</p>
+  <p class="note">Peak force (N) = back dyno (kg) &times; 9.81. RSI = drop jump height (m) &divide; contact time (s), so type the drop jump in metres (32 cm = 0.32) and the contact time in seconds (210 ms = 0.21). Peak power comes from the 6 second Wattbike sprint. At home you can leave the strength and power boxes empty and compare body mass with jump height. You need at least 3 people to work out a relationship.</p>
 </div></section>
 
 <section class="block" id="think"><div class="wrap">
@@ -496,9 +496,11 @@ function loadClass() {
 /* ---------- data for the chart ---------- */
 function calcRows(list, dynoKey) {
   return list.map(function (r, i) {
-    var m = parseFloat(r.mass), s = parseFloat(r[dynoKey]), h = parseFloat(r.jump), pw = parseFloat(r.power), rsi = parseFloat(r.rsi);
+    var m = parseFloat(r.mass), s = parseFloat(r[dynoKey]), h = parseFloat(r.jump), pw = parseFloat(r.power), djh = parseFloat(r.djh), gct = parseFloat(r.gct);
+    var rsiBad = djh > 1.5 ? 'Check: m?' : gct > 2 ? 'Check: s?' : '';
+    var rsi = !rsiBad && djh > 0 && gct > 0 ? djh / gct : (r.djh || r.gct ? NaN : parseFloat(r.rsi));
     var nm = String(r.name == null ? '' : r.name).trim() || ('Person ' + (i + 1));
-    var o = { id: i + 1, name: nm, group: r.group || '', mass: m, dyno: s, bad: s > 400, force: s > 0 && s <= 400 ? s * G : NaN, jump: h, power: pw, rsi: rsi };
+    var o = { id: i + 1, name: nm, group: r.group || '', mass: m, dyno: s, bad: s > 400, force: s > 0 && s <= 400 ? s * G : NaN, jump: h, power: pw, djh: djh, gct: gct, rsi: rsi, rsiBad: rsiBad };
     o.relforce = m > 0 && isFinite(o.force) ? o.force / m : NaN;
     o.relpower = m > 0 && pw > 0 ? pw / m : NaN;
     return o;
@@ -727,10 +729,12 @@ function drawTable() {
       '<td><input data-k="str" inputmode="decimal" value="' + (r.str || '') + '" aria-label="Back dyno in kg, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="jump" inputmode="decimal" value="' + (r.jump || '') + '" aria-label="Jump height, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="power" inputmode="decimal" value="' + (r.power || '') + '" aria-label="Wattbike peak power, person ' + (i + 1) + '"></td>' +
-      '<td><input data-k="rsi" inputmode="decimal" value="' + (r.rsi || '') + '" aria-label="RSI, person ' + (i + 1) + '"></td>' +
+      '<td><input data-k="djh" inputmode="decimal" placeholder="e.g. 0.32" value="' + (r.djh || '') + '" aria-label="Drop jump height in metres, person ' + (i + 1) + '"></td>' +
+      '<td><input data-k="gct" inputmode="decimal" placeholder="e.g. 0.21" value="' + (r.gct || '') + '" aria-label="Ground contact time in seconds, person ' + (i + 1) + '"></td>' +
       '<td class="calc">' + (c.bad ? '<span style="color:var(--bad)">Check: kg?</span>' : isFinite(c.force) ? Math.round(c.force) : '') + '</td>' +
       '<td class="calc">' + (isFinite(c.relforce) ? c.relforce.toFixed(1) : '') + '</td>' +
       '<td class="calc">' + (isFinite(c.relpower) ? c.relpower.toFixed(1) : '') + '</td>' +
+      '<td class="calc">' + rsiCell(c) + '</td>' +
       '<td><button class="del" type="button" aria-label="Remove person ' + (i + 1) + '">&times;</button></td>';
     tr.querySelectorAll('input').forEach(function (inp) {
       inp.addEventListener('input', function () { ours[i][inp.dataset.k] = inp.value; store('ours', ours); updCalc(); });
@@ -739,6 +743,7 @@ function drawTable() {
     tb.appendChild(tr);
   });
 }
+function rsiCell(c) { return c.rsiBad ? '<span style="color:var(--bad)">' + c.rsiBad + '</span>' : isFinite(c.rsi) ? c.rsi.toFixed(2) : ''; }
 function updCalc() {
   var calc = oursRows();
   document.querySelectorAll('#oursBody tr').forEach(function (tr, i) {
@@ -746,6 +751,7 @@ function updCalc() {
     td[0].innerHTML = c.bad ? '<span style="color:var(--bad)">Check: kg?</span>' : isFinite(c.force) ? Math.round(c.force) : '';
     td[1].textContent = isFinite(c.relforce) ? c.relforce.toFixed(1) : '';
     td[2].textContent = isFinite(c.relpower) ? c.relpower.toFixed(1) : '';
+    td[3].innerHTML = rsiCell(c);
   });
   if (state.ds === 'ours') render();
 }
@@ -780,9 +786,10 @@ $('#plotOurs').addEventListener('click', function () {
     if (!code) { st.className = 'note status-bad'; st.textContent = 'Type the session code first.'; sess.focus(); return; }
     var rows = [];
     ours.forEach(function (r) {
-      if (!['name', 'mass', 'str', 'jump', 'power', 'rsi'].some(function (k) { return r[k]; })) return;
+      if (!['name', 'mass', 'str', 'jump', 'power', 'djh', 'gct', 'rsi'].some(function (k) { return r[k]; })) return;
       if (!r.uid) r.uid = uid();
-      rows.push({ id: r.uid, name: r.name || '', mass: r.mass || '', dyno: r.str || '', jump: r.jump || '', power: r.power || '', rsi: r.rsi || '' });
+      var rs = calcRows([r], 'str')[0].rsi;
+      rows.push({ id: r.uid, name: r.name || '', mass: r.mass || '', dyno: r.str || '', jump: r.jump || '', power: r.power || '', rsi: isFinite(rs) ? +rs.toFixed(2) : '' });
     });
     store('ours', ours);
     if (!rows.length) { st.className = 'note status-bad'; st.textContent = 'Type at least one person into the table first.'; return; }
@@ -889,9 +896,9 @@ $('#saveSquad').addEventListener('click', function () {
   download('cases-physiology-squad-data.csv', new Blob([csv([head].concat(SQUAD.map(function (d) { return keys.map(function (k) { return d[k]; }); })))], { type: 'text/csv' }));
 });
 $('#saveOurs').addEventListener('click', function () {
-  var head = ['Initials', 'Body mass (kg)', 'Back dyno (kg)', 'Peak force (N)', 'Jump height (cm)', 'Wattbike peak power (W)', 'RSI', 'Strength for size (N/kg)', 'Power for size (W/kg)'];
+  var head = ['Initials', 'Body mass (kg)', 'Back dyno (kg)', 'Peak force (N)', 'Jump height (cm)', 'Wattbike peak power (W)', 'Drop jump height (m)', 'Contact time (s)', 'RSI', 'Strength for size (N/kg)', 'Power for size (W/kg)'];
   var rows = oursRows().filter(function (r, i) { return Object.keys(ours[i]).some(function (k) { return ours[i][k]; }); }).map(function (r) {
-    return [r.name, fmt(r.mass, 1), isFinite(r.dyno) ? r.dyno : '', isFinite(r.force) ? Math.round(r.force) : '', fmt(r.jump, 1), isFinite(r.power) ? r.power : '', isFinite(r.rsi) ? r.rsi : '', isFinite(r.relforce) ? r.relforce.toFixed(1) : '', isFinite(r.relpower) ? r.relpower.toFixed(1) : ''];
+    return [r.name, fmt(r.mass, 1), isFinite(r.dyno) ? r.dyno : '', isFinite(r.force) ? Math.round(r.force) : '', fmt(r.jump, 1), isFinite(r.power) ? r.power : '', isFinite(r.djh) ? r.djh : '', isFinite(r.gct) ? r.gct : '', isFinite(r.rsi) ? r.rsi.toFixed(2) : '', isFinite(r.relforce) ? r.relforce.toFixed(1) : '', isFinite(r.relpower) ? r.relpower.toFixed(1) : ''];
   });
   if (!rows.length) { toast('Type some results into Step 5 first'); return; }
   download('cases-physiology-our-data.csv', new Blob([csv([head].concat(rows))], { type: 'text/csv' }));
