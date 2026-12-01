@@ -426,6 +426,10 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
 .chart-box.tall canvas { height: 360px; }
 .metrics.two { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
 .metric .value { overflow-wrap: anywhere; }
+.team-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+table.data td .src { font: 400 11px var(--font-mono); color: var(--text-3); margin-top: 2px; white-space: nowrap; }
+.team-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+.team-bar .field { min-width: 220px; }
 .quote { font-size: 13px; color: var(--text-2); border-left: 3px solid var(--accent-2); padding: 4px 0 4px 12px; margin: 10px 0 0; }
 </style>
 
@@ -444,8 +448,8 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Export
           </summary>
           <div class="menu-list" role="menu">
-            <button type="button" role="menuitem" data-export="squad">Squad profile <span class="ext">.csv</span></button>
-            <button type="button" role="menuitem" data-export="plan">Session plan for the squad <span class="ext">.csv</span></button>
+            <button type="button" role="menuitem" data-export="squad">Athletes in view <span class="ext">.csv</span></button>
+            <button type="button" role="menuitem" data-export="plan">Session plan for athletes in view <span class="ext">.csv</span></button>
             <button type="button" role="menuitem" data-export="template">Blank data template <span class="ext">.csv</span></button>
             <button type="button" role="menuitem" data-export="chart">Chart on this page <span class="ext">.png</span></button>
           </div>
@@ -461,14 +465,14 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
       <div>
         <div class="eyebrow"><span class="tag accent">SESH54</span><span class="tag">Locomotor profile</span><span class="tag">HIIT prescription</span></div>
         <h1>Speed Reserve <span>Profiler</span></h1>
-        <p class="lede">Calculate maximal aerobic speed, maximal sprint speed and the anaerobic speed reserve, classify the profile, then turn it into individual running distances for interval sessions. Compare a whole squad to see why the same percentage of MAS is not the same effort for everyone. Everything runs in your browser and no data leave your device.</p>
+        <p class="lede">Calculate maximal aerobic speed, maximal sprint speed and the anaerobic speed reserve, classify the profile, then turn it into individual running distances for interval sessions. Group athletes into teams to see why the same percentage of MAS is not the same effort for everyone. Everything runs in your browser and no data leave your device.</p>
       </div>
       <dl class="meta" aria-label="Profile summary">
         <div><dt class="label">Athlete</dt><dd id="meta-name">–</dd></div>
         <div><dt class="label">ASR</dt><dd id="meta-asr">–</dd></div>
         <div><dt class="label">SRR</dt><dd id="meta-srr">–</dd></div>
         <div><dt class="label">Session</dt><dd id="meta-session">–</dd></div>
-        <div><dt class="label">Squad</dt><dd id="meta-squad">0</dd></div>
+        <div><dt class="label">Saved athletes</dt><dd id="meta-squad">0</dd></div>
         <div><dt class="label">Last change</dt><dd id="meta-updated">–</dd></div>
       </dl>
     </div>
@@ -479,13 +483,13 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
   <div class="shell" role="tablist">
     <button class="tab" role="tab" data-tab="profile" aria-selected="true" aria-controls="tab-profile"><span class="n">01</span>Athlete profile</button>
     <button class="tab" role="tab" data-tab="plan" aria-selected="false" aria-controls="tab-plan"><span class="n">02</span>Session planner</button>
-    <button class="tab" role="tab" data-tab="squad" aria-selected="false" aria-controls="tab-squad"><span class="n">03</span>Squad comparison</button>
+    <button class="tab" role="tab" data-tab="squad" aria-selected="false" aria-controls="tab-squad"><span class="n">03</span>Teams</button>
     <button class="tab" role="tab" data-tab="help" aria-selected="false" aria-controls="tab-help"><span class="n">04</span>Methods &amp; guide</button>
   </div>
 </nav>
 
 <main class="shell">
-  <div id="storage-warning" class="callout warn hidden"><span><strong>Storage is blocked in this browser</strong> (common inside Canvas on Safari). The profiler still works, but your squad will not be remembered after you close the tab. Export it as a CSV, or open the profiler in its own tab.</span></div>
+  <div id="storage-warning" class="callout warn hidden"><span><strong>Storage is blocked in this browser</strong> (common inside Canvas on Safari). The profiler still works, but your teams will not be remembered after you close the tab. Export them as a CSV, or open the profiler in its own tab.</span></div>
 
   <!-- ================================================================
        01 ATHLETE PROFILE
@@ -507,10 +511,11 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
     <div class="grid">
       <div class="span-5 stack">
         <div class="card">
-          <div class="card-head"><div><h3>Athlete</h3><div class="sub">Name or code, used in the squad table</div></div></div>
+          <div class="card-head"><div><h3>Athlete</h3><div class="sub">Athletes saved with the same team name are grouped together in tab 03</div></div></div>
           <div class="card-body">
             <div class="fields">
               <div class="field"><label for="a-name">Name or code</label><input type="text" id="a-name" autocomplete="off" placeholder="e.g. Player 01"></div>
+              <div class="field"><label for="a-team">Team</label><input type="text" id="a-team" list="team-list" autocomplete="off" placeholder="e.g. Group 1"><datalist id="team-list"></datalist></div>
               <div class="field"><label for="a-pos">Position or event <span class="opt">optional</span></label><input type="text" id="a-pos" autocomplete="off" placeholder="e.g. FB"></div>
             </div>
           </div>
@@ -553,7 +558,7 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
             <div id="mss-warn" class="callout warn hidden" style="margin:10px 0 0;"><span></span></div>
           </div>
           <div class="card-foot">
-            <button class="btn primary" id="save-athlete" type="button">Add to squad</button>
+            <button class="btn primary" id="save-athlete" type="button">Save to team</button>
           </div>
         </div>
       </div>
@@ -669,32 +674,46 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
     <div class="view-head">
       <div>
         <div class="step-no">03 / 04</div>
-        <h2 id="h-squad">Squad comparison</h2>
-        <p>Profile a whole group, plot MAS against MSS, and see how much of each athlete's reserve the same %MAS session would use. Distances in the table follow the session set in tab 02.</p>
+        <h2 id="h-squad">Teams</h2>
+        <p>Every athlete saved in tab 01 joins the team you named. Pick a team to profile it, or choose all teams to compare them. Profile thirds are worked out within each team, and distances follow the session set in tab 02.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a class="btn primary go-prog" href="asr-programming.html">So what? Programming guide →</a>
-        <button class="btn" id="sq-example" type="button">Load an example squad</button>
-        <button class="btn" id="sq-add" type="button">+ Add athlete</button>
         <label class="btn" for="sq-file" style="cursor:pointer;">Upload CSV</label>
         <input type="file" id="sq-file" accept=".csv,text/csv" class="sr-only">
-        <button class="btn ghost danger" id="sq-clear" type="button">Clear squad</button>
+        <button class="btn ghost danger" id="sq-clear" type="button">Remove athletes in view</button>
       </div>
+    </div>
+
+    <div class="team-bar">
+      <div class="field"><label for="team-view">Show</label><select id="team-view"></select></div>
+      <p class="muted" style="margin:0 0 8px;font-size:12.5px;">To add an athlete, enter their test results and team in tab 01, then press <em>Save to team</em>.</p>
     </div>
 
     <div class="metrics compact" id="sq-metrics" style="margin-bottom:16px;"></div>
 
+    <div class="card hidden" id="team-compare" style="margin-bottom:16px;">
+      <div class="card-head"><div><h3>Team comparison</h3><div class="sub">Mean ± SD for each team. Select a team name to view only that team</div></div></div>
+      <div class="card-body tight table-wrap">
+        <table class="data">
+          <thead><tr><th>Team</th><th class="num">n</th><th class="num">MAS <span class="muted">km·h⁻¹</span></th><th class="num">MSS <span class="muted">km·h⁻¹</span></th><th class="num">ASR <span class="muted">km·h⁻¹</span></th><th class="num">SRR</th><th class="num" id="team-cmp-head">% ASR</th><th>800 m bands</th></tr></thead>
+          <tbody id="team-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card" style="margin-bottom:16px;">
-      <div class="card-head"><div><h3>Squad table</h3><div class="sub">Edit any value. Speeds in km·h⁻¹. Profile labels use the 800 m reference bands and the athlete's position within this squad</div></div></div>
+      <div class="card-head"><div><h3>Athletes</h3><div class="sub">Speeds in km·h⁻¹ with the test result underneath. Use Edit to correct a result in tab 01</div></div></div>
       <div class="card-body tight table-wrap">
         <table class="data" id="sq-table">
           <thead><tr>
+            <th class="sortable" data-sort="team">Team <span class="arrow">↕</span></th>
             <th class="sortable" data-sort="name">Athlete <span class="arrow">↕</span></th><th>Pos.</th>
             <th class="num sortable" data-sort="mas">MAS <span class="arrow">↕</span></th>
             <th class="num sortable" data-sort="mss">MSS <span class="arrow">↕</span></th>
             <th class="num sortable" data-sort="asr">ASR <span class="arrow">↕</span></th>
             <th class="num sortable" data-sort="srr">SRR <span class="arrow">↕</span></th>
-            <th>800 m band</th><th>Within squad</th>
+            <th>800 m band</th><th>Within team</th>
             <th class="num" id="sq-th-target">Target</th><th class="num" id="sq-th-dist">Dist.</th><th></th>
           </tr></thead>
           <tbody id="sq-tbody"></tbody>
@@ -702,15 +721,18 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
         <div class="empty" id="sq-empty">
           <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.6c2.3.2 4 1.6 4.6 4.4"/></svg></div>
           <h4>No athletes yet</h4>
-          <p>Add athletes from tab 01, type them in, paste from Excel, upload a CSV, or load the example squad.</p>
+          <p>Enter an athlete's time trial and flying sprint in tab 01, give them a team name and press Save to team. Or paste or upload a whole group below.</p>
         </div>
       </div>
       <details class="card-foot" style="display:block;">
-        <summary style="cursor:pointer;font:600 12.5px var(--font-body);color:var(--text-2);">Paste name, position, MAS and MSS columns from Excel</summary>
+        <summary style="cursor:pointer;font:600 12.5px var(--font-body);color:var(--text-2);">Add a whole group from Excel or the class sheet</summary>
+        <p class="hint" style="font-size:12.5px;color:var(--text-3);margin:10px 0;">Paste with the header row from the blank template (Export, then Blank data template): Team, Name, Position, Time trial distance (m), Time trial time (mm:ss), Flying zone (m), Flying time (s). Rows without a header are read as Name, Position, MAS, MSS in km·h⁻¹.</p>
+        <div class="fields">
+          <div class="field"><label for="sq-import-team">Team for rows without one</label><input type="text" id="sq-import-team" list="team-list" autocomplete="off"></div>
+        </div>
         <div class="field" style="margin-top:10px;">
-          <label for="sq-paste" class="sr-only">Pasted squad data</label>
-          <textarea id="sq-paste" rows="5" placeholder="Player 01	CB	15.8	31.5&#10;Player 02	FB	17.6	32.4" style="font-family:var(--font-mono);font-size:13px;"></textarea>
-          <span class="hint">One athlete per line. Position is optional. Speeds in km·h⁻¹ (m·s⁻¹ values are detected and converted).</span>
+          <label for="sq-paste" class="sr-only">Pasted team data</label>
+          <textarea id="sq-paste" rows="5" placeholder="Team	Name	Position	Time trial distance (m)	Time trial time (mm:ss)	Flying zone (m)	Flying time (s)&#10;Group 1	Sam	CM	2000	7:30	20	2.45" style="font-family:var(--font-mono);font-size:13px;"></textarea>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;"><button class="btn sm" id="sq-paste-btn" type="button">Add pasted athletes</button></div>
       </details>
@@ -720,11 +742,7 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
       <div class="span-6 card">
         <div class="card-head"><div><h3>MAS against MSS</h3><div class="sub">Dashed lines show SRR 1.47 and 1.58 (Sandford et al., 2019)</div></div><button class="btn sm" type="button" data-png="scatter-chart">PNG</button></div>
         <div class="chart-box tall card-body"><canvas id="scatter-chart" role="img" aria-label="Scatter plot of maximal aerobic speed against maximal sprint speed for each athlete, with speed reserve ratio reference lines"></canvas><div class="tooltip" id="scatter-tip"></div></div>
-        <div class="legend" style="padding:0 18px 14px;">
-          <span><i class="dot" style="background:var(--z3)"></i>Lower third of squad SRR</span>
-          <span><i class="dot" style="background:var(--accent)"></i>Middle third</span>
-          <span><i class="dot" style="background:var(--amber)"></i>Upper third</span>
-        </div>
+        <div class="legend" id="scatter-legend" style="padding:0 18px 14px;"></div>
       </div>
       <div class="span-6 card">
         <div class="card-head">
@@ -760,7 +778,7 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
           <div><b>Test MAS</b>A 1600 to 2200 m time trial, a lab test or an incremental track test.</div>
           <div><b>Test MSS</b>Flying sprint with a 20 to 30 m build-up, timed with gates, laser or radar.</div>
           <div><b>Calculate</b>ASR = MSS − MAS and SRR = MSS ÷ MAS.</div>
-          <div><b>Profile</b>Compare each athlete's SRR with the squad and the reference bands.</div>
+          <div><b>Profile</b>Compare each athlete's SRR with their team and the reference bands.</div>
           <div><b>Prescribe</b>Set supramaximal runs as MAS + a % of the ASR, then convert to metres.</div>
         </div>
       </div></div>
@@ -788,7 +806,7 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
 
       <div class="span-6 card"><div class="card-body">
         <h3>Profile bands</h3>
-        <p>Sandford et al. (2019) grouped elite 800 m runners by speed reserve ratio. These bands come from middle-distance runners, so team-sport players with large sprint speeds often sit well above 1.58. Inside a squad, ranking players against each other (lower, middle and upper third) is usually more informative.</p>
+        <p>Sandford et al. (2019) grouped elite 800 m runners by speed reserve ratio. These bands come from middle-distance runners, so team-sport players with large sprint speeds often sit well above 1.58. Inside a team, ranking players against each other (lower, middle and upper third) is usually more informative.</p>
         <div class="table-wrap"><table class="data">
           <thead><tr><th>Band</th><th class="num">SRR</th><th>Original group</th></tr></thead>
           <tbody>
@@ -856,13 +874,8 @@ var CONFIG = {
   ],
   // Worked example from the SESH54 page: 2 km in 7:34.5 (4.40 m/s), 20 m flying zone in 2.44 s (8.20 m/s)
   example: { name: 'Worked example', pos: '', masMode: 'tt', ttDist: 2000, ttTime: '7:34.5', masSpeed: '', mssMode: 'fly', flyDist: 20, flyTime: 2.44, mssSpeed: '' },
-  // Illustrative football squad (km/h)
-  squad: [
-    ['Player 01', 'CB', 15.8, 31.5], ['Player 02', 'FB', 17.6, 32.4], ['Player 03', 'CM', 18.4, 29.2],
-    ['Player 04', 'W', 16.4, 34.0], ['Player 05', 'ST', 15.9, 33.1], ['Player 06', 'CM', 18.0, 30.1],
-    ['Player 07', 'FB', 17.2, 31.0], ['Player 08', 'W', 16.9, 33.6], ['Player 09', 'CB', 15.4, 30.4],
-    ['Player 10', 'CM', 17.9, 28.6], ['Player 11', 'ST', 16.2, 32.2], ['Player 12', 'W', 17.0, 32.9]
-  ],
+  // Fingerprints of the old built-in demo squad, used only to remove saved copies of it
+  demoFingerprint: ['Player 01|CB|15.8|31.5', 'Player 02|FB|17.6|32.4', 'Player 03|CM|18.4|29.2', 'Player 04|W|16.4|34', 'Player 05|ST|15.9|33.1', 'Player 06|CM|18|30.1', 'Player 07|FB|17.2|31', 'Player 08|W|16.9|33.6', 'Player 09|CB|15.4|30.4', 'Player 10|CM|17.9|28.6', 'Player 11|ST|16.2|32.2', 'Player 12|W|17|32.9'],
   presets: [
     { label: '15:15 · 20% ASR', note: 'Collison et al. (2022)', p: { work: 15, rest: 15, reps: 10, sets: 2, anchor: 'asr', val: 20 } },
     { label: '15:15 · 120% MAS', note: 'compare with the ASR version', p: { work: 15, rest: 15, reps: 10, sets: 2, anchor: 'mas', val: 120 } },
@@ -940,17 +953,17 @@ function targetSpeed(pr, anchor, val) {
 function pctAsr(pr, v) { return (v - pr.mas) / pr.asr * 100; }
 
 /* ---------------- State ---------------- */
-var A = { name: '', pos: '', masMode: 'tt', ttDist: '', ttTime: '', masSpeed: '', mssMode: 'fly', flyDist: '', flyTime: '', mssSpeed: '' };
+var A = { name: '', team: '', pos: '', masMode: 'tt', ttDist: '', ttTime: '', masSpeed: '', mssMode: 'fly', flyDist: '', flyTime: '', mssSpeed: '' };
 var P = { work: 15, rest: 15, reps: 10, sets: 2, anchor: 'asr', val: 20 };
 var squad = [];
 var cmpPct = 120;
-var sortKey = null, sortDir = 1;
+var sortKey = null, sortDir = 1, teamView = 'all', editingId = null;
 var storageOk = true;
 
 function save() {
   var cp = currentProfile();
-  var cur = cp && cp.valid ? { name: A.name || 'Current athlete', mas: +cp.mas.toFixed(2), mss: +cp.mss.toFixed(2) } : null;
-  try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ A: A, P: P, squad: squad, cmpPct: cmpPct, current: cur })); }
+  var cur = cp && cp.valid ? { name: A.name || 'Current athlete', team: A.team || '', mas: +cp.mas.toFixed(2), mss: +cp.mss.toFixed(2) } : null;
+  try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ A: A, P: P, squad: squad, cmpPct: cmpPct, teamView: teamView, current: cur })); }
   catch (e) { if (storageOk) { storageOk = false; $('storage-warning').classList.remove('hidden'); } }
 }
 function load() {
@@ -960,10 +973,21 @@ function load() {
     var d = JSON.parse(raw);
     if (d.A) Object.keys(A).forEach(function (k) { if (d.A[k] != null) A[k] = d.A[k]; });
     if (d.P) Object.keys(P).forEach(function (k) { if (d.P[k] != null) P[k] = d.P[k]; });
-    if (Array.isArray(d.squad)) squad = d.squad.filter(function (r) { return r && typeof r === 'object'; }).map(function (r) { return { id: r.id || uid(), name: String(r.name || ''), pos: String(r.pos || ''), mas: num(r.mas), mss: num(r.mss) }; });
+    if (Array.isArray(d.squad)) {
+      var before = d.squad.length;
+      squad = d.squad.filter(function (r) { return r && typeof r === 'object'; }).map(normRecord).filter(function (r) {
+        return CONFIG.demoFingerprint.indexOf(r.name + '|' + r.pos + '|' + r.mas + '|' + r.mss) < 0 || r.team;
+      });
+      if (squad.length < before) purged = before - squad.length;
+    }
+    if (typeof d.teamView === 'string') teamView = d.teamView;
     if (isFinite(d.cmpPct)) cmpPct = d.cmpPct;
     return true;
   } catch (e) { storageOk = false; $('storage-warning').classList.remove('hidden'); return false; }
+}
+var purged = 0;
+function normRecord(r) {
+  return { id: r.id || uid(), team: String(r.team || '').trim(), name: String(r.name || ''), pos: String(r.pos || ''), mas: num(r.mas), mss: num(r.mss), masSrc: String(r.masSrc || ''), mssSrc: String(r.mssSrc || ''), test: r.test && typeof r.test === 'object' ? r.test : null };
 }
 function touched() { $('meta-updated').textContent = stamp(); save(); if (typeof progLink === 'function') progLink(); }
 
@@ -1055,7 +1079,7 @@ function emptyMsg(ctx, W, H, msg) { var c = pal(); labelFont(ctx); ctx.fillStyle
 /* ================================================================
    01 ATHLETE PROFILE
    ================================================================ */
-var inputs = { 'a-name': 'name', 'a-pos': 'pos', 'tt-dist': 'ttDist', 'tt-time': 'ttTime', 'mas-speed': 'masSpeed', 'fly-dist': 'flyDist', 'fly-time': 'flyTime', 'mss-speed': 'mssSpeed' };
+var inputs = { 'a-name': 'name', 'a-team': 'team', 'a-pos': 'pos', 'tt-dist': 'ttDist', 'tt-time': 'ttTime', 'mas-speed': 'masSpeed', 'fly-dist': 'flyDist', 'fly-time': 'flyTime', 'mss-speed': 'mssSpeed' };
 function fillAthleteInputs() {
   Object.keys(inputs).forEach(function (id) { $(id).value = A[inputs[id]] == null ? '' : A[inputs[id]]; });
   setSeg('[data-mas]', 'mas', A.masMode); setSeg('[data-mss]', 'mss', A.mssMode);
@@ -1144,7 +1168,7 @@ function renderInterp(pr) {
       : 'The ratio sits in the endurance band. Small changes in %MAS above 100% take a large share of this athlete\'s reserve, so supramaximal sessions set by %MAS may be much harder than intended. Regular, low-volume exposure to high speed helps protect MSS.';
   var l1 = '<p>' + bandTxt + '</p><p>For short 15 s runs at 20% of the reserve, ' + (A.name ? esc(A.name) : 'this athlete') + ' would run ' + fmt(targetSpeed(pr, 'asr', 20), 1) + ' km·h⁻¹, which is <strong>' + fmt(targetSpeed(pr, 'asr', 20) / 3.6 * 15, 0) + ' m</strong> per rep.</p>';
   var l2 = '<ul>' +
-    '<li>The bands were built from elite 800 m runners (Sandford et al., 2019). Team-sport players often have SRR values well above 1.58, so compare players within the squad as well (tab 03).</li>' +
+    '<li>The bands were built from elite 800 m runners (Sandford et al., 2019). Team-sport players often have SRR values well above 1.58, so compare players within their team as well (tab 03).</li>' +
     '<li>SRR and fibre type are linked in theory, but fibre type is not measured here. Treat the label as a description of speed qualities, not of muscle biology.</li>' +
     '<li>A typical test–retest error for ASR is about 3% (Aspin et al., 2024). With this reserve that is about ±' + fmt(pr.asr * 0.031, 1) + ' km·h⁻¹, so small changes between tests may be noise.</li>' +
     '</ul>';
@@ -1225,16 +1249,30 @@ function roundRect(ctx, x, y, w, h, r, fill, side) {
 function hitNearest(list, x, y, maxD) { var best = null, bd = maxD; list.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }); return best; }
 registerChart('ladder-chart', 'ladder-tip', drawLadder, function (x, y) { return hitNearest(ladderHits, x, y, 18); });
 
-$('ex-load').addEventListener('click', function () { Object.keys(CONFIG.example).forEach(function (k) { A[k] = CONFIG.example[k]; }); fillAthleteInputs(); renderAll(); touched(); toast('Worked example loaded: 2 km in 7:34.5 and a 20 m flying sprint in 2.44 s'); });
-$('ex-clear').addEventListener('click', function () { Object.keys(A).forEach(function (k) { A[k] = ''; }); A.masMode = 'tt'; A.mssMode = 'fly'; fillAthleteInputs(); renderAll(); touched(); });
+$('ex-load').addEventListener('click', function () { editingId = null; renderSaveBtn(); Object.keys(CONFIG.example).forEach(function (k) { A[k] = CONFIG.example[k]; }); fillAthleteInputs(); renderAll(); touched(); toast('Worked example loaded: 2 km in 7:34.5 and a 20 m flying sprint in 2.44 s'); });
+$('ex-clear').addEventListener('click', function () { var tm = A.team; editingId = null; Object.keys(A).forEach(function (k) { A[k] = ''; }); A.team = tm; renderSaveBtn(); A.masMode = 'tt'; A.mssMode = 'fly'; fillAthleteInputs(); renderAll(); touched(); });
 $('save-athlete').addEventListener('click', function () {
   var pr = currentProfile(); if (!pr || !pr.valid) return;
-  var name = A.name || ('Athlete ' + (squad.length + 1));
-  var ex = squad.filter(function (r) { return r.name === name; })[0];
-  if (ex) { ex.mas = +pr.mas.toFixed(2); ex.mss = +pr.mss.toFixed(2); ex.pos = A.pos || ex.pos; toast(name + ' updated in the squad'); }
-  else { squad.push({ id: uid(), name: name, pos: A.pos || '', mas: +pr.mas.toFixed(2), mss: +pr.mss.toFixed(2) }); toast(name + ' added to the squad (tab 03)'); }
-  renderSquad(); touched();
+  var m = athleteMas(), sp = athleteMss();
+  var name = (A.name || '').trim() || ('Athlete ' + (squad.length + 1)), team = (A.team || '').trim();
+  var rec = {
+    team: team, name: name, pos: A.pos || '', mas: +pr.mas.toFixed(2), mss: +pr.mss.toFixed(2),
+    masSrc: A.masMode === 'tt' ? m.d + ' m in ' + String(A.ttTime).trim() : 'entered',
+    mssSrc: A.mssMode === 'fly' ? sp.d + ' m in ' + fmt(sp.t, 2) + ' s' : 'entered',
+    test: { masMode: A.masMode, ttDist: A.ttDist, ttTime: A.ttTime, masSpeed: A.masSpeed, mssMode: A.mssMode, flyDist: A.flyDist, flyTime: A.flyTime, mssSpeed: A.mssSpeed }
+  };
+  var ex = editingId ? squad.filter(function (r) { return r.id === editingId; })[0] : null;
+  if (!ex) ex = squad.filter(function (r) { return r.name === name && r.team === team; })[0];
+  if (ex) { Object.keys(rec).forEach(function (k) { ex[k] = rec[k]; }); toast(name + ' updated' + (team ? ' in ' + team : '')); }
+  else { rec.id = uid(); squad.push(rec); toast(name + ' saved' + (team ? ' to ' + team : '') + '. See tab 03'); }
+  editingId = null;
+  if (teamView !== 'all' && teamView !== team) teamView = team;
+  renderSquad(); renderSaveBtn(); touched();
 });
+function renderSaveBtn() {
+  $('save-athlete').textContent = editingId ? 'Update athlete' : 'Save to team';
+  $('team-list').innerHTML = teamList().filter(Boolean).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+}
 
 /* ================================================================
    02 SESSION PLANNER
@@ -1294,7 +1332,7 @@ function renderPlan() {
   var w = '';
   if (t > pr.mss) w = '<strong>Faster than MSS.</strong> This target is above the athlete\'s maximal sprint speed and cannot be run.';
   else if (pa > 60 && work > 20) w = '<strong>Very demanding.</strong> Runs above about 60% of the reserve rely heavily on anaerobic energy and are rarely held for more than 20 s.';
-  else if (P.anchor !== 'asr' && t > pr.mas && pa > 0) w = 'This %' + P.anchor.toUpperCase() + ' target uses <strong>' + fmt(pa, 0) + '% of this athlete\'s reserve</strong>. Open tab 03 to see how much that share varies across a squad.';
+  else if (P.anchor !== 'asr' && t > pr.mas && pa > 0) w = 'This %' + P.anchor.toUpperCase() + ' target uses <strong>' + fmt(pa, 0) + '% of this athlete\'s reserve</strong>. Open tab 03 to see how much that share varies across a team.';
   warn('plan-warn', w);
   if (w && w.indexOf('Faster') < 0 && w.indexOf('Very') < 0) $('plan-warn').classList.remove('warn'); else $('plan-warn').classList.add('warn');
   $('ladder-tbody').innerHTML = CONFIG.ladderSteps.map(function (p) {
@@ -1304,25 +1342,52 @@ function renderPlan() {
 }
 
 /* ================================================================
-   03 SQUAD
+   03 TEAMS
+   Athletes are saved from tab 01 with a team name. Athletes with the
+   same team name form one team. Profiles are ranked within each team.
    ================================================================ */
-function squadProfiles() {
+var TEMPLATE_HEAD = ['Team', 'Name', 'Position', 'Time trial distance (m)', 'Time trial time (mm:ss)', 'Flying zone (m)', 'Flying time (s)'];
+var TEAM_COLS = ['#1F4E5A', '#E9A23B', '#5B9BA6', '#B8513A', '#6A8E4E', '#7A5C99', '#3E4A53', '#C98A9E'];
+function teamName(t) { return t ? t : 'No team'; }
+function teamList() {
+  var seen = [];
+  squad.forEach(function (r) { if (seen.indexOf(r.team) < 0) seen.push(r.team); });
+  return seen.sort(function (a, b) { return a === '' ? 1 : b === '' ? -1 : a.localeCompare(b); });
+}
+function teamColour(t) { var i = teamList().indexOf(t); return TEAM_COLS[(i < 0 ? 0 : i) % TEAM_COLS.length]; }
+function colourByTeam() { return teamView === 'all' && teamList().length > 1; }
+
+function allProfiles() {
   var rows = squad.map(function (r) { var pr = profileOf(num(r.mas), num(r.mss)); return { r: r, pr: pr && pr.valid ? pr : null }; });
-  var valid = rows.filter(function (x) { return x.pr; });
-  // Within-squad thirds by SRR
-  if (valid.length >= 3) {
-    var sorted = valid.slice().sort(function (a, b) { return a.pr.srr - b.pr.srr; });
-    sorted.forEach(function (x, i) { var q = i / sorted.length; x.third = q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2; });
-  }
+  // Thirds of SRR within each team
+  teamList().forEach(function (t) {
+    var v = rows.filter(function (x) { return x.pr && x.r.team === t; });
+    if (v.length < 3) return;
+    v.sort(function (a, b) { return a.pr.srr - b.pr.srr; }).forEach(function (x, i) { var q = i / v.length; x.third = q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2; });
+  });
   return rows;
 }
+function viewRows() { var rows = allProfiles(); return teamView === 'all' ? rows : rows.filter(function (x) { return x.r.team === teamView; }); }
 var thirdLabel = ['Endurance-leaning', 'Middle', 'Speed-leaning'], thirdCls = ['ok', 'accent', 'amber'];
+
+function renderTeamSelect() {
+  var teams = teamList(), sel = $('team-view');
+  if (teamView !== 'all' && teams.indexOf(teamView) < 0) teamView = 'all';
+  sel.innerHTML = '<option value="all">All teams (' + squad.length + ')</option>' + teams.map(function (t) {
+    var n = squad.filter(function (r) { return r.team === t; }).length;
+    return '<option value="' + esc(t) + '"' + (t === '' ? ' data-none="1"' : '') + '>' + esc(teamName(t)) + ' (' + n + ')</option>';
+  }).join('');
+  sel.value = teamView;
+  $('sq-import-team').placeholder = teamView === 'all' ? 'e.g. Team A' : teamName(teamView);
+}
 function renderSquad() {
-  var rows = squadProfiles();
+  renderTeamSelect();
+  var rows = viewRows();
+  if (!sortKey) rows.sort(function (a, b) { var ta = a.r.team || '\uffff', tb = b.r.team || '\uffff'; return ta < tb ? -1 : ta > tb ? 1 : a.r.name.localeCompare(b.r.name); });
   if (sortKey) {
     rows.sort(function (a, b) {
       var va, vb;
-      if (sortKey === 'name') { va = a.r.name.toLowerCase(); vb = b.r.name.toLowerCase(); return va < vb ? -sortDir : va > vb ? sortDir : 0; }
+      if (sortKey === 'name' || sortKey === 'team') { va = String(a.r[sortKey]).toLowerCase(); vb = String(b.r[sortKey]).toLowerCase(); return va < vb ? -sortDir : va > vb ? sortDir : 0; }
       va = a.pr ? (sortKey === 'mas' ? a.pr.mas : sortKey === 'mss' ? a.pr.mss : sortKey === 'asr' ? a.pr.asr : a.pr.srr) : -Infinity;
       vb = b.pr ? (sortKey === 'mas' ? b.pr.mas : sortKey === 'mss' ? b.pr.mss : sortKey === 'asr' ? b.pr.asr : b.pr.srr) : -Infinity;
       return (va - vb) * sortDir;
@@ -1331,64 +1396,87 @@ function renderSquad() {
   document.querySelectorAll('#sq-table th.sortable').forEach(function (th) { th.setAttribute('aria-sort', th.dataset.sort === sortKey ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
   $('sq-th-target').innerHTML = 'Target <span class="muted">km·h⁻¹</span>';
   $('sq-th-dist').innerHTML = 'Dist. <span class="muted">' + (P.work || '?') + ' s</span>';
-  $('sq-empty').classList.toggle('hidden', squad.length > 0);
-  $('meta-squad').textContent = squad.length;
+  $('sq-empty').classList.toggle('hidden', rows.length > 0);
+  $('meta-squad').textContent = squad.length + (teamList().length > 1 ? ' · ' + teamList().length + ' teams' : '');
   var val = num(P.val), work = num(P.work);
   $('sq-tbody').innerHTML = rows.map(function (x) {
     var r = x.r, pr = x.pr, t = pr ? targetSpeed(pr, P.anchor, val) : NaN;
     return '<tr data-id="' + esc(r.id) + '">' +
-      '<td class="name-cell"><input type="text" data-f="name" value="' + esc(r.name) + '" aria-label="Athlete name"></td>' +
-      '<td class="pos-cell"><input type="text" data-f="pos" value="' + esc(r.pos) + '" aria-label="Position"></td>' +
-      '<td class="num"><input type="number" step="0.1" data-f="mas" value="' + esc(isFinite(num(r.mas)) ? r.mas : '') + '" aria-label="MAS km/h"></td>' +
-      '<td class="num"><input type="number" step="0.1" data-f="mss" value="' + esc(isFinite(num(r.mss)) ? r.mss : '') + '" aria-label="MSS km/h"></td>' +
+      '<td style="white-space:nowrap;"><span class="team-dot" style="background:' + teamColour(r.team) + '"></span>' + esc(teamName(r.team)) + '</td>' +
+      '<td class="strong">' + esc(r.name) + '</td>' +
+      '<td>' + esc(r.pos) + '</td>' +
+      '<td class="num">' + (pr ? fmt(pr.mas, 2) : '–') + '<div class="src">' + esc(r.masSrc) + '</div></td>' +
+      '<td class="num">' + (pr ? fmt(pr.mss, 2) : '–') + '<div class="src">' + esc(r.mssSrc) + '</div></td>' +
       '<td class="num">' + (pr ? fmt(pr.asr, 1) : '–') + '</td>' +
       '<td class="num">' + (pr ? fmt(pr.srr, 2) : '–') + '</td>' +
       '<td>' + (pr ? '<span class="pill ' + pr.band.cls + '">' + pr.band.label + '</span>' : '<span class="pill danger">Check values</span>') + '</td>' +
-      '<td>' + (x.third != null ? '<span class="pill ' + thirdCls[x.third] + '">' + thirdLabel[x.third] + '</span>' : '<span class="muted">–</span>') + '</td>' +
+      '<td>' + (x.third != null ? '<span class="pill ' + thirdCls[x.third] + '">' + thirdLabel[x.third] + '</span>' : '<span class="muted" title="Needs 3 or more athletes in the team">–</span>') + '</td>' +
       '<td class="num">' + fmt(t, 1) + (pr && t > pr.mss ? ' <span class="pill danger plain">&gt; MSS</span>' : '') + '</td>' +
       '<td class="num">' + (isFinite(t) && isFinite(work) ? fmt(t / 3.6 * work, 0) : '–') + '</td>' +
-      '<td><button class="btn ghost sm" type="button" data-del="' + esc(r.id) + '" aria-label="Remove ' + esc(r.name) + '">✕</button></td>' +
+      '<td style="white-space:nowrap;"><button class="btn ghost sm" type="button" data-edit="' + esc(r.id) + '">Edit</button><button class="btn ghost sm" type="button" data-del="' + esc(r.id) + '" aria-label="Remove ' + esc(r.name) + '">✕</button></td>' +
       '</tr>';
   }).join('');
   renderSquadMetrics(rows);
+  renderTeamCompare();
   drawScatter(); drawSpread();
 }
 function renderSquadMetrics(rows) {
   var v = rows.filter(function (x) { return x.pr; }).map(function (x) { return x.pr; });
   if (!v.length) { $('sq-metrics').innerHTML = ''; return; }
   function card(lab, arr, dp, u) { return '<div class="metric"><div class="label"><span>' + lab + '</span></div><div class="value">' + fmt(mean(arr), dp) + '<span class="u">' + u + '</span></div><div class="note">' + (arr.length > 1 ? 'SD ' + fmt(sd(arr), dp) + ' · range ' + fmt(Math.min.apply(null, arr), dp) + ' to ' + fmt(Math.max.apply(null, arr), dp) : 'one athlete') + '</div></div>'; }
-  $('sq-metrics').innerHTML = '<div class="metric"><div class="label"><span>Athletes</span></div><div class="value">' + v.length + '</div><div class="note">with valid MAS and MSS</div></div>' +
+  $('sq-metrics').innerHTML = '<div class="metric"><div class="label"><span>Athletes</span></div><div class="value">' + v.length + '</div><div class="note">' + (teamView === 'all' ? 'all teams' : esc(teamName(teamView))) + '</div></div>' +
     card('Mean MAS', v.map(function (p) { return p.mas; }), 1, 'km·h⁻¹') + card('Mean MSS', v.map(function (p) { return p.mss; }), 1, 'km·h⁻¹') +
     card('Mean ASR', v.map(function (p) { return p.asr; }), 1, 'km·h⁻¹') + card('Mean SRR', v.map(function (p) { return p.srr; }), 2, '');
 }
-$('sq-tbody').addEventListener('input', function (e) {
-  var inp = e.target.closest('[data-f]'); if (!inp) return;
-  var id = inp.closest('tr').dataset.id, r = squad.filter(function (x) { return x.id === id; })[0]; if (!r) return;
-  var f = inp.dataset.f; r[f] = (f === 'mas' || f === 'mss') ? num(inp.value) : inp.value;
-  clearTimeout(sqT); sqT = setTimeout(function () { refreshSquadKeepFocus(); touched(); }, 350);
-});
-var sqT;
-function refreshSquadKeepFocus() {
-  var a = document.activeElement, id = a && a.closest && a.closest('tr') ? a.closest('tr').dataset.id : null, f = a && a.dataset ? a.dataset.f : null, pos = null;
-  try { pos = a.selectionStart; } catch (e) {}
-  renderSquad();
-  if (id && f) { var el = document.querySelector('#sq-tbody tr[data-id="' + id + '"] [data-f="' + f + '"]'); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) {} } }
+function renderTeamCompare() {
+  var teams = teamList(), all = allProfiles();
+  $('team-compare').classList.toggle('hidden', teams.length < 2);
+  if (teams.length < 2) return;
+  function ms(arr, dp) { return arr.length ? fmt(mean(arr), dp) + (arr.length > 1 ? ' <span class="muted">± ' + fmt(sd(arr), dp) + '</span>' : '') : '–'; }
+  $('team-tbody').innerHTML = teams.map(function (t) {
+    var v = all.filter(function (x) { return x.r.team === t && x.pr; }).map(function (x) { return x.pr; });
+    var pa = v.map(function (p) { return pctAsr(p, p.mas * cmpPct / 100); });
+    var bands = { Speed: 0, Hybrid: 0, Endurance: 0 }; v.forEach(function (p) { bands[p.band.label]++; });
+    return '<tr' + (t === teamView ? ' class="hl"' : '') + '><td><button class="btn ghost sm" type="button" data-team="' + esc(t) + '"><span class="team-dot" style="background:' + teamColour(t) + '"></span>' + esc(teamName(t)) + '</button></td><td class="num">' + v.length + '</td>' +
+      '<td class="num">' + ms(v.map(function (p) { return p.mas; }), 1) + '</td><td class="num">' + ms(v.map(function (p) { return p.mss; }), 1) + '</td>' +
+      '<td class="num">' + ms(v.map(function (p) { return p.asr; }), 1) + '</td><td class="num">' + ms(v.map(function (p) { return p.srr; }), 2) + '</td>' +
+      '<td class="num">' + (pa.length > 1 ? fmt(Math.min.apply(null, pa), 0) + ' to ' + fmt(Math.max.apply(null, pa), 0) + '%' : pa.length ? fmt(pa[0], 0) + '%' : '–') + '</td>' +
+      '<td>' + ['Speed', 'Hybrid', 'Endurance'].filter(function (b) { return bands[b]; }).map(function (b) { return bands[b] + ' ' + b.toLowerCase(); }).join(', ') + '</td></tr>';
+  }).join('');
+  $('team-cmp-head').textContent = '% ASR at ' + cmpPct + '% MAS';
 }
+function renderScatterLegend(byTeam) {
+  var el = $('scatter-legend');
+  if (byTeam) el.innerHTML = teamList().map(function (t) { return '<span><i class="dot" style="background:' + teamColour(t) + '"></i>' + esc(teamName(t)) + '</span>'; }).join('');
+  else el.innerHTML = '<span><i class="dot" style="background:var(--z3)"></i>Lower third of team SRR</span><span><i class="dot" style="background:var(--accent)"></i>Middle third</span><span><i class="dot" style="background:var(--amber)"></i>Upper third</span>';
+}
+$('team-view').addEventListener('change', function () { teamView = this.value; sortKey = null; renderSquad(); touched(); });
+$('team-tbody').addEventListener('click', function (e) { var b = e.target.closest('[data-team]'); if (!b) return; teamView = b.dataset.team; renderSquad(); touched(); });
 $('sq-tbody').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-del]'); if (!b) return;
-  squad = squad.filter(function (r) { return r.id !== b.dataset.del; }); renderSquad(); touched();
+  var d = e.target.closest('[data-del]');
+  if (d) { var r0 = squad.filter(function (r) { return r.id === d.dataset.del; })[0]; squad = squad.filter(function (r) { return r.id !== d.dataset.del; }); if (editingId === d.dataset.del) editingId = null; renderSquad(); renderSaveBtn(); touched(); if (r0) toast(r0.name + ' removed'); return; }
+  var ed = e.target.closest('[data-edit]'); if (!ed) return;
+  var r = squad.filter(function (x) { return x.id === ed.dataset.edit; })[0]; if (!r) return;
+  editingId = r.id;
+  A.name = r.name; A.team = r.team; A.pos = r.pos;
+  var t = r.test || {};
+  if (r.test) Object.keys(t).forEach(function (k) { A[k] = t[k]; });
+  else { A.masMode = 'speed'; A.masSpeed = r.mas; A.mssMode = 'speed'; A.mssSpeed = r.mss; }
+  fillAthleteInputs(); renderAll(); renderSaveBtn(); touched(); showTab('profile');
+  toast('Editing ' + r.name + '. Change the results, then press Update athlete');
 });
 document.querySelectorAll('#sq-table th.sortable').forEach(function (th) {
-  th.addEventListener('click', function () { if (sortKey === th.dataset.sort) sortDir = -sortDir; else { sortKey = th.dataset.sort; sortDir = th.dataset.sort === 'name' ? 1 : -1; } renderSquad(); });
+  th.addEventListener('click', function () { if (sortKey === th.dataset.sort) sortDir = -sortDir; else { sortKey = th.dataset.sort; sortDir = (th.dataset.sort === 'name' || th.dataset.sort === 'team') ? 1 : -1; } renderSquad(); });
 });
-$('sq-example').addEventListener('click', function () {
-  if (squad.length && !confirm('Replace the current squad with the example squad?')) return;
-  squad = CONFIG.squad.map(function (s) { return { id: uid(), name: s[0], pos: s[1], mas: s[2], mss: s[3] }; });
-  sortKey = null; renderSquad(); touched(); toast('Example squad of 12 football players loaded');
+$('sq-clear').addEventListener('click', function () {
+  var inView = viewRows().length; if (!inView) return;
+  var msg = teamView === 'all' ? 'Remove all ' + squad.length + ' athletes in every team?' : 'Remove the ' + inView + ' athletes in ' + teamName(teamView) + '?';
+  if (!confirm(msg)) return;
+  squad = teamView === 'all' ? [] : squad.filter(function (r) { return r.team !== teamView; });
+  teamView = 'all'; editingId = null; renderSquad(); renderSaveBtn(); touched();
 });
-$('sq-add').addEventListener('click', function () { squad.push({ id: uid(), name: 'Athlete ' + (squad.length + 1), pos: '', mas: NaN, mss: NaN }); renderSquad(); touched(); var rows = document.querySelectorAll('#sq-tbody tr'); var last = rows[rows.length - 1]; if (last) last.querySelector('[data-f="mas"]').focus(); });
-$('sq-clear').addEventListener('click', function () { if (!squad.length) return; if (!confirm('Remove all ' + squad.length + ' athletes from the squad?')) return; squad = []; renderSquad(); touched(); });
 
+/* Import: a header row with test data (see the template) or simple Name, Position, MAS, MSS rows */
 function splitCsv(line) {
   var out = [], cur = '', q = false, sep = line.indexOf(';') >= 0 ? ';' : ',';
   for (var i = 0; i < line.length; i++) {
@@ -1399,42 +1487,84 @@ function splitCsv(line) {
   }
   out.push(cur); return out;
 }
-function parseRows(text) {
+function headerMap(cells) {
+  var m = {}, found = 0;
+  cells.forEach(function (c, i) {
+    var h = c.toLowerCase();
+    var key = /^team|squad|group/.test(h) ? 'team' : /^name|athlete|player/.test(h) ? 'name' : /^pos/.test(h) ? 'pos'
+      : /(time.?trial|^tt).*(dist|\(m\))/.test(h) ? 'ttDist' : /(time.?trial|^tt).*time/.test(h) ? 'ttTime'
+      : /(fly|zone).*(dist|zone|\(m\))/.test(h) && !/time/.test(h) ? 'flyDist' : /(fly|sprint).*time/.test(h) ? 'flyTime'
+      : /^mas/.test(h) ? 'mas' : /^mss/.test(h) ? 'mss' : null;
+    if (key && m[key] == null) { m[key] = i; found++; }
+  });
+  return found >= 2 && (m.name != null || m.team != null) ? m : null;
+}
+function parseRows(text, defaultTeam) {
   var lines = String(text).replace(/^﻿/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
-  var out = [], converted = 0, skipped = 0;
-  lines.forEach(function (line) {
+  var out = [], converted = 0, skipped = 0, map = null, dt = (defaultTeam || '').trim();
+  lines.forEach(function (line, li) {
     var cells = line.indexOf('\t') >= 0 ? line.split('\t') : splitCsv(line);
     cells = cells.map(function (c) { return c.trim().replace(/^"|"$/g, '').replace(/""/g, '"'); });
-    var nums = [], texts = [];
-    cells.forEach(function (c) { var v = num(c); if (c !== '' && isFinite(v)) nums.push(v); else if (c !== '') texts.push(c); });
-    if (nums.length < 2) { skipped++; return; }
-    var mas = nums[nums.length - 2], mss = nums[nums.length - 1];
-    if (mas < 8 && mss < 13) { mas *= 3.6; mss *= 3.6; converted++; }
-    out.push({ id: uid(), name: texts[0] || 'Athlete ' + (squad.length + out.length + 1), pos: texts[1] || '', mas: +mas.toFixed(2), mss: +mss.toFixed(2) });
+    if (li === 0) { map = headerMap(cells); if (map) return; }
+    var rec = { id: uid(), team: dt, name: '', pos: '', mas: NaN, mss: NaN, masSrc: '', mssSrc: '', test: null };
+    if (map) {
+      var g = function (k) { return map[k] != null ? (cells[map[k]] || '').trim() : ''; };
+      if (g('team')) rec.team = g('team');
+      rec.name = g('name'); rec.pos = g('pos');
+      var td = num(g('ttDist')), tt = parseTime(g('ttTime')), fd = num(g('flyDist')), ft = num(g('flyTime'));
+      var test = { masMode: 'speed', ttDist: '', ttTime: '', masSpeed: '', mssMode: 'speed', flyDist: '', flyTime: '', mssSpeed: '' };
+      if (td > 0 && tt > 0) { rec.mas = td / tt * 3.6; rec.masSrc = td + ' m in ' + g('ttTime'); test.masMode = 'tt'; test.ttDist = td; test.ttTime = g('ttTime'); }
+      else if (num(g('mas')) > 0) { rec.mas = num(g('mas')); if (rec.mas < 8) { rec.mas *= 3.6; converted++; } rec.masSrc = 'entered'; test.masSpeed = +rec.mas.toFixed(2); }
+      if (fd > 0 && ft > 0) { rec.mss = fd / ft * 3.6; rec.mssSrc = fd + ' m in ' + fmt(ft, 2) + ' s'; test.mssMode = 'fly'; test.flyDist = fd; test.flyTime = ft; }
+      else if (num(g('mss')) > 0) { rec.mss = num(g('mss')); if (rec.mss < 13) { rec.mss *= 3.6; } rec.mssSrc = 'entered'; test.mssSpeed = +rec.mss.toFixed(2); }
+      rec.test = test;
+      if (!(rec.mas > 0) || !(rec.mss > 0)) { skipped++; return; }
+    } else {
+      var nums = [], texts = [];
+      cells.forEach(function (c) { var v = num(c); if (c !== '' && isFinite(v)) nums.push(v); else if (c !== '') texts.push(c); });
+      if (nums.length < 2) { skipped++; return; }
+      var mas = nums[nums.length - 2], mss = nums[nums.length - 1];
+      if (mas < 8 && mss < 13) { mas *= 3.6; mss *= 3.6; converted++; }
+      rec.name = texts[0] || ''; rec.pos = texts[1] || ''; rec.mas = mas; rec.mss = mss; rec.masSrc = 'entered'; rec.mssSrc = 'entered';
+      rec.test = { masMode: 'speed', masSpeed: +mas.toFixed(2), mssMode: 'speed', mssSpeed: +mss.toFixed(2), ttDist: '', ttTime: '', flyDist: '', flyTime: '' };
+    }
+    rec.mas = +rec.mas.toFixed(2); rec.mss = +rec.mss.toFixed(2);
+    if (!rec.name) rec.name = 'Athlete ' + (squad.length + out.length + 1);
+    out.push(rec);
   });
   return { rows: out, converted: converted, skipped: skipped };
 }
 function addParsed(res) {
-  if (!res.rows.length) { toast('No rows with two speeds were found'); return; }
-  squad = squad.concat(res.rows); renderSquad(); touched();
-  toast(res.rows.length + ' athletes added' + (res.converted ? ' · ' + res.converted + ' converted from m/s' : '') + (res.skipped ? ' · ' + res.skipped + ' header or blank lines skipped' : ''));
+  if (!res.rows.length) { toast('No athletes with both results were found'); return; }
+  var updated = 0;
+  res.rows.forEach(function (rec) {
+    var ex = squad.filter(function (r) { return r.name === rec.name && r.team === rec.team; })[0];
+    if (ex) { Object.keys(rec).forEach(function (k) { if (k !== 'id') ex[k] = rec[k]; }); updated++; } else squad.push(rec);
+  });
+  var teams = res.rows.map(function (r) { return r.team; }).filter(function (t, i, a) { return a.indexOf(t) === i; });
+  if (teams.length === 1) teamView = teams[0];
+  renderSquad(); renderSaveBtn(); touched();
+  toast((res.rows.length - updated) + ' added' + (updated ? ', ' + updated + ' updated' : '') + (res.converted ? ' · ' + res.converted + ' converted from m/s' : '') + (res.skipped ? ' · ' + res.skipped + (res.skipped > 1 ? ' lines' : ' line') + ' skipped (missing a result or a header)' : ''));
 }
-$('sq-paste-btn').addEventListener('click', function () { addParsed(parseRows($('sq-paste').value)); $('sq-paste').value = ''; });
+function importTeam() { var v = $('sq-import-team').value.trim(); return v || (teamView !== 'all' ? teamView : ''); }
+$('sq-paste-btn').addEventListener('click', function () { addParsed(parseRows($('sq-paste').value, importTeam())); $('sq-paste').value = ''; });
 $('sq-file').addEventListener('change', function () {
   var f = this.files && this.files[0]; if (!f) return;
-  var rd = new FileReader(); rd.onload = function () { addParsed(parseRows(rd.result)); }; rd.readAsText(f);
+  var tm = importTeam();
+  var rd = new FileReader(); rd.onload = function () { addParsed(parseRows(rd.result, tm)); }; rd.readAsText(f);
   this.value = '';
 });
-$('cmp-pct').addEventListener('input', function () { var v = num(this.value); if (isFinite(v) && v > 0) { cmpPct = v; drawSpread(); touched(); } });
+$('cmp-pct').addEventListener('input', function () { var v = num(this.value); if (isFinite(v) && v > 0) { cmpPct = v; drawSpread(); renderTeamCompare(); touched(); } });
 
 /* Scatter: MAS against MSS */
 var scatterHits = [];
 function drawScatter() {
   var cv = $('scatter-chart'); if (!cv.offsetParent) return;
   var g = setupCanvas(cv), ctx = g.ctx, W = g.W, H = g.H, c = pal();
-  var rows = squadProfiles().filter(function (x) { return x.pr; });
+  var rows = viewRows().filter(function (x) { return x.pr; });
   scatterHits = [];
-  if (!rows.length) { emptyMsg(ctx, W, H, 'Add athletes to plot the squad'); return; }
+  var byTeam = colourByTeam(); renderScatterLegend(byTeam);
+  if (!rows.length) { emptyMsg(ctx, W, H, 'Save athletes to a team to plot them'); return; }
   var xs = rows.map(function (x) { return x.pr.mas; }), ys = rows.map(function (x) { return x.pr.mss; });
   var x0 = Math.floor(Math.min.apply(null, xs) - 1), x1 = Math.ceil(Math.max.apply(null, xs) + 1);
   var y0 = Math.floor(Math.min.apply(null, ys.concat([x0 * 1.45])) - 1), y1 = Math.ceil(Math.max.apply(null, ys) + 1);
@@ -1460,10 +1590,10 @@ function drawScatter() {
   var cols = [c.z3, c.accent, c.amber], hv = charts['scatter-chart'] && charts['scatter-chart'].hover;
   rows.forEach(function (x) {
     var px = X(x.pr.mas), py = Y(x.pr.mss);
-    ctx.fillStyle = x.third != null ? cols[x.third] : c.accent; ctx.globalAlpha = .9;
+    ctx.fillStyle = byTeam ? teamColour(x.r.team) : x.third != null ? cols[x.third] : c.accent; ctx.globalAlpha = .9;
     ctx.beginPath(); ctx.arc(px, py, hv && hv.id === x.r.id ? 7.5 : 5.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = c.surface; ctx.lineWidth = 1.5; ctx.stroke();
-    scatterHits.push({ id: x.r.id, x: px, y: py, html: tipRows(x.r.name + (x.r.pos ? ' · ' + x.r.pos : ''), [['MAS', fmt(x.pr.mas, 1) + ' km/h'], ['MSS', fmt(x.pr.mss, 1) + ' km/h'], ['ASR', fmt(x.pr.asr, 1) + ' km/h'], ['SRR', fmt(x.pr.srr, 2)]]) });
+    scatterHits.push({ id: x.r.id, x: px, y: py, html: tipRows(x.r.name + (x.r.pos ? ' · ' + x.r.pos : '') + ' · ' + teamName(x.r.team), [['MAS', fmt(x.pr.mas, 1) + ' km/h'], ['MSS', fmt(x.pr.mss, 1) + ' km/h'], ['ASR', fmt(x.pr.asr, 1) + ' km/h'], ['SRR', fmt(x.pr.srr, 2)]]) });
   });
   if (rows.length <= 14) {
     labelFont(ctx); ctx.fillStyle = c.text2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -1477,9 +1607,10 @@ var spreadHits = [];
 function drawSpread() {
   var cv = $('spread-chart'); if (!cv.offsetParent) { spreadNote(); return; }
   var g = setupCanvas(cv), ctx = g.ctx, W = g.W, H = g.H, c = pal();
-  var rows = squadProfiles().filter(function (x) { return x.pr; });
+  var rows = viewRows().filter(function (x) { return x.pr; });
   spreadHits = [];
-  if (!rows.length) { emptyMsg(ctx, W, H, 'Add athletes to compare'); spreadNote(); return; }
+  if (!rows.length) { emptyMsg(ctx, W, H, 'Save athletes to a team to compare them'); spreadNote(); return; }
+  var byTeam = colourByTeam();
   var data = rows.map(function (x) { return { x: x, p: pctAsr(x.pr, x.pr.mas * cmpPct / 100) }; }).sort(function (a, b) { return b.p - a.p; });
   var maxP = Math.max(100, Math.ceil(Math.max.apply(null, data.map(function (d) { return d.p; })) / 10) * 10);
   var minP = Math.min(0, Math.floor(Math.min.apply(null, data.map(function (d) { return d.p; })) / 10) * 10);
@@ -1494,7 +1625,7 @@ function drawSpread() {
   var hv = charts['spread-chart'] && charts['spread-chart'].hover;
   data.forEach(function (d, i) {
     var yc = T + rowH * (i + .5), x0 = X(Math.max(0, minP)), x1 = X(d.p);
-    ctx.fillStyle = d.p > 100 ? c.danger : (hv && hv.i === i ? c.amber : c.accent);
+    ctx.fillStyle = d.p > 100 ? c.danger : (hv && hv.i === i ? c.amber : byTeam ? teamColour(d.x.r.team) : c.accent);
     roundRect(ctx, Math.min(x0, x1), yc - bh / 2, Math.abs(x1 - x0), bh, 3, true);
     labelFont(ctx); ctx.fillStyle = c.text2; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(d.x.r.name, L - 8, yc);
     axisFont(ctx); ctx.fillStyle = c.text; ctx.textAlign = 'left'; ctx.fillText(fmt(d.p, 0) + '%', Math.max(x0, x1) + 6, yc);
@@ -1508,7 +1639,7 @@ function spreadNote(data) {
   if (!data || data.length < 2) { el.querySelector('span').innerHTML = 'Add two or more athletes to compare how much of the reserve the same %MAS uses.'; return; }
   var ps = data.map(function (d) { return d.p; }), lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
   var over = ps.filter(function (p) { return p > 100; }).length;
-  el.querySelector('span').innerHTML = 'At <strong>' + cmpPct + '% MAS</strong> the squad would use between <strong>' + fmt(lo, 0) + '% and ' + fmt(hi, 0) + '%</strong> of their reserve, a ' + fmt(hi / Math.max(lo, 0.1), 1) + '-fold difference (mean ' + fmt(mean(ps), 0) + '%, SD ' + fmt(sd(ps), 0) + '). Setting the session as MAS + a fixed % of ASR would give every athlete the same relative demand above MAS.' + (over ? ' <strong>' + over + ' athlete' + (over > 1 ? 's' : '') + '</strong> would need to run faster than their MSS.' : '');
+  el.querySelector('span').innerHTML = 'At <strong>' + cmpPct + '% MAS</strong> ' + (teamView === 'all' ? 'these athletes' : esc(teamName(teamView))) + ' would use between <strong>' + fmt(lo, 0) + '% and ' + fmt(hi, 0) + '%</strong> of their reserve, a ' + fmt(hi / Math.max(lo, 0.1), 1) + '-fold difference (mean ' + fmt(mean(ps), 0) + '%, SD ' + fmt(sd(ps), 0) + '). Setting the session as MAS + a fixed % of ASR would give every athlete the same relative demand above MAS.' + (over ? ' <strong>' + over + ' athlete' + (over > 1 ? 's' : '') + '</strong> would need to run faster than their MSS.' : '');
 }
 registerChart('spread-chart', 'spread-tip', drawSpread, function (x, y) { var h = null; spreadHits.forEach(function (s) { if (y >= s.top && y <= s.bot) h = s; }); return h; });
 
@@ -1516,19 +1647,20 @@ registerChart('spread-chart', 'spread-tip', drawSpread, function (x, y) { var h 
 document.querySelectorAll('[data-export]').forEach(function (b) {
   b.addEventListener('click', function () {
     $('export-menu').removeAttribute('open');
-    var k = b.dataset.export, rows = squadProfiles();
-    if (k === 'template') { download('asr_squad_template.csv', toCsv([['Name', 'Position', 'MAS (km/h)', 'MSS (km/h)'], ['Player 01', 'CM', '', ''], ['Player 02', 'W', '', '']]), 'text/csv'); return; }
+    var k = b.dataset.export, rows = viewRows();
+    if (k === 'template') { download('asr_team_template.csv', toCsv([TEMPLATE_HEAD, ['Team A', 'Player 01', 'CM', '2000', '7:30', '20', '2.45'], ['Team A', 'Player 02', 'W', '2000', '7:55', '20', '2.32']]), 'text/csv'); return; }
     if (k === 'chart') { var vis = ['ladder-chart', 'scatter-chart', 'spread-chart'].filter(function (id) { return $(id).offsetParent; }); if (!vis.length) { toast('Open a tab with a chart first'); return; } vis.forEach(exportPng); return; }
-    if (!rows.length) { toast('The squad is empty'); return; }
+    if (!rows.length) { toast('No athletes saved yet'); return; }
+    var tag = teamView === 'all' ? 'all_teams' : (String(teamView).replace(/[^a-z0-9]+/gi, '_') || 'no_team');
     if (k === 'squad') {
-      var out = [['Name', 'Position', 'MAS (km/h)', 'MSS (km/h)', 'ASR (km/h)', 'SRR', '800 m band', 'Within squad', '% of ASR at ' + cmpPct + '% MAS']];
-      rows.forEach(function (x) { var p = x.pr; out.push([x.r.name, x.r.pos, fmt(num(x.r.mas), 2), fmt(num(x.r.mss), 2), p ? fmt(p.asr, 2) : '', p ? fmt(p.srr, 3) : '', p ? p.band.label : 'Check values', x.third != null ? thirdLabel[x.third] : '', p ? fmt(pctAsr(p, p.mas * cmpPct / 100), 1) : '']); });
-      download('asr_squad_' + today() + '.csv', toCsv(out), 'text/csv');
+      var out = [['Team', 'Name', 'Position', 'MAS test', 'MAS (km/h)', 'MSS test', 'MSS (km/h)', 'ASR (km/h)', 'SRR', '800 m band', 'Within team', '% of ASR at ' + cmpPct + '% MAS']];
+      rows.forEach(function (x) { var p = x.pr; out.push([x.r.team, x.r.name, x.r.pos, x.r.masSrc, fmt(num(x.r.mas), 2), x.r.mssSrc, fmt(num(x.r.mss), 2), p ? fmt(p.asr, 2) : '', p ? fmt(p.srr, 3) : '', p ? p.band.label : 'Check values', x.third != null ? thirdLabel[x.third] : '', p ? fmt(pctAsr(p, p.mas * cmpPct / 100), 1) : '']); });
+      download('asr_' + tag + '_' + today() + '.csv', toCsv(out), 'text/csv');
     } else {
       var val = num(P.val), work = num(P.work);
-      var o = [['Session', sessionLabel()], ['Reps x sets', P.reps + ' x ' + P.sets], [], ['Name', 'Position', 'Target (km/h)', 'Target (m/s)', 'Distance per rep (m)', 'Cone to nearest 5 m', '% ASR', '% MAS', '% MSS']];
-      rows.forEach(function (x) { var p = x.pr; if (!p) return; var t = targetSpeed(p, P.anchor, val), d = t / 3.6 * work; o.push([x.r.name, x.r.pos, fmt(t, 2), fmt(t / 3.6, 2), fmt(d, 1), Math.round(d / 5) * 5, fmt(pctAsr(p, t), 1), fmt(t / p.mas * 100, 1), fmt(t / p.mss * 100, 1)]); });
-      download('asr_session_plan_' + today() + '.csv', toCsv(o), 'text/csv');
+      var o = [['Session', sessionLabel()], ['Reps x sets', P.reps + ' x ' + P.sets], [], ['Team', 'Name', 'Position', 'Target (km/h)', 'Target (m/s)', 'Distance per rep (m)', 'Cone to nearest 5 m', '% ASR', '% MAS', '% MSS']];
+      rows.forEach(function (x) { var p = x.pr; if (!p) return; var t = targetSpeed(p, P.anchor, val), d = t / 3.6 * work; o.push([x.r.team, x.r.name, x.r.pos, fmt(t, 2), fmt(t / 3.6, 2), fmt(d, 1), Math.round(d / 5) * 5, fmt(pctAsr(p, t), 1), fmt(t / p.mas * 100, 1), fmt(t / p.mss * 100, 1)]); });
+      download('asr_session_plan_' + tag + '_' + today() + '.csv', toCsv(o), 'text/csv');
     }
   });
 });
@@ -1538,7 +1670,9 @@ document.addEventListener('click', function (e) { var m = $('export-menu'); if (
 function progLink() {
   var cp = currentProfile(), q = new URLSearchParams();
   if (cp && cp.valid) { q.set('name', A.name || 'Current athlete'); q.set('mas', cp.mas.toFixed(2)); q.set('mss', cp.mss.toFixed(2)); }
-  var srrs = squad.map(function (r) { var p = profileOf(num(r.mas), num(r.mss)); return p && p.valid ? p.srr.toFixed(3) : null; }).filter(Boolean);
+  var tm = (A.team || '').trim();
+  if (tm) q.set('team', tm);
+  var srrs = squad.filter(function (r) { return r.team === tm; }).map(function (r) { var p = profileOf(num(r.mas), num(r.mss)); return p && p.valid ? p.srr.toFixed(3) : null; }).filter(Boolean);
   if (srrs.length >= 3) q.set('squad', srrs.join(','));
   if (document.body.classList.contains('embed')) q.set('embed', '1');
   var href = 'asr-programming.html' + (q.toString() ? '?' + q.toString() : '');
@@ -1546,15 +1680,13 @@ function progLink() {
 }
 function renderAll() { renderProfile(); renderPlan(); renderSquad(); progLink(); }
 var had = load();
-if (!had) {
-  Object.keys(CONFIG.example).forEach(function (k) { A[k] = CONFIG.example[k]; });
-  squad = CONFIG.squad.map(function (s) { return { id: uid(), name: s[0], pos: s[1], mas: s[2], mss: s[3] }; });
-}
+if (!had) { Object.keys(CONFIG.example).forEach(function (k) { A[k] = CONFIG.example[k]; }); }
 fillAthleteInputs(); fillPlanInputs();
-renderAll();
+renderAll(); renderSaveBtn();
+if (purged) { save(); toast(purged + ' example athletes removed from the saved squad'); }
 
 /* Test hook */
-window.__asr = { profileOf: profileOf, targetSpeed: targetSpeed, pctAsr: pctAsr, parseTime: parseTime, parseRows: parseRows, state: function () { return { A: A, P: P, squad: squad, cmpPct: cmpPct }; } };
+window.__asr = { profileOf: profileOf, targetSpeed: targetSpeed, pctAsr: pctAsr, parseTime: parseTime, parseRows: parseRows, state: function () { return { A: A, P: P, squad: squad, cmpPct: cmpPct, teamView: teamView }; } };
 })();
 </script>
 

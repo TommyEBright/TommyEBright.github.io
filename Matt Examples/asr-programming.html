@@ -536,7 +536,7 @@ ul.tight li { margin-bottom: 6px; }
           <div class="card-head"><div><h3>Which reference?</h3><div class="sub">The same SRR can earn different labels</div></div></div>
           <div class="card-body">
             <div class="seg" role="group" aria-label="Profile reference" style="display:flex;flex-wrap:wrap;">
-              <button type="button" data-frame="squad" aria-pressed="false">Within squad</button>
+              <button type="button" data-frame="squad" aria-pressed="false">Within team</button>
               <button type="button" data-frame="football" aria-pressed="true">Football bands</button>
               <button type="button" data-frame="m800" aria-pressed="false">800 m bands</button>
             </div>
@@ -870,12 +870,12 @@ tabs.forEach(function (t, i) {
 /* Data from the profiler (same site), the URL, or manual entry */
 var profilerData = null;
 try { var raw = localStorage.getItem(G.profilerKey); if (raw) profilerData = JSON.parse(raw); } catch (e) {}
-var squad = (profilerData && Array.isArray(profilerData.squad) ? profilerData.squad : []).map(function (r) { return { name: String(r.name || ''), mas: num(r.mas), mss: num(r.mss) }; }).filter(function (r) { return r.mas > 0 && r.mss > r.mas; });
+var squad = (profilerData && Array.isArray(profilerData.squad) ? profilerData.squad : []).map(function (r) { return { name: String(r.name || ''), team: String(r.team || ''), mas: num(r.mas), mss: num(r.mss) }; }).filter(function (r) { return r.mas > 0 && r.mss > r.mas; });
 var current = profilerData && profilerData.current && profilerData.current.mas > 0 && profilerData.current.mss > profilerData.current.mas ? profilerData.current : null;
-var urlAth = (num(params.get('mas')) > 0 && num(params.get('mss')) > num(params.get('mas'))) ? { name: params.get('name') || 'Athlete from the profiler', mas: num(params.get('mas')), mss: num(params.get('mss')) } : null;
+var urlAth = (num(params.get('mas')) > 0 && num(params.get('mss')) > num(params.get('mas'))) ? { name: params.get('name') || 'Athlete from the profiler', team: params.get('team') || '', mas: num(params.get('mas')), mss: num(params.get('mss')) } : null;
 if (!squad.length && params.get('squad')) {
   // Squad SRR values passed in the link, for when storage is blocked inside Canvas
-  params.get('squad').split(',').map(Number).filter(function (v) { return v > 1; }).forEach(function (v, i) { squad.push({ name: 'Squad ' + (i + 1), mas: 1, mss: v, srrOnly: true }); });
+  params.get('squad').split(',').map(Number).filter(function (v) { return v > 1; }).forEach(function (v, i) { squad.push({ name: 'Team member ' + (i + 1), team: params.get('team') || '', mas: 1, mss: v, srrOnly: true }); });
 }
 
 var state = { sel: 'example', frame: null, manual: { name: '', mas: '', mss: '' }, blk: null };
@@ -884,16 +884,16 @@ function saveState() { try { localStorage.setItem(G.storeKey, JSON.stringify({ m
 
 (function buildSelect() {
   var opts = [];
-  if (urlAth) opts.push(['url', urlAth.name + ' (from the profiler)']);
+  if (urlAth) opts.push(['url', urlAth.name + (urlAth.team ? ' (' + urlAth.team + ')' : ' (from the profiler)')]);
   if (current && !(urlAth && Math.abs(urlAth.mas - current.mas) < 0.01 && Math.abs(urlAth.mss - current.mss) < 0.01)) opts.push(['current', (current.name || 'Current athlete') + ' (profiler tab 01)']);
-  squad.forEach(function (r, i) { if (!r.srrOnly) opts.push(['sq' + i, r.name + ' (squad)']); });
+  squad.forEach(function (r, i) { if (r.srrOnly) return; if (urlAth && urlAth.name === r.name && urlAth.team === r.team && Math.abs(urlAth.mas - r.mas) < 0.01) return; opts.push(['sq' + i, r.name + ' (' + (r.team || 'no team') + ')']); });
   opts.push(['example', 'Worked example (MAS 15.84, MSS 29.51)']);
   opts.push(['manual', 'Enter values by hand']);
   $('ath-select').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
   state.sel = opts[0][0];
   $('ath-select').value = state.sel;
   var n = squad.filter(function (r) { return !r.srrOnly; }).length;
-  $('src-note').textContent = profilerData || urlAth ? 'Found ' + (n ? n + ' squad athletes' : 'no squad') + ' from the profiler.' : 'No profiler data on this device yet. Use the worked example or enter values by hand.';
+  $('src-note').textContent = profilerData || urlAth ? 'Found ' + (n ? n + ' saved athletes' : 'no saved athletes') + ' in the profiler.' : 'No profiler data on this device yet. Use the worked example or enter values by hand.';
 })();
 $('ath-select').addEventListener('change', function () { state.sel = this.value; render(); });
 ['m-name', 'm-mas', 'm-mss'].forEach(function (id) {
@@ -912,21 +912,21 @@ function athlete() {
 }
 
 /* Profile frames */
-function squadCuts() {
-  var v = squad.map(function (r) { return r.mss / r.mas; }).sort(function (a, b) { return a - b; });
+function squadCuts(team) {
+  var v = squad.filter(function (r) { return r.team === team; }).map(function (r) { return r.mss / r.mas; }).sort(function (a, b) { return a - b; });
   if (v.length < 3) return null;
   function q(p) { var i = (v.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return v[lo] + (v[hi] - v[lo]) * (i - lo); }
-  return { lo: q(1 / 3), hi: q(2 / 3), n: v.length };
+  return { lo: q(1 / 3), hi: q(2 / 3), n: v.length, team: team };
 }
-function frames(srr) {
+function frames(srr, team) {
   var out = {};
   out.m800 = { name: '800 m bands', src: 'Sandford et al. (2019)', p: srr >= 1.575 ? 'speed' : srr >= 1.475 ? 'hybrid' : 'endurance', rule: '≥ 1.58 speed · 1.48 to 1.57 hybrid · ≤ 1.47 endurance' };
   var fp, fnote = '';
   if (srr >= 1.895) fp = 'speed'; else if (srr >= 1.795) fp = 'hybrid'; else if (srr <= 1.705) fp = 'endurance';
   else { fp = srr < 1.75 ? 'endurance' : 'hybrid'; fnote = ' (between the published bands, so the nearer band is used)'; }
   out.football = { name: 'Football bands', src: 'Colomer (n.d.)', p: fp, rule: '≥ 1.90 speed · 1.80 to 1.89 hybrid · ≤ 1.70 endurance', note: fnote };
-  var c = squadCuts();
-  out.squad = c ? { name: 'Within squad', src: c.n + ' athletes in the profiler', p: srr >= c.hi ? 'speed' : srr >= c.lo ? 'hybrid' : 'endurance', rule: 'Thirds of squad SRR · cut-offs ' + fmt(c.lo, 2) + ' and ' + fmt(c.hi, 2) } : { name: 'Within squad', src: 'Needs 3 or more athletes in the profiler', p: null, rule: 'Add a squad in profiler tab 03' };
+  var c = squadCuts(team || '');
+  out.squad = c ? { name: 'Within team', src: c.n + ' athletes in ' + (team || 'no team'), p: srr >= c.hi ? 'speed' : srr >= c.lo ? 'hybrid' : 'endurance', rule: 'Thirds of team SRR · cut-offs ' + fmt(c.lo, 2) + ' and ' + fmt(c.hi, 2) } : { name: 'Within team', src: 'Needs 3 or more athletes saved in the same team', p: null, rule: 'Save team mates in the profiler first' };
   return out;
 }
 
@@ -979,7 +979,7 @@ function render() {
     $('model-note').querySelector('span').textContent = 'Waiting for data.';
     renderBlock(); return;
   }
-  var asr = a.mss - a.mas, srr = a.mss / a.mas, fr = frames(srr);
+  var asr = a.mss - a.mas, srr = a.mss / a.mas, fr = frames(srr, a.team || '');
   if (!state.frame) state.frame = fr.squad.p ? 'squad' : 'football';
   if (state.frame === 'squad' && !fr.squad.p) state.frame = 'football';
   document.querySelectorAll('[data-frame]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.frame === state.frame ? 'true' : 'false'); b.disabled = b.dataset.frame === 'squad' && !fr.squad.p; });
