@@ -42,7 +42,7 @@ The camera only works over HTTPS, and Netlify gives you that automatically.
 | `/?test=1` | Synthetic test mode (see below) |
 | `/tests.html` | Unit tests |
 
-**Settings:** press and hold the Pulse Lab logo for about a second (or focus it and hold Enter or Space). The settings sheet lets you switch mode and, in Lab mode, choose the recording length (60, 120 or 300 s) and the settle time (5, 10, 15 or 30 s). In My Trends and Lab modes a gear button also appears. Open Day mode never shows a gear, so visitors don't stumble into the advanced views.
+**Settings:** press and hold the Pulse Lab logo for about a second (or focus it and hold Enter or Space). The settings sheet lets you switch mode and, in Lab mode, choose the recording length (60, 120 or 300 s) and the settle time (5, 10, 15 or 30 s). In My Trends and Lab modes a gear button also appears. Open Day mode never shows a gear, so visitors don't stumble into the advanced views. Instead, a short line under the privacy note on the start screen tells people they are in Open Day mode and can press and hold the logo for more options. It is hidden in My Trends and Lab modes.
 
 **Open day tip:** set each demo phone to Open Day mode, add it to the home screen and turn on Guided Access (iPhone) or screen pinning (Android) so visitors stay in the app.
 

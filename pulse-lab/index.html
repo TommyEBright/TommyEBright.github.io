@@ -350,6 +350,7 @@ legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
       <p class="small muted" id="labNote" hidden style="text-align:center"></p>
     </div>
     <p class="privacy"><svg width="18" height="18" aria-hidden="true"><use href="#i-lock"/></svg><span id="privacyLine">Private by design: everything stays on this phone. No pictures, no personal details, nothing uploaded.</span></p>
+    <p class="small muted" id="logoTip" style="text-align:center;margin-top:10px">You're in Open Day mode. Press and hold the Pulse Lab logo at the top for more options, such as saving your readings or seeing detailed lab results.</p>
   </section>
 
   <!-- ======================================================= MEASURE -->
@@ -661,6 +662,7 @@ legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
     chip.textContent = TEST ? 'Test mode' : mode === 'lab' ? 'Lab' : 'My Trends';
     $('gearBtn').hidden = mode === 'openday';
     $('trendsBtn').hidden = mode !== 'trends';
+    $('logoTip').hidden = mode !== 'openday';
     var t = timing();
     if (mode === 'openday') {
       $('startTitle').textContent = 'Measure your heart';
