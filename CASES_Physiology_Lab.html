@@ -173,6 +173,9 @@ table.ours input{width:100%;min-width:64px;padding:6px 8px;border:1px solid var(
 table.ours td.calc{font-weight:700;color:var(--teal);white-space:nowrap}
 table.ours .del{border:0;background:none;cursor:pointer;color:var(--muted);font-size:1.1rem}
 .rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sessbox{border:2px solid var(--teal);border-radius:12px;padding:12px;background:var(--teal-soft)}
+.sessbox h3{font-size:1.2rem;margin-bottom:4px}
+.sessbox input{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-size:1.3rem;font-weight:700;letter-spacing:.06em}
 .sharerow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .sharerow .field{flex:1 1 180px}
 .sharerow input{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
@@ -245,6 +248,13 @@ footer p{max-width:90ch}
         <div class="field" style="margin-top:8px"><label for="selY">Up the side (y)</label><select id="selY"></select></div>
       </div>
       <div><h3>Which data?</h3><div class="seg" role="group" aria-label="Which data"><button class="btn on" id="dsSquad" aria-pressed="true">Example squad</button><button class="btn" id="dsOurs" aria-pressed="false">This device</button><button class="btn" id="dsClass" aria-pressed="false">Whole class</button></div><p class="note" id="classLine" style="margin:6px 0 0"></p></div>
+      <div class="sessbox" id="sessBox">
+        <h3>Class session</h3>
+        <p class="note" style="margin:0 0 8px">Everyone uses the same code. Whole class shows every result sent with it.</p>
+        <div class="field"><label for="sess2">Session code</label><input id="sess2" class="sessin" maxlength="20" autocomplete="off" placeholder="No code yet" style="text-transform:uppercase"></div>
+        <div class="seg" style="margin-top:8px"><button class="btn primary" id="newSess" type="button">Start a new session</button><button class="btn" id="showQR2" type="button">Show joining QR</button></div>
+        <p class="note" style="margin:8px 0 0"><b>Teacher:</b> press <b>Start a new session</b>. It makes a code, puts the joining QR on screen and switches to Whole class. Students scan the QR and the code fills in for them.</p>
+      </div>
       <label class="chk"><input type="checkbox" id="optFit" checked> Show line of best fit</label>
       <label class="chk"><input type="checkbox" id="optLab"> Number every dot</label>
     </div>
@@ -313,11 +323,11 @@ footer p{max-width:90ch}
   <div class="panel share" id="sharePanel" style="margin-top:14px">
     <h3 style="font-size:1.35rem;margin-bottom:6px">Share with the class</h3>
     <p class="note" style="margin:0 0 10px">Type the session code your teacher gives you, then press <b>Send to class</b>. Your rows join everyone else's on the teacher's screen. Press it again if you change anything.</p>
-    <div class="sharerow"><div class="field"><label for="sess">Session code</label><input id="sess" maxlength="20" autocomplete="off" placeholder="e.g. MON-AM" style="text-transform:uppercase"></div>
+    <div class="sharerow"><div class="field"><label for="sess">Session code</label><input id="sess" class="sessin" maxlength="20" autocomplete="off" placeholder="e.g. MON-AM" style="text-transform:uppercase"></div>
     <div class="field"><label for="grp">Group name (optional)</label><input id="grp" maxlength="20" autocomplete="off" placeholder="e.g. Team 3"></div>
     <button class="btn primary" id="sendClass" type="button">Send to class</button></div>
     <p class="note" id="sendStatus" role="status" style="margin:10px 0 0"></p>
-    <p class="note" style="margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)"><b>Teacher:</b> type the session code, then <button class="btn" id="showQR" type="button" style="padding:5px 10px">Show joining QR</button> on the projector. Students scan it and the lab opens here with the code already filled in.</p>
+    <p class="note" style="margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)"><b>Teacher:</b> start a session from <b>Class session</b> in Step 2. It makes the code and the joining QR for you. <button class="btn" id="showQR" type="button" style="padding:5px 10px">Show joining QR</button></p>
   </div>
   <p class="note">Peak force (N) = back dyno (kg) &times; 9.81. Peak power comes from the 6 second Wattbike sprint. At home you can leave the strength and power boxes empty and compare body mass with jump height. You need at least 3 people to work out a relationship.</p>
 </div></section>
@@ -472,7 +482,7 @@ function classLine(msg, bad) { var el = $('#classLine'); el.textContent = msg; e
 function loadClass() {
   var code = sessionCode();
   if (!CLASS_URL) { classInfo.err = 'Class sharing is not set up on this copy of the lab.'; classLine(classInfo.err, true); render(); return; }
-  if (!code) { classInfo.err = 'Type the session code in Step 5 first.'; classLine(classInfo.err, true); render(); return; }
+  if (!code) { classInfo.err = 'No session code yet. Type one in Class session below, or press Start a new session.'; classLine(classInfo.err, true); $('#sess2').focus(); render(); return; }
   classLine('Loading session ' + code + '...');
   fetch(CLASS_URL + '?session=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var j; try { j = JSON.parse(t); } catch (e) { throw new Error('the class sheet sent back a page instead of data'); }
@@ -754,7 +764,15 @@ $('#plotOurs').addEventListener('click', function () {
   var sess = $('#sess'), grp = $('#grp'), st = $('#sendStatus');
   var q = (location.search.match(/[?&]session=([^&]+)/) || [])[1];
   sess.value = (q ? decodeURIComponent(q) : store('sess') || '').toUpperCase(); grp.value = store('grp') || '';
-  sess.addEventListener('input', function () { store('sess', sess.value.trim().toUpperCase()); });
+  $('#sess2').value = sess.value;
+  document.querySelectorAll('.sessin').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      var v = inp.value.trim().toUpperCase();
+      document.querySelectorAll('.sessin').forEach(function (o) { if (o !== inp) o.value = v; });
+      store('sess', v);
+      clearTimeout(window._sessT); window._sessT = setTimeout(function () { if (state.ds === 'class') loadClass(); }, 700);
+    });
+  });
   grp.addEventListener('input', function () { store('grp', grp.value.trim()); });
   if (!CLASS_URL) { $('#sendClass').disabled = true; st.textContent = 'Class sharing is not set up on this copy of the lab. Use Save our data instead.'; }
   $('#sendClass').addEventListener('click', function () {
@@ -795,9 +813,25 @@ function qrSvg(text) {
   for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + b) + ',' + (r + b) + 'h1v1h-1z';
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + 2 * b) + ' ' + (n + 2 * b) + '" shape-rendering="crispEdges" role="img" aria-label="QR code that opens the lab with the session code filled in"><rect width="100%" height="100%" fill="#fff"/><path fill="#141833" d="' + d + '"/></svg>';
 }
-$('#showQR').addEventListener('click', function () {
+function setSession(code) {
+  document.querySelectorAll('.sessin').forEach(function (o) { o.value = code; });
+  store('sess', code);
+}
+function newCode() {
+  var words = ['JUMP', 'LIFT', 'SPRINT', 'POWER', 'PULSE', 'MUSCLE'];
+  return words[Math.floor(Math.random() * words.length)] + '-' + (100 + Math.floor(Math.random() * 900));
+}
+$('#newSess').addEventListener('click', function () {
+  if (sessionCode() && !confirm('Start a new session? The graph will switch to the new code. Results sent with ' + sessionCode() + ' stay in the sheet.')) return;
+  setSession(newCode());
+  setDs('class'); state.preset = null; syncSelects(); render();
+  showJoinQR();
+});
+$('#showQR2').addEventListener('click', function () { showJoinQR(); });
+$('#showQR').addEventListener('click', function () { showJoinQR(); });
+function showJoinQR() {
   var code = sessionCode();
-  if (!code) { var st = $('#sendStatus'); st.className = 'note status-bad'; st.textContent = 'Type the session code first, then show the QR.'; $('#sess').focus(); return; }
+  if (!code) { classLine('No session code yet. Press Start a new session first.', true); $('#sess2').focus(); $('#sessBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   var url = LAB_URL + '?session=' + encodeURIComponent(code) + '#ours';
   var wrap = document.createElement('div'); wrap.className = 'qrwrap'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', 'Joining QR code');
   wrap.innerHTML = '<div class="qrcard"><h2>Scan to send your results</h2><div class="code">' + code.replace(/[<>&"]/g, '') + '</div><div class="qr">Making the QR code...</div><p>' + url.replace(/&/g, '&amp;') + '</p><p><button class="btn primary" type="button">Close</button></p></div>';
@@ -809,7 +843,7 @@ $('#showQR').addEventListener('click', function () {
   wrap.querySelector('button').focus();
   loadQRLib().then(function () { wrap.querySelector('.qr').innerHTML = qrSvg(url); })
     .catch(function () { wrap.querySelector('.qr').innerHTML = '<p>The QR code could not be made without the internet. Students can type the address below instead.</p>'; });
-});
+}
 
 /* ---------- saving ---------- */
 function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Saved ' + name); }
