@@ -1,6 +1,6 @@
 // The analysis of one trial: bodyweight, events, integration (force -> acceleration -> velocity ->
 // displacement), phases and power. No page code here, so it can be tested on its own.
-import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.7.1';
+import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.7.2';
 
 export const JUMPS = { cmj: 'Countermovement jump (CMJ)', sj: 'Squat jump (SJ)', dj: 'Drop jump (DJ)', slj: 'Standing long jump (SLJ)' };
 export const JUMP_SHORT = { cmj: 'CMJ', sj: 'SJ', dj: 'Drop jump', slj: 'SLJ' };
@@ -537,5 +537,19 @@ export function eventIndex(R, key) {
     case 'le': return R.landEndI > 0 ? R.landEndI : -1;
     default: return -1;
   }
+}
+// as eventIndex, but lets different jump types line up: the start is touchdown in a drop jump, and a squat jump's propulsion starts when it starts to move
+export function eventIndexAny(R, key) {
+  const i = eventIndex(R, key); if (i >= 0 || !R || !R.ok || R.generic) return i;
+  if (key === 'onset' || key === 'td') return eventIndex(R, key === 'onset' ? 'td' : 'onset');
+  if (key === 'zero' && R.jump === 'sj') return R.onset;
+  return -1;
+}
+// events offered when several jump types are shown together; a drop jump's touchdown is its start
+export function eventUnion(jumps) {
+  const seen = new Map();
+  jumps.forEach((j) => eventChoices(j).forEach(([k, l]) => { if (!seen.has(k)) seen.set(k, l); else if (seen.get(k) !== l && k === 'onset') seen.set(k, 'Start of movement (CMJ) or push (SJ)'); }));
+  if (seen.has('onset') && seen.has('td')) { seen.set('onset', seen.get('onset').endsWith(')') ? 'Start (of movement in a CMJ, push in an SJ, touchdown in a DJ)' : seen.get('onset') + ' (touchdown in a drop jump)'); seen.delete('td'); }
+  return ['onset', 'td', 'minF', 'vmin', 'zero', 'pkF', 'to', 'ld', 'le'].filter((k) => seen.has(k)).map((k) => [k, seen.get(k)]);
 }
 export const EVENT_LABELS = EV_LABELS;

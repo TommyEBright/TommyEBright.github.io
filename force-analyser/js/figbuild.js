@@ -2,11 +2,11 @@
 // stacked panels), or several trials overlaid between any two events, in seconds or time-normalised, with means,
 // SD bands and a second y axis. Every colour, line style, axis limit, font and size can be changed. The figure is
 // drawn through a small set of shapes with two back ends (canvas and SVG), so the preview, PNG and SVG match.
-import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.7.1';
-import { niceStep, numTxt } from './plot.js?v=2.7.1';
-import { analyseTrial } from './compare.js?v=2.7.1';
-import { eventChoices, eventIndex } from './analyse.js?v=2.7.1';
-import { workFD } from './vars.js?v=2.7.1';
+import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.7.2';
+import { niceStep, numTxt } from './plot.js?v=2.7.2';
+import { analyseTrial } from './compare.js?v=2.7.2';
+import { eventChoices, eventIndexAny, eventUnion } from './analyse.js?v=2.7.2';
+import { workFD } from './vars.js?v=2.7.2';
 
 const OKABE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999']; // Okabe and Ito (2008)
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569', '#65a30d', '#7c2d12'];
@@ -144,7 +144,7 @@ function mChoices(R) {
   return out;
 }
 function mIndex(R, key) {
-  if (!R.generic) return eventIndex(R, key);
+  if (!R.generic) return eventIndexAny(R, key);
   if (key === 'rec0') return 0;
   if (key === 'rec1') return R.n - 1;
   if (key.startsWith('p:')) { const [nm, k] = key.slice(2).split('|'); const ps = R.points.filter((p) => p.name === nm).sort((a, b) => a.i - b.i); const p = ps[(+k || 1) - 1]; return p ? p.i : -1; }
@@ -310,12 +310,7 @@ const JT_COL = { CMJ: '#059669', SJ: '#1d4ed8', DJ: '#dc2626', SLJ: '#9333ea' };
 const jumpOK = (t) => (!t.set.type || t.set.type === 'jump') && !!JT[t.set.jump];
 const trOn = (f, t, R0) => (f.trials[t.id] !== undefined ? f.trials[t.id] : sameKind(t, R0));
 // events offered: those of every jump type that is ticked, in a fixed order; 'onset' is the start of movement (CMJ) or push (SJ)
-function evUnion(jumps) {
-  const seen = new Map();
-  jumps.forEach((j) => eventChoices(j).forEach(([k, l]) => { if (!seen.has(k)) seen.set(k, l); else if (seen.get(k) !== l) seen.set(k, k === 'onset' ? 'Start of movement (CMJ) or push (SJ)' : seen.get(k)); }));
-  const order = ['onset', 'td', 'minF', 'vmin', 'zero', 'pkF', 'to', 'ld', 'le'];
-  return order.filter((k) => seen.has(k)).map((k) => [k, seen.get(k)]);
-}
+const evUnion = eventUnion;
 const shortEv = (l) => (l || '').replace(/ \(.*\)$/, '').replace(/ (CMJ) or push \(SJ\)$/, '').toLowerCase();
 function sameKind(t, R) { const s = t.set; return R.generic ? s.type === R.type : (!s.type || s.type === 'jump') && s.jump === R.jump; }
 export function groupKey(f, t) { const L = t.labels || {}; return f.colourBy === 'jump' ? (JT[t.set.jump] || t.set.jump) : f.colourBy === 'athlete' ? (L.athlete || '(no participant)') : f.colourBy === 'condition' ? (L.condition || '(no condition)') : f.colourBy === 'both' ? (L.athlete || '?') + ' · ' + (L.condition || '?') : null; }

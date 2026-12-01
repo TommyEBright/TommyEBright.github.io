@@ -1,16 +1,16 @@
 // Exports for one trial: continuous, discrete and time-normalised CSV; PNG graphs; a Word report; project files.
-import { A, $, download, baseName, currentTrial, trialLabel, status, persist, VERSION } from './state.js?v=2.7.1';
-import { JUMPS, phaseAt, onsetText, weighText } from './analyse.js?v=2.7.1';
-import { display, groupsFor } from './vars.js?v=2.7.1';
-import { resample } from './maths.js?v=2.7.1';
-import { toCsv, plain, resultsCsv, shown } from './results.js?v=2.7.1';
-import { snapshotMain } from './trace.js?v=2.7.1';
-import { snapshotInteg } from './integ.js?v=2.7.1';
-import { canvasToBlob } from './plot.js?v=2.7.1';
-import { zip } from './zip.js?v=2.7.1';
-import { TYPES } from './generic.js?v=2.7.1';
-import { gSnapshot } from './gtrace.js?v=2.7.1';
-import { gDownload } from './gpanel.js?v=2.7.1';
+import { A, $, download, baseName, currentTrial, trialLabel, status, persist, VERSION } from './state.js?v=2.7.2';
+import { JUMPS, phaseAt, onsetText, weighText } from './analyse.js?v=2.7.2';
+import { display, groupsFor } from './vars.js?v=2.7.2';
+import { resample } from './maths.js?v=2.7.2';
+import { toCsv, plain, resultsCsv, shown } from './results.js?v=2.7.2';
+import { snapshotMain } from './trace.js?v=2.7.2';
+import { snapshotInteg } from './integ.js?v=2.7.2';
+import { canvasToBlob } from './plot.js?v=2.7.2';
+import { zip } from './zip.js?v=2.7.2';
+import { TYPES } from './generic.js?v=2.7.2';
+import { gSnapshot } from './gtrace.js?v=2.7.2';
+import { gDownload } from './gpanel.js?v=2.7.2';
 
 const ok = () => { if (!A.R || !A.R.ok) { status('<span class="bad">Nothing to export yet: the trial has not been analysed.</span>'); return false; } return true; };
 

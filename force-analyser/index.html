@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.7.1">
+<link rel="stylesheet" href="css/style.css?v=2.7.2">
 </head>
 <body>
 <header class="top">
@@ -289,9 +289,12 @@
     <div class="pane hide" data-p="figure"><div id="fbBox"></div></div>
     <div class="pane hide" data-p="compare">
       <p id="cmpMsg" class="muted"></p>
+      <span class="lab">Trials to compare</span>
+      <div class="row tight" id="cmpKinds"></div>
+      <div class="chips" id="cmpPick"></div>
       <div id="cmpBody" class="hide">
         <div class="row">
-          <div><label for="cmpGroup">Group by</label><select id="cmpGroup"><option value="athlete">Participant</option><option value="condition">Condition</option><option value="both">Participant and condition</option><option value="none">No groups</option></select></div>
+          <div><label for="cmpGroup">Group by</label><select id="cmpGroup"><option value="athlete">Participant</option><option value="condition">Condition</option><option value="both">Participant and condition</option><option value="type">Trial type (e.g. CMJ vs SJ)</option><option value="typeath">Trial type and participant</option><option value="none">No groups</option></select></div>
           <div class="auto"><button class="btn small" id="cmpCalc" type="button">Update comparison</button></div>
         </div>
         <span class="lab">Measures in the table</span>
@@ -453,6 +456,6 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.7.1"></script>
+<script type="module" src="js/app.js?v=2.7.2"></script>
 </body>
 </html>
