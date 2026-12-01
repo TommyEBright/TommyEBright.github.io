@@ -498,6 +498,7 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
         <p>The anaerobic speed reserve (ASR) is the range of running speeds between maximal aerobic speed (MAS) and maximal sprint speed (MSS). Enter one athlete's field test results to calculate it.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn primary go-prog" href="asr-programming.html">So what? Plan training for this athlete →</a>
         <button class="btn" id="ex-load" type="button">Load the worked example</button>
         <button class="btn ghost" id="ex-clear" type="button">Clear</button>
       </div>
@@ -672,6 +673,7 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
         <p>Profile a whole group, plot MAS against MSS, and see how much of each athlete's reserve the same %MAS session would use. Distances in the table follow the session set in tab 02.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn primary go-prog" href="asr-programming.html">So what? Programming guide →</a>
         <button class="btn" id="sq-example" type="button">Load an example squad</button>
         <button class="btn" id="sq-add" type="button">+ Add athlete</button>
         <label class="btn" for="sq-file" style="cursor:pointer;">Upload CSV</label>
@@ -752,6 +754,7 @@ table.data td.pos-cell input { width: 64px; text-align: left; font-family: var(-
     </div>
     <div class="grid methods">
       <div class="span-12 card"><div class="card-body">
+        <div class="callout ok" style="margin:0 0 14px;"><span><strong>Next step.</strong> The <a class="go-prog" href="asr-programming.html">programming guide</a> turns a profile into interval formats, doses, four-week blocks and the adaptations each format targets.</span></div>
         <h3>Workflow</h3>
         <div class="flow">
           <div><b>Test MAS</b>A 1600 to 2200 m time trial, a lab test or an incremental track test.</div>
@@ -945,7 +948,9 @@ var sortKey = null, sortDir = 1;
 var storageOk = true;
 
 function save() {
-  try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ A: A, P: P, squad: squad, cmpPct: cmpPct })); }
+  var cp = currentProfile();
+  var cur = cp && cp.valid ? { name: A.name || 'Current athlete', mas: +cp.mas.toFixed(2), mss: +cp.mss.toFixed(2) } : null;
+  try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ A: A, P: P, squad: squad, cmpPct: cmpPct, current: cur })); }
   catch (e) { if (storageOk) { storageOk = false; $('storage-warning').classList.remove('hidden'); } }
 }
 function load() {
@@ -960,7 +965,7 @@ function load() {
     return true;
   } catch (e) { storageOk = false; $('storage-warning').classList.remove('hidden'); return false; }
 }
-function touched() { $('meta-updated').textContent = stamp(); save(); }
+function touched() { $('meta-updated').textContent = stamp(); save(); if (typeof progLink === 'function') progLink(); }
 
 /* ---------------- Theme ---------------- */
 function applyThemeIcon() {
@@ -1530,7 +1535,16 @@ document.querySelectorAll('[data-export]').forEach(function (b) {
 document.addEventListener('click', function (e) { var m = $('export-menu'); if (m.open && !m.contains(e.target)) m.removeAttribute('open'); });
 
 /* ---------------- Start ---------------- */
-function renderAll() { renderProfile(); renderPlan(); renderSquad(); }
+function progLink() {
+  var cp = currentProfile(), q = new URLSearchParams();
+  if (cp && cp.valid) { q.set('name', A.name || 'Current athlete'); q.set('mas', cp.mas.toFixed(2)); q.set('mss', cp.mss.toFixed(2)); }
+  var srrs = squad.map(function (r) { var p = profileOf(num(r.mas), num(r.mss)); return p && p.valid ? p.srr.toFixed(3) : null; }).filter(Boolean);
+  if (srrs.length >= 3) q.set('squad', srrs.join(','));
+  if (document.body.classList.contains('embed')) q.set('embed', '1');
+  var href = 'asr-programming.html' + (q.toString() ? '?' + q.toString() : '');
+  document.querySelectorAll('.go-prog').forEach(function (a) { a.setAttribute('href', href); });
+}
+function renderAll() { renderProfile(); renderPlan(); renderSquad(); progLink(); }
 var had = load();
 if (!had) {
   Object.keys(CONFIG.example).forEach(function (k) { A[k] = CONFIG.example[k]; });
