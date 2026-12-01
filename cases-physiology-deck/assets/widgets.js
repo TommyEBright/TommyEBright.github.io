@@ -175,7 +175,7 @@
     card.innerHTML = '<label for="fvS">Stronger muscles <span class="val" id="fvSv">+0%</span></label><input id="fvS" type="range" min="0" max="40" step="5" value="0">' +
       '<label for="fvF" style="margin-top:14px">More fast-twitch fibres <span class="val" id="fvFv">+0%</span></label><input id="fvF" type="range" min="0" max="30" step="5" value="0">' +
       '<div class="readouts"><div class="readout"><div class="k">Top force</div><div class="v" id="fvRf">100%</div></div><div class="readout"><div class="k">Peak power</div><div class="v" id="fvRp" style="color:var(--yellow)">100%</div></div></div>' +
-      '<p class="small">Power = force &times; speed. Peak power comes at about a third of top speed.</p>';
+      '<p class="small">Power = force &times; speed. On the Wattbike, force is the push on the pedals and speed is how fast they turn. Peak power comes at about a third of top speed.</p>';
     var L = 70, R = 70, T = 14, B = 52, Wd = 640, Hd = 360, VX = 1.4, FY = 1.5, PY = 200;
     var X = function (v) { return L + v / VX * (Wd - L - R); }, YF = function (f) { return Hd - B - f / FY * (Hd - B - T); }, YP = function (p) { return Hd - B - p / PY * (Hd - B - T); };
     function F(v, F0, V0) { var a = 0.25 * F0, b = 0.25 * V0; return Math.max(0, (F0 + a) * b / (v + b) - a); }

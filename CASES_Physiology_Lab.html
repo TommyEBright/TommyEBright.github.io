@@ -56,7 +56,7 @@ a{color:var(--blue)}
 .intro h1{font-size:clamp(2.3rem,5.4vw,4.1rem);font-style:italic;margin-top:8px;max-width:18ch;
   background:linear-gradient(95deg,var(--teal),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{font-size:1.15rem;max-width:64ch;margin:16px 0 0}
-.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:26px}
+.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:26px}
 .tcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;border-top:5px solid var(--teal)}
 .tcard h3{font-size:1.5rem}
 .tcard .what{font-family:var(--display);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--teal);font-size:.95rem;margin-top:2px}
@@ -203,7 +203,8 @@ footer p{max-width:90ch}
   <p class="lead">Sports scientists look for <b>relationships</b> in data, then use them to make <b>decisions</b>. Here you will explore a squad of 24 athletes, find out how strength relates to jumping, power and reactive strength, explain why using physiology, and save what you need for your poster.</p>
   <div class="tests">
     <div class="tcard"><h3>Strength</h3><div class="what">Isometric mid-thigh pull</div><p>Pull up on a fixed bar as hard as you can while standing on a force plate. We record <b>peak force</b> in newtons (N).</p></div>
-    <div class="tcard"><h3>Jump height and peak power</h3><div class="what">Countermovement jump</div><p>Dip and jump as high as you can, hands on hips. We record <b>jump height</b> (cm) and work out <b>peak power</b> in watts (W).</p></div>
+    <div class="tcard"><h3>Jump height</h3><div class="what">Countermovement jump</div><p>Dip and jump as high as you can, hands on hips. We record <b>jump height</b> in centimetres (cm).</p></div>
+    <div class="tcard"><h3>Peak power</h3><div class="what">6 second Wattbike sprint</div><p>Sprint all-out on the Wattbike for 6 seconds. We record the <b>peak power</b> in watts (W).</p></div>
     <div class="tcard"><h3>Reactive strength</h3><div class="what">Drop jump from 30 cm</div><p>Step off a box, land and bounce up as high and fast as you can. <b>RSI</b> = jump height (m) &divide; ground contact time (s).</p></div>
   </div>
   <ol class="steps">
@@ -261,6 +262,7 @@ footer p{max-width:90ch}
     <div class="pcard"><h3>Bigger muscles</h3><p>A thicker muscle has more fibres side by side, so it can pull harder. Strength training makes fibres thicker (hypertrophy).</p><div class="helps"><span>Peak force</span><span>Power</span></div></div>
     <div class="pcard"><h3>A stronger signal from the brain</h3><p>Each nerve switches on a group of fibres called a motor unit. Trained athletes switch on more motor units and fire them faster. Early strength gains come mainly from this.</p><div class="helps"><span>Peak force</span><span>Speed of force</span></div></div>
     <div class="pcard"><h3>Fast-twitch fibres</h3><p>Type II fibres contract quickly and make lots of power, but tire fast. Type I fibres are slower and keep going for longer.</p><div class="helps"><span>Power</span><span>RSI</span></div></div>
+    <div class="pcard"><h3>Fast fuel</h3><p>A 6 second sprint runs on the energy already stored in the muscle: ATP and phosphocreatine (PCr). This is the fastest energy system, but it only lasts about 10 seconds.</p><div class="helps"><span>Peak power</span></div></div>
     <div class="pcard"><h3>Springy tendons</h3><p>Stiff tendons stretch when you land, store energy and give it back as you push off. This is the stretch-shortening cycle.</p><div class="helps"><span>RSI</span><span>Jump height</span></div></div>
   </div>
 
@@ -273,7 +275,7 @@ footer p{max-width:90ch}
   <div class="panel fv">
     <div>
       <h3 style="font-size:1.45rem">Power = force &times; speed</h3>
-      <p class="sub" style="margin:6px 0 8px">Muscles cannot pull as hard when they shorten quickly (dark line). Power is highest at about a third of top speed (orange line). The dashed lines show where you started.</p>
+      <p class="sub" style="margin:6px 0 8px">On the Wattbike, force is how hard you push on the pedals and speed is how fast they turn. Muscles cannot pull as hard when they shorten quickly (dark line). Power is highest at about a third of top speed (orange line). The dashed lines show where you started.</p>
       <div id="fvChart"></div>
     </div>
     <div>
@@ -293,20 +295,20 @@ footer p{max-width:90ch}
 
 <section class="block" id="ours"><div class="wrap">
   <div class="shead"><span class="num">Step 5</span><h2>Test yourselves</h2></div>
-  <p class="sub">Add your group's results (or your family's at home). Peak power is worked out for you from jump height and body mass. Then press <b>Plot our data</b> and see whether the same relationships appear. Use initials, not full names. Nothing you type leaves this device.</p>
+  <p class="sub">Add your group's results (or your family's at home). Strength for your size and power for your size are worked out for you. Leave a box empty if you did not do that test. Then press <b>Plot our data</b> and see whether the same relationships appear. Use initials, not full names. Nothing you type leaves this device.</p>
   <div class="panel" style="margin-bottom:12px">
     <div class="field" style="max-width:360px"><label for="strTest">Strength test we used</label>
       <select id="strTest"><option value="imtp">Mid-thigh pull peak force (N)</option><option value="grip">Grip strength (kg)</option></select></div>
   </div>
-  <div class="tablewrap"><table class="ours"><thead><tr><th>Initials</th><th>Body mass (kg)</th><th id="thStr">Peak force (N)</th><th>Jump height (cm)</th><th>RSI (optional)</th><th>Strength for size</th><th>Peak power (W)</th><th>Power for size (W/kg)</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead><tbody id="oursBody"></tbody></table></div>
+  <div class="tablewrap"><table class="ours"><thead><tr><th>Initials</th><th>Body mass (kg)</th><th id="thStr">Peak force (N)</th><th>Jump height (cm)</th><th>Wattbike peak power (W)</th><th>RSI</th><th>Strength for size</th><th>Power for size (W/kg)</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead><tbody id="oursBody"></tbody></table></div>
   <div class="rowbtns"><button class="btn" id="addRow">+ Add a person</button><button class="btn primary" id="plotOurs">Plot our data</button><button class="btn" id="clearOurs">Clear table</button></div>
-  <p class="note">Peak power (W) = 60.7 &times; jump height (cm) + 45.3 &times; body mass (kg) &minus; 2055 (Sayers et al., 1999). It was developed with young adults, so treat it as an estimate. You need at least 3 people to work out a relationship.</p>
+  <p class="note">Peak power comes from the 6 second Wattbike sprint. At home you can leave the strength and power boxes empty and compare body mass with jump height. You need at least 3 people to work out a relationship.</p>
 </div></section>
 
 <section class="block" id="think"><div class="wrap">
   <div class="shead"><span class="num">Check</span><h2>Think like a sports scientist</h2></div>
   <details class="think"><summary>Athlete 1 is the strongest in the squad. Why do they not jump highest?</summary><p>They are also the heaviest (108.6 kg), so a lot of their force goes into just holding their body up. Pulling 3.3 times their body weight is less than the best jumpers, who pull more than 4 times theirs.</p></details>
-  <details class="think"><summary>Heavier athletes make the most peak power. Does that make them the best jumpers?</summary><p>No. Peak power in watts grows with body mass, because they are moving more mass. Power for your size (W/kg) is a better guide to jumping.</p></details>
+  <details class="think"><summary>Heavier athletes make the most peak power. Does that make them the best jumpers?</summary><p>No. Bigger athletes usually have more muscle, and on a bike the saddle carries their weight, so they make lots of watts. In a jump they have to lift that weight. Power for your size (W/kg) is a better guide to jumping.</p></details>
   <details class="think"><summary>Why is the relationship between strength and RSI not as tight as for jump height?</summary><p>RSI depends on a very fast bounce. Springy tendons, fast-twitch fibres and good landing skill all matter, as well as strength.</p></details>
   <details class="think"><summary>Our class data gave a different r from the squad. Why might that be?</summary><p>Smaller groups give less certain results, one unusual person can change r a lot, and phone or grip tests measure slightly different things from a force plate.</p></details>
   <details class="think"><summary>Does this prove that getting stronger makes you jump higher?</summary><p>Not on its own. A relationship is not proof of cause. To test cause, scientists train one group for strength and compare them with a group that does not. Studies like this do show strength training improves jumping, especially in weaker athletes (Suchomel, Nimphius and Stone, 2016).</p></details>
@@ -319,21 +321,21 @@ footer p{max-width:90ch}
     <div class="save"><h3>This graph</h3><p>The graph you are looking at now, with its title and r value, ready for a poster.</p><button class="btn primary" id="saveChart">Save graph (PNG)</button></div>
     <div class="save"><h3>Results table</h3><p>The correlation for every big question, as a picture for your results section.</p><button class="btn primary" id="saveTable">Save table (PNG)</button></div>
     <div class="save"><h3>Squad data</h3><p>All 24 athletes as a spreadsheet file you can open in Excel or Google Sheets.</p><button class="btn" id="saveSquad">Save squad data (CSV)</button></div>
-    <div class="save"><h3>Our data</h3><p>The results your group typed in, with peak power worked out.</p><button class="btn" id="saveOurs">Save our data (CSV)</button></div>
+    <div class="save"><h3>Our data</h3><p>The results your group typed in, with strength and power for your size worked out.</p><button class="btn" id="saveOurs">Save our data (CSV)</button></div>
   </div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  <p><b>About the data.</b> The squad is an example group of 24 athletes, made up to behave like real athletes tested in a university lab. Peak power is estimated with the Sayers equation. Relationship words follow the scale used in sport science (Hopkins, 2002).</p>
-  <p><b>References.</b> Hopkins, W.G. (2002) <i>A scale of magnitudes for effect statistics</i>. A New View of Statistics. Sayers, S.P., Harackiewicz, D.V., Harman, E.A., Frykman, P.N. and Rosenstein, M.T. (1999) Cross-validation of three jump power equations. <i>Medicine and Science in Sports and Exercise</i>, 31(4), pp. 572-577. Suchomel, T.J., Nimphius, S. and Stone, M.H. (2016) The importance of muscular strength in athletic performance. <i>Sports Medicine</i>, 46(10), pp. 1419-1449. Wisløff, U., Castagna, C., Helgerud, J., Jones, R. and Hoff, J. (2004) Strong correlation of maximal squat strength with sprint performance and vertical jump height in elite soccer players. <i>British Journal of Sports Medicine</i>, 38(3), pp. 285-288.</p>
+  <p><b>About the data.</b> The squad is an example group of 24 athletes, made up to behave like real athletes tested in a university lab. Peak power is the highest power in a 6 second all-out Wattbike sprint. Relationship words follow the scale used in sport science (Hopkins, 2002).</p>
+  <p><b>References.</b> Hopkins, W.G. (2002) <i>A scale of magnitudes for effect statistics</i>. A New View of Statistics. Suchomel, T.J., Nimphius, S. and Stone, M.H. (2016) The importance of muscular strength in athletic performance. <i>Sports Medicine</i>, 46(10), pp. 1419-1449. Wisløff, U., Castagna, C., Helgerud, J., Jones, R. and Hoff, J. (2004) Strong correlation of maximal squat strength with sprint performance and vertical jump height in elite soccer players. <i>British Journal of Sports Medicine</i>, 38(3), pp. 285-288.</p>
   <p>Dr Matthew Ellis, Plymouth Marjon University. Made for the CASES School Poster Competition 2026-27.</p>
 </div></footer>
 
 <script>
 (function () {
 'use strict';
-var SQUAD = [{"id":1,"sport":"Rugby","mass":108.6,"force":3540,"relforce":32.6,"jump":36.3,"power":5068,"relpower":46.7,"rsi":1.45},{"id":2,"sport":"Rugby","mass":95.4,"force":3350,"relforce":35.1,"jump":41.1,"power":4761,"relpower":49.9,"rsi":1.38},{"id":3,"sport":"Rugby","mass":98.6,"force":3170,"relforce":32.2,"jump":37.2,"power":4670,"relpower":47.4,"rsi":1.23},{"id":4,"sport":"Rugby","mass":95.5,"force":3110,"relforce":32.6,"jump":38.3,"power":4596,"relpower":48.1,"rsi":1.37},{"id":5,"sport":"Rugby","mass":91.1,"force":3160,"relforce":34.7,"jump":32.4,"power":4039,"relpower":44.3,"rsi":1.68},{"id":6,"sport":"Rugby","mass":98.1,"force":3030,"relforce":30.9,"jump":38.1,"power":4702,"relpower":47.9,"rsi":1.28},{"id":7,"sport":"Rugby","mass":88.0,"force":3160,"relforce":35.9,"jump":43.8,"power":4590,"relpower":52.2,"rsi":1.09},{"id":8,"sport":"Rugby","mass":101.6,"force":3470,"relforce":34.2,"jump":37.0,"power":4793,"relpower":47.2,"rsi":1.22},{"id":9,"sport":"Sprints and jumps","mass":60.4,"force":2490,"relforce":41.2,"jump":48.9,"power":3649,"relpower":60.4,"rsi":2.25},{"id":10,"sport":"Sprints and jumps","mass":75.2,"force":2970,"relforce":39.5,"jump":42.0,"power":3901,"relpower":51.9,"rsi":2.43},{"id":11,"sport":"Sprints and jumps","mass":73.2,"force":3070,"relforce":41.9,"jump":46.3,"power":4071,"relpower":55.6,"rsi":2.43},{"id":12,"sport":"Sprints and jumps","mass":73.7,"force":2730,"relforce":37.0,"jump":42.5,"power":3863,"relpower":52.4,"rsi":2.07},{"id":13,"sport":"Sprints and jumps","mass":78.4,"force":2830,"relforce":36.1,"jump":46.2,"power":4301,"relpower":54.9,"rsi":2.87},{"id":14,"sport":"Sprints and jumps","mass":74.5,"force":2800,"relforce":37.6,"jump":41.8,"power":3857,"relpower":51.8,"rsi":1.94},{"id":15,"sport":"Sprints and jumps","mass":75.8,"force":2870,"relforce":37.9,"jump":42.0,"power":3928,"relpower":51.8,"rsi":2.22},{"id":16,"sport":"Sprints and jumps","mass":72.5,"force":2650,"relforce":36.6,"jump":38.4,"power":3560,"relpower":49.1,"rsi":2.04},{"id":17,"sport":"Netball and basketball","mass":79.5,"force":2410,"relforce":30.3,"jump":31.8,"power":3477,"relpower":43.7,"rsi":1.42},{"id":18,"sport":"Netball and basketball","mass":84.5,"force":2470,"relforce":29.2,"jump":29.0,"power":3533,"relpower":41.8,"rsi":1.49},{"id":19,"sport":"Netball and basketball","mass":83.1,"force":2570,"relforce":30.9,"jump":35.4,"power":3858,"relpower":46.4,"rsi":1.83},{"id":20,"sport":"Netball and basketball","mass":82.4,"force":2820,"relforce":34.2,"jump":34.9,"power":3796,"relpower":46.1,"rsi":1.43},{"id":21,"sport":"Netball and basketball","mass":85.5,"force":2650,"relforce":31.0,"jump":38.5,"power":4155,"relpower":48.6,"rsi":1.86},{"id":22,"sport":"Netball and basketball","mass":78.5,"force":2750,"relforce":35.0,"jump":39.9,"power":3923,"relpower":50.0,"rsi":1.61},{"id":23,"sport":"Netball and basketball","mass":77.7,"force":2560,"relforce":32.9,"jump":39.5,"power":3862,"relpower":49.7,"rsi":1.59},{"id":24,"sport":"Netball and basketball","mass":75.0,"force":2760,"relforce":36.8,"jump":41.0,"power":3831,"relpower":51.1,"rsi":1.51}];
+var SQUAD = [{"id":1,"sport":"Rugby","mass":108.6,"force":3540,"relforce":32.6,"jump":36.3,"power":1480,"relpower":13.6,"rsi":1.45},{"id":2,"sport":"Rugby","mass":95.4,"force":3350,"relforce":35.1,"jump":41.1,"power":1265,"relpower":13.3,"rsi":1.38},{"id":3,"sport":"Rugby","mass":98.6,"force":3170,"relforce":32.2,"jump":37.2,"power":1285,"relpower":13.0,"rsi":1.23},{"id":4,"sport":"Rugby","mass":95.5,"force":3110,"relforce":32.6,"jump":38.3,"power":1405,"relpower":14.7,"rsi":1.37},{"id":5,"sport":"Rugby","mass":91.1,"force":3160,"relforce":34.7,"jump":32.4,"power":1295,"relpower":14.2,"rsi":1.68},{"id":6,"sport":"Rugby","mass":98.1,"force":3030,"relforce":30.9,"jump":38.1,"power":1265,"relpower":12.9,"rsi":1.28},{"id":7,"sport":"Rugby","mass":88.0,"force":3160,"relforce":35.9,"jump":43.8,"power":1290,"relpower":14.7,"rsi":1.09},{"id":8,"sport":"Rugby","mass":101.6,"force":3470,"relforce":34.2,"jump":37.0,"power":1440,"relpower":14.2,"rsi":1.22},{"id":9,"sport":"Sprints and jumps","mass":60.4,"force":2490,"relforce":41.2,"jump":48.9,"power":1010,"relpower":16.7,"rsi":2.25},{"id":10,"sport":"Sprints and jumps","mass":75.2,"force":2970,"relforce":39.5,"jump":42.0,"power":1125,"relpower":15.0,"rsi":2.43},{"id":11,"sport":"Sprints and jumps","mass":73.2,"force":3070,"relforce":41.9,"jump":46.3,"power":1155,"relpower":15.8,"rsi":2.43},{"id":12,"sport":"Sprints and jumps","mass":73.7,"force":2730,"relforce":37.0,"jump":42.5,"power":1035,"relpower":14.0,"rsi":2.07},{"id":13,"sport":"Sprints and jumps","mass":78.4,"force":2830,"relforce":36.1,"jump":46.2,"power":1190,"relpower":15.2,"rsi":2.87},{"id":14,"sport":"Sprints and jumps","mass":74.5,"force":2800,"relforce":37.6,"jump":41.8,"power":1180,"relpower":15.8,"rsi":1.94},{"id":15,"sport":"Sprints and jumps","mass":75.8,"force":2870,"relforce":37.9,"jump":42.0,"power":1175,"relpower":15.5,"rsi":2.22},{"id":16,"sport":"Sprints and jumps","mass":72.5,"force":2650,"relforce":36.6,"jump":38.4,"power":1150,"relpower":15.9,"rsi":2.04},{"id":17,"sport":"Netball and basketball","mass":79.5,"force":2410,"relforce":30.3,"jump":31.8,"power":945,"relpower":11.9,"rsi":1.42},{"id":18,"sport":"Netball and basketball","mass":84.5,"force":2470,"relforce":29.2,"jump":29.0,"power":1085,"relpower":12.8,"rsi":1.49},{"id":19,"sport":"Netball and basketball","mass":83.1,"force":2570,"relforce":30.9,"jump":35.4,"power":1215,"relpower":14.6,"rsi":1.83},{"id":20,"sport":"Netball and basketball","mass":82.4,"force":2820,"relforce":34.2,"jump":34.9,"power":1060,"relpower":12.9,"rsi":1.43},{"id":21,"sport":"Netball and basketball","mass":85.5,"force":2650,"relforce":31.0,"jump":38.5,"power":1050,"relpower":12.3,"rsi":1.86},{"id":22,"sport":"Netball and basketball","mass":78.5,"force":2750,"relforce":35.0,"jump":39.9,"power":1000,"relpower":12.7,"rsi":1.61},{"id":23,"sport":"Netball and basketball","mass":77.7,"force":2560,"relforce":32.9,"jump":39.5,"power":950,"relpower":12.2,"rsi":1.59},{"id":24,"sport":"Netball and basketball","mass":75.0,"force":2760,"relforce":36.8,"jump":41.0,"power":935,"relpower":12.5,"rsi":1.51}];
 var $ = function (s) { return document.querySelector(s); };
 function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('casesPhys.' + k)); localStorage.setItem('casesPhys.' + k, JSON.stringify(v)); } catch (e) { return null; } }
 function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200); }
@@ -358,7 +360,6 @@ function niceTicks(lo, hi, n) {
   for (var v = a; v <= b + step / 2; v += step) t.push(+v.toFixed(6));
   return t;
 }
-function sayers(h, m) { return 60.7 * h + 45.3 * m - 2055; }
 function fmt(v, d) { return v == null || isNaN(v) ? '' : (+v).toFixed(d); }
 
 /* ---------- variables ---------- */
@@ -412,9 +413,9 @@ var PRESETS = [
   { id: 'q1b', q: 'q1', t: 'Q1 Now divide strength by body mass', s: 'Strength for your size and jump height', x: 'relforce', y: 'jump', hl: [1, 9], verdict: 'It depends',
     say: function (r) { return 'Divide peak force by body mass and the picture changes: a ' + rWord(r).toLowerCase() + ' relationship (r = ' + r.toFixed(2) + '). Jumping means lifting your own body, so <b>strength for your size</b> is what counts. See Step 3 for why.'; } },
   { id: 'q2a', q: 'q2', t: 'Q2 Do stronger athletes make more peak power?', s: 'Peak force and peak power', x: 'force', y: 'power', hl: [], verdict: 'Yes',
-    say: function (r) { return 'Yes. A ' + rWord(r).toLowerCase() + ' relationship (r = ' + r.toFixed(2) + '). Power is force times speed, and you cannot make lots of power without lots of force. <b>Now check body mass with the next button.</b>'; } },
+    say: function (r) { return 'Yes. A ' + rWord(r).toLowerCase() + ' relationship (r = ' + r.toFixed(2) + ') with peak power in the 6 second Wattbike sprint. Power is force times speed: the harder you can push on the pedals, the more power you make. <b>Now check body mass with the next button.</b>'; } },
   { id: 'q2b', q: 'q2', t: 'Q2 What about body mass?', s: 'Body mass and peak power', x: 'mass', y: 'power', hl: [], verdict: 'Yes',
-    say: function (r) { return 'Body mass also has a ' + rWord(r).toLowerCase() + ' relationship with peak power (r = ' + r.toFixed(2) + '). Bigger athletes move more mass, so they make more watts in total, even if they do not jump higher. Coaches compare power for your size (W/kg) instead.'; } },
+    say: function (r) { return 'Body mass also has a ' + rWord(r).toLowerCase() + ' relationship with peak power (r = ' + r.toFixed(2) + '). Bigger athletes usually have more muscle, and on a bike the saddle carries their weight, so being heavy does not hold them back the way it does in a jump. Coaches compare power for your size (W/kg) instead. Try power for your size against jump height.'; } },
   { id: 'q3', q: 'q3', t: 'Q3 Do stronger athletes have a higher RSI?', s: 'Strength for your size and RSI', x: 'relforce', y: 'rsi', hl: [7, 13], verdict: 'Partly',
     say: function (r) { return 'A ' + rWord(r).toLowerCase() + ' relationship (r = ' + r.toFixed(2) + '), but the dots are more spread out than for jump height. Athlete 7 is strong for their size but has the lowest RSI. Athlete 13 has the highest RSI with average strength. Strength helps, but <b>springy tendons, fast-twitch fibres and landing skill</b> matter too.'; } }
 ];
@@ -446,11 +447,10 @@ $('#dsOurs').addEventListener('click', function () { setDs('ours'); state.preset
 /* ---------- data for the chart ---------- */
 function oursRows() {
   return ours.map(function (r, i) {
-    var m = parseFloat(r.mass), s = parseFloat(r.str), h = parseFloat(r.jump), rsi = parseFloat(r.rsi);
-    var o = { id: i + 1, name: (r.name || '').trim() || ('Person ' + (i + 1)), mass: m, force: s, jump: h, rsi: rsi };
+    var m = parseFloat(r.mass), s = parseFloat(r.str), h = parseFloat(r.jump), pw = parseFloat(r.power), rsi = parseFloat(r.rsi);
+    var o = { id: i + 1, name: (r.name || '').trim() || ('Person ' + (i + 1)), mass: m, force: s, jump: h, power: pw, rsi: rsi };
     o.relforce = m > 0 && s > 0 ? s / m : NaN;
-    o.power = m > 0 && h > 0 ? sayers(h, m) : NaN;
-    o.relpower = o.power > 0 ? o.power / m : NaN;
+    o.relpower = m > 0 && pw > 0 ? pw / m : NaN;
     return o;
   });
 }
@@ -671,9 +671,9 @@ function drawTable() {
       '<td><input data-k="mass" inputmode="decimal" value="' + (r.mass || '') + '" aria-label="Body mass, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="str" inputmode="decimal" value="' + (r.str || '') + '" aria-label="' + strHead() + ', person ' + (i + 1) + '"></td>' +
       '<td><input data-k="jump" inputmode="decimal" value="' + (r.jump || '') + '" aria-label="Jump height, person ' + (i + 1) + '"></td>' +
+      '<td><input data-k="power" inputmode="decimal" value="' + (r.power || '') + '" aria-label="Wattbike peak power, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="rsi" inputmode="decimal" value="' + (r.rsi || '') + '" aria-label="RSI, person ' + (i + 1) + '"></td>' +
       '<td class="calc">' + (isFinite(c.relforce) ? c.relforce.toFixed(state.test === 'grip' ? 2 : 1) : '') + '</td>' +
-      '<td class="calc">' + (isFinite(c.power) ? Math.round(c.power) : '') + '</td>' +
       '<td class="calc">' + (isFinite(c.relpower) ? c.relpower.toFixed(1) : '') + '</td>' +
       '<td><button class="del" type="button" aria-label="Remove person ' + (i + 1) + '">&times;</button></td>';
     tr.querySelectorAll('input').forEach(function (inp) {
@@ -688,8 +688,7 @@ function updCalc() {
   document.querySelectorAll('#oursBody tr').forEach(function (tr, i) {
     var c = calc[i], td = tr.querySelectorAll('td.calc');
     td[0].textContent = isFinite(c.relforce) ? c.relforce.toFixed(state.test === 'grip' ? 2 : 1) : '';
-    td[1].textContent = isFinite(c.power) ? Math.round(c.power) : '';
-    td[2].textContent = isFinite(c.relpower) ? c.relpower.toFixed(1) : '';
+    td[1].textContent = isFinite(c.relpower) ? c.relpower.toFixed(1) : '';
   });
   if (state.ds === 'ours') render();
 }
@@ -699,7 +698,8 @@ $('#clearOurs').addEventListener('click', function () { if (!confirm('Clear ever
 $('#plotOurs').addEventListener('click', function () {
   setDs('ours'); state.preset = null;
   var rows = oursRows(), hasRel = rows.filter(function (r) { return isFinite(r.relforce) && isFinite(r.jump); }).length;
-  if (hasRel >= 3) { state.x = 'relforce'; state.y = 'jump'; } else { state.x = 'mass'; state.y = 'power'; }
+  var hasPow = rows.filter(function (r) { return isFinite(r.force) && isFinite(r.power); }).length;
+  if (hasRel >= 3) { state.x = 'relforce'; state.y = 'jump'; } else if (hasPow >= 3) { state.x = 'force'; state.y = 'power'; } else { state.x = 'mass'; state.y = 'jump'; }
   syncSelects(); render(); $('#explore').scrollIntoView({ behavior: 'smooth' });
 });
 
@@ -747,9 +747,9 @@ $('#saveSquad').addEventListener('click', function () {
   download('cases-physiology-squad-data.csv', new Blob([csv([head].concat(SQUAD.map(function (d) { return keys.map(function (k) { return d[k]; }); })))], { type: 'text/csv' }));
 });
 $('#saveOurs').addEventListener('click', function () {
-  var head = ['Initials', 'Body mass (kg)', strHead(), 'Jump height (cm)', 'RSI', 'Strength for size', 'Peak power (W)', 'Power for size (W/kg)'];
+  var head = ['Initials', 'Body mass (kg)', strHead(), 'Jump height (cm)', 'Wattbike peak power (W)', 'RSI', 'Strength for size', 'Power for size (W/kg)'];
   var rows = oursRows().filter(function (r, i) { return Object.keys(ours[i]).some(function (k) { return ours[i][k]; }); }).map(function (r) {
-    return [r.name, fmt(r.mass, 1), r.force || '', fmt(r.jump, 1), isFinite(r.rsi) ? r.rsi : '', isFinite(r.relforce) ? r.relforce.toFixed(2) : '', isFinite(r.power) ? Math.round(r.power) : '', isFinite(r.relpower) ? r.relpower.toFixed(1) : ''];
+    return [r.name, fmt(r.mass, 1), isFinite(r.force) ? r.force : '', fmt(r.jump, 1), isFinite(r.power) ? r.power : '', isFinite(r.rsi) ? r.rsi : '', isFinite(r.relforce) ? r.relforce.toFixed(2) : '', isFinite(r.relpower) ? r.relpower.toFixed(1) : ''];
   });
   if (!rows.length) { toast('Type some results into Step 5 first'); return; }
   download('cases-physiology-our-data.csv', new Blob([csv([head].concat(rows))], { type: 'text/csv' }));
