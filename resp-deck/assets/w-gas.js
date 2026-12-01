@@ -1,4 +1,4 @@
-/* Gas exchange and transport widgets: Dalton, pressure gradients, oxygen content, dissociation curve, CO2 transport, V/Q. */
+/* Gas exchange widgets: Dalton, pressure gradients, dissociation curve. */
 (function () {
   'use strict';
   var D = window.DV, C = D.C, sv = D.sv, txt = D.txt, hx = D.hx, btn = D.btn, R = window.RW, W = window.DeckWidgets;
@@ -43,25 +43,6 @@
     draw();
   };
 
-  W.content = function (el) {
-    var hb = 15, sat = 98, po = 100, L = R.layout(el, 700), c = hx('div', null, null, L.l);
-    var a = R.ctl(c, 'Haemoglobin', 7, 19, 0.5, hb, 'g/dL', function (v) { hb = v; draw(); }, 300), b = R.ctl(c, 'Saturation', 40, 100, 1, sat, '%', function (v) { sat = v; draw(); }, 300), p = R.ctl(c, 'PaO₂', 30, 600, 10, po, 'mmHg', function (v) { po = v; draw(); }, 300);
-    var bg = hx('div', 'btngroup', null, L.l); bg.style.margin = '10px 0';
-    [['Typical male', 15, 98, 100], ['Typical female', 13.5, 98, 100], ['Anaemia', 9, 98, 100], ['Altitude', 15, 80, 50], ['100% O₂, hyperbaric', 15, 100, 600]].forEach(function (x) { btn(x[0], bg, 'sm').addEventListener('click', function () { [[a, x[1]], [b, x[2]], [p, x[3]]].forEach(function (y) { y[0].value = y[1]; y[0].dispatchEvent(new Event('input')); }); }); });
-    var f = hx('div', 'formula', '', L.l); f.style.cssText = 'font-size:26px;margin-top:10px';
-    var ro = hx('div', 'readouts', null, L.r), t = D.readout(ro, 'Total O₂ content', C.teal), h = D.readout(ro, 'On haemoglobin', C.oxy), d = D.readout(ro, 'Dissolved', C.deoxy);
-    var s = D.svgRoot(L.r, 540, 130, 'Share of oxygen carried on haemoglobin versus dissolved'), g = sv('g', {}, s);
-    var n = hx('div', 'note-box', '', L.r);
-    hx('p', 'small', 'Each haemoglobin molecule carries up to <b>4 O₂</b>. Each gram carries about <b>1.34 mL</b> O₂ when fully saturated. Men typically have 14–18 g/dL, women 12–16 g/dL.', L.r).style.marginTop = '10px';
-    function draw() {
-      var bound = 1.34 * hb * sat / 100, dis = 0.003 * po, tot = bound + dis; t.textContent = D.fx(tot, 1) + ' mL/dL'; h.textContent = D.fx(bound / tot * 100, 1) + '%'; d.textContent = D.fx(dis, 2) + ' mL/dL';
-      f.innerHTML = 'CaO₂ = (1.34 × ' + hb + ' × ' + (sat / 100).toFixed(2) + ') + (0.003 × ' + po + ') = <b>' + D.fx(tot, 1) + '</b>';
-      D.clear(g); sv('rect', { x: 0, y: 30, width: 540 * bound / tot, height: 60, fill: C.oxy }, g); sv('rect', { x: 540 * bound / tot, y: 30, width: Math.max(3, 540 * dis / tot), height: 60, fill: C.deoxy }, g); txt(g, 12, 68, 'Haemoglobin', { fill: '#fff', 'font-weight': 800 }); txt(g, 540, 115, 'dissolved in plasma', { 'text-anchor': 'end', 'font-size': 17, fill: C.deoxy });
-      n.innerHTML = hb < 11 ? '<b>Anaemia:</b> saturation and PaO₂ can look normal while the blood carries far less oxygen.' : po > 300 ? '<b>Henry’s law:</b> raising the pressure forces more O₂ to dissolve. This is the basis of hyperbaric oxygen therapy.' : sat < 90 ? '<b>Lower saturation</b> means less O₂ on each haemoglobin molecule.' : 'Over <b>98%</b> of oxygen travels bound to haemoglobin; under 2% dissolves in plasma.';
-    }
-    draw();
-  };
-
   W.odc = function (el) {
     var ph = 7.4, pco = 40, T = 37, po = 40, L = R.layout(el, 760), s = D.svgRoot(L.l, 760, 590, 'Oxyhaemoglobin dissociation curve that shifts with pH, carbon dioxide and temperature'), g = sv('g', {}, s);
     var X = D.lin(0, 110, 80, 730), Y = D.lin(0, 100, 510, 30);
@@ -86,42 +67,4 @@
     draw();
   };
 
-  W.co2 = function (el) {
-    var ST = [['Dissolved in plasma', '≈7%', 'A small share of CO₂ simply dissolves. CO₂ is much more soluble than O₂ (Henry’s law).', 0], ['Bound to haemoglobin', '≈23%', 'CO₂ joins the globin (protein) part to form carbaminohaemoglobin, not the haem site used by O₂.', 1], ['Bicarbonate, in the tissues', '≈70%', 'In the red cell, carbonic anhydrase makes CO₂ + H₂O → H₂CO₃ → H⁺ + HCO₃⁻. Bicarbonate leaves for the plasma and chloride moves in (chloride shift); haemoglobin buffers the H⁺.', 2], ['Reversed in the lungs', 'CO₂ out', 'In the lungs the low PCO₂ and oxygen loading drive the reaction backwards. CO₂ re-forms and diffuses into the alveoli to be breathed out.', 3]];
-    var L = R.layout(el, 880), s = D.svgRoot(L.l, 880, 520, 'Three ways carbon dioxide is carried in the blood'), g = sv('g', {}, s), cur = 0;
-    var tb = hx('div', null, null, L.r); tb.style.cssText = 'display:flex;flex-direction:column;gap:8px';
-    var bs = ST.map(function (x, i) { var b = btn(x[0] + ' · ' + x[1], tb); b.addEventListener('click', function () { draw(i); }); return b; });
-    var n = hx('div', 'note-box', '', L.r); n.style.marginTop = '14px';
-    function lab(x, y, t, on, col) { var w = t.length * 12.5 + 30; sv('rect', { x: x - w / 2, y: y - 28, width: w, height: 46, rx: 23, fill: on ? col : '#fff', stroke: col, 'stroke-width': 3 }, g); txt(g, x, y + 3, t, { 'text-anchor': 'middle', 'font-size': 21, 'font-weight': 800, fill: on ? '#fff' : col }); }
-    function draw(i) {
-      cur = i; bs.forEach(function (b, k) { b.setAttribute('aria-pressed', k === i); }); D.clear(g);
-      sv('rect', { x: 10, y: 20, width: 860, height: 480, rx: 40, fill: '#fdeee0' }, g); txt(g, 40, 62, 'Plasma', { 'font-size': 22, 'font-weight': 800, fill: C.muted });
-      sv('ellipse', { cx: 520, cy: 290, rx: 320, ry: 175, fill: '#f6cccc', stroke: C.oxy, 'stroke-width': 4 }, g); txt(g, 520, 155, 'Red blood cell', { 'text-anchor': 'middle', 'font-size': 21, 'font-weight': 800, fill: '#8d2b2b' });
-      lab(110, 290, i === 3 ? 'CO₂ → lungs' : 'CO₂ from muscle', 1, C.deoxy);
-      lab(140, 120, 'dissolved CO₂', i === 0, C.teal); lab(520, 410, 'Hb·CO₂ (carbamino)', i === 1, C.pcr);
-      lab(380, 250, 'CO₂ + H₂O', i >= 2, C.tealD); lab(660, 250, 'H⁺ + HCO₃⁻', i >= 2, C.tealD); txt(g, 520, 245, i === 3 ? '⟵' : '⟶', { 'text-anchor': 'middle', 'font-size': 36, 'font-weight': 800 }); txt(g, 520, 290, 'carbonic anhydrase', { 'text-anchor': 'middle', 'font-size': 17, fill: C.muted });
-      lab(720, 80, 'HCO₃⁻ in plasma', i === 2, C.aer); txt(g, 800, 130, i === 3 ? '↓ Cl⁻ out' : '↑ Cl⁻ in', { 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 700 });
-      n.innerHTML = ST[i][2];
-    }
-    draw(0);
-  };
-
-  W.vq = function (el) {
-    var va = 4.2, q = 5, L = R.layout(el, 620), c = hx('div', null, null, L.l);
-    var a = R.ctl(c, 'Ventilation V̇A', 0, 8, 0.2, va, 'L/min', function (v) { va = v; draw(); }, 260), b = R.ctl(c, 'Perfusion Q̇', 0, 8, 0.2, q, 'L/min', function (v) { q = v; draw(); }, 260);
-    var bg = hx('div', 'btngroup', null, L.l); bg.style.margin = '10px 0 14px';
-    [['Whole lung, rest', 4.2, 5], ['Blocked airway', 0.2, 5], ['Blocked artery (clot)', 4.2, 0.2], ['Lung apex*', 0.8, 0.2], ['Lung base*', 2.4, 4]].forEach(function (x) { btn(x[0], bg, 'sm').addEventListener('click', function () { a.value = x[1]; b.value = x[2]; a.dispatchEvent(new Event('input')); b.dispatchEvent(new Event('input')); }); });
-    var ro = hx('div', 'readouts', null, L.l), rv = D.readout(ro, 'V̇/Q̇ ratio', C.teal);
-    var n = hx('div', 'note-box', '', L.l); n.style.marginTop = '12px';
-    hx('p', 'tiny', '*Apex and base values are illustrative: upright, both airflow and blood flow are greater at the base, but blood flow differs more.', L.l);
-    var s = D.svgRoot(L.r, 660, 520, 'Alveolus with airflow and blood flow'), g = sv('g', {}, s);
-    function draw() {
-      var r = q < 0.05 ? Infinity : va / q; rv.textContent = r === Infinity ? '∞' : D.fx(r, 2);
-      D.clear(g); sv('line', { x1: 330, x2: 330, y1: 30, y2: 190, stroke: '#3c7f99', 'stroke-width': 8 + va * 9, opacity: va ? 1 : .15 }, g); txt(g, 400, 60, 'Air ' + D.fx(va, 1) + ' L/min', { 'font-size': 22, 'font-weight': 800, fill: '#2c667c' });
-      sv('circle', { cx: 330, cy: 260, r: 100, fill: va < 1 ? '#d8e2e6' : '#eaf6fb', stroke: '#b65b86', 'stroke-width': 7 }, g); txt(g, 330, 268, 'Alveolus', { 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 800 });
-      sv('path', { d: 'M40,420 Q330,320 620,420', fill: 'none', stroke: C.oxy, 'stroke-width': 8 + q * 9, opacity: q > 0.05 ? .75 : .12 }, g); txt(g, 330, 480, 'Blood ' + D.fx(q, 1) + ' L/min', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: C.oxy });
-      n.innerHTML = r < 0.6 ? '<b>Low V̇/Q̇ (towards shunt):</b> blood passes poorly ventilated air, so it leaves with less oxygen. Examples: asthma, mucus plugging.' : r > 1.5 ? '<b>High V̇/Q̇ (towards dead space):</b> air arrives but there is too little blood to collect the oxygen. Example: pulmonary embolism.' : '<b>Well matched:</b> about 0.8 for the whole lung at rest. Matching improves in light to moderate exercise as more of the upper lung is perfused.';
-    }
-    draw();
-  };
 })();

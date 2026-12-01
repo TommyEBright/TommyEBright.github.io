@@ -155,26 +155,6 @@
     pick(0);
   };
 
-  /* ---------- minute ventilation ---------- */
-  W.vent = function (el) {
-    var tv = 0.5, f = 12, ds = 0.15, L = layout(el, 640), c = hx('div', null, null, L.l);
-    var a = ctl(c, 'Tidal volume', 0.3, 3.5, 0.1, tv, 'L', function (v) { tv = v; draw(); }, 300), b = ctl(c, 'Breaths / min', 6, 60, 1, f, '', function (v) { f = v; draw(); }, 300);
-    var bg = hx('div', 'btngroup', null, L.l); bg.style.margin = '10px 0 16px';
-    [['Rest', 0.5, 12], ['Moderate', 1.8, 25], ['Maximal', 2.8, 50], ['Fast and shallow', 0.3, 40], ['Slow and deep', 1.2, 10]].forEach(function (p) { btn(p[0], bg, 'sm').addEventListener('click', function () { a.value = p[1]; b.value = p[2]; a.dispatchEvent(new Event('input')); b.dispatchEvent(new Event('input')); }); });
-    var ro = hx('div', 'readouts', null, L.l), ve = D.readout(ro, 'Minute ventilation, V̇E', C.teal), va = D.readout(ro, 'Alveolar ventilation, V̇A', C.green), vd = D.readout(ro, 'Dead space share', C.red);
-    var note = hx('div', 'note-box', '', L.l); note.style.marginTop = '14px';
-    var s = D.svgRoot(L.r, 640, 440, 'Bar chart of alveolar and dead space ventilation'), g = sv('g', {}, s);
-    function draw() {
-      var VE = tv * f, VA = (tv - ds) * f, dsv = ds * f; ve.textContent = D.fx(VE, 1) + ' L/min'; va.textContent = D.fx(VA, 1) + ' L/min'; vd.textContent = Math.round(ds / tv * 100) + '%';
-      D.clear(g); var k = 340 / Math.max(20, VE);
-      sv('rect', { x: 120, y: 390 - VA * k, width: 220, height: VA * k, fill: C.green }, g); sv('rect', { x: 120, y: 390 - VE * k, width: 220, height: dsv * k, fill: '#c9b79c' }, g);
-      txt(g, 360, 390 - VA * k / 2, 'Reaches alveoli', { 'font-size': 20, 'font-weight': 700, fill: C.green }); txt(g, 360, 396 - (VA + dsv / 2) * k, 'Dead space (≈150 mL a breath)', { 'font-size': 20, fill: C.muted, 'font-weight': 700 });
-      sv('line', { x1: 90, x2: 360, y1: 390, y2: 390, stroke: C.ink, 'stroke-width': 3 }, g); txt(g, 230, 425, 'V̇E = tidal volume × breathing frequency', { 'text-anchor': 'middle', 'font-size': 21, 'font-weight': 800 });
-      note.innerHTML = tv < 0.4 ? '<b>Shallow breaths waste effort:</b> much of each breath only fills the airways (dead space).' : VE > 80 ? '<b>Hard exercise:</b> both tidal volume and frequency are high. Elite athletes can exceed 180 L/min.' : VE > 20 ? '<b>Moderate exercise:</b> ventilation rises mainly through tidal volume first, then frequency.' : '<b>Rest:</b> about 6 L/min. Compare fast-shallow with slow-deep at a similar V̇E.';
-    }
-    draw();
-  };
-
   /* ---------- control of breathing ---------- */
   W.control = function (el) {
     var SC = [['Rest', 40, 7.40, 100, 6, [0, 0, 0], 'Mainly the medulla’s rhythm, fine-tuned by CO₂ levels. PCO₂ is the strongest chemical driver at rest.'], ['Start of exercise', 40, 7.40, 100, 25, [0, 0, 1], 'Ventilation jumps within seconds, before blood gases change: signals from the motor cortex (central command) and from muscle and joint receptors.'], ['Hard exercise', 38, 7.28, 98, 110, [1, 1, 1], 'Lactate-related acidity (H⁺) and CO₂ stimulate chemoreceptors; temperature and muscle signals add to the drive.'], ['Breath holding', 52, 7.32, 70, 0, [1, 1, 0], 'CO₂ builds up and pH falls. The urge to breathe comes mostly from rising CO₂, sensed by central chemoreceptors.'], ['High altitude', 33, 7.46, 50, 12, [0, 1, 0], 'Low PO₂ stimulates the peripheral chemoreceptors. Breathing more blows off CO₂ and raises pH.'], ['After hyperventilating', 25, 7.55, 110, 2, [0, 0, 0], 'Low CO₂ removes the drive to breathe, so ventilation drops. Never hyperventilate before breath-hold swimming: it can cause blackout.']];

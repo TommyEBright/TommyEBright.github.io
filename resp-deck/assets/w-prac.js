@@ -1,4 +1,4 @@
-/* Practical widgets: peak flow, forced spirometry, ratio interpretation, RER, submaximal protocols and VO2max prediction. */
+/* Practical widgets: peak flow, forced spirometry, ratio interpretation, RER, VO2max protocol and criteria. */
 (function () {
   'use strict';
   var D = window.DV, C = D.C, sv = D.sv, txt = D.txt, hx = D.hx, btn = D.btn, R = window.RW, W = window.DeckWidgets;
@@ -82,60 +82,44 @@
       D.clear(g); [[0.7, 0.85, '#fbe2c4', 'Mostly fat'], [0.85, 1.0, '#dcefcd', 'Mostly carbohydrate'], [1.0, 1.25, '#f6c0c0', 'Non-steady state']].forEach(function (z) { sv('rect', { x: X(z[0]), y: 130, width: X(z[1]) - X(z[0]), height: 70, fill: z[2] }, g); txt(g, (X(z[0]) + X(z[1])) / 2, 172, z[3], { 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700 }); });
       [0.7, 0.8, 0.9, 1.0, 1.1, 1.2].forEach(function (v) { txt(g, X(v), 230, v.toFixed(2), { 'text-anchor': 'middle', 'font-size': 17, fill: C.muted }); });
       var xx = X(D.clamp(x, 0.65, 1.25)); sv('path', { d: 'M' + xx + ',125 l-16,-30 h32 z', fill: C.navy }, g); txt(g, xx, 80, D.fx(x, 2), { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 800 });
-      n.innerHTML = x > 1.15 ? '<b>Above 1.15:</b> one of the criteria for a maximal effort. Extra CO₂ comes from buffering acid and from hyperventilation.' : x > 1.0 ? '<b>Above 1.00:</b> RER no longer reflects the fuel used in the cells.' : x < 0.69 ? 'Below 0.70 is unusual: check the gas analyser.' : 'In <b>steady-state</b> exercise RER estimates which fuel is mainly being used. Submaximal testing relies on steady state.';
+      n.innerHTML = x > 1.15 ? '<b>Above 1.15:</b> one of the criteria for a maximal effort. Extra CO₂ comes from buffering acid and from hyperventilation.' : x > 1.0 ? '<b>Above 1.00:</b> RER no longer reflects the fuel used in the cells.' : x < 0.69 ? 'Below 0.70 is unusual: check the gas analyser.' : 'In <b>steady-state</b> exercise RER estimates which fuel is mainly being used. At the end of a maximal test it is expected to rise well above 1.00.';
     }
     draw();
   };
 
-  W.protocol = function (el) {
-    var P = [
-      { n: 'Treadmill run', head: ['Stage', 'Time', 'Speed', 'Gradient'], rows: [['Warm-up', '5 min', '6–7 km/h', '1%'], ['1', '4 min', '8 km/h', '1%'], ['2', '4 min', '9 km/h', '1%'], ['3', '4 min', '10 km/h', '1%'], ['4', '4 min', '11 km/h', '1%'], ['Cool-down', '5 min', 'easy', '0%']], tip: 'Choose a start speed that suits the participant (for example 7–10 km/h) and add 1 km/h each stage. They must be running, not walking, at every stage if you use the running equation.' },
-      { n: 'Cycle ergometer', head: ['Stage', 'Time', 'Power', 'Cadence'], rows: [['Warm-up', '3–5 min', '50 W', '60 rpm'], ['1', '4 min', '75 W', '60 rpm'], ['2', '4 min', '100 W', '60 rpm'], ['3', '4 min', '125 W', '60 rpm'], ['4', '4 min', '150 W', '60 rpm'], ['Cool-down', '3–5 min', '50 W', 'easy']], tip: 'Set saddle height first (slight knee bend at the bottom). Trained participants can start at 100 W and rise by 30–50 W. The single-stage Åstrand–Ryhming test (6 min, HR 125–170) is an alternative read from a nomogram.' }];
-    var top = hx('div', null, null, el); R.tabs(top, P.map(function (p) { return p.n; }), draw);
-    var row = hx('div', 'row', null, el); row.style.cssText = 'margin-top:14px;gap:28px'; var l = hx('div', null, null, row); l.style.flex = '0 0 640px'; var r = hx('div', 'col', null, row);
-    var t = hx('div', null, null, l), tip = hx('div', 'note-box', '', l); tip.style.marginTop = '12px';
-    hx('div', 'card t-teal', '<h3>In every stage record (final minute)</h3><ul><li><b>Heart rate</b> in the last 30 s: steady state means two readings within about 5 bpm; if not, extend by 1 min</li><li><b>RPE</b> (Borg 6–20)</li><li><b>V̇O₂, V̇CO₂, V̇E, RER</b> if using the gas analyser</li></ul>', r);
-    hx('div', 'card t-red', '<h3>Stop the test if</h3><ul><li>HR reaches <b>85% of predicted maximum</b></li><li>Chest pain, dizziness, wheeze or unusual breathlessness</li><li>The participant asks to stop, or equipment fails</li></ul><p style="margin-top:8px"><b>Before:</b> health screen, informed consent, resting HR and BP.</p>', r).style.marginTop = '12px';
-    var tm = hx('div', null, null, r); tm.style.marginTop = '12px'; tm.dataset.seconds = 240; hx('div', 'ctrl-label', 'Stage timer', tm); W.timer(tm);
-    function draw(i) { var p = P[i]; t.innerHTML = '<table class="data" style="width:100%;font-size:22px"><thead><tr>' + p.head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + p.rows.map(function (x) { return '<tr><td>' + x.join('</td><td>') + '</td></tr>'; }).join('') + '</tbody></table>'; tip.innerHTML = p.tip; }
-    draw(0);
+  W.vo2protocol = function (el) {
+    var L = R.layout(el, 640), rows = '<tr><td>Warm-up</td><td>5 min</td><td>6 km/h</td><td>0%</td></tr>';
+    for (var i = 0; i < 8; i++) rows += '<tr><td>' + (i + 1) + '</td><td>' + (i * 2) + '–' + (i * 2 + 2) + ' min</td><td>Fixed</td><td><b>' + (i * 2.5) + '%</b></td></tr>';
+    L.l.innerHTML = '<table class="data" style="width:100%;font-size:20px"><thead><tr><th>Stage</th><th>Time</th><th>Speed</th><th>Gradient</th></tr></thead><tbody>' + rows + '</tbody></table><p class="small" style="margin-top:8px">Carry on adding 2.5% every 2 minutes until exhaustion.</p>';
+    hx('div', 'card t-teal', '<h3>Record in the final 30 s of each stage</h3><ul><li><b>V̇O₂</b>, <b>RER</b> and <b>V̇E</b></li><li><b>Heart rate</b> and <b>RPE</b> (Borg 6–20)</li></ul><p style="margin-top:6px">Blood lactate at rest and <b>3 min after</b> the test.</p>', L.r);
+    hx('div', 'card t-red', '<h3>Stop the test if</h3><ul><li>The participant reaches <b>exhaustion</b>, cannot keep up or asks to stop</li><li>Chest pain, dizziness, wheeze or unusual breathlessness</li><li>Equipment fails</li></ul>', L.r).style.marginTop = '12px';
+    var tm = hx('div', null, null, L.r); tm.style.marginTop = '12px'; tm.dataset.seconds = 120; hx('div', 'ctrl-label', '2-minute stage timer', tm); W.timer(tm);
   };
 
-  W.submax = function (el) {
-    var mode = 0, L = R.layout(el, 660);
-    var top = hx('div', null, null, L.l); var tb = R.tabs(top, ['Treadmill', 'Cycle'], function (i) { mode = i; defaults(); draw(); });
-    var ex = btn('Load example', top, 'ghost sm'); ex.style.marginLeft = '10px'; var cl = btn('Clear HR', top, 'ghost sm'); cl.style.marginLeft = '8px';
-    var f = flex(L.l); f.style.marginTop = '10px'; var age = num(f, 'Age', 20, 1, 100), mass = num(f, 'Mass (kg)', 70, 0.5, 120), grade = num(f, 'Gradient %', 1, 0.5, 120);
-    var grid = hx('div', null, null, L.l); grid.style.cssText = 'display:grid;grid-template-columns:90px 150px 150px 1fr;gap:6px 14px;align-items:center;margin-top:10px;font-size:20px';
-    var head = ['Stage', '', 'HR (bpm)', 'V̇O₂ (mL/kg/min)'].map(function (h) { return hx('b', null, h, grid); });
-    var rows = [0, 1, 2, 3].map(function (i) { hx('span', null, String(i + 1), grid); var w = hx('input', null, null, grid), h = hx('input', null, null, grid), v = hx('b', null, '–', grid); [w, h].forEach(function (x) { x.type = 'number'; x.min = 0; x.style.cssText = 'width:130px;font-size:20px;padding:4px 8px'; x.addEventListener('input', draw); }); w.setAttribute('aria-label', 'Stage ' + (i + 1) + ' workload'); h.setAttribute('aria-label', 'Stage ' + (i + 1) + ' heart rate'); return { w: w, h: h, v: v }; });
-    var meas = hx('p', 'small', 'V̇O₂ is estimated from speed or power with the ACSM equations.', L.l); meas.style.marginTop = '8px';
-    var s = D.svgRoot(L.r, 620, 430, 'Heart rate against oxygen uptake with a line extended to maximum heart rate'), g = sv('g', {}, s); s.setAttribute('height', 405);
-    var ro = hx('div', 'readouts', null, L.r), hm = D.readout(ro, 'Predicted HRmax'), vm = D.readout(ro, 'Predicted V̇O₂max', C.teal), la = D.readout(ro, 'Absolute');
-    var n = hx('div', 'note-box', '', L.r); n.style.marginTop = '8px';
-    function defaults() { head[1].textContent = mode ? 'Power (W)' : 'Speed (km/h)'; grade.parentNode.style.display = mode ? 'none' : 'flex'; var d = mode ? [75, 100, 125, 150] : [8, 9, 10, 11]; rows.forEach(function (r, i) { r.w.value = d[i]; r.h.value = ''; }); }
+  W.vo2max = function (el) {
+    var L = R.layout(el, 700);
+    var f = flex(L.l), age = num(f, 'Age', 20, 1, 100), mass = num(f, 'Mass (kg)', 70, 0.5, 120), bla = num(f, 'Lactate at 3 min', '', 0.1, 170);
+    var ex = btn('Load example', f, 'ghost sm'), cl = btn('Clear', f, 'ghost sm');
+    var grid = hx('div', null, null, L.l); grid.style.cssText = 'display:grid;grid-template-columns:60px 80px repeat(4,1fr);gap:4px 12px;align-items:center;margin-top:10px;font-size:18px';
+    ['Stage', 'Grade', 'V̇O₂ (mL/kg/min)', 'RER', 'HR (bpm)', 'RPE'].forEach(function (h) { hx('b', null, h, grid); });
+    var rows = [];
+    for (var i = 0; i < 8; i++) { hx('span', null, String(i + 1), grid); hx('span', null, (i * 2.5) + '%', grid); rows.push(['VO2', 'RER', 'heart rate', 'RPE'].map(function (k) { var x = hx('input', null, null, grid); x.type = 'number'; x.min = 0; x.step = k === 'RER' ? 0.01 : k === 'VO2' ? 0.1 : 1; x.style.cssText = 'width:100%;font-size:18px;padding:3px 8px'; x.setAttribute('aria-label', 'Stage ' + (i + 1) + ' ' + k); x.addEventListener('input', draw); return x; })); }
+    var ro = hx('div', 'readouts', null, L.r), rel = D.readout(ro, 'Highest V̇O₂', C.teal), ab = D.readout(ro, 'Absolute'), met = D.readout(ro, 'Criteria met');
+    var list = hx('div', null, null, L.r); list.style.cssText = 'margin-top:12px;display:flex;flex-direction:column;gap:7px';
+    var n = hx('div', 'note-box', '', L.r); n.style.marginTop = '12px';
     function draw() {
-      var M = val(mass), A = val(age), gr = Math.max(0, parseFloat(grade.value) || 0) / 100, hmax = A ? Math.round(208 - 0.7 * A) : null, pts = [];
-      rows.forEach(function (r) { var w = val(r.w), h = val(r.h), v = null; if (w && M) v = mode ? 10.8 * w / M + 7 : 0.2 * (w * 1000 / 60) + 0.9 * (w * 1000 / 60) * gr + 3.5; r.v.textContent = v ? D.fx(v, 1) : '–'; if (v && h && h >= 60 && h <= 230) pts.push([v, h]); });
-      D.clear(g); var X = D.lin(0, 80, 70, 600), Y = D.lin(60, 220, 380, 15);
-      [60, 100, 140, 180, 220].forEach(function (v) { sv('line', { x1: 70, x2: 600, y1: Y(v), y2: Y(v), stroke: C.line }, g); txt(g, 60, Y(v) + 6, v, { 'text-anchor': 'end', 'font-size': 16, fill: C.muted }); }); [0, 20, 40, 60, 80].forEach(function (v) { txt(g, X(v), 402, v, { 'text-anchor': 'middle', 'font-size': 16, fill: C.muted }); });
-      txt(g, 335, 428, 'V̇O₂ (mL/kg/min)', { 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700 }); txt(g, 16, 200, 'Heart rate (bpm)', { 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, transform: 'rotate(-90 16 200)' });
-      pts.forEach(function (p) { if (p[0] <= 80) sv('circle', { cx: X(p[0]), cy: Y(p[1]), r: 8, fill: p[1] >= 110 ? C.teal : '#fff', stroke: C.teal, 'stroke-width': 3 }, g); });
-      hm.textContent = hmax ? hmax + ' bpm' : '–'; vm.textContent = la.textContent = '–';
-      var use = pts.filter(function (p) { return p[1] >= 110; });
-      if (hmax) { sv('line', { x1: 70, x2: 600, y1: Y(hmax), y2: Y(hmax), stroke: C.oxy, 'stroke-width': 2, 'stroke-dasharray': '7 5' }, g); txt(g, 80, Y(hmax) - 7, 'HRmax', { 'font-size': 15, fill: C.oxy, 'font-weight': 700 }); var over = pts.some(function (p) { return p[1] > 0.85 * hmax; }); }
-      if (use.length < 2 || !hmax) { n.innerHTML = 'Enter steady-state heart rates. The line uses stages with HR <b>110 bpm or more</b> (hollow points are excluded); you need at least two.'; return; }
-      var N = use.length, mx = 0, my = 0, num_ = 0, den = 0; use.forEach(function (p) { mx += p[0] / N; my += p[1] / N; }); use.forEach(function (p) { num_ += (p[0] - mx) * (p[1] - my); den += (p[0] - mx) * (p[0] - mx); });
-      var m = num_ / den, c = my - m * mx;
-      if (!(m > 0)) { n.innerHTML = '<b>Heart rate is not rising with workload.</b> Check the readings: the method assumes a straight, rising line.'; return; }
-      var v = (hmax - c) / m; vm.textContent = D.fx(v, 1) + ' mL/kg/min'; la.textContent = D.fx(v * M / 1000, 2) + ' L/min';
-      sv('line', { x1: X(use[0][0]), y1: Y(c + m * use[0][0]), x2: X(Math.min(80, v)), y2: Y(c + m * Math.min(80, v)), stroke: C.teal, 'stroke-width': 3, 'stroke-dasharray': '10 5' }, g); if (v <= 80) sv('line', { x1: X(v), x2: X(v), y1: Y(hmax), y2: 380, stroke: C.teal, 'stroke-width': 2 }, g);
-      var lo = (hmax - 10 - c) / m, hi = (hmax + 10 - c) / m;
-      n.innerHTML = (over ? '<b>A stage went above 85% HRmax.</b> Stop there next time. ' : '') + 'If true HRmax is 10 bpm lower or higher, the estimate is <b>' + D.fx(lo, 0) + '–' + D.fx(hi, 0) + '</b>. That is why this is a prediction.';
+      var data = rows.map(function (r) { return r.map(val); }).filter(function (r) { return r[0]; });
+      function top(k) { var v = data.map(function (r) { return r[k]; }).filter(Boolean); return v.length ? Math.max.apply(null, v) : null; }
+      var vo = top(0), rer = top(1), hr = top(2), rpe = top(3), m = val(mass), a = val(age), la = val(bla), rise = data.length > 1 ? data[data.length - 1][0] - data[data.length - 2][0] : null;
+      var K = [['Plateau: last rise in V̇O₂ ≤ 2 mL/kg/min', rise == null ? null : rise <= 2, rise == null ? '' : 'rise ' + D.fx(rise, 1)], ['RER ≥ 1.15', rer == null ? null : rer >= 1.15, rer ? D.fx(rer, 2) : ''], ['HR within 10 bpm of 220 − age', hr == null || !a ? null : hr >= 210 - a, hr && a ? hr + ' vs ' + (220 - a) : ''], ['RPE of 20', rpe == null ? null : rpe >= 20, rpe || ''], ['Lactate ≥ 8 mmol/L at 3 min', la == null ? null : la >= 8, la || '']];
+      var yes = K.filter(function (k) { return k[1]; }).length;
+      rel.textContent = vo ? D.fx(vo, 1) : '–'; ab.textContent = vo && m ? D.fx(vo * m / 1000, 2) + ' L/min' : '–'; met.textContent = data.length ? yes + ' of 5' : '–';
+      list.innerHTML = K.map(function (k) { var c = k[1] == null ? '#f2f7f8' : k[1] ? '#dff3e7' : '#fbe3e3'; return '<div style="background:' + c + ';border-radius:10px;padding:7px 14px;font-size:19px">' + (k[1] == null ? '○' : k[1] ? '✓' : '✗') + ' ' + k[0] + (k[2] ? ' <b>(' + k[2] + ')</b>' : '') + '</div>'; }).join('');
+      n.innerHTML = !data.length ? 'Enter your stage data, or load the example. At least <b>three</b> criteria are needed for a true V̇O₂max.' : yes >= 3 ? '<b>Accept as V̇O₂max:</b> at least three criteria met. Compare with the normative values.' : '<b>Report as V̇O₂peak:</b> fewer than three criteria met. Think about effort, familiarisation and protocol.';
     }
-    ex.addEventListener('click', function () { defaults(); (mode ? [112, 128, 143, 159] : [132, 144, 156, 167]).forEach(function (h, i) { rows[i].h.value = h; }); draw(); });
-    cl.addEventListener('click', function () { rows.forEach(function (r) { r.h.value = ''; }); draw(); });
-    [age, mass, grade].forEach(function (i) { i.addEventListener('input', draw); });
-    defaults(); draw();
+    ex.addEventListener('click', function () { var d = [[32.1, 0.86, 128, 9], [36.4, 0.91, 142, 11], [40.9, 0.97, 155, 13], [45.2, 1.02, 167, 15], [48.8, 1.08, 178, 17], [51.6, 1.13, 187, 18], [52.4, 1.18, 193, 19]]; rows.forEach(function (r, i) { r.forEach(function (x, k) { x.value = d[i] ? d[i][k] : ''; }); }); bla.value = 9.4; age.value = 20; mass.value = 70; draw(); });
+    cl.addEventListener('click', function () { rows.forEach(function (r) { r.forEach(function (x) { x.value = ''; }); }); bla.value = ''; draw(); });
+    [age, mass, bla].forEach(function (x) { x.addEventListener('input', draw); });
+    draw();
   };
 })();
