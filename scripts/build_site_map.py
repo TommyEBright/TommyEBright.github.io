@@ -29,9 +29,8 @@ GROUPS = [
   ("SESH58 · Nutrition Lab", [f"sesh58-nutrition-lab/{n}.html" for n in
     ["index","fuel-calculator","diet-analyser","feedback-builder","portfolio-checker","quiz","reflection"]]),
   ("SESH54 · Needs analysis", ["sesh54-needs-analysis/index.html"]),
-  ("Exercise physiology & cardiac", ["Matt Examples/SESH54_endurance_lab.html","Matt Examples/anaerobic-adaptations.html",
-     "Matt Examples/blood-lactate-analysis.html","Matt Examples/trimp.html","Matt Examples/ecg-learning.html",
-     "Matt Examples/ecg-interactive.html","Matt Examples/label-the-heart.html","Matt Examples/physiology-box-preview.html"]),
+  ("Exercise physiology & cardiac", ["Matt Examples/SESH54_endurance_lab.html",
+     "Matt Examples/blood-lactate-analysis.html","Matt Examples/trimp.html"]),
   ("Physiology pages & tools", ["pages/physiology/index.html","tools/physiology/placeholder.html"]),
  ]),
  ("Research, statistics & teaching", "research-projects.html", [
