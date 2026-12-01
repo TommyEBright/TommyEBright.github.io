@@ -166,13 +166,17 @@ canvas#chart{width:100%;height:auto;display:block;touch-action:manipulation;bord
 
 /* our data */
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-table.ours{border-collapse:collapse;width:100%;min-width:780px;font-size:.95rem}
+table.ours{border-collapse:collapse;width:100%;min-width:880px;font-size:.95rem}
 table.ours th,table.ours td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 table.ours th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2)}
 table.ours input{width:100%;min-width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 table.ours td.calc{font-weight:700;color:var(--teal);white-space:nowrap}
 table.ours .del{border:0;background:none;cursor:pointer;color:var(--muted);font-size:1.1rem}
 .rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sharerow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.sharerow .field{flex:1 1 180px}
+.sharerow input{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.status-ok{color:var(--good)} .status-bad{color:var(--bad)}
 .note{font-size:.9rem;color:var(--muted)}
 
 /* think + save */
@@ -202,7 +206,7 @@ footer p{max-width:90ch}
   <h1>Do stronger athletes jump higher?</h1>
   <p class="lead">Sports scientists look for <b>relationships</b> in data, then use them to make <b>decisions</b>. Here you will explore a squad of 24 athletes, find out how strength relates to jumping, power and reactive strength, explain why using physiology, and save what you need for your poster.</p>
   <div class="tests">
-    <div class="tcard"><h3>Strength</h3><div class="what">Isometric mid-thigh pull</div><p>Pull up on a fixed bar as hard as you can while standing on a force plate. We record <b>peak force</b> in newtons (N).</p></div>
+    <div class="tcard"><h3>Strength</h3><div class="what">Back dynamometer (back dyno)</div><p>Stand on the base and pull the handle up as hard as you can. The dial reads <b>kg</b>, and we multiply by 9.81 to get <b>peak force</b> in newtons (N).</p></div>
     <div class="tcard"><h3>Jump height</h3><div class="what">Countermovement jump</div><p>Dip and jump as high as you can, hands on hips. We record <b>jump height</b> in centimetres (cm).</p></div>
     <div class="tcard"><h3>Peak power</h3><div class="what">6 second Wattbike sprint</div><p>Sprint all-out on the Wattbike for 6 seconds. We record the <b>peak power</b> in watts (W).</p></div>
     <div class="tcard"><h3>Reactive strength</h3><div class="what">Drop jump from 30 cm</div><p>Step off a box, land and bounce up as high and fast as you can. <b>RSI</b> = jump height (m) &divide; ground contact time (s).</p></div>
@@ -233,7 +237,7 @@ footer p{max-width:90ch}
         <div class="field"><label for="selX">Along the bottom (x)</label><select id="selX"></select></div>
         <div class="field" style="margin-top:8px"><label for="selY">Up the side (y)</label><select id="selY"></select></div>
       </div>
-      <div><h3>Which data?</h3><div class="seg" role="group" aria-label="Which data"><button class="btn on" id="dsSquad" aria-pressed="true">Example squad</button><button class="btn" id="dsOurs" aria-pressed="false">Our data</button></div></div>
+      <div><h3>Which data?</h3><div class="seg" role="group" aria-label="Which data"><button class="btn on" id="dsSquad" aria-pressed="true">Example squad</button><button class="btn" id="dsOurs" aria-pressed="false">This device</button><button class="btn" id="dsClass" aria-pressed="false">Whole class</button></div><p class="note" id="classLine" style="margin:6px 0 0"></p></div>
       <label class="chk"><input type="checkbox" id="optFit" checked> Show line of best fit</label>
       <label class="chk"><input type="checkbox" id="optLab"> Number every dot</label>
     </div>
@@ -296,21 +300,26 @@ footer p{max-width:90ch}
 <section class="block" id="ours"><div class="wrap">
   <div class="shead"><span class="num">Step 5</span><h2>Test yourselves</h2></div>
   <p class="sub">Add your group's results (or your family's at home). Strength for your size and power for your size are worked out for you. Leave a box empty if you did not do that test. Then press <b>Plot our data</b> and see whether the same relationships appear. Use initials, not full names. Nothing you type leaves this device.</p>
-  <div class="panel" style="margin-bottom:12px">
-    <div class="field" style="max-width:360px"><label for="strTest">Strength test we used</label>
-      <select id="strTest"><option value="imtp">Mid-thigh pull peak force (N)</option><option value="grip">Grip strength (kg)</option></select></div>
-  </div>
-  <div class="tablewrap"><table class="ours"><thead><tr><th>Initials</th><th>Body mass (kg)</th><th id="thStr">Peak force (N)</th><th>Jump height (cm)</th><th>Wattbike peak power (W)</th><th>RSI</th><th>Strength for size</th><th>Power for size (W/kg)</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead><tbody id="oursBody"></tbody></table></div>
+  <div class="panel" style="margin-bottom:12px"><p style="margin:0"><b>Back dyno:</b> type the reading in <b>kg</b>, exactly as the dial shows it. The lab turns it into newtons for you: <b>peak force (N) = back dyno (kg) &times; 9.81</b>. One kilogram of force is the pull of gravity on 1 kg, which is 9.81 N. If you see <b>Check: kg?</b>, the number is too big to be a dial reading in kg.</p></div>
+  <div class="tablewrap"><table class="ours"><thead><tr><th>Initials</th><th>Body mass (kg)</th><th>Back dyno (kg)</th><th>Jump height (cm)</th><th>Wattbike peak power (W)</th><th>RSI</th><th>Peak force (N)</th><th>Strength for size (N/kg)</th><th>Power for size (W/kg)</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead><tbody id="oursBody"></tbody></table></div>
   <div class="rowbtns"><button class="btn" id="addRow">+ Add a person</button><button class="btn primary" id="plotOurs">Plot our data</button><button class="btn" id="clearOurs">Clear table</button></div>
-  <p class="note">Peak power comes from the 6 second Wattbike sprint. At home you can leave the strength and power boxes empty and compare body mass with jump height. You need at least 3 people to work out a relationship.</p>
+  <div class="panel share" id="sharePanel" style="margin-top:14px">
+    <h3 style="font-size:1.35rem;margin-bottom:6px">Share with the class</h3>
+    <p class="note" style="margin:0 0 10px">Type the session code your teacher gives you, then press <b>Send to class</b>. Your rows join everyone else's on the teacher's screen. Press it again if you change anything.</p>
+    <div class="sharerow"><div class="field"><label for="sess">Session code</label><input id="sess" maxlength="20" autocomplete="off" placeholder="e.g. MON-AM" style="text-transform:uppercase"></div>
+    <div class="field"><label for="grp">Group name (optional)</label><input id="grp" maxlength="20" autocomplete="off" placeholder="e.g. Team 3"></div>
+    <button class="btn primary" id="sendClass" type="button">Send to class</button></div>
+    <p class="note" id="sendStatus" role="status" style="margin:10px 0 0"></p>
+  </div>
+  <p class="note">Peak force (N) = back dyno (kg) &times; 9.81. Peak power comes from the 6 second Wattbike sprint. At home you can leave the strength and power boxes empty and compare body mass with jump height. You need at least 3 people to work out a relationship.</p>
 </div></section>
 
 <section class="block" id="think"><div class="wrap">
   <div class="shead"><span class="num">Check</span><h2>Think like a sports scientist</h2></div>
-  <details class="think"><summary>Athlete 1 is the strongest in the squad. Why do they not jump highest?</summary><p>They are also the heaviest (108.6 kg), so a lot of their force goes into just holding their body up. Pulling 3.3 times their body weight is less than the best jumpers, who pull more than 4 times theirs.</p></details>
+  <details class="think"><summary>Athlete 1 is the strongest in the squad. Why do they not jump highest?</summary><p>They are also the heaviest (108.6 kg), so a lot of their force goes into just holding their body up. Pulling 2.1 times their body weight is less than the best jumpers, who pull more than 2.5 times theirs.</p></details>
   <details class="think"><summary>Heavier athletes make the most peak power. Does that make them the best jumpers?</summary><p>No. Bigger athletes usually have more muscle, and on a bike the saddle carries their weight, so they make lots of watts. In a jump they have to lift that weight. Power for your size (W/kg) is a better guide to jumping.</p></details>
   <details class="think"><summary>Why is the relationship between strength and RSI not as tight as for jump height?</summary><p>RSI depends on a very fast bounce. Springy tendons, fast-twitch fibres and good landing skill all matter, as well as strength.</p></details>
-  <details class="think"><summary>Our class data gave a different r from the squad. Why might that be?</summary><p>Smaller groups give less certain results, one unusual person can change r a lot, and phone or grip tests measure slightly different things from a force plate.</p></details>
+  <details class="think"><summary>Our class data gave a different r from the squad. Why might that be?</summary><p>Smaller groups give less certain results, one unusual person can change r a lot, and a phone app measures jump height slightly differently from a force plate.</p></details>
   <details class="think"><summary>Does this prove that getting stronger makes you jump higher?</summary><p>Not on its own. A relationship is not proof of cause. To test cause, scientists train one group for strength and compare them with a group that does not. Studies like this do show strength training improves jumping, especially in weaker athletes (Suchomel, Nimphius and Stone, 2016).</p></details>
 </div></section>
 
@@ -321,6 +330,7 @@ footer p{max-width:90ch}
     <div class="save"><h3>This graph</h3><p>The graph you are looking at now, with its title and r value, ready for a poster.</p><button class="btn primary" id="saveChart">Save graph (PNG)</button></div>
     <div class="save"><h3>Results table</h3><p>The correlation for every big question, as a picture for your results section.</p><button class="btn primary" id="saveTable">Save table (PNG)</button></div>
     <div class="save"><h3>Squad data</h3><p>All 24 athletes as a spreadsheet file you can open in Excel or Google Sheets.</p><button class="btn" id="saveSquad">Save squad data (CSV)</button></div>
+    <div class="save"><h3>Whole class data</h3><p>Every row sent to your session code, as a spreadsheet file.</p><button class="btn" id="saveClass">Save class data (CSV)</button></div>
     <div class="save"><h3>Our data</h3><p>The results your group typed in, with strength and power for your size worked out.</p><button class="btn" id="saveOurs">Save our data (CSV)</button></div>
   </div>
 </div></section>
@@ -335,7 +345,7 @@ footer p{max-width:90ch}
 <script>
 (function () {
 'use strict';
-var SQUAD = [{"id":1,"sport":"Rugby","mass":108.6,"force":3540,"relforce":32.6,"jump":36.3,"power":1480,"relpower":13.6,"rsi":1.45},{"id":2,"sport":"Rugby","mass":95.4,"force":3350,"relforce":35.1,"jump":41.1,"power":1265,"relpower":13.3,"rsi":1.38},{"id":3,"sport":"Rugby","mass":98.6,"force":3170,"relforce":32.2,"jump":37.2,"power":1285,"relpower":13.0,"rsi":1.23},{"id":4,"sport":"Rugby","mass":95.5,"force":3110,"relforce":32.6,"jump":38.3,"power":1405,"relpower":14.7,"rsi":1.37},{"id":5,"sport":"Rugby","mass":91.1,"force":3160,"relforce":34.7,"jump":32.4,"power":1295,"relpower":14.2,"rsi":1.68},{"id":6,"sport":"Rugby","mass":98.1,"force":3030,"relforce":30.9,"jump":38.1,"power":1265,"relpower":12.9,"rsi":1.28},{"id":7,"sport":"Rugby","mass":88.0,"force":3160,"relforce":35.9,"jump":43.8,"power":1290,"relpower":14.7,"rsi":1.09},{"id":8,"sport":"Rugby","mass":101.6,"force":3470,"relforce":34.2,"jump":37.0,"power":1440,"relpower":14.2,"rsi":1.22},{"id":9,"sport":"Sprints and jumps","mass":60.4,"force":2490,"relforce":41.2,"jump":48.9,"power":1010,"relpower":16.7,"rsi":2.25},{"id":10,"sport":"Sprints and jumps","mass":75.2,"force":2970,"relforce":39.5,"jump":42.0,"power":1125,"relpower":15.0,"rsi":2.43},{"id":11,"sport":"Sprints and jumps","mass":73.2,"force":3070,"relforce":41.9,"jump":46.3,"power":1155,"relpower":15.8,"rsi":2.43},{"id":12,"sport":"Sprints and jumps","mass":73.7,"force":2730,"relforce":37.0,"jump":42.5,"power":1035,"relpower":14.0,"rsi":2.07},{"id":13,"sport":"Sprints and jumps","mass":78.4,"force":2830,"relforce":36.1,"jump":46.2,"power":1190,"relpower":15.2,"rsi":2.87},{"id":14,"sport":"Sprints and jumps","mass":74.5,"force":2800,"relforce":37.6,"jump":41.8,"power":1180,"relpower":15.8,"rsi":1.94},{"id":15,"sport":"Sprints and jumps","mass":75.8,"force":2870,"relforce":37.9,"jump":42.0,"power":1175,"relpower":15.5,"rsi":2.22},{"id":16,"sport":"Sprints and jumps","mass":72.5,"force":2650,"relforce":36.6,"jump":38.4,"power":1150,"relpower":15.9,"rsi":2.04},{"id":17,"sport":"Netball and basketball","mass":79.5,"force":2410,"relforce":30.3,"jump":31.8,"power":945,"relpower":11.9,"rsi":1.42},{"id":18,"sport":"Netball and basketball","mass":84.5,"force":2470,"relforce":29.2,"jump":29.0,"power":1085,"relpower":12.8,"rsi":1.49},{"id":19,"sport":"Netball and basketball","mass":83.1,"force":2570,"relforce":30.9,"jump":35.4,"power":1215,"relpower":14.6,"rsi":1.83},{"id":20,"sport":"Netball and basketball","mass":82.4,"force":2820,"relforce":34.2,"jump":34.9,"power":1060,"relpower":12.9,"rsi":1.43},{"id":21,"sport":"Netball and basketball","mass":85.5,"force":2650,"relforce":31.0,"jump":38.5,"power":1050,"relpower":12.3,"rsi":1.86},{"id":22,"sport":"Netball and basketball","mass":78.5,"force":2750,"relforce":35.0,"jump":39.9,"power":1000,"relpower":12.7,"rsi":1.61},{"id":23,"sport":"Netball and basketball","mass":77.7,"force":2560,"relforce":32.9,"jump":39.5,"power":950,"relpower":12.2,"rsi":1.59},{"id":24,"sport":"Netball and basketball","mass":75.0,"force":2760,"relforce":36.8,"jump":41.0,"power":935,"relpower":12.5,"rsi":1.51}];
+var SQUAD = [{"id":1,"sport":"Rugby","mass":108.6,"dyno":224,"force":2197,"relforce":20.2,"jump":36.3,"power":1480,"relpower":13.6,"rsi":1.45},{"id":2,"sport":"Rugby","mass":95.4,"dyno":212,"force":2080,"relforce":21.8,"jump":41.1,"power":1265,"relpower":13.3,"rsi":1.38},{"id":3,"sport":"Rugby","mass":98.6,"dyno":200,"force":1962,"relforce":19.9,"jump":37.2,"power":1285,"relpower":13.0,"rsi":1.23},{"id":4,"sport":"Rugby","mass":95.5,"dyno":197,"force":1933,"relforce":20.2,"jump":38.3,"power":1405,"relpower":14.7,"rsi":1.37},{"id":5,"sport":"Rugby","mass":91.1,"dyno":200,"force":1962,"relforce":21.5,"jump":32.4,"power":1295,"relpower":14.2,"rsi":1.68},{"id":6,"sport":"Rugby","mass":98.1,"dyno":191,"force":1874,"relforce":19.1,"jump":38.1,"power":1265,"relpower":12.9,"rsi":1.28},{"id":7,"sport":"Rugby","mass":88.0,"dyno":200,"force":1962,"relforce":22.3,"jump":43.8,"power":1290,"relpower":14.7,"rsi":1.09},{"id":8,"sport":"Rugby","mass":101.6,"dyno":219,"force":2148,"relforce":21.1,"jump":37.0,"power":1440,"relpower":14.2,"rsi":1.22},{"id":9,"sport":"Sprints and jumps","mass":60.4,"dyno":157,"force":1540,"relforce":25.5,"jump":48.9,"power":1010,"relpower":16.7,"rsi":2.25},{"id":10,"sport":"Sprints and jumps","mass":75.2,"dyno":188,"force":1844,"relforce":24.5,"jump":42.0,"power":1125,"relpower":15.0,"rsi":2.43},{"id":11,"sport":"Sprints and jumps","mass":73.2,"dyno":194,"force":1903,"relforce":26.0,"jump":46.3,"power":1155,"relpower":15.8,"rsi":2.43},{"id":12,"sport":"Sprints and jumps","mass":73.7,"dyno":173,"force":1697,"relforce":23.0,"jump":42.5,"power":1035,"relpower":14.0,"rsi":2.07},{"id":13,"sport":"Sprints and jumps","mass":78.4,"dyno":179,"force":1756,"relforce":22.4,"jump":46.2,"power":1190,"relpower":15.2,"rsi":2.87},{"id":14,"sport":"Sprints and jumps","mass":74.5,"dyno":177,"force":1736,"relforce":23.3,"jump":41.8,"power":1180,"relpower":15.8,"rsi":1.94},{"id":15,"sport":"Sprints and jumps","mass":75.8,"dyno":181,"force":1776,"relforce":23.4,"jump":42.0,"power":1175,"relpower":15.5,"rsi":2.22},{"id":16,"sport":"Sprints and jumps","mass":72.5,"dyno":167,"force":1638,"relforce":22.6,"jump":38.4,"power":1150,"relpower":15.9,"rsi":2.04},{"id":17,"sport":"Netball and basketball","mass":79.5,"dyno":152,"force":1491,"relforce":18.8,"jump":31.8,"power":945,"relpower":11.9,"rsi":1.42},{"id":18,"sport":"Netball and basketball","mass":84.5,"dyno":156,"force":1530,"relforce":18.1,"jump":29.0,"power":1085,"relpower":12.8,"rsi":1.49},{"id":19,"sport":"Netball and basketball","mass":83.1,"dyno":162,"force":1589,"relforce":19.1,"jump":35.4,"power":1215,"relpower":14.6,"rsi":1.83},{"id":20,"sport":"Netball and basketball","mass":82.4,"dyno":178,"force":1746,"relforce":21.2,"jump":34.9,"power":1060,"relpower":12.9,"rsi":1.43},{"id":21,"sport":"Netball and basketball","mass":85.5,"dyno":167,"force":1638,"relforce":19.2,"jump":38.5,"power":1050,"relpower":12.3,"rsi":1.86},{"id":22,"sport":"Netball and basketball","mass":78.5,"dyno":174,"force":1707,"relforce":21.7,"jump":39.9,"power":1000,"relpower":12.7,"rsi":1.61},{"id":23,"sport":"Netball and basketball","mass":77.7,"dyno":162,"force":1589,"relforce":20.5,"jump":39.5,"power":950,"relpower":12.2,"rsi":1.59},{"id":24,"sport":"Netball and basketball","mass":75.0,"dyno":174,"force":1707,"relforce":22.8,"jump":41.0,"power":935,"relpower":12.5,"rsi":1.51}];
 var $ = function (s) { return document.querySelector(s); };
 function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('casesPhys.' + k)); localStorage.setItem('casesPhys.' + k, JSON.stringify(v)); } catch (e) { return null; } }
 function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200); }
@@ -374,18 +384,20 @@ var VARS = {
 };
 function vlab(k) {
   var v = VARS[k];
-  if (state.ds === 'ours' && state.test === 'grip') {
-    if (k === 'force') return { label: 'Grip strength', unit: 'kg', d: 1 };
-    if (k === 'relforce') return { label: 'Grip strength for your size', unit: 'kg/kg', d: 2 };
-  }
   return v;
 }
 function axisText(k) { var v = vlab(k); return v.label + (v.unit ? ' (' + v.unit + ')' : ''); }
 var GROUPS = [['Rugby', '--rugby'], ['Sprints and jumps', '--sprint'], ['Netball and basketball', '--court']];
 
 /* ---------- state ---------- */
-var state = { ds: 'squad', x: 'force', y: 'jump', preset: 'q1a', fit: true, labels: false, test: store('test') || 'imtp' };
+var state = { ds: 'squad', x: 'force', y: 'jump', preset: 'q1a', fit: true, labels: false };
+var G = 9.81;
 var ours = store('ours') || [{}, {}, {}];
+/* Class sharing: the Google Apps Script web app URL (ends in /exec). Leave empty to hide sharing. */
+var CLASS_URL = 'https://script.google.com/macros/s/AKfycbw_hPmHd6sKRJAXKexTbaNOwjuwbpiJV94zZKVmihFrQAZKwoyqKfglV-1P7ojZrnSHPg/exec';
+var classRaw = [], classInfo = { at: null, err: '' }, classTimer = null;
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function sessionCode() { return ($('#sess') ? $('#sess').value : (store('sess') || '')).trim().toUpperCase(); }
 var preds = store('preds') || {};
 
 /* ---------- predictions ---------- */
@@ -440,25 +452,43 @@ function setDs(ds) {
   state.ds = ds;
   $('#dsSquad').classList.toggle('on', ds === 'squad'); $('#dsSquad').setAttribute('aria-pressed', ds === 'squad');
   $('#dsOurs').classList.toggle('on', ds === 'ours'); $('#dsOurs').setAttribute('aria-pressed', ds === 'ours');
+  $('#dsClass').classList.toggle('on', ds === 'class'); $('#dsClass').setAttribute('aria-pressed', ds === 'class');
+  clearInterval(classTimer); classTimer = null;
+  if (ds === 'class') { loadClass(); classTimer = setInterval(function () { if (!document.hidden) loadClass(); }, 20000); }
+  $('#classLine').textContent = ds === 'class' ? 'Updates every 20 seconds while Whole class is on.' : '';
 }
 $('#dsSquad').addEventListener('click', function () { setDs('squad'); syncSelects(); render(); });
 $('#dsOurs').addEventListener('click', function () { setDs('ours'); state.preset = null; syncSelects(); render(); });
+$('#dsClass').addEventListener('click', function () { setDs('class'); state.preset = null; syncSelects(); render(); });
+function loadClass() {
+  var code = sessionCode();
+  if (!CLASS_URL) { classInfo.err = 'Class sharing is not set up on this copy of the lab.'; render(); return; }
+  if (!code) { classInfo.err = 'Type the session code in Step 5 first.'; render(); return; }
+  fetch(CLASS_URL + '?session=' + encodeURIComponent(code), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok) throw new Error(j.error || 'The class sheet said no');
+    classRaw = j.rows || []; classInfo = { at: new Date(), err: '', code: code };
+    if (state.ds === 'class') render();
+  }).catch(function (e) { classInfo.err = 'Could not load the class data (' + e.message + ').'; if (state.ds === 'class') render(); });
+}
 
 /* ---------- data for the chart ---------- */
-function oursRows() {
-  return ours.map(function (r, i) {
-    var m = parseFloat(r.mass), s = parseFloat(r.str), h = parseFloat(r.jump), pw = parseFloat(r.power), rsi = parseFloat(r.rsi);
-    var o = { id: i + 1, name: (r.name || '').trim() || ('Person ' + (i + 1)), mass: m, force: s, jump: h, power: pw, rsi: rsi };
-    o.relforce = m > 0 && s > 0 ? s / m : NaN;
+function calcRows(list, dynoKey) {
+  return list.map(function (r, i) {
+    var m = parseFloat(r.mass), s = parseFloat(r[dynoKey]), h = parseFloat(r.jump), pw = parseFloat(r.power), rsi = parseFloat(r.rsi);
+    var nm = String(r.name == null ? '' : r.name).trim() || ('Person ' + (i + 1));
+    var o = { id: i + 1, name: nm, group: r.group || '', mass: m, dyno: s, bad: s > 400, force: s > 0 && s <= 400 ? s * G : NaN, jump: h, power: pw, rsi: rsi };
+    o.relforce = m > 0 && isFinite(o.force) ? o.force / m : NaN;
     o.relpower = m > 0 && pw > 0 ? pw / m : NaN;
     return o;
   });
 }
+function oursRows() { return calcRows(ours, 'str'); }
+function classRows() { return calcRows(classRaw, 'dyno'); }
 function points() {
-  var rows = state.ds === 'squad' ? SQUAD : oursRows();
+  var rows = state.ds === 'squad' ? SQUAD : state.ds === 'class' ? classRows() : oursRows();
   var hl = state.ds === 'squad' && state.preset ? (PRESETS.filter(function (p) { return p.id === state.preset; })[0].hl || []) : [];
   return rows.filter(function (d) { return isFinite(d[state.x]) && isFinite(d[state.y]); }).map(function (d) {
-    return { x: d[state.x], y: d[state.y], id: d.id, name: d.name || ('Athlete ' + d.id), group: d.sport || 'ours', hl: hl.indexOf(d.id) > -1 };
+    return { x: d[state.x], y: d[state.y], dyno: d.dyno, id: d.id, name: d.name ? d.name + (d.group ? ' (' + d.group + ')' : '') : ('Athlete ' + d.id), group: d.sport || 'ours', hl: hl.indexOf(d.id) > -1 };
   });
 }
 function colourFor(g, light) {
@@ -477,7 +507,7 @@ function draw(ctx, W, H, pts, opt) {
   var L = 78 * s, R = 22 * s, T = top + 16 * s, B = 64 * s;
   if (pts.length < 1) {
     ctx.fillStyle = muted; ctx.font = 600 + ' ' + 18 * s + 'px Barlow, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(state.ds === 'ours' ? 'Type at least 3 people into Step 5, then come back.' : 'No data to show.', W / 2, H / 2);
+    ctx.fillText(state.ds === 'ours' ? 'Type at least 3 people into Step 5, then come back.' : state.ds === 'class' ? (classInfo.err || 'Waiting for the class to send their results.') : 'No data to show.', W / 2, H / 2);
     layout = null; return;
   }
   var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
@@ -527,6 +557,11 @@ function sizeCanvas() {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { w: w, h: h };
 }
+function dsName() {
+  if (state.ds === 'squad') return 'Example squad of 24 athletes';
+  if (state.ds === 'ours') return 'This device';
+  return 'Whole class' + (classInfo.code ? ', session ' + classInfo.code : '') + (classInfo.at ? ', updated ' + classInfo.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
+}
 function render() {
   var pts = points(), sz = sizeCanvas();
   draw(cx, sz.w, sz.h, pts, { fit: state.fit, labels: state.labels, s: sz.w < 560 ? 0.85 : 1 });
@@ -534,7 +569,7 @@ function render() {
   document.querySelectorAll('#qbtns .btn').forEach(function (b) { var on = preset && b.dataset.id === preset.id; b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   var vx = vlab(state.x), vy = vlab(state.y);
   $('#chartTitle').textContent = preset ? preset.t : (vy.short || vy.label) + ' and ' + (vx.short || vx.label).toLowerCase();
-  $('#chartSub').innerHTML = (state.ds === 'squad' ? 'Example squad of 24 athletes' : 'Our data') + ' &middot; ' + vy.label + ' against ' + vx.label.toLowerCase();
+  $('#chartSub').innerHTML = dsName() + ' &middot; ' + vy.label + ' against ' + vx.label.toLowerCase();
   cv.setAttribute('aria-label', 'Scatter graph of ' + vy.label + ' against ' + vx.label + (layout && layout.c ? ', r = ' + layout.c.r.toFixed(2) : ''));
   var c = layout && layout.c;
   $('#roR').textContent = c ? c.r.toFixed(2) : '-';
@@ -543,7 +578,7 @@ function render() {
   $('#roN').textContent = pts.length;
   document.querySelectorAll('#rscale span').forEach(function (s, i) { s.classList.toggle('cur', !!c && rBand(c.r) === i); });
   var lg = $('#legend'); lg.innerHTML = '';
-  (state.ds === 'squad' ? GROUPS : [['Our data', '--ours']]).forEach(function (g) { var s = document.createElement('span'); s.innerHTML = '<i style="background:' + css(g[1]) + '"></i>' + g[0]; lg.appendChild(s); });
+  (state.ds === 'squad' ? GROUPS : [[state.ds === 'class' ? 'Whole class' : 'This device', '--ours']]).forEach(function (g) { var s = document.createElement('span'); s.innerHTML = '<i style="background:' + css(g[1]) + '"></i>' + g[0]; lg.appendChild(s); });
   var ins = $('#insight');
   if (preset && c) {
     var you = preds[preset.q];
@@ -551,9 +586,9 @@ function render() {
   } else if (c) {
     ins.innerHTML = '<p>' + rWord(c.r) + (Math.abs(c.r) < 0.1 ? '' : ', ' + (c.r > 0 ? 'positive' : 'negative') + ' relationship') + ' (r = ' + c.r.toFixed(2) + '). ' +
       (Math.abs(c.r) < 0.1 ? 'Knowing one of these tells you almost nothing about the other.' : c.r > 0 ? 'Athletes with a higher ' + vx.label.toLowerCase() + ' tend to have a higher ' + vy.label.toLowerCase() + '.' : 'Athletes with a higher ' + vx.label.toLowerCase() + ' tend to have a lower ' + vy.label.toLowerCase() + '.') + '</p>' +
-      (state.ds === 'ours' && pts.length < 10 ? '<p class="note">With only ' + pts.length + ' people, one unusual result can change r a lot.</p>' : '');
+      (state.ds !== 'squad' && pts.length < 10 ? '<p class="note">With only ' + pts.length + ' people, one unusual result can change r a lot.</p>' : '');
   } else {
-    ins.innerHTML = '<p>' + (state.ds === 'ours' ? 'Add at least 3 people with both of these measures in Step 5.' : 'Pick two different measures.') + '</p>';
+    ins.innerHTML = '<p>' + (state.ds === 'ours' ? 'Add at least 3 people with both of these measures in Step 5.' : state.ds === 'class' ? (classInfo.err || 'Waiting for at least 3 people with both of these measures.') : 'Pick two different measures.') + '</p>';
   }
 }
 
@@ -568,7 +603,7 @@ function showTip(ev) {
   var q = nearest(ev), tip = $('#tip');
   if (!q) { tip.hidden = true; return; }
   var vx = vlab(state.x), vy = vlab(state.y), p = q.p;
-  tip.innerHTML = '<b>' + p.name + '</b>' + (p.group !== 'ours' ? ' &middot; ' + p.group : '') + '<br>' + vx.label + ': ' + fmt(p.x, vx.d) + ' ' + vx.unit + '<br>' + vy.label + ': ' + fmt(p.y, vy.d) + ' ' + vy.unit;
+  tip.innerHTML = '<b>' + p.name + '</b>' + (p.group !== 'ours' ? ' &middot; ' + p.group : '') + '<br>' + vx.label + ': ' + fmt(p.x, vx.d) + ' ' + vx.unit + '<br>' + vy.label + ': ' + fmt(p.y, vy.d) + ' ' + vy.unit + ((state.x === 'force' || state.y === 'force') && isFinite(p.dyno) ? '<br>Back dyno: ' + fmt(p.dyno, 0) + ' kg &times; 9.81' : '');
   tip.style.left = (q.px + cv.offsetLeft) + 'px'; tip.style.top = (q.py + cv.offsetTop - 10) + 'px'; tip.hidden = false;
 }
 cv.addEventListener('mousemove', showTip); cv.addEventListener('click', showTip);
@@ -581,7 +616,7 @@ if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)')
   var a = SQUAD.filter(function (d) { return d.id === id; })[0], bw = a.mass * 9.81;
   var el = document.createElement('div'); el.className = 'ath';
   el.innerHTML = '<h3>Athlete ' + id + ' &middot; <span style="font-weight:600;color:var(--muted)">' + a.sport + '</span></h3><table>' +
-    '<tr><td>Peak force</td><td>' + a.force + ' N</td></tr><tr><td>Body mass</td><td>' + a.mass.toFixed(1) + ' kg</td></tr>' +
+    '<tr><td>Back dyno</td><td>' + a.dyno + ' kg</td></tr><tr><td>Peak force (kg &times; 9.81)</td><td>' + a.force + ' N</td></tr><tr><td>Body mass</td><td>' + a.mass.toFixed(1) + ' kg</td></tr>' +
     '<tr><td>Body weight (mass &times; 9.81)</td><td>' + Math.round(bw) + ' N</td></tr>' +
     '<tr><td>Strength for size</td><td>' + a.relforce.toFixed(1) + ' N/kg</td></tr>' +
     '<tr class="key"><td>Pulls</td><td>' + (a.force / bw).toFixed(1) + ' &times; body weight</td></tr>' +
@@ -627,7 +662,7 @@ if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)')
 function pct(k, v) { var below = SQUAD.filter(function (d) { return d[k] < v; }).length; return Math.round(below / (SQUAD.length - 1) * 100); }
 var DECS = [
   { id: [1, 9], t: 'Pick the best jumper', q: 'The coach needs the best jumper for a jumping event. Who do you pick?', opts: ['Athlete 1, the strongest in total', 'Athlete 9, the strongest for their size', 'Whoever is heaviest'], a: 1,
-    why: 'Athlete 9 pulls 4.2 times their body weight, against 3.3 for Athlete 1, and jumps 48.9 cm against 36.3 cm. Strength for your size predicts jump height.' },
+    why: 'Athlete 9 pulls 2.6 times their body weight, against 2.1 for Athlete 1, and jumps 48.9 cm against 36.3 cm. Strength for your size predicts jump height.' },
   { id: [7], t: 'Athlete 7, what next?', q: 'Athlete 7 is strong for their size but has the lowest RSI in the squad. What should they train next?', opts: ['More heavy lifting', 'Fast plyometrics such as hops, bounds and drop jumps', 'Long, slow runs'], a: 1,
     why: 'Their strength is already above the squad average. Short, fast plyometrics train the stretch-shortening cycle and make tendons stiffer, which should raise their RSI.' },
   { id: [18], t: 'Athlete 18, what first?', q: 'Athlete 18 has the lowest strength for their size and the lowest jump in the squad. What should they train first?', opts: ['Strength training', 'Plyometrics only', 'Nothing, jumping is all genetic'], a: 0,
@@ -660,20 +695,19 @@ DECS.forEach(function (d) {
 });
 
 /* ---------- our data table ---------- */
-function strHead() { return state.test === 'grip' ? 'Grip strength (kg)' : 'Peak force (N)'; }
 function drawTable() {
-  $('#thStr').textContent = strHead(); $('#strTest').value = state.test;
   var tb = $('#oursBody'); tb.innerHTML = '';
   var calc = oursRows();
   ours.forEach(function (r, i) {
     var tr = document.createElement('tr'), c = calc[i];
     tr.innerHTML = '<td><input data-k="name" maxlength="12" value="' + (r.name || '').replace(/"/g, '&quot;') + '" aria-label="Initials, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="mass" inputmode="decimal" value="' + (r.mass || '') + '" aria-label="Body mass, person ' + (i + 1) + '"></td>' +
-      '<td><input data-k="str" inputmode="decimal" value="' + (r.str || '') + '" aria-label="' + strHead() + ', person ' + (i + 1) + '"></td>' +
+      '<td><input data-k="str" inputmode="decimal" value="' + (r.str || '') + '" aria-label="Back dyno in kg, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="jump" inputmode="decimal" value="' + (r.jump || '') + '" aria-label="Jump height, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="power" inputmode="decimal" value="' + (r.power || '') + '" aria-label="Wattbike peak power, person ' + (i + 1) + '"></td>' +
       '<td><input data-k="rsi" inputmode="decimal" value="' + (r.rsi || '') + '" aria-label="RSI, person ' + (i + 1) + '"></td>' +
-      '<td class="calc">' + (isFinite(c.relforce) ? c.relforce.toFixed(state.test === 'grip' ? 2 : 1) : '') + '</td>' +
+      '<td class="calc">' + (c.bad ? '<span style="color:var(--bad)">Check: kg?</span>' : isFinite(c.force) ? Math.round(c.force) : '') + '</td>' +
+      '<td class="calc">' + (isFinite(c.relforce) ? c.relforce.toFixed(1) : '') + '</td>' +
       '<td class="calc">' + (isFinite(c.relpower) ? c.relpower.toFixed(1) : '') + '</td>' +
       '<td><button class="del" type="button" aria-label="Remove person ' + (i + 1) + '">&times;</button></td>';
     tr.querySelectorAll('input').forEach(function (inp) {
@@ -687,12 +721,12 @@ function updCalc() {
   var calc = oursRows();
   document.querySelectorAll('#oursBody tr').forEach(function (tr, i) {
     var c = calc[i], td = tr.querySelectorAll('td.calc');
-    td[0].textContent = isFinite(c.relforce) ? c.relforce.toFixed(state.test === 'grip' ? 2 : 1) : '';
-    td[1].textContent = isFinite(c.relpower) ? c.relpower.toFixed(1) : '';
+    td[0].innerHTML = c.bad ? '<span style="color:var(--bad)">Check: kg?</span>' : isFinite(c.force) ? Math.round(c.force) : '';
+    td[1].textContent = isFinite(c.relforce) ? c.relforce.toFixed(1) : '';
+    td[2].textContent = isFinite(c.relpower) ? c.relpower.toFixed(1) : '';
   });
   if (state.ds === 'ours') render();
 }
-$('#strTest').addEventListener('change', function (e) { state.test = e.target.value; store('test', state.test); drawTable(); syncSelects(); render(); });
 $('#addRow').addEventListener('click', function () { ours.push({}); store('ours', ours); drawTable(); var ins = document.querySelectorAll('#oursBody tr:last-child input'); if (ins[0]) ins[0].focus(); });
 $('#clearOurs').addEventListener('click', function () { if (!confirm('Clear every row in the table?')) return; ours = [{}, {}, {}]; store('ours', ours); drawTable(); render(); });
 $('#plotOurs').addEventListener('click', function () {
@@ -702,6 +736,35 @@ $('#plotOurs').addEventListener('click', function () {
   if (hasRel >= 3) { state.x = 'relforce'; state.y = 'jump'; } else if (hasPow >= 3) { state.x = 'force'; state.y = 'power'; } else { state.x = 'mass'; state.y = 'jump'; }
   syncSelects(); render(); $('#explore').scrollIntoView({ behavior: 'smooth' });
 });
+
+/* ---------- class sharing ---------- */
+(function () {
+  var sess = $('#sess'), grp = $('#grp'), st = $('#sendStatus');
+  var q = (location.search.match(/[?&]session=([^&]+)/) || [])[1];
+  sess.value = (q ? decodeURIComponent(q) : store('sess') || '').toUpperCase(); grp.value = store('grp') || '';
+  sess.addEventListener('input', function () { store('sess', sess.value.trim().toUpperCase()); });
+  grp.addEventListener('input', function () { store('grp', grp.value.trim()); });
+  if (!CLASS_URL) { $('#sendClass').disabled = true; st.textContent = 'Class sharing is not set up on this copy of the lab. Use Save our data instead.'; }
+  $('#sendClass').addEventListener('click', function () {
+    var code = sessionCode();
+    if (!code) { st.className = 'note status-bad'; st.textContent = 'Type the session code first.'; sess.focus(); return; }
+    var rows = [];
+    ours.forEach(function (r) {
+      if (!['name', 'mass', 'str', 'jump', 'power', 'rsi'].some(function (k) { return r[k]; })) return;
+      if (!r.uid) r.uid = uid();
+      rows.push({ id: r.uid, name: r.name || '', mass: r.mass || '', dyno: r.str || '', jump: r.jump || '', power: r.power || '', rsi: r.rsi || '' });
+    });
+    store('ours', ours);
+    if (!rows.length) { st.className = 'note status-bad'; st.textContent = 'Type at least one person into the table first.'; return; }
+    var btn = this; btn.disabled = true; st.className = 'note'; st.textContent = 'Sending...';
+    fetch(CLASS_URL, { method: 'POST', body: JSON.stringify({ session: code, group: grp.value.trim(), rows: rows }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) throw new Error(j.error || 'The class sheet said no');
+        st.className = 'note status-ok'; st.textContent = 'Sent ' + rows.length + (rows.length === 1 ? ' person' : ' people') + ' to session ' + code + ' at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '.';
+      }).catch(function (e) { st.className = 'note status-bad'; st.textContent = 'Could not send (' + e.message + '). Check the Wi-Fi and try again.'; })
+      .then(function () { btn.disabled = false; });
+  });
+})();
 
 /* ---------- saving ---------- */
 function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Saved ' + name); }
@@ -714,9 +777,9 @@ $('#saveChart').addEventListener('click', function () {
   var cc = layout && layout.c;
   g.fillStyle = '#141833'; g.textAlign = 'left'; g.font = '700 56px "Barlow Condensed", Barlow, sans-serif'; g.fillText(title, 60, 80);
   g.font = '500 32px Barlow, sans-serif'; g.fillStyle = '#596183';
-  g.fillText((state.ds === 'squad' ? 'Example squad of 24 athletes' : 'Our data, ' + pts.length + ' people') + (cc ? '   |   r = ' + cc.r.toFixed(2) + ', ' + rWord(cc.r).toLowerCase() : ''), 60, 128);
+  g.fillText((state.ds === 'squad' ? 'Example squad of 24 athletes' : (state.ds === 'class' ? 'Whole class' : 'Our data') + ', ' + pts.length + ' people') + (cc ? '   |   r = ' + cc.r.toFixed(2) + ', ' + rWord(cc.r).toLowerCase() : ''), 60, 128);
   var lx = W - 60; g.textAlign = 'right'; g.font = '600 28px Barlow, sans-serif';
-  (state.ds === 'squad' ? GROUPS.slice().reverse() : [['Our data']]).forEach(function (gr) {
+  (state.ds === 'squad' ? GROUPS.slice().reverse() : [[state.ds === 'class' ? 'Whole class' : 'Our data']]).forEach(function (gr) {
     var name = gr[0], col = colourFor(state.ds === 'squad' ? name : 'ours', true);
     g.fillStyle = '#596183'; g.fillText(name, lx, 128); var w = g.measureText(name).width;
     g.beginPath(); g.arc(lx - w - 18, 119, 10, 0, Math.PI * 2); g.fillStyle = col; g.fill(); lx -= w + 60;
@@ -742,17 +805,25 @@ $('#saveTable').addEventListener('click', function () {
   c.toBlob(function (b) { download('cases-physiology-results-table.png', b); });
 });
 $('#saveSquad').addEventListener('click', function () {
-  var keys = ['id', 'sport', 'mass', 'force', 'relforce', 'jump', 'power', 'relpower', 'rsi'];
-  var head = ['Athlete', 'Sport', 'Body mass (kg)', 'Peak force (N)', 'Strength for size (N/kg)', 'Jump height (cm)', 'Peak power (W)', 'Power for size (W/kg)', 'RSI'];
+  var keys = ['id', 'sport', 'mass', 'dyno', 'force', 'relforce', 'jump', 'power', 'relpower', 'rsi'];
+  var head = ['Athlete', 'Sport', 'Body mass (kg)', 'Back dyno (kg)', 'Peak force (N)', 'Strength for size (N/kg)', 'Jump height (cm)', 'Peak power (W)', 'Power for size (W/kg)', 'RSI'];
   download('cases-physiology-squad-data.csv', new Blob([csv([head].concat(SQUAD.map(function (d) { return keys.map(function (k) { return d[k]; }); })))], { type: 'text/csv' }));
 });
 $('#saveOurs').addEventListener('click', function () {
-  var head = ['Initials', 'Body mass (kg)', strHead(), 'Jump height (cm)', 'Wattbike peak power (W)', 'RSI', 'Strength for size', 'Power for size (W/kg)'];
+  var head = ['Initials', 'Body mass (kg)', 'Back dyno (kg)', 'Peak force (N)', 'Jump height (cm)', 'Wattbike peak power (W)', 'RSI', 'Strength for size (N/kg)', 'Power for size (W/kg)'];
   var rows = oursRows().filter(function (r, i) { return Object.keys(ours[i]).some(function (k) { return ours[i][k]; }); }).map(function (r) {
-    return [r.name, fmt(r.mass, 1), isFinite(r.force) ? r.force : '', fmt(r.jump, 1), isFinite(r.power) ? r.power : '', isFinite(r.rsi) ? r.rsi : '', isFinite(r.relforce) ? r.relforce.toFixed(2) : '', isFinite(r.relpower) ? r.relpower.toFixed(1) : ''];
+    return [r.name, fmt(r.mass, 1), isFinite(r.dyno) ? r.dyno : '', isFinite(r.force) ? Math.round(r.force) : '', fmt(r.jump, 1), isFinite(r.power) ? r.power : '', isFinite(r.rsi) ? r.rsi : '', isFinite(r.relforce) ? r.relforce.toFixed(1) : '', isFinite(r.relpower) ? r.relpower.toFixed(1) : ''];
   });
   if (!rows.length) { toast('Type some results into Step 5 first'); return; }
   download('cases-physiology-our-data.csv', new Blob([csv([head].concat(rows))], { type: 'text/csv' }));
+});
+$('#saveClass').addEventListener('click', function () {
+  if (!classRaw.length) { toast('Press Whole class in Step 2 to load the class data first'); return; }
+  var head = ['Group', 'Initials', 'Body mass (kg)', 'Back dyno (kg)', 'Peak force (N)', 'Jump height (cm)', 'Wattbike peak power (W)', 'RSI', 'Strength for size (N/kg)', 'Power for size (W/kg)'];
+  var rows = classRows().map(function (r) {
+    return [r.group, r.name, fmt(r.mass, 1), isFinite(r.dyno) ? r.dyno : '', isFinite(r.force) ? Math.round(r.force) : '', fmt(r.jump, 1), isFinite(r.power) ? r.power : '', isFinite(r.rsi) ? r.rsi : '', isFinite(r.relforce) ? r.relforce.toFixed(1) : '', isFinite(r.relpower) ? r.relpower.toFixed(1) : ''];
+  });
+  download('cases-physiology-class-' + slug(classInfo.code || 'data') + '.csv', new Blob([csv([head].concat(rows))], { type: 'text/csv' }));
 });
 
 /* ---------- start ---------- */
