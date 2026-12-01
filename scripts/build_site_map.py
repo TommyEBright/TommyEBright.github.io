@@ -31,16 +31,14 @@ GROUPS = [
   ("SESH54 · Needs analysis", ["sesh54-needs-analysis/index.html"]),
   ("Exercise physiology & cardiac", ["Matt Examples/SESH54_endurance_lab.html",
      "Matt Examples/blood-lactate-analysis.html","Matt Examples/trimp.html"]),
-  ("Physiology pages & tools", ["pages/physiology/index.html","tools/physiology/placeholder.html"]),
  ]),
  ("Research, statistics & teaching", "research-projects.html", [
   ("Teaching & research", ["teaching.html","research.html","research-projects.html","project.html","research-philosophy/index.html"]),
   ("MRes Stats Lab", [f"mres-stats-lab/{n}.html" for n in
     ["index","p-values","power","ci-dance","bayes-rule","bayes-factor","priors","mcmc","loo","residuals",
      "equivalence","show-the-data","two-lenses","fix-the-results"]]),
-  ("Statistics & research design (Matt Examples)", ["Matt Examples/Confidence intervals.html","Matt Examples/vra-lab.html",
-     "Matt Examples/outbreak_lab.html","Matt Examples/stats_escape_room_v2.html","Matt Examples/research design studio.html",
-     "Matt Examples/collaborative_research_page.html","Matt Examples/HTML storage.html"]),
+  ("Statistics & research design (Matt Examples)", ["Matt Examples/vra-lab.html",
+     "Matt Examples/outbreak_lab.html","Matt Examples/stats_escape_room_v2.html","Matt Examples/research design studio.html"]),
   ("SESD55 · Quantitative deck", ["sesd55-quant-deck/index.html","sesd55-quant-deck/presenter.html"]),
  ]),
 ]
