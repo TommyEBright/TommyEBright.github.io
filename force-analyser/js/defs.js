@@ -1,0 +1,166 @@
+// Plain-English definition and general formula for each result, matched on its name.
+// The worked example with the trial's own numbers stays in each result's "how".
+
+const plain = (s) => String(s).replace(/&ndash;/g, '–').replace(/&rsquo;/g, '’').replace(/&[a-z]+;/g, ' ').replace(/<[^>]+>/g, '').trim();
+const gen = (R) => !!(R && R.generic);
+const dj = (R) => R && R.jump === 'dj';
+
+// [pattern, what it is, how it is calculated]; first match wins, so specific names come first
+const D = [
+  // ---------- body ----------
+  [/^Body weight/, 'The participant’s weight: the force they push down with when standing still. Every other result depends on it, because it is subtracted from the force before working out acceleration.',
+    'W = mean force while the participant stands still (the weighing).'],
+  [/^Body mass/, 'How much mass the participant has. It is needed to turn force into acceleration.', 'm = W ÷ g, with g = 9.81 m/s².'],
+
+  // ---------- jump outcomes ----------
+  [/^Jump height \(from take-off velocity\)/, 'How high the centre of mass rises after take-off. This is the impulse–momentum method and the most accurate jump height from a force platform.',
+    'h = v² ÷ 2g, where v is the take-off velocity.'],
+  [/^Jump height \(from flight time\)/, 'Jump height estimated from how long the participant was in the air. It assumes they land in the same position they took off in.',
+    'h = g × t² ÷ 8, where t is the flight time.'],
+  [/^Flight time \(/, 'Time with no foot on a plate between one contact and the next (the flight phase of running).', 'Flight time = next foot contact − toe-off.'],
+  [/^Flight time/, 'Time in the air, from take-off to landing.', 'Flight time = landing − take-off, both found where the force crosses the contact threshold.'],
+  [/^Vertical take-off velocity/, 'The upward speed of the centre of mass at the instant the feet leave the plate. It decides how high the centre of mass rises.',
+    'a = (F − W) ÷ m at every sample; v = ∫a dt from rest at the start of movement to take-off.'],
+  [/^Take-off velocity/, 'The upward speed of the centre of mass at the instant the feet leave the plate. It alone decides how high the jump goes.',
+    'a = (F − W) ÷ m at every sample; v = ∫a dt from rest at the start of movement to take-off.'],
+  [/^Time to take-off/, 'The whole jump from the start of movement until the feet leave the plate (also called contraction time). Shorter means a quicker jump.', 'Time to take-off = take-off − start of movement.'],
+  [/^Propulsion time/, 'Time from the start of the push until the feet leave the plate.', 'Propulsion time = take-off − start of movement.'],
+  [/^RSImod/, 'Reactive strength index modified: jump height relative to how long the jump took. It rewards jumping both high and quickly.', 'RSImod = jump height (take-off velocity) ÷ time to take-off.'],
+  [/^RSI \(from take-off velocity\)/, 'Reactive strength index using the more accurate take-off velocity jump height.', 'RSI = jump height (take-off velocity) ÷ ground contact time.'],
+  [/^RSI/, 'Reactive strength index: how high the participant jumps relative to how long they spend on the ground. It shows how well they use a fast stretch–shortening cycle.',
+    'RSI = jump height (flight time) ÷ ground contact time.'],
+  [/^Ground contact time/, 'Time on the plate between landing from the box and taking off again.', 'Ground contact time = take-off − touchdown.'],
+  [/^Peak (vertical )?power/, 'The highest rate at which the ground reaction force does work on the centre of mass before take-off.', 'P = F × v at every sample; the largest value before take-off.'],
+
+  // ---------- unweighting ----------
+  [/^Unweighting duration/, 'Time from the start of movement until the downward velocity peaks. Force is below bodyweight, so the participant is dropping.',
+    'Unweighting duration = time of peak downward velocity − start of movement.'],
+  [/^Peak downward velocity/, 'The fastest the centre of mass moves down during the countermovement.', 'The most negative v(t). It happens where force rises back through bodyweight.'],
+  [/^Unweighting impulse/, 'Net impulse during unweighting (the shaded area below bodyweight). It sets how fast the participant is moving down.',
+    'Net impulse = ∫(F − W) dt over unweighting = m × peak downward velocity.'],
+
+  // ---------- braking / touchdown ----------
+  [/^Braking duration/, (R) => dj(R) ? 'Time from touchdown to the lowest point, while the downward movement is being stopped.' : 'Time from peak downward velocity to the lowest point. Net force is upwards, so the drop is being slowed down.',
+    (R) => dj(R) ? 'Braking duration = time of zero velocity − touchdown.' : 'Braking duration = time of zero velocity − time of peak downward velocity.'],
+  [/^Peak braking force/, (R) => gen(R) ? 'The largest backwards horizontal force in a contact, which slows the participant down.' : 'The largest force while the downward movement is being slowed.',
+    (R) => gen(R) ? 'The most negative front–back force, given as a size.' : 'The maximum of F(t) during braking.'],
+  [/^Mean braking force/, 'The average force while the downward movement is being slowed.', 'The mean of every force sample during braking.'],
+  [/^Braking impulse \(net\)/, (R) => 'Net impulse during braking. It stops the downward movement, so it is the same size as ' + (dj(R) ? 'the momentum at touchdown.' : 'the unweighting impulse.'),
+    'Net impulse = ∫(F − W) dt over braking = m × (0 − velocity at the start of braking).'],
+  [/^Braking impulse$/, 'The impulse of the backwards horizontal force in a contact: how much the contact slows the participant down.', 'The area of the negative part of the front–back force, given as a size.'],
+  [/^Braking RFD/, 'Braking rate of force development: how quickly force rises while the drop is being slowed.', 'Braking RFD = (force at zero velocity − force at peak downward velocity) ÷ braking duration.'],
+  [/^Force at zero velocity/, 'The force at the lowest point of the countermovement, where the push upwards begins.', 'F at the sample where the centre of mass velocity is zero.'],
+  [/^Countermovement depth/, 'How far the centre of mass drops in the countermovement.', 's = ∫v dt; depth is the displacement at the lowest point.'],
+  [/^Peak braking power/, 'The most negative power during braking: the fastest rate at which energy is absorbed.', 'P = F × v at every sample; the most negative value during braking.'],
+  [/^Peak impact force/, 'The largest force between touchdown and the lowest point of the drop jump.', 'The maximum of F(t) from touchdown to zero velocity.'],
+  [/^Centre of mass displacement \(contact\)/, 'How far the centre of mass sinks after touchdown before pushing back up.', 's = ∫v dt from touchdown to the lowest point.'],
+  [/^Vertical stiffness/, 'How much force it takes to lower the centre of mass by each metre. The body acts like a spring, and a stiffer spring gives less.', 'k = peak force ÷ centre of mass displacement.'],
+  [/^Touchdown velocity/, 'The downward speed of the centre of mass when the feet first hit the plate after the drop.',
+    'Backward integration from standing still after landing (v = 0) back to touchdown, or −√(2gh) from the box height.'],
+  [/^Effective drop height/, 'How far the centre of mass actually fell from the box, which is rarely exactly the box height.', 'h = v² ÷ 2g, where v is the touchdown velocity.'],
+
+  // ---------- propulsion ----------
+  [/^Propulsion duration/, 'Time from the lowest point (velocity zero) to take-off, while the participant pushes upwards.', 'Propulsion duration = take-off − time of zero velocity.'],
+  [/^Peak propulsive force/, (R) => gen(R) ? 'The largest forwards horizontal force in a contact, which pushes the participant on.' : 'The largest force while pushing upwards to take-off.',
+    (R) => gen(R) ? 'The maximum of the front–back force.' : 'The maximum of F(t) during propulsion.'],
+  [/^Mean propulsive force/, 'The average force while pushing upwards to take-off.', 'The mean of every force sample during propulsion.'],
+  [/^Propulsive impulse \(net\)/, 'Net impulse during propulsion. Starting from rest, it sets take-off velocity and therefore jump height.', 'Net impulse = ∫(F − W) dt over propulsion = m × take-off velocity.'],
+  [/^Propulsive impulse$/, 'The impulse of the forwards horizontal force in a contact: how much the contact speeds the participant up.', 'The area of the positive part of the front–back force.'],
+  [/^Mean propulsive power/, 'The average rate of doing work while pushing upwards.', 'The mean of F × v during propulsion.'],
+  [/^Peak velocity/, 'The fastest upward speed of the centre of mass, reached just before take-off.', 'The maximum of v(t).'],
+  [/^Push-off distance/, 'How far the centre of mass rises while the feet are still on the plate.', 'Displacement at take-off − displacement at the start of the push.'],
+  [/^Work done during propulsion/, 'The energy the push gives the body.', 'W = ∫F ds (the area under force against displacement) = ½mv² at take-off + mg × rise of the centre of mass.'],
+  [/^Force at the start of the push/, 'The force when the squat jump push starts. From a still squat it should be close to bodyweight.', 'F at the start of movement.'],
+  [/^Countermovement check/, 'In a squat jump, the largest dip below bodyweight just before the push. A true squat jump has none.', 'Dip = W − the lowest force in the second before the push.'],
+  [/^Time to peak force/, (R) => gen(R) ? 'Time from the onset of the pull to the largest force.' : 'Time from the start of the push to the largest force.', 'Time to peak force = time of peak force − time of the start (onset).'],
+  [/^Peak RFD/, 'The fastest rise in force over any 20 ms between onset and peak force.', 'Peak RFD = the largest (F(t + 20 ms) − F(t)) ÷ 0.02 s.'],
+  [/^RFD 0–(\d+)/, (R, m) => 'Rate of force development: how quickly force rises in the first ' + m[1] + ' ms. It matters most when there is little time to produce force.',
+    (R, m) => 'RFD = (F at ' + m[1] + ' ms − F at the start) ÷ ' + (m[1] / 1000) + ' s.'],
+  [/^Mean rate of force development/, 'The average rate at which force rises from the start of the window to the peak.', 'RFD = (peak force − force at the start) ÷ time to peak.'],
+
+  // ---------- landing ----------
+  [/^Peak landing force/, 'The largest force after landing.', 'The maximum of F(t) after landing (before the lowest point).'],
+  [/^Time to peak landing force/, 'Time from landing to the largest landing force. Shorter means a more sudden impact.', 'Time to peak = time of peak landing force − time of landing.'],
+  [/^(Average loading rate|Loading rate \(touchdown)/, 'How quickly force builds after landing. A higher rate means a harsher impact.', 'Loading rate = (peak landing force − force at landing) ÷ time to peak.'],
+  [/^Landing duration/, 'Time from landing until the centre of mass stops moving down. Longer means a softer landing.', 'Landing duration = time of zero velocity after landing − time of landing.'],
+  [/^Landing depth/, 'How far the centre of mass sinks after landing.', 'Displacement at landing − displacement at the lowest point.'],
+  [/^Landing velocity/, 'The downward speed of the centre of mass as the feet land.', 'v(t) at landing, from integrating acceleration.'],
+  [/^Impulse in the first 100 ms/, 'The impulse taken in the first 100 ms after touchdown, a measure of the initial impact.', 'Impulse = ∫F dt from touchdown to 100 ms later.'],
+  [/^Time to stabilise/, 'Time from touchdown until the participant is stable (the point you marked).', 'Time to stabilise = stable − touchdown.'],
+  [/^Mean force \(touchdown/, 'The average force from touchdown until stable.', 'Mean force = impulse ÷ time.'],
+  [/^Net impulse \((touchdown|above)/, 'The impulse above bodyweight: the part of the force that changes the centre of mass velocity.', 'Net impulse = ∫F dt − W × time = ∫(F − W) dt.'],
+
+  // ---------- left vs right ----------
+  [/: left vs right$|^Asymmetry at peak/, 'The difference between the left and right plates for this result, as a % of the bigger side.', 'Asymmetry = (left − right) ÷ the bigger × 100. Positive means the left was higher.'],
+  [/force at peak$/, 'The force under this side at the moment of peak total force.', 'This plate’s force at the time of peak total force.'],
+
+  // ---------- standing long jump ----------
+  [/^Horizontal take-off velocity/, 'The forward speed of the centre of mass at take-off, the main driver of jump distance.', 'a = Fh ÷ m at every sample; v = ∫a dt from rest to take-off.'],
+  [/^Resultant take-off velocity/, 'The overall take-off speed, combining forwards and upwards.', 'v = √(horizontal² + vertical²).'],
+  [/^Take-off angle/, 'The direction of travel at take-off, measured above the horizontal.', 'Angle = tan⁻¹(vertical velocity ÷ horizontal velocity).'],
+  [/^Rise of the centre of mass/, 'How much higher the centre of mass goes during the flight.', 'h = v² ÷ 2g, with the vertical take-off velocity.'],
+  [/^Horizontal impulse \(net\)/, 'Net forward impulse before take-off. It sets the horizontal take-off velocity.', 'Net impulse = ∫Fh dt = m × horizontal take-off velocity.'],
+  [/^Horizontal propulsive impulse/, 'The impulse of the forwards horizontal force.', 'The area of the positive part of the horizontal force.'],
+  [/^Horizontal braking impulse/, 'The impulse of the backwards horizontal force (e.g. rocking back at the start).', 'The area of the negative part of the horizontal force, given as a size.'],
+  [/^Peak horizontal force/, 'The largest forwards force before take-off.', 'The maximum of Fh(t) before take-off.'],
+  [/^Mean horizontal force/, 'The average forwards force during propulsion.', 'The mean of Fh(t) from the lowest point to take-off.'],
+  [/^Peak horizontal power/, 'The highest rate of doing work in the forwards direction.', 'P = Fh × vh at every sample; the largest value.'],
+  [/^Peak total power/, 'The highest combined (vertical + horizontal) power on the centre of mass.', 'P = Fv × vv + Fh × vh at every sample; the largest value.'],
+  [/^Mean total power/, 'The average combined (vertical + horizontal) power during propulsion.', 'The mean of Fv × vv + Fh × vh from the lowest point to take-off.'],
+  [/^Peak resultant force/, 'The largest combined ground reaction force.', 'F = √(Fv² + Fh²) at every sample; the largest value.'],
+  [/^Force angle at peak/, 'The direction of the ground reaction force at its largest, above the horizontal (90° is straight up).', 'Angle = tan⁻¹(Fv ÷ Fh) at the peak resultant force.'],
+  [/^Mean force angle/, 'The average direction of the ground reaction force during propulsion, above the horizontal.', 'The mean of tan⁻¹(Fv ÷ Fh) from the lowest point to take-off.'],
+  [/^Ratio of forces/, 'How much of the push is directed forwards.', 'RF = Fh ÷ resultant force × 100, averaged over propulsion.'],
+  [/^Horizontal to vertical impulse ratio/, 'How the push is shared between forwards and upwards. Above 1 means more went forwards.', 'Ratio = net horizontal impulse ÷ net vertical impulse.'],
+
+  // ---------- walking and running ----------
+  [/^Contact time/, 'Time a foot is on the plate.', 'Contact time = toe-off − foot contact.'],
+  [/^First peak/, 'The first vertical force peak in walking, as the leg takes the body’s weight.', 'The maximum of Fz in the first half of contact.'],
+  [/^Mid-stance minimum/, 'The dip in force between the two walking peaks, as the body rises over the foot.', 'The minimum of Fz between the two peaks.'],
+  [/^Second peak/, 'The second vertical force peak in walking, as the foot pushes off.', 'The maximum of Fz in the second half of contact.'],
+  [/^Loading rate \(contact/, 'How quickly force builds as the foot lands.', 'Loading rate = (first peak − force at contact) ÷ time between them.'],
+  [/^Active peak/, 'The largest vertical force in a running contact, around mid-stance.', 'The maximum of Fz during contact.'],
+  [/^Impact peak/, 'A brief early spike as the foot strikes (often with a heel strike). It may be absent with a forefoot strike.', 'The first clear peak in the first 40% of contact.'],
+  [/^Loading rate \(20/, 'How quickly force rises during the early part of contact, using the straightest part of the curve.', 'Loading rate = (F at 80% − F at 20% of the peak) ÷ time between them.'],
+  [/^Vertical impulse/, 'The area under the vertical force during contact.', 'Impulse = ∫Fz dt from foot contact to toe-off.'],
+  [/^Net front–back impulse/, 'The overall effect of a contact on forwards speed. Positive means the participant sped up.', 'Net impulse = propulsive impulse − braking impulse.'],
+  [/^Step time/, 'Time from one foot contact to the next.', 'Step time = next foot contact − foot contact. Step frequency = 1 ÷ step time.'],
+  [/^Double support/, 'Time with both feet on the ground in walking.', 'Double support = toe-off of the first foot − foot contact of the next.'],
+
+  // ---------- isometric pull ----------
+  [/^Baseline force/, 'The force before the pull starts: bodyweight plus any pull already on the bar (pre-tension).', 'The mean force over the still period before the pull.'],
+  [/^Baseline SD/, 'How much the force varied before the pull. A steadier start lets the onset be found more precisely.', 'The standard deviation of the baseline force.'],
+  [/^Onset threshold/, 'The force that marks the start of the pull.', 'Threshold = baseline + k × baseline SD. Onset is the first sample above it.'],
+  [/^Pre-tension/, 'How hard the participant was already pulling before the onset. Too much hides the early rise in force.', 'Pre-tension = baseline − bodyweight.'],
+  [/^Steadiness/, 'How still the participant was before pulling.', 'Steadiness = 5 × baseline SD.'],
+  [/^Net peak force/, 'The force produced above bodyweight.', 'Net peak force = peak force − bodyweight.'],
+  [/^Relative peak force/, 'Peak force scaled to body mass, to compare people of different sizes.', 'Relative peak force = peak force ÷ body mass.'],
+  [/^Peak force above baseline/, 'The force produced above the starting force.', 'Peak force − baseline.'],
+  [/^Length of pull/, 'How long the pull lasted.', 'Length = end of pull − onset.'],
+  [/^Mean force \(onset/, 'The average force during the pull.', 'Mean force = impulse ÷ time.'],
+  [/^Net force at (\d+)/, (R, m) => 'The force above bodyweight ' + m[1] + ' ms after onset, showing early force production.', (R, m) => 'F at ' + m[1] + ' ms − bodyweight.'],
+  [/^Relative force at (\d+)/, (R, m) => 'The force ' + m[1] + ' ms after onset, scaled to body mass.', (R, m) => 'F at ' + m[1] + ' ms ÷ body mass.'],
+  [/^Force above baseline at (\d+)/, (R, m) => 'The force above the starting force ' + m[1] + ' ms after onset.', (R, m) => 'F at ' + m[1] + ' ms − baseline.'],
+  [/^Force at (\d+)/, (R, m) => 'The force ' + m[1] + ' ms after onset, showing early force production.', (R, m) => 'F at the sample ' + m[1] + ' ms after onset.'],
+  [/^Net impulse 0–(\d+)/, (R, m) => 'The impulse above bodyweight (or baseline) in the first ' + m[1] + ' ms of the pull.', (R, m) => '∫(F − W) dt from onset to ' + m[1] + ' ms.'],
+  [/^Impulse 0–(\d+)/, (R, m) => 'The area under the force in the first ' + m[1] + ' ms of the pull.', (R, m) => '∫F dt from onset to ' + m[1] + ' ms.'],
+
+  // ---------- any window, and shared names ----------
+  [/^Duration/, 'The length of the window.', 'Duration = end − start.'],
+  [/^Time of peak/, 'When the largest force happened, measured from the start of the window.', 'Time of peak − start of the window.'],
+  [/^Minimum force/, (R) => gen(R) ? 'The smallest force in the window.' : 'The lowest force while unweighting: how much the participant lets go to drop.',
+    (R) => gen(R) ? 'The minimum of F(t) in the window.' : 'The minimum of F(t) during unweighting.'],
+  [/^Mean force/, 'The average force in the window.', 'Mean force = impulse ÷ duration.'],
+  [/^Impulse/, 'The area under the force–time curve: force multiplied by how long it acted.', 'Impulse = ∫F dt (trapezoid rule).'],
+  [/^Peak (vertical )?force/, (R) => R && R.type === 'iso' ? 'The largest force reached during the pull.' : gen(R) ? 'The largest force in the window.' : 'The largest vertical force between ' + (dj(R) ? 'touchdown' : 'the start of movement') + ' and take-off.',
+    (R) => gen(R) ? 'The maximum of F(t) in the window.' : 'The maximum of F(t) up to take-off.'],
+];
+
+export function defFor(name, R) {
+  const p = plain(name);
+  for (const [re, what, calc] of D) {
+    const m = p.match(re);
+    if (m) return { what: typeof what === 'function' ? what(R, m) : what, calc: typeof calc === 'function' ? calc(R, m) : calc };
+  }
+  return null;
+}

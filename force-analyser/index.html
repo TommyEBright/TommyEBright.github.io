@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.7.3">
+<link rel="stylesheet" href="css/style.css?v=2.8.0">
 </head>
 <body>
 <header class="top">
@@ -279,8 +279,8 @@
     <!-- RESULTS -->
     <div class="pane hide" data-p="results">
       <div class="row tight" style="justify-content:space-between">
-        <p class="lead" style="margin:0">Every result for this trial. Click a row to see exactly how it was worked out, with this trial&rsquo;s own numbers.</p>
-        <button class="btn small ghost" id="resCsv" type="button">Download results (CSV)</button>
+        <p class="lead" style="margin:0">Every result for this trial. Press <strong>&#9432; How?</strong> on any row to see what it means, how it is calculated and how it was worked out with this trial&rsquo;s own numbers.</p>
+        <div class="row tight"><button class="btn small ghost" id="resAll" type="button">Expand all</button><button class="btn small ghost" id="resCsv" type="button">Download results (CSV)</button></div>
       </div>
       <div id="resTab"></div>
       <details class="help" style="margin-top:.8rem"><summary>Quality checks</summary><div class="hb" id="qualBox"></div></details>
@@ -457,6 +457,6 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.7.3"></script>
+<script type="module" src="js/app.js?v=2.8.0"></script>
 </body>
 </html>

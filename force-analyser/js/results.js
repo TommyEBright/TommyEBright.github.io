@@ -1,8 +1,9 @@
 // Key numbers under the graph, the full results table (tab 5), warnings and quality checks.
-import { A, $, esc, download, baseName, trialLabel, currentTrial } from './state.js?v=2.7.3';
-import { display, groupsFor } from './vars.js?v=2.7.3';
-import { JUMPS, PHASES } from './analyse.js?v=2.7.3';
-import { TYPES } from './generic.js?v=2.7.3';
+import { A, $, esc, download, baseName, trialLabel, currentTrial } from './state.js?v=2.8.0';
+import { display, groupsFor } from './vars.js?v=2.8.0';
+import { JUMPS, PHASES } from './analyse.js?v=2.8.0';
+import { TYPES } from './generic.js?v=2.8.0';
+import { defFor } from './defs.js?v=2.8.0';
 
 const GCOL = { Unweighting: PHASES.unweight.col, Braking: PHASES.brake.col, Propulsion: PHASES.prop.col, Landing: PHASES.land.col, Touchdown: '#2563eb', Outcome: '#1d4ed8', Body: '#64748b', 'Left vs right': '#0f766e' };
 const open = new Set();
@@ -37,23 +38,31 @@ export function renderResults() {
   if (!R || !R.ok) { el.innerHTML = '<p class="muted">No results yet.</p>'; $('qualBox').innerHTML = ''; return; }
   const list = shown();
   if (R.generic && !R.windows.length && !R.V.length) { el.innerHTML = '<p class="muted">No results yet. Mark the points in <strong>2. Points</strong> (e.g. ' + ({ any: 'a Start and an End', walk: 'a Foot contact and a Toe-off', run: 'a Foot contact and a Toe-off', land: 'Touchdown', iso: 'the Onset' }[R.type]) + ') and the results appear here.</p>'; $('qualBox').innerHTML = ''; return; }
-  let h = '<table class="restab"><thead><tr><th>Result</th><th style="text-align:right">Value</th><th>Units</th></tr></thead><tbody>';
+  const keys = [];
+  let h = '<table class="restab"><thead><tr><th>Result</th><th style="text-align:right">Value</th><th>Units</th><th></th></tr></thead><tbody>';
   (R.generic ? R.groups : groupsFor(R.jump)).forEach((g) => {
     const vs = list.filter((v) => v.group === g); if (!vs.length) return;
-    h += '<tr class="grp"><td colspan="3"><span class="swatch" style="background:' + (GCOL[g] || '#64748b') + '"></span>' + esc(g) + '</td></tr>';
+    h += '<tr class="grp"><td colspan="4"><span class="swatch" style="background:' + (GCOL[g] || '#64748b') + '"></span>' + esc(g) + '</td></tr>';
     vs.forEach((v) => {
+      keys.push(v.key);
       const d = display(v.type, v.value, A.units, R);
       const on = open.has(v.key);
-      h += '<tr class="vrow" data-k="' + v.key + '" tabindex="0" aria-expanded="' + on + '"><td>' + v.name + '</td><td class="val">' + d.val + '</td><td class="unit">' + d.unit + '</td></tr>';
-      if (on) h += '<tr class="how"><td colspan="3">' + v.how + '</td></tr>';
+      h += '<tr class="vrow" data-k="' + v.key + '"><td>' + v.name + '</td><td class="val">' + d.val + '</td><td class="unit">' + d.unit + '</td>'
+        + '<td class="lv"><button class="btn small ghost howbtn" type="button" aria-expanded="' + on + '">' + (on ? 'Hide' : '&#9432; How?') + '</button></td></tr>';
+      if (on) {
+        const df = defFor(v.name, R);
+        h += '<tr class="how"><td colspan="4">'
+          + (df ? '<p><span class="howlab">What it is</span>' + df.what + '</p><p><span class="howlab">How it is calculated</span>' + df.calc + '</p>' : '')
+          + '<p><span class="howlab">This trial</span>' + v.how + '</p></td></tr>';
+      }
     });
   });
   h += '</tbody></table>';
   el.innerHTML = h;
+  const all = $('resAll');
+  if (all) { all.textContent = keys.length && keys.every((k) => open.has(k)) ? 'Collapse all' : 'Expand all'; all.onclick = () => { if (all.textContent === 'Expand all') keys.forEach((k) => open.add(k)); else open.clear(); renderResults(); }; }
   el.querySelectorAll('tr.vrow').forEach((tr) => {
-    const tog = () => { const k = tr.getAttribute('data-k'); if (open.has(k)) open.delete(k); else open.add(k); renderResults(); };
-    tr.addEventListener('click', tog);
-    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+    tr.addEventListener('click', () => { const k = tr.getAttribute('data-k'); if (open.has(k)) open.delete(k); else open.add(k); renderResults(); });
   });
   quality();
 }
