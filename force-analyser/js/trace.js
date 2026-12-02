@@ -1,9 +1,9 @@
 // The main force-time graph: phases, net impulse shading, events you can drag, hover read-out, zoom and the
 // overview strip underneath. Also the jumper figure and "play the jump".
-import { A, $, esc, COL, PLATE_COLS, persist, iOf } from './state.js?v=2.7.2';
-import { Chart, frame, axes, line, range, band, vline, hline, halo, dot, fillBetween } from './plot.js?v=2.7.2';
-import { phaseAt, explain, PHASES } from './analyse.js?v=2.7.2';
-import { drawFigure } from './figure.js?v=2.7.2';
+import { A, $, esc, COL, PLATE_COLS, persist, iOf } from './state.js?v=2.7.3';
+import { Chart, frame, axes, line, range, band, vline, hline, halo, dot, fillBetween } from './plot.js?v=2.7.3';
+import { phaseAt, explain, PHASES } from './analyse.js?v=2.7.3';
+import { drawFigure } from './figure.js?v=2.7.3';
 
 let main = null, over = null, fig = null;
 let drag = null, hoverEv = null;

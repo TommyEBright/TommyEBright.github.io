@@ -1,23 +1,23 @@
 // Start-up: wires the page together. Jumps use the automatic jump analysis (analyse.js); everything else
 // (walking, running, landing, isometric, any force-time data) uses points marked by hand (generic.js).
-import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.7.2';
-import { buildData } from './parse.js?v=2.7.2';
-import { analyse, JUMPS } from './analyse.js?v=2.7.2';
-import { computeVars, display } from './vars.js?v=2.7.2';
-import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.7.2';
-import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.7.2';
-import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.7.2';
-import { keyStats, warnings, renderResults } from './results.js?v=2.7.2';
-import { initEvents, renderEvents } from './events.js?v=2.7.2';
-import { initSetup, syncSetup } from './setup.js?v=2.7.2';
-import { initSettings } from './settings.js?v=2.7.2';
-import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.7.2';
-import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.7.2';
-import { initExport } from './export.js?v=2.7.2';
-import { analyseGeneric, TYPES } from './generic.js?v=2.7.2';
-import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.7.2';
-import { renderPoints } from './gpanel.js?v=2.7.2';
-import { renderFigBuilder } from './figbuild.js?v=2.7.2';
+import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.7.3';
+import { buildData } from './parse.js?v=2.7.3';
+import { analyse, JUMPS } from './analyse.js?v=2.7.3';
+import { computeVars, display } from './vars.js?v=2.7.3';
+import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.7.3';
+import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.7.3';
+import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.7.3';
+import { keyStats, warnings, renderResults } from './results.js?v=2.7.3';
+import { initEvents, renderEvents } from './events.js?v=2.7.3';
+import { initSetup, syncSetup } from './setup.js?v=2.7.3';
+import { initSettings } from './settings.js?v=2.7.3';
+import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.7.3';
+import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.7.3';
+import { initExport } from './export.js?v=2.7.3';
+import { analyseGeneric, TYPES } from './generic.js?v=2.7.3';
+import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.7.3';
+import { renderPoints } from './gpanel.js?v=2.7.3';
+import { renderFigBuilder } from './figbuild.js?v=2.7.3';
 
 const isJump = () => !A.S || !A.S.set.type || A.S.set.type === 'jump';
 

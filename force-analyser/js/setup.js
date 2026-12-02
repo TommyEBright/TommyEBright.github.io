@@ -1,6 +1,6 @@
 // Tab 1: jump type, drop jump options, bodyweight, plates and columns, thresholds.
-import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.7.2';
-import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.7.2';
+import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.7.3';
+import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.7.3';
 
 const JUMP_HELP = {
   cmj: 'Stand still, dip down and jump straight up. Phases: unweighting, braking, propulsion, flight and landing.',
