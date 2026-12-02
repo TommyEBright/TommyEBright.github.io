@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.5.0">
+<link rel="stylesheet" href="css/style.css?v=2.5.1">
 </head>
 <body>
 <header class="top">
@@ -22,6 +22,7 @@
     <button class="btn light" id="demoCmj" type="button">Demo: CMJ</button>
     <button class="btn light" id="demoSprint" type="button">Demo: sprint</button>
     <button class="btn light" id="setBtn" type="button" aria-haspopup="dialog">&#9881; Settings</button>
+    <a class="btn light" href="../kinematic-explainer/" target="_blank" rel="noopener" title="Step through how position becomes velocity and acceleration">&#9654; How it works: Position to Motion</a>
     <button class="btn light" id="citeBtn" type="button" aria-haspopup="dialog">&#10077; Cite</button>
     <button class="btn accent hide" id="installBtn" type="button">Install as an app</button>
   </div>
@@ -609,7 +610,7 @@
             <li><strong>Linear kinematics.</strong> Velocity and acceleration come from the filtered positions by central (finite) differences: <span class="formula">v<sub>i</sub> = (s<sub>i+1</sub> &minus; s<sub>i&minus;1</sub>) &divide; 2&Delta;t</span> and <span class="formula">a<sub>i</sub> = (s<sub>i+1</sub> &minus; 2s<sub>i</sub> + s<sub>i&minus;1</sub>) &divide; &Delta;t&sup2;</span> (Robertson et al., 2014, eq. 1.6 and 1.8). The first and last frames have no neighbour on one side, so they are left blank. The resultant is the size of the vector, e.g. <span class="formula">v = &radic;(v<sub>x</sub>&sup2; + v<sub>y</sub>&sup2;)</span> (speed). Average velocity is displacement &divide; time; distance travelled is the length of the path. km/h = m/s &times; 3.6.</li>
             <li><strong>Joint (relative) angles</strong> are the angle between the two segments that meet at a joint. By default this comes from the dot product of the two segment vectors, so 180&deg; is straight (e.g. a fully extended knee) and it can never go past 180&deg;. &ldquo;Flexion&rdquo; reports 180&deg; minus this, so 0&deg; is straight. &ldquo;0&ndash;360&deg; anticlockwise&rdquo; is the difference between the two segments&rsquo; absolute angles, measured anticlockwise from the proximal to the distal segment, so it can show hyperextension (e.g. a knee over 180&deg;); if it reads the wrong way round for a joint, swap the two end markers.</li>
             <li><strong>Segment (absolute) angles</strong> give the orientation of one segment in the global frame. From horizontal: measured anticlockwise from the forwards (+ x) horizontal at the segment&rsquo;s proximal end, as either &minus;180&deg; to +180&deg; or 0&deg; to 360&deg; (Robertson et al., 2014, figs 1.19 and 1.20). From vertical: + means the top end is forwards (e.g. trunk lean or shank angle). When a segment crosses the 0/360&deg; or &plusmn;180&deg; line (e.g. a crank or a giant swing), the jump of nearly 360&deg; is removed by assuming no angle changes by more than 180&deg; between frames, so angles can go beyond 360&deg; and angular velocity stays correct.</li>
-            <li><strong>Angular kinematics.</strong> Angular velocity (&omega;) and angular acceleration (&alpha;) come from the angles by the same central differences (Robertson et al., 2014, eq. 1.17 and 1.19). Angles are worked out from the filtered coordinates, so they are already smooth. For a joint angle measured 0&ndash;180&deg;, + angular velocity means opening (extending) and &minus; means closing (flexing). Exports can be in degrees or radians (1 rad = 57.3&deg;).</li>
+            <li><strong>Angular kinematics.</strong> Angular velocity (&omega;) and angular acceleration (&alpha;) come from the angles by the same central differences (Robertson et al., 2014, eq. 1.17 and 1.19). To see these steps worked through on a 100 m sprint and a knee angle, open <a href="../kinematic-explainer/" target="_blank" rel="noopener">Position to Motion</a>. Angles are worked out from the filtered coordinates, so they are already smooth. For a joint angle measured 0&ndash;180&deg;, + angular velocity means opening (extending) and &minus; means closing (flexing). Exports can be in degrees or radians (1 rad = 57.3&deg;).</li>
             <li><strong>Event values.</strong> Values &ldquo;at&rdquo; an event come from the digitised frame nearest to it. Cycle time is the time from one event to the next event of the same name, and cycle rate = 60 &divide; cycle time (e.g. cadence in rpm). For running: contact time = touchdown to toe-off of the same foot, flight time = toe-off to the next touchdown, step time = touchdown to the next touchdown, step frequency = 1 &divide; step time, and step length is the horizontal distance between the foot marker at one touchdown and the next. For jumps: jump height from flight time is <span class="formula">h = g t&sup2; &divide; 8</span> and take-off velocity is <span class="formula">v = g t &divide; 2</span>, which assume the body is in the same position at take-off and landing.</li>
             <li><strong>Discrete values</strong> (in the export builder) are taken from each filtered time series: maximum, minimum, the time of each, range (maximum &minus; minimum), mean, and the value at each event.</li>
             <li><strong>Time normalisation and ensemble averages.</strong> Each phase (from a start event to the next end event, e.g. touchdown to toe-off, or one pedal cycle) is resampled to the same number of points (101 by default, so 0, 1, 2&hellip;100%). The filtered data inside the phase are joined with a natural cubic spline (an interpolating spline), which is then read at evenly spaced moments: <span class="formula">t<sub>k</sub> = t<sub>start</sub> + (k &divide; (n &minus; 1)) &times; (t<sub>end</sub> &minus; t<sub>start</sub>)</span>. The ensemble average is the mean (&plusmn; SD) of the phases point by point (Robertson et al., 2014, ch. 1 and 14). A phase is left out of a variable if the markers were not digitised across all of it. Normalising hides how long each phase took, so the phase durations are reported alongside.</li>
@@ -706,6 +707,6 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong loading the tool.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.5.0"></script>
+<script type="module" src="js/app.js?v=2.5.1"></script>
 </body>
 </html>
