@@ -1,8 +1,8 @@
 // Automatic digitising: marker tracking by template matching.
-import { A, $, esc, status, persist, points, fpsReal, isObject } from './state.js?v=2.5.1';
-import { seekAsync, grab, seek } from './video.js?v=2.5.1';
-import { draw, rad, markerHalf, renderChips, updateDigiCount, findCentre } from './overlay.js?v=2.5.1';
-import { BlobTracker } from './blobtrack.js?v=2.5.1';
+import { A, $, esc, status, persist, points, fpsReal, isObject } from './state.js?v=2.5.2';
+import { seekAsync, grab, seek } from './video.js?v=2.5.2';
+import { draw, rad, markerHalf, renderChips, updateDigiCount, findCentre } from './overlay.js?v=2.5.2';
+import { BlobTracker } from './blobtrack.js?v=2.5.2';
 
 // ---------- flags (points the student should check) ----------
 export function clearFlag(f, m) {

@@ -9,14 +9,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.8.0">
+<link rel="stylesheet" href="css/style.css?v=2.8.1">
 </head>
 <body>
 <header class="top">
-  <div>
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
     <h1><img src="icons/icon-192.png" alt="">Force Analysis <span class="muted" id="ver" style="color:#94a3b8;font-weight:400"></span></h1>
     <p>Force&ndash;time analysis from your own force platform files: jumps (including the standing long jump), walking, running, landing, isometric pulls (IMTP) or anything else. Everything runs in your browser and nothing is uploaded.</p>
-  </div>
+  </div></div>
   <div class="actions">
     <label class="btn light filebtn">Add files<input type="file" id="file" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple aria-label="Add force files"></label>
     <select id="demoSel" class="demosel" aria-label="Try a demo">
@@ -457,6 +457,6 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.8.0"></script>
+<script type="module" src="js/app.js?v=2.8.1"></script>
 </body>
 </html>
