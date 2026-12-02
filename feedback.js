@@ -2,7 +2,7 @@
 // Each stays off until its setting below is filled in.
 (() => {
   const FORM = '';    // Microsoft Forms share link
-  const COUNTER = ''; // GoatCounter code (the "xxx" in xxx.goatcounter.com)
+  const COUNTER = 'tommybright'; // GoatCounter code (the "xxx" in xxx.goatcounter.com)
 
   if (COUNTER) {
     const s = document.createElement('script');
