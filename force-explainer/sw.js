@@ -1,5 +1,5 @@
 // Service worker: keeps the explainer working offline. Bump VERSION when you change any file.
-const VERSION = 'fx-2.0.1';
+const VERSION = 'fx-2.0.2';
 const CORE = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'js/app.js', 'data/cmj.json', 'data/sj.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
