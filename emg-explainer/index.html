@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal to Activation</title>
+<meta name="description" content="From raw EMG to a linear envelope, %MVIC and onsets, one step at a time, on a real Nordic hamstring exercise.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">Signal to Activation</h1>
+    <p>From raw EMG to muscle activity, one step at a time.</p>
+  </div></div>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+
+  <div class="layout">
+    <section class="card graphcard">
+      <div class="graphwrap">
+        <canvas id="cv" aria-label="Graph for this step"></canvas>
+      </div>
+      <div class="scrub">
+        <label for="t">Move through time</label>
+        <input type="range" id="t" min="0" max="1000" value="0">
+      </div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+    </section>
+
+    <section class="card stepcard">
+      <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot muted small">Real surface EMG (Delsys Trigno, 1926 Hz): right semitendinosus during two Nordic hamstring reps, with knee flexion MVICs, from the Marjon biomechanics lab. Processed exactly as in EMG Analysis. Works offline once loaded and nothing is uploaded. When you are ready, analyse your own EMG in <a href="../emg-analyser/">EMG Analysis</a>. Built by Dr Tommy Bright, Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/app.js?v=1.0.0"></script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>
