@@ -23,22 +23,39 @@
   };
 
   W.gradient = function (el) {
-    var ex = 0, top = hx('div', null, null, el); R.tabs(top, ['At rest', 'Hard exercise'], function (i) { ex = i; draw(); });
-    var show = 0, b = btn('Show diffusion directions', top, 'ghost sm'); b.style.marginLeft = '12px'; b.addEventListener('click', function () { show = !show; draw(); });
-    var s = D.svgRoot(el, 1320, 470, 'Partial pressures of oxygen and carbon dioxide from the air to the muscle'), g = sv('g', {}, s);
-    var note = hx('div', 'note-box', '', el);
-    function node(x, y, title, o, c) { sv('rect', { x: x, y: y, width: 250, height: 130, rx: 18, fill: C.panel, stroke: C.teal, 'stroke-width': 3 }, g); txt(g, x + 125, y + 36, title, { 'text-anchor': 'middle', 'font-size': 21, 'font-weight': 800 }); txt(g, x + 125, y + 74, 'PO₂ ' + o, { 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 800, fill: C.oxy }); txt(g, x + 125, y + 108, 'PCO₂ ' + c, { 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 800, fill: C.deoxy }); }
-    function arrow(x1, y1, x2, y2, col, lab, lx, ly) { sv('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: col, 'stroke-width': 7, 'marker-end': D.arrowHead(s, D.id('g'), col, 20) }, g); if (lab) txt(g, lx, ly, lab, { 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: col }); }
+    var ex = 0, show = 0, top = hx('div', null, null, el);
+    R.tabs(top, ['At rest', 'Hard exercise'], function (i) { ex = i; draw(); });
+    var tb = btn('Show gradients', top, 'ghost sm'); tb.style.marginLeft = '12px'; tb.addEventListener('click', function () { show = !show; tb.textContent = show ? 'Hide gradients' : 'Show gradients'; draw(); });
+    var s = D.svgRoot(el, 1320, 480, 'Blood loop: partial pressures of oxygen and carbon dioxide in the lungs and in the muscle'), g = sv('g', {}, s);
+    var note = hx('div', 'note-box', '', el); note.style.marginTop = '6px';
+    var ah = D.arrowHead(s, 'gradflow', '#ffffff', 16);
+    function vessel(d, col) { sv('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 50, 'stroke-linejoin': 'round', 'stroke-linecap': 'butt', opacity: .9 }, g); }
+    function flow(d) { sv('path', { d: d, fill: 'none', stroke: '#fff', 'stroke-width': 4, 'marker-end': ah }, g); }
+    function lab(x, y, o, c, anchor, fs) { fs = fs || 22; txt(g, x, y, 'PO₂ ' + o, { 'text-anchor': anchor || 'middle', 'font-size': fs, 'font-weight': 800, fill: C.oxy }); txt(g, x, y + fs + 5, 'PCO₂ ' + c, { 'text-anchor': anchor || 'middle', 'font-size': fs, 'font-weight': 800, fill: C.deoxy }); }
+    function bed(cx, cy, title, o, c, lung) {
+      sv('circle', { cx: cx, cy: cy, r: 92, fill: '#a07896' }, g); sv('circle', { cx: cx, cy: cy, r: 62, fill: lung ? '#eaf6fb' : '#f6d6d6' }, g);
+      txt(g, cx, cy - 22, title, { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800 }); lab(cx, cy + 10, o, c, 'middle', 18);
+    }
+    function arr(x, y1, y2, col, t, tx) { sv('line', { x1: x, y1: y1, x2: x, y2: y2, stroke: col, 'stroke-width': 6, 'marker-end': D.arrowHead(s, D.id('ga'), col, 14) }, g); txt(g, tx, (y1 + y2) / 2 + 6, t, { 'text-anchor': tx < x ? 'end' : 'start', 'font-size': 18, 'font-weight': 800, fill: col }); }
     function draw() {
-      D.clear(g); var v = ex ? '20' : '40', vc = ex ? '60' : '46';
-      node(30, 20, 'Inspired air', '159', '0.3'); node(380, 20, 'Alveoli', ex ? '≈105' : '≈104', '40'); node(730, 20, 'Arterial blood', '≈100', '40');
-      node(730, 300, 'Muscle tissue', ex ? '<15' : '≈40', ex ? '>60' : '≈46'); node(380, 300, 'Mixed venous blood', '≈' + v, '≈' + vc);
-      txt(g, 1160, 90, 'values in mmHg', { 'text-anchor': 'middle', 'font-size': 18, fill: C.muted });
+      D.clear(g); var vP = ex ? '≈20' : '≈40', vC = ex ? '≈60' : '≈46', vp = ex ? 20 : 40, vc = ex ? 60 : 46;
+      vessel('M660,372 H200 V118 H560', '#4a7fd1'); vessel('M760,118 H1120 V372 H760', '#cf4040');
+      flow('M520,372 H330'); flow('M200,300 V220'); flow('M300,118 H400'); flow('M900,118 H1010'); flow('M1120,220 V300'); flow('M1010,372 H900');
+      bed(660, 118, 'Alveoli', '105', '40', 1); bed(660, 372, 'Muscle', vP, vC, 0);
+      txt(g, 660, 16, 'Inspired air: PO₂ 159, PCO₂ 0.3', { 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: C.tealD });
+      arr(630, 184, 206, C.oxy, 'O₂', 620); arr(692, 206, 184, C.deoxy, 'CO₂', 702);
+      arr(630, 284, 306, C.oxy, 'O₂', 620); arr(692, 306, 284, C.deoxy, 'CO₂', 702);
+      txt(g, 380, 176, 'Blood from the body', { 'text-anchor': 'middle', 'font-size': 18, fill: C.muted }); txt(g, 380, 200, '(pulmonary artery)', { 'text-anchor': 'middle', 'font-size': 18, fill: C.muted });
+      lab(380, 50, '40', '46', 'middle'); lab(940, 50, '≈100', '40', 'middle');
+      txt(g, 940, 176, 'To the left heart', { 'text-anchor': 'middle', 'font-size': 18, fill: C.muted }); txt(g, 940, 200, '(pulmonary veins)', { 'text-anchor': 'middle', 'font-size': 18, fill: C.muted });
+      txt(g, 400, 420, 'Systemic veins', { 'text-anchor': 'middle', 'font-size': 18, fill: C.muted }); lab(400, 446, vp === 40 ? '≈40' : '≈20', vC, 'middle');
+      txt(g, 930, 420, 'Systemic arteries', { 'text-anchor': 'middle', 'font-size': 18, fill: C.muted }); lab(930, 446, '≈100', '40', 'middle');
       if (show) {
-        arrow(285, 85, 368, 85, C.oxy, 'O₂ in', 328, 65); arrow(635, 62, 718, 62, C.oxy, 'O₂', 678, 45); arrow(718, 125, 635, 125, C.deoxy, '', 0, 0); arrow(855, 158, 855, 288, C.oxy, 'O₂', 890, 230); arrow(718, 365, 645, 365, C.deoxy, 'CO₂', 682, 345); arrow(505, 288, 505, 158, C.deoxy, 'CO₂ to lungs', 590, 230);
-        txt(g, 1160, 330, 'Lung O₂ gradient', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700 }); txt(g, 1160, 375, '104 − ' + v + ' = ' + (104 - +v) + ' mmHg', { 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 800, fill: C.oxy }); txt(g, 1160, 420, 'CO₂: ' + vc + ' − 40 = ' + (+vc - 40) + ' mmHg', { 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 800, fill: C.deoxy });
+        var b = function (x, y, h, l1, l2) { sv('rect', { x: x, y: y, width: 300, height: 100, rx: 14, fill: '#fff8e3', stroke: C.amber, 'stroke-width': 3 }, g); txt(g, x + 150, y + 28, h, { 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: '#7a5600' }); txt(g, x + 150, y + 58, l1, { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: C.oxy }); txt(g, x + 150, y + 86, l2, { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: C.deoxy }); };
+        b(230, 232, 'Lungs: gradient into the blood', 'O₂: 105 − ' + vp + ' = ' + (105 - vp) + ' mmHg', 'CO₂ out: ' + vc + ' − 40 = ' + (vc - 40) + ' mmHg');
+        b(790, 232, 'Muscle: gradient into the tissue', 'O₂: 100 − ' + vp + ' = ' + (100 - vp) + ' mmHg', 'CO₂ out: ' + vc + ' − 40 = ' + (vc - 40) + ' mmHg');
       }
-      note.innerHTML = show ? (ex ? 'In exercise the muscle uses more O₂ and makes more CO₂, so <b>both gradients grow</b>. With more capillaries open and more blood flow, diffusion rises many times over.' : 'Gases move from <b>high to low</b> partial pressure. At rest about 21 mL O₂ per minute crosses for every 1 mmHg of difference (lung diffusing capacity).') : 'Predict first: which way will O₂ and CO₂ move at each step? Then press <b>Show diffusion directions</b>.';
+      note.innerHTML = show ? (ex ? 'In hard exercise the muscle uses more O₂ and makes more CO₂, so the blood leaving it has <b>lower PO₂ and higher PCO₂</b>. Both gradients grow, so more gas moves.' : 'Gases move from <b>high to low</b> partial pressure. The O₂ gradient (65 mmHg) is much bigger than the CO₂ gradient (6 mmHg), but CO₂ is far more soluble, so it still crosses easily.') : 'Follow the blood round: <b>blue</b> = low in O₂, <b>red</b> = high in O₂. Predict which way O₂ and CO₂ move at each capillary bed, then press <b>Show gradients</b>.';
     }
     draw();
   };
