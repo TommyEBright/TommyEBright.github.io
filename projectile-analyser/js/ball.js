@@ -115,7 +115,7 @@ function predict(P, f) {
 export async function trackBall(getImg, f0, f1, p0, r0, onStep, shouldStop, minScore = 0.5) {
   const dir = f1 >= f0 ? 1 : -1, img0 = await getImg(f0), h = Math.max(5, Math.round(r0 * 1.15));
   const T0 = patch(img0, p0[0], p0[1], h); if (!T0) return { why: 'edge', f: f0 };
-  let Tp = T0, r = r0; const P = [[f0, p0[0], p0[1]]];
+  let Tp = T0, r = r0; const P = [[f0, p0[0], p0[1]]], held = [];
   for (let f = f0 + dir; dir > 0 ? f <= f1 : f >= f1; f += dir) {
     if (shouldStop && shouldStop()) return { why: 'stopped', f: f - dir };
     const img = await getImg(f), pred = predict(P, f), last = P[P.length - 1], step = Math.hypot(pred[0] - last[1], pred[1] - last[2]);
@@ -127,13 +127,19 @@ export async function trackBall(getImg, f0, f1, p0, r0, onStep, shouldStop, minS
     let c = m.p; const b = findBall(img, c, r);
     if (b && Math.hypot(b.c[0] - c[0], b.c[1] - c[1]) < 0.7 * r && b.r > 0.6 * r && b.r < 1.5 * r) { c = b.c; r = 0.8 * r + 0.2 * b.r; }
     if (c[0] < r * 0.6 || c[1] < r * 0.6 || c[0] > img.width - r * 0.6 || c[1] > img.height - r * 0.6) return { why: 'edge', f: f - dir };
-    // a ball in flight keeps moving forwards at a steady rate; if that stalls or reverses, the tracker has latched onto
-    // something else (the ball has left the picture, been caught or landed), so stop here
+    // a ball in flight keeps moving forwards at a steady rate along a smooth path. If it stalls, reverses or jumps off
+    // that path for several frames in a row, the tracker has latched onto something else (the ball has left the picture,
+    // been caught or landed): stop at the last good frame. A frame or two of trouble is held back, then used if it recovers.
+    let stall = false;
     if (P.length >= 8) {
       const vx = []; for (let i = 1; i < P.length; i++) vx.push((P[i][1] - P[i - 1][1]) / (P[i][0] - P[i - 1][0]));
-      const med = vx.slice().sort((a, b) => a - b)[vx.length >> 1], k3 = P[Math.max(0, P.length - 3)], now = (c[0] - k3[1]) / (f - k3[0]);
-      if (Math.abs(med) > 2 && (now * med < 0 || Math.abs(now) < 0.35 * Math.abs(med))) return { why: 'edge', f: f - dir };
+      const med = vx.slice().sort((a, b) => a - b)[vx.length >> 1], now = (c[0] - last[1]) / (f - last[0]);
+      stall = Math.abs(med) > 2 && (now * med < 0 || Math.abs(now) < 0.3 * Math.abs(med));
     }
+    // once the path is known, a point that jumps off it (e.g. half the ball over a bright window) is not trusted either
+    if (P.length >= 12 && Math.hypot(c[0] - pred[0], c[1] - pred[1]) > Math.max(10, 0.6 * r)) stall = true;
+    if (stall) { held.push([f, c, r, m.score]); if (held.length >= 4) return { why: 'edge', f: P[P.length - 1][0] }; continue; }
+    held.forEach(([hf, hc, hr, hs]) => { P.push([hf, hc[0], hc[1]]); onStep(hf, hc, hr, hs); }); held.length = 0;
     P.push([f, c[0], c[1]]); onStep(f, c, r, m.score);
     const t = patch(img, c[0], c[1], h); if (t) Tp = t;
   }

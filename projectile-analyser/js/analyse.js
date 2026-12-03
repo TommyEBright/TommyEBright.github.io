@@ -1,10 +1,10 @@
 // Analyse: a real flight, from video (calibrate and digitise here) or from position data (e.g. a marker exported
 // from Kinematic Analysis), to release speed, angle and height, what they predict, and what-ifs.
 // Coordinates: metres, y up, x in the direction of travel (the tool mirrors the data if the flight goes right to left).
-import { G, rad, deg, fitFlight, polar, pos, tAtHeight, peakRise, fromPolar, range, optimumAngle, minSpeedToTarget, speedForTarget, DEMOS, VIDEO_DEMO, FORCE_DEMO } from './maths.js?v=1.7.0';
-import { findBall, trackBall } from './ball.js?v=1.7.0';
-import { parseForce, analyseSLJ } from './forceplate.js?v=1.7.0';
-import { panel, line, dots, arrow, label, lim, rightMark, fmt, sgn, COL } from './plot.js?v=1.7.0';
+import { G, rad, deg, fitFlight, polar, pos, tAtHeight, peakRise, fromPolar, range, optimumAngle, minSpeedToTarget, speedForTarget, DEMOS, VIDEO_DEMO, FORCE_DEMO } from './maths.js?v=1.8.0';
+import { findBall, trackBall } from './ball.js?v=1.8.0';
+import { parseForce, analyseSLJ } from './forceplate.js?v=1.8.0';
+import { panel, line, dots, arrow, label, lim, rightMark, fmt, sgn, COL } from './plot.js?v=1.8.0';
 
 // Targets: a basketball rim is 45.7 cm across (size 7 ball about 23.8 cm); a netball ring is 38 cm across inside
 // (size 5 ball about 22.4 cm) with no backboard. A line-out has a catch point instead of a ring.
@@ -227,6 +227,7 @@ function measuredPx() { const c = A.cal; return c.a && c.b && c.len > 0 ? Math.h
 function scalePx() { return measuredPx() * (A.cal.k || 1); }
 // Gravity as the ruler: g in pixels per s^2 is known from the flight and g is 9.81 m/s^2, so the scale in the plane
 // of the flight is (g in pixels) / 9.81. Scaling is linear, so one step makes the free fit give exactly 9.81.
+function scatterPx(F) { return Math.max(F.rmsYFree || F.rmsY || 0, F.rmsX || 0) * scalePx(); }
 function gravSet() { return A.src === 'video' && Math.abs((A.cal.k || 1) - 1) > 1e-6; }
 function gravSuggestPx(F) { return Number.isFinite(F.gFree) && F.gFree > 0 ? scalePx() * F.gFree / G : NaN; }
 function useGravity() {
@@ -248,7 +249,9 @@ function gravBox(F) {
       + (A.calBy === 'gravity' ? '' : ' <button type="button" class="btn small ghost" data-gscale="undo">Go back to my measured scale</button>') + '</p></div>';
   }
   if (gClass(F) === 'light-good' || F.n < 8) return '';
-  const sp = gravSuggestPx(F), r = sp / scalePx(), big = Math.abs(r - 1) > 0.35;
+  const sp = gravSuggestPx(F), r = sp / scalePx(), big = Math.abs(r - 1) > 0.35, rmsPx = scatterPx(F);
+  // gravity only makes a good ruler from clean points: scattered points bend the curve
+  if (rmsPx > 3 || F.n < 15) return '<div class="status"><p style="margin:0"><b>Why the check is off:</b> ' + (F.n < 15 ? 'only ' + F.n + ' frames of flight, so gravity cannot be measured precisely enough to check the scale. ' : 'the points scatter about the curve by about ' + fmt(rmsPx, 0) + ' pixels (about ' + fmt(rmsPx / scalePx() * 1000, 0) + ' mm). Gravity is measured from how the path bends, so scattered points, or a few at the end that are off the ball, throw it out even when the scale is right. ') + 'Step through the frames and check every dot sits on the middle of the ball; move or delete any that do not (often the last few, or where the ball passes something bright). ' + (Math.abs(r - 1) > 0.15 ? 'The <b>scale</b> may be out too: the flight suggests roughly ' + fmt(sp, 0) + ' pixels per metre against your ' + fmt(scalePx(), 0) + '. Was the known length in the plane of the throw, not on a back wall or nearer the camera?' : F.n < 15 ? '' : 'Release speed, angle and height use g = 9.81, so they are much less affected than the check suggests.') + '</p></div>';
   return '<div class="status"><p style="margin:0 0 .4rem"><b>The flight says the scale should be ' + fmt(sp, 1) + ' pixels per metre</b>; you set ' + fmt(scalePx(), 1) + ' (' + pct(r) + ' different). '
     + (big ? 'That is a big difference: first check the <b>frame rate</b> (filmed at ' + fmt(A.realFps, 0) + ' fps?) and the <b>release and end frames</b>, because they also change gravity and the scale cannot fix them.' : 'Small differences like this usually come from clicking the ends of the known length, or a known length that is a little nearer or further from the camera than the ball.')
     + '</p>' + (big ? '' : '<button type="button" class="btn small accent" data-gscale="use">Use gravity to set the scale</button> <span class="small muted">Gravity is always 9.81 m/s&sup2;, so the flight itself is the ruler. You can undo it.</span>') + '</div>';
@@ -275,7 +278,24 @@ function buildFromClicks() {
 function applyEvents() {
   const E = A.ev; if (E.rel === null || !N()) return;
   let a = A.fr.findIndex((f) => f >= E.rel), b = -1; for (let i = N() - 1; i >= 0; i--) if (E.end === null || A.fr[i] <= E.end) { b = i; break; }
+  if (E.end === null && a >= 0) b = flightEnd(a, b); // no end marked: stop where the points leave the flight (rim, catch, landing)
   if (a >= 0 && b - a >= 2) { A.rel = a; A.land = b; A.fromEvents = true; A.suggested = false; FITKEY = ''; }
+}
+// Grow the flight from the release one frame at a time; stop at the first point that no longer follows the path of the
+// points so far (more than 4 times the clicking noise off it). Gravity is left free, so a wrong scale does not matter.
+function flightEnd(a, b) {
+  const x = X(), y = A.ry; if (b - a < 14) return b;
+  const d2 = []; for (let i = a + 1; i < b; i++) d2.push(y[i + 1] - 2 * y[i] + y[i - 1]);
+  const sig = Math.max(1e-4, 1.4826 * median(d2.map((q) => Math.abs(q - median(d2)))) / Math.sqrt(6)), px3 = Number.isFinite(scalePx()) ? 3 / scalePx() : 0;
+  const off = (e, j) => { // how far point j is from the path fitted to frames a..e
+    const t = [], xs = [], ys = []; for (let i = a; i <= e; i++) { t.push(A.t[i] - A.t[a]); xs.push(x[i]); ys.push(y[i]); }
+    const F = fitFlight(t, xs, ys); if (!F) return 0;
+    const tt = A.t[j] - A.t[a], lim = Math.max(6 * sig, 4 * Math.max(F.rmsX, F.rmsYFree), px3);
+    return Math.max(Math.abs(x[j] - (F.x0 + F.vx * tt)), Math.abs(y[j] - (F.y0Free + F.vyFree * tt - 0.5 * F.gFree * tt * tt))) / lim;
+  };
+  let e = a + 11;
+  while (e < b) { if (off(e, e + 1) > 1 && (e + 2 > b || off(e, e + 2) > 1)) break; e++; } // two points in a row off the path
+  return e >= b ? b : Math.max(a + 2, e - 1); // one frame back from the first one that left the path, to be safe
 }
 function inWindow() { const E = A.ev; return Object.keys(A.clicks).map(Number).filter((f) => (E.rel === null || f >= E.rel) && (E.end === null || f <= E.end)).length; }
 // ---------- frames for tracking ----------
@@ -1116,12 +1136,12 @@ function welcome(ctx, w, h) {
   line(ctx, P, xs, ys, '#cbd5e1', 2.5, [7, 5]); line(ctx, P, [4.0, 4.6], [3.05, 3.05], '#ea580c', 4);
   label(ctx, 'Choose a demo or open your own file on the right', (P.r.L + P.r.R) / 2, P.r.T + 24, COL.muted, { bold: false });
 }
-function gClass(F) { if (!Number.isFinite(F.gFree)) return 'light-warn'; if (gravSet() || (A.src === 'video' && A.calBy === 'gravity')) { const d = Math.abs((A.cal.k || 1) - 1); return A.calBy === 'gravity' || d < 0.15 ? 'light-good' : d < 0.35 ? 'light-warn' : 'light-bad'; } const d = Math.abs(F.gFree - G); return d < Math.max(0.5, 2 * F.seg) ? 'light-good' : d < 1.2 ? 'light-warn' : 'light-bad'; }
+function gClass(F) { if (!Number.isFinite(F.gFree)) return 'light-warn'; if (gravSet() || (A.src === 'video' && A.calBy === 'gravity')) { const d = Math.abs((A.cal.k || 1) - 1); if (A.calBy === 'gravity' || d <= 0.35) return scatterPx(F) > 3 || F.n < 15 ? 'light-warn' : 'light-good'; return d < 0.1 ? 'light-good' : d < 0.35 ? 'light-warn' : 'light-bad'; } const d = Math.abs(F.gFree - G); return d < Math.max(0.5, 2 * F.seg) ? 'light-good' : d < 1.2 ? 'light-warn' : 'light-bad'; }
 function gBadge(F) { const c = gClass(F); return c === 'light-good' ? '<span style="color:var(--good)">&#10003; close to 9.81</span>' : c === 'light-warn' ? '<span style="color:var(--warn)">check</span>' : '<span style="color:var(--bad)">&#10007; wrong</span>'; }
 function gText(F) {
   if (!Number.isFinite(F.gFree)) return 'Only ' + F.n + ' frames in the air, and the check needs at least 5, so nothing has checked these numbers. Treat them as rough and use the &plusmn; values.';
   const c = gClass(F);
-  if (gravSet()) return A.calBy === 'gravity' ? 'The scale was set from gravity, so the flight gives 9.81 by design. Check the frame rate is right: it is the one thing this cannot correct.' : c === 'light-good' ? 'The scale was set from gravity, and your own measured scale agreed within ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '%, so the frame rate and flight frames look right.' : 'The scale was set from gravity, but your measured scale was ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '% different. Check the frame rate and the release and end frames.';
+  if (gravSet()) return A.calBy === 'gravity' ? (c === 'light-good' ? 'The scale was set from gravity, so the flight gives 9.81 by design. Check the frame rate is right: it is the one thing this cannot correct.' : 'The scale was set from gravity, but ' + (F.n < 15 ? 'with only ' + F.n + ' frames of flight' : 'the points scatter about the curve by about ' + fmt(scatterPx(F), 0) + ' pixels') + ', so that scale could be several per cent out. Check every dot sits on the middle of the ball, or use a known length if there is one in the plane of the throw.') : c === 'light-good' ? 'The scale was set from gravity: the points follow a clean curve, and your measured scale was ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '% different, a normal amount for a clicked length or one slightly off the plane of the throw. The frame rate is the one thing this cannot correct, so check it matches the camera.' : scatterPx(F) > 3 || F.n < 15 ? 'The scale was set from gravity, but ' + (F.n < 15 ? 'with only ' + F.n + ' frames of flight' : 'the points scatter about the curve by about ' + fmt(scatterPx(F), 0) + ' pixels') + ', so that scale could be several per cent out. Check every dot sits on the middle of the ball, or go back to your measured scale.' : 'The scale was set from gravity, but your measured scale was ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '% different. Check the frame rate and the release and end frames.';
   if (c === 'light-good') return 'Close enough: frame rate, scale and flight frames look right.';
   const lo = F.gFree < G, list = '<ul class="small"><li>The <b>frame rate</b> (slow-motion clips: use the rate it was filmed at). A factor of 2 out changes g by a factor of 4.</li><li>The <b>scale</b> (was the known length in the plane of the flight? the right length typed in?).</li><li><b>Release or landing frames</b> that include contact (step 4).</li><li>The camera not <b>side-on</b>, or the ball moving towards it.</li>' + (lo ? '<li>For a light or fast ball, <b>air resistance</b>.</li>' : '') + '</ul>';
   return (c === 'light-warn' ? 'A little off. ' : 'Too far from 9.81 to trust the results yet. ') + 'Things to check:' + list;
