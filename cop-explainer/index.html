@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Force to Footprint</title>
+<meta name="description" content="What the centre of pressure is, how a force plate works it out, why the start and end of a contact are thrown away, how COP is measured, and how it differs from the centre of mass, with real data.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">Force to Footprint</h1>
+    <p>From the force plate&rsquo;s sensors to the centre of pressure under the foot, one step at a time.</p>
+  </div></div>
+  <a class="golink" href="../cop-analyser/">Analyse your own: COP Analysis &rarr;</a>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+  <div class="layout">
+    <section class="card graphcard">
+      <div class="graphwrap"><canvas id="cv" aria-label="Figure for this step"></canvas></div>
+      <div class="tools" id="tools"></div>
+    </section>
+    <section class="card stepcard">
+      <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="foot muted small">Real data: the standing foot in four kicks by one player on a Kistler force plate (1000 Hz). Works offline once loaded and nothing is uploaded. When you are ready, analyse your own trials in <a href="../cop-analyser/">COP Analysis</a>. Created by Dr Tommy Bright, Senior Lecturer in Sports Biomechanics, Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/app.js?v=1.0.0"></script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>

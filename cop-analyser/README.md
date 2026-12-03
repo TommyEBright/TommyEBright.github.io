@@ -8,6 +8,8 @@ First built for the SESD52 lab report question "how does kick type influence Fz,
 
 ## What it does
 
+- **How it works** (v1.3): the header links to the companion explainer, **Force to Footprint** (`../cop-explainer/`), which steps through what COP is, how the plate works it out, why low force is thrown away, the path measures and COP vs centre of mass, with these demo kicks. A trial bar above the graph switches trial without scrolling up. Marjon logo in the header.
+
 - **Load** BioWare text exports (Fz, Ax and Ay needed; Fx, Fy and Tz used when present). Name files after the kick (`Laces_1.txt`) and the kick type and trial are filled in. Demo: four kick types (instep, laces, curler, outside of the boot) by one player, 1000 Hz, Kistler 9286.
 - **Main graph**: forces and COP from foot contact, with stance and the valid-COP stretch shaded, a COP-from-above panel with a moving dot, and a readout that says what the standing leg is doing (landing, braking, late stance, follow-through).
 - **1. Setup**: standing foot and which way the plate's side-to-side axis points (so + can be reported as lateral), bodyweight from the file or a typed mass, which horizontal force is front–back, and whether results run to toe-off or ball contact.

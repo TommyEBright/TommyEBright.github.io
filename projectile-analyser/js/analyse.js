@@ -1,10 +1,10 @@
 // Analyse: a real flight, from video (calibrate and digitise here) or from position data (e.g. a marker exported
 // from Kinematic Analysis), to release speed, angle and height, what they predict, and what-ifs.
 // Coordinates: metres, y up, x in the direction of travel (the tool mirrors the data if the flight goes right to left).
-import { G, rad, deg, fitFlight, polar, pos, tAtHeight, peakRise, fromPolar, range, optimumAngle, minSpeedToTarget, speedForTarget, DEMOS, VIDEO_DEMO, FORCE_DEMO } from './maths.js?v=1.6.0';
-import { findBall, trackBall } from './ball.js?v=1.6.0';
-import { parseForce, analyseSLJ } from './forceplate.js?v=1.6.0';
-import { panel, line, dots, arrow, label, lim, rightMark, fmt, sgn, COL } from './plot.js?v=1.6.0';
+import { G, rad, deg, fitFlight, polar, pos, tAtHeight, peakRise, fromPolar, range, optimumAngle, minSpeedToTarget, speedForTarget, DEMOS, VIDEO_DEMO, FORCE_DEMO } from './maths.js?v=1.7.0';
+import { findBall, trackBall } from './ball.js?v=1.7.0';
+import { parseForce, analyseSLJ } from './forceplate.js?v=1.7.0';
+import { panel, line, dots, arrow, label, lim, rightMark, fmt, sgn, COL } from './plot.js?v=1.7.0';
 
 // Targets: a basketball rim is 45.7 cm across (size 7 ball about 23.8 cm); a netball ring is 38 cm across inside
 // (size 5 ball about 22.4 cm) with no backboard. A line-out has a catch point instead of a ring.
@@ -581,7 +581,7 @@ const OLD = [
         + '<tr><td><b>Release angle</b>, &theta;</td><td class="n">' + pm(p.th, p.sth, 1, 2) + '&deg;</td></tr>'
         + '<tr><td><b>Release height</b>, ' + sub('y', '0') + '</td><td class="n">' + fmt(F.y0, 3) + ' m</td></tr></table>'
         + '<p class="small muted">&plusmn; is the standard error from the fit: how much the value could shift with different clicks of the same frames.</p>'
-        + layer('nums', 'Worked out', '<div class="calc">v = &radic;(' + fmt(F.vx, 2) + '<sup>2</sup> + ' + sgn(F.vy, 2) + '<sup>2</sup>) = &radic;' + fmt(F.vx ** 2 + F.vy ** 2, 2) + ' = <b>' + fmt(p.v, 2) + ' m/s</b></div><div class="calc">&theta; = tan<sup>&minus;1</sup>(' + sgn(F.vy, 2) + ' &divide; ' + fmt(F.vx, 2) + ') = tan<sup>&minus;1</sup>(' + fmt(F.vy / F.vx, 3) + ') = <b>' + sgn(p.th, 1) + '&deg;</b></div><p class="small">Exactly the triangle from Learn steps 4 to 6, with your own numbers.</p>')
+        + layer('nums', 'Worked out', '<div class="calc">v = &radic;(' + fmt(F.vx, 2) + '<sup>2</sup> + ' + sgn(F.vy, 2) + '<sup>2</sup>) = &radic;' + fmt(F.vx ** 2 + F.vy ** 2, 2) + ' = <b>' + fmt(p.v, 2) + ' m/s</b></div><div class="calc">&theta; = tan<sup>&minus;1</sup>(' + sgn(F.vy, 2) + ' &divide; ' + fmt(F.vx, 2) + ') = tan<sup>&minus;1</sup>(' + fmt(F.vy / F.vx, 3) + ') = <b>' + sgn(p.th, 1) + '&deg;</b></div><p class="small">Exactly the triangle from <a href="../projectile-explainer/#2" target="_blank" rel="noopener">Release to Landing</a>, with your own numbers.</p>')
         + (A.truth ? layer('why', 'Demo check', truthHTML(F)) : '')
         + layer('why', 'Limits to keep in mind', '<ul><li><b>Timing of release.</b> The values are for the moment of your release frame. The real release was somewhere between the last frame in the hand and the first free frame (' + fmt(dtv * 1000, 1) + ' ms apart). Moving release by one frame changes ' + sub('v', 'y') + ' by <em>g</em> &times; ' + fmt(dtv, 3) + ' s = ' + fmt(G * dtv, 2) + ' m/s (about ' + fmt(Math.abs(polar(F.vx, F.vy - G * dtv, 0, 0).th - F.pol.th), 1) + '&deg; of angle) and the height by about ' + fmt(Math.abs(F.vy) * dtv * 100, 1) + ' cm. ' + sub('v', 'x') + ' does not change. This is why a high frame rate and a careful release frame matter, and why you should use the same rule for every trial.</li><li><b>2D.</b> Any movement towards or away from the camera is missed and the scale is wrong away from the calibration plane.</li><li><b>Air resistance</b> is ignored. Fine for a shot, a basketball or a body; not for a shuttlecock or a football struck hard.</li>' + (A.task === 'broadjump' ? '<li><b>Centre of mass.</b> Only as good as the body model and the markers it came from.</li>' : '') + '</ul>');
     },

@@ -1,8 +1,8 @@
 // The figure builder (tab "4. Figure"): one trial, conditions compared (one signal or four panels), the centre of pressure
 // path under the foot, or a bar chart of any result. Every choice shows straight away; PNG, SVG or copy.
-import { A, $, esc, fx, download, trialLabel, kickColour, cur } from './state.js?v=1.2.1';
-import { VARS, results, valOf, unitOf, SIG, sigLabel, sigUnit, signal } from './analyse.js?v=1.2.1';
-import { FONTS, canvasG, svgG, axes, range, padRange, line, band, legend, legendH, textW } from './draw.js?v=1.2.1';
+import { A, $, esc, fx, download, trialLabel, kickColour, cur } from './state.js?v=1.3.0';
+import { VARS, results, valOf, unitOf, SIG, sigLabel, sigUnit, signal } from './analyse.js?v=1.3.0';
+import { FONTS, canvasG, svgG, axes, range, padRange, line, band, legend, legendH, textW } from './draw.js?v=1.3.0';
 
 const SIZES = { slide: ['Slide (16:9)', 960, 540], report: ['Report (4:3)', 800, 600], wide: ['Wide and short', 1000, 400], poster: ['Poster (3:2)', 1080, 720], tall: ['Tall', 720, 960], square: ['Square', 800, 800], journal1: ['Journal, one column', 700, 520], journal2: ['Journal, two columns', 1400, 700], custom: ['Custom size', 0, 0] };
 const TYPES = { foot: 'Coach footprint', one: 'One trial', curves: 'Conditions compared', four: 'Four panels', path: 'COP path under the foot', bar: 'Bar chart of a result' };

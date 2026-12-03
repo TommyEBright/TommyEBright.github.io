@@ -4,15 +4,12 @@ Projectile motion for sport and exercise biomechanics students, from the basics 
 
 Runs in the browser, works offline once loaded, nothing is uploaded.
 
-## 1. Learn (6 steps, all on the same free throw)
-Picture first: one big animated or adjustable figure per step, a few plain sentences, the equations and worked numbers behind **Show me the maths**, and a quick check question. Plain words ("forwards", "upwards") come before symbols.
+## Split from the explainer (v1.7)
+How projectile motion works now lives in its own tool, **Release to Landing** (`../projectile-explainer/`), linked from the header: only gravity, the release triangle, forwards and upwards, the position and velocity graphs, making the basket, throwing for distance, the jumper's centre of mass, and from video to numbers. Old `#learn-1` to `#learn-5` links open the matching explainer step; `#learn-6` opens Collect.
 
-1. Once it is thrown, only gravity acts (animated ball with velocity and gravity arrows)
-2. Split the arrow into a triangle (speed and angle sliders; Pythagoras, SOH CAH TOA and Excel tips in the maths)
-3. Forwards stays the same, upwards changes (the ball every 0.1 s with its two arrows)
-4. Make the basket (speed, angle and height sliders, in/long/short, entry angle, room for error, and what +0.1 m/s or +1° is worth)
-5. From video to numbers (noisy clicks appear, the fitted curve and release triangle snap on; clicking-error slider)
-6. **Film it right**: the perfect set-up, as the camera sees it (top) and from above (bottom): side-on, level, 8 to 10 m back, 1 m stick in the plane of the shot, 100 fps or more, tripod. Buttons show what each mistake does (too close, not side-on, stick too near the camera, low frame rate), with a count of frames of flight in shot and what it does to the numbers. Ends with *Try it yourself*.
+## 1. Collect (2 steps)
+1. **Film it right**: the perfect set-up, as the camera sees it (top) and from above (bottom): side-on, level, 8 to 10 m back, 1 m stick in the plane of the shot, 100 fps or more, tripod. Buttons show what each mistake does (too close, not side-on, stick too near the camera, low frame rate), with a count of frames of flight in shot and what it does to the numbers.
+2. **On the day**: a checklist for video (tripod, frame rate and light, the stick in every clip, start before the movement, note each trial, name the files) and for force platforms (zero the plates, 1 s still, 1000 Hz export, centre of mass height not measured by the plate).
 
 Colours never change: forwards orange, upwards purple, the ball's direction blue, gravity red.
 
@@ -24,7 +21,7 @@ Colours never change: forwards orange, upwards purple, the ball's direction blue
 5. **Compare**: every saved trial in a table with groups (e.g. made/missed, cue A/B), group means and SDs, all paths drawn from a common release point, and a report-ready figure and CSV. Trials are kept in this browser only.
 6. **Extra detail (optional)**: release and landing frames with a live gravity check, the fit and residuals, release values with standard errors, what it predicts, what if, and save. For force platform data: the force and velocity traces.
 
-Deep links: `index.html#learn-6` (filming), `index.html#analyse-1`.
+Deep links: `index.html#collect-1` (filming), `index.html#analyse-1`.
 
 ## Demos
 - `demo/demo-free-throw-100fps.mp4`: a drawn, side-on stick-person free throw filmed exactly as Learn step 6 recommends (100 fps, 1920 × 1080, 225 px per metre, drawn at twice the size and scaled down so every edge is sharp, 1 m stick at the left, origin at the free-throw line). Release at frame 95: 6.98 m/s at 52° from 2.10 m; hoop centre 4.225 m ahead and 3.05 m up. All-intra H.264 so frame seeking is exact. Events are set for the demo; *Do it for me* tracks it automatically (mean error under 1 px).
@@ -34,7 +31,7 @@ Deep links: `index.html#learn-6` (filming), `index.html#analyse-1`.
 Replace the drawn video with real footage when there is some: keep the `VIDEO_DEMO` values in `js/maths.js` in step (frame rate, stick and origin pixels, release and end frames).
 
 ## Files
-`index.html`, `css/style.css` (same theme as the other tools), `js/app.js` (page shell), `js/learn.js`, `js/analyse.js`, `js/maths.js` (fits, projectile equations, demos), `js/ball.js` (automatic ball finding and tracking), `js/forceplate.js` (force platform reader and take-off velocity), `js/plot.js` (canvas figures), `sw.js` (offline; bump `VERSION` after any change), `manifest.webmanifest`, `icons/`.
+`index.html`, `css/style.css` (same theme as the other tools), `js/app.js` (page shell), `js/film.js` (Collect), `js/analyse.js`, `js/maths.js` (fits, projectile equations, demos), `js/ball.js` (automatic ball finding and tracking), `js/forceplate.js` (force platform reader and take-off velocity), `js/plot.js` (canvas figures), `sw.js` (offline; bump `VERSION` after any change), `manifest.webmanifest`, `icons/`.
 
 ## Lab camera AVI files
 Browsers cannot play AVI, so Motion JPEG AVIs (e.g. the lab's high-speed cameras: greyscale, 100 or 200 fps) are read directly in the browser: each frame is decoded from the file and the frame rate is taken from the file header, so it is exact and no conversion is needed. Frames without JPEG Huffman tables (allowed in Motion JPEG) get the standard tables added before decoding. Dark footage is brightened automatically for display; the Brightness slider under the video changes it and never affects the clicks. Other AVI codecs still need converting to MP4 (H.264).

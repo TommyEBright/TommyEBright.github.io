@@ -1,10 +1,10 @@
 // Service worker: keeps the app working offline. Bump VERSION when you change any file.
-const VERSION = 'cop-1.2.1';
+const VERSION = 'cop-1.3.0';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/app.js', 'js/state.js', 'js/analyse.js', 'js/draw.js', 'js/figure.js',
   'demo/demo-instep.txt', 'demo/demo-laces.txt', 'demo/demo-curler.txt', 'demo/demo-outside-boot.txt',
-  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/marjon-logo-white.svg'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

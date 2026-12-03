@@ -171,3 +171,13 @@ details.more > summary { margin-top: .4rem; }
 .mcard .mhead span { font-weight: 600; }
 .mcard .mhead b { font-size: 1.15rem; }
 .mcard p { margin: .45rem 0 0; }
+
+/* Marjon logo in the header, the How it works link, collect checklist headings */
+.top .brand { display: flex; align-items: center; gap: 1rem; }
+.top .mlogo { height: 44px; width: auto; flex: none; padding-right: 1rem; border-right: 1px solid rgba(255,255,255,.25); }
+@media (max-width: 600px) { .top .brand { flex-direction: column; align-items: flex-start; gap: .5rem; } .top .mlogo { height: 34px; padding-right: 0; border-right: 0; } }
+a.jbtn.howlink { text-decoration: none; display: inline-flex; align-items: center; border-color: #64748b; }
+a.jbtn.howlink:hover { background: rgba(255,255,255,.1); }
+h3.sub { font-size: .95rem; margin: .9rem 0 .2rem; color: #0f172a; }
+.checklist .chk:not(.done):not(.cur) { color: var(--ink); }
+.checklist .chk:not(.done):not(.cur) > span { color: var(--brand); }

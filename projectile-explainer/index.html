@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release to Landing</title>
+<meta name="description" content="How projectile motion works, picture first: gravity, splitting the release velocity, the graphs, aiming at a target, throwing for distance and the jumper's centre of mass.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">Release to Landing</h1>
+    <p>How projectile motion works, from the release triangle to the landing, one step at a time.</p>
+  </div></div>
+  <div class="modes"><a class="jbtn howlink" href="../projectile-analyser/">Analyse your own: Projectile Motion &rarr;</a></div>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+  <div class="layout">
+    <section class="card viewcard">
+      <div class="card-head"><h2 id="viewTitle">&nbsp;</h2><span class="muted small" id="viewHint"></span></div>
+      <div class="viewwrap" id="plotWrap"><canvas class="main" id="cv" aria-label="Interactive figure"></canvas></div>
+      <div class="viewtools" id="viewTools"></div>
+    </section>
+    <section class="card stepcard" aria-live="polite">
+      <div class="card-head"><h2 id="stepTitle"></h2><span class="muted small" id="stepCount"></span></div>
+      <div class="card-body">
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="foot muted small">Release to Landing explains how projectile motion works. When you are ready, film and measure your own throws and jumps in <a href="../projectile-analyser/">Projectile Motion</a>. Works offline once loaded; nothing is uploaded. Created by Dr Tommy Bright, Senior Lecturer in Sports Biomechanics, Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/app.js?v=1.0.0"></script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>

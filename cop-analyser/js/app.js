@@ -1,8 +1,8 @@
 // Page shell: files, session, the main graph, Setup, Points, Results, Compare, Export, Centre of pressure, dialogs.
-import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.2.1';
-import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.2.1';
-import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.2.1';
-import { renderFigure, openFigure } from './figure.js?v=1.2.1';
+import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.0';
+import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.0';
+import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.0';
+import { renderFigure, openFigure } from './figure.js?v=1.3.0';
 
 const UI = FONTS['System UI'];
 A.set = loadSettings();
@@ -50,7 +50,21 @@ async function demo(k) {
 $('demoSel').addEventListener('change', function () { const k = this.value; this.value = ''; if (k) demo(k); });
 
 // ---------- session ----------
+// the bar above the graph: switch trial without scrolling up to the session table
+function renderTrialBar() {
+  const el = $('trialBar'), T = A.trials; if (!el) return;
+  if (T.length < 2) { el.innerHTML = ''; return; }
+  const k = A.cur;
+  el.innerHTML = '<div class="tb-row"><span class="tb-lab">Trial</span><button type="button" class="btn small ghost" id="tbPrev"' + (k > 0 ? '' : ' disabled') + ' title="Previous trial">&lsaquo;</button>'
+    + '<select id="tbSel" class="mini" aria-label="Open trial">' + T.map((t, i) => '<option value="' + i + '"' + (i === k ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(trialLabel(t)) + '</option>').join('') + '</select>'
+    + '<button type="button" class="btn small ghost" id="tbNext"' + (k < T.length - 1 ? '' : ' disabled') + ' title="Next trial">&rsaquo;</button><span class="muted small">' + (k + 1) + ' of ' + T.length + '</span>'
+    + '<span class="dot" style="background:' + kickColour(T[k].labels.kick) + ';margin-left:.4rem"></span><span class="small">' + esc(T[k].labels.kick || 'no condition') + '</span></div>';
+  const open = (i) => { if (i >= 0 && i < T.length && i !== A.cur) { A.cur = i; A.view = null; A.cursor = -1; A.pinned = false; refreshAll(); } };
+  $('tbSel').addEventListener('change', function () { open(+this.value); });
+  $('tbPrev').addEventListener('click', () => open(k - 1)); $('tbNext').addEventListener('click', () => open(k + 1));
+}
 function renderSession() {
+  renderTrialBar();
   const T = A.trials;
   $('sesCount').textContent = T.length ? '(' + T.length + ' trial' + (T.length > 1 ? 's' : '') + ')' : '';
   $('sesNext').disabled = T.length < 2;

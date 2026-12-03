@@ -1,15 +1,16 @@
-// Projectile Motion: the page shell. Two parts, Learn and Analyse, each a list of steps. A step has a title, a body
+// Projectile Motion: the page shell. Two parts, Collect (filming and recording) and Analyse, each a list of steps.
+// How projectile motion works is taught in the separate explainer, Release to Landing (../projectile-explainer/). A step has a title, a body
 // (HTML for the right-hand card), an optional quick check, and either a figure drawn on the canvas or the video stage.
-import { hidpi } from './plot.js?v=1.6.0';
-import { LEARN } from './learn.js?v=1.6.0';
-import { ANALYSE } from './analyse.js?v=1.6.0';
+import { hidpi } from './plot.js?v=1.7.0';
+import { COLLECT } from './film.js?v=1.7.0';
+import { ANALYSE } from './analyse.js?v=1.7.0';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const $ = (id) => document.getElementById(id);
-const PARTS = { learn: LEARN, analyse: ANALYSE };
-const S = { mode: 'learn', step: { learn: 0, analyse: 0 }, seen: {} };
+const PARTS = { collect: COLLECT, analyse: ANALYSE };
+const S = { mode: 'collect', step: { collect: 0, analyse: 0 }, seen: {} };
 const app = { $, redraw, render, go: (k) => go(k), setMode, S };
-LEARN.init(app); ANALYSE.init(app);
+COLLECT.init(app); ANALYSE.init(app);
 
 function part() { return PARTS[S.mode]; }
 function cur() { return part().steps()[S.step[S.mode]]; }
@@ -22,7 +23,7 @@ function render() {
     return '<button type="button" data-s="' + i + '"' + (off ? ' disabled' : '') + ' class="' + (i === k ? 'cur' : S.seen[S.mode + i] ? 'done' : '') + '">' + (i + 1) + '. ' + (x.short || x.title) + '</button>';
   }).join('');
   $('stepTitle').textContent = (k + 1) + '. ' + s.title;
-  $('stepCount').textContent = (S.mode === 'learn' ? 'Learn' : 'Analyse') + ', step ' + (k + 1) + ' of ' + st.length;
+  $('stepCount').textContent = (S.mode === 'collect' ? 'Collect' : 'Analyse') + ', step ' + (k + 1) + ' of ' + st.length;
   $('viewTitle').textContent = s.view === 'stage' ? 'Video' : (s.figTitle ? s.figTitle() : s.title);
   $('viewHint').textContent = s.hint ? s.hint() : '';
   const stage = s.view === 'stage';
@@ -32,8 +33,8 @@ function render() {
   const nk = nextOn(k, 1), pk = nextOn(k, -1), nx = nk >= 0 ? st[nk] : null;
   $('back').disabled = pk < 0;
   $('next').disabled = !nx || (s.canNext && !s.canNext());
-  $('next').innerHTML = k < st.length - 1 ? 'Next &rarr;' : (S.mode === 'learn' ? 'Now analyse &rarr;' : 'Done');
-  if (!nx && S.mode === 'learn') $('next').disabled = false;
+  $('next').innerHTML = k < st.length - 1 ? 'Next &rarr;' : (S.mode === 'collect' ? 'Now analyse &rarr;' : 'Done');
+  if (!nx && S.mode === 'collect') $('next').disabled = false;
   S.seen[S.mode + k] = true;
   wireQuiz(s);
   if (s.wire) s.wire();
@@ -67,7 +68,7 @@ function setMode(m, k) { if (cur().leave) cur().leave(); S.mode = m; if (k !== u
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 $('progress').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b && !b.disabled) go(+b.dataset.s); });
 $('back').addEventListener('click', () => go(nextOn(S.step[S.mode], -1)));
-$('next').addEventListener('click', () => { const st = part().steps(); if (S.step[S.mode] === st.length - 1 && S.mode === 'learn') { setMode('analyse'); return; } go(nextOn(S.step[S.mode], 1)); });
+$('next').addEventListener('click', () => { const st = part().steps(); if (S.step[S.mode] === st.length - 1 && S.mode === 'collect') { setMode('analyse'); return; } go(nextOn(S.step[S.mode], 1)); });
 
 // pointer events on the figure canvas go to the current step (in CSS pixels)
 const cv = $('cv');
@@ -80,10 +81,12 @@ cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', sto
 cv.addEventListener('pointerleave', () => { const s = cur(); if (!dragging && s.hover && s.hover(NaN, NaN)) redraw(); });
 window.addEventListener('resize', () => redraw());
 
-// deep links: #learn-4, #analyse-2
+// deep links: #collect-1, #analyse-2 (old #learn-N links open How it works, except #learn-6, the filming step)
 (function start() {
   $('ver').textContent = 'v' + VERSION;
-  const m = /^#(learn|analyse)-(\d+)$/.exec(location.hash);
+  const old = /^#learn-([1-5])$/.exec(location.hash); if (old) { location.replace('../projectile-explainer/#' + [0, 1, 2, 3, 5, 8][+old[1]]); return; }
+  if (location.hash === '#learn-6') { try { history.replaceState(null, '', '#collect-1'); } catch (e) { /* ignore */ } }
+  const m = /^#(collect|analyse)-(\d+)$/.exec(location.hash);
   if (m) { S.mode = m[1]; S.step[m[1]] = Math.max(0, Math.min(PARTS[m[1]].steps().length - 1, +m[2] - 1)); if (PARTS[m[1]].steps()[S.step[m[1]]].enabled && !PARTS[m[1]].steps()[S.step[m[1]]].enabled()) S.step[m[1]] = 0; }
   render();
 })();
