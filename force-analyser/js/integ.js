@@ -1,7 +1,7 @@
 // Tab 4: force -> net force -> acceleration -> velocity -> displacement, step by step, with the trial's own numbers.
-import { A, $, COL } from './state.js?v=2.9.2';
-import { Chart, frame, axes, line, range, band, vline, halo, dot, fillBetween } from './plot.js?v=2.9.2';
-import { integrateForward, integrateBackward, G } from './maths.js?v=2.9.2';
+import { A, $, COL } from './state.js?v=2.9.3';
+import { Chart, frame, axes, line, range, band, vline, halo, dot, fillBetween } from './plot.js?v=2.9.3';
+import { integrateForward, integrateBackward, G } from './maths.js?v=2.9.3';
 
 let P = [];
 let alt = null; // what-if bodyweight error

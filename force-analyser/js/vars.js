@@ -1,6 +1,6 @@
 // Every variable the tool reports: name, phase, level, units, how it is worked out (with the trial's own numbers).
 // Levels: 1 Foundation (Level 4), 2 Intermediate (Level 5), 3 Advanced (Level 6 and MSc).
-import { G, area, mean, argmax, argmin } from './maths.js?v=2.9.2';
+import { G, area, mean, argmax, argmin } from './maths.js?v=2.9.3';
 
 const f = (x, d) => (x === null || x === undefined || !Number.isFinite(x) ? '&ndash;' : x.toFixed(d));
 const fs3 = (x) => f(x, 3);
@@ -124,8 +124,8 @@ export function computeVars(R, set) {
       const rfd = (F[zero] - F[vMin]) / bt;
       add({ key: 'brk_rfd', name: 'Braking RFD (rate of force development)', short: 'Braking RFD', group: 'Braking', level: 3, type: 'rfd', value: rfd,
         how: 'Change in force across the braking phase &divide; its duration = (' + N0(F[zero]) + ' &minus; ' + N0(F[vMin]) + ') &divide; ' + fs3(bt) + ' = ' + N0(rfd) + ' N/s.' });
-      add({ key: 'f0v', name: 'Force at zero velocity', group: 'Braking', level: 3, type: 'force', value: F[zero],
-        how: 'Force at the lowest point, where velocity = 0: ' + N0(F[zero]) + ' N at ' + fs3(T(zero)) + ' s.' });
+      add({ key: 'f0v', name: 'Force at the start of propulsion', short: 'Start-of-propulsion force', group: 'Propulsion', level: 2, type: 'force', value: F[zero],
+        how: 'Force at the lowest point, where velocity = 0 and the push upwards begins: ' + N0(F[zero]) + ' N at ' + fs3(T(zero)) + ' s, ' + N2(F[zero] / BW) + ' &times; bodyweight. Also called force at zero velocity.' });
       add({ key: 'depth', name: 'Countermovement depth', group: 'Braking', level: 2, type: 'disp', value: -s[zero],
         how: 'How far the centre of mass dropped: displacement at the lowest point = ' + fs3(s[zero]) + ' m, so the depth is ' + N1(-s[zero] * 100) + ' cm. It comes from integrating velocity (the area under the velocity curve).' });
       const pbI = argmin(P, vMin, zero + 1);
@@ -167,8 +167,8 @@ export function computeVars(R, set) {
     add({ key: 'prop_t', name: 'Propulsion duration', group: 'Propulsion', level: 1, type: 'time', value: pt,
       how: 'The start of the push to take-off: ' + fs3(T(TO)) + ' &minus; ' + fs3(T(onset)) + ' = ' + fs3(pt) + ' s. A squat jump starts from a still squat, so the push begins at the start of movement.' });
     add({ key: 'prop_pf', name: 'Peak propulsive force', group: 'Propulsion', level: 2, type: 'force', value: F[pI], how: 'The biggest force from the start of the push to take-off: ' + N0(F[pI]) + ' N at ' + fs3(T(pI)) + ' s.' });
-    add({ key: 'f_start', name: 'Force at the start of the push', short: 'Start-of-push force', group: 'Propulsion', level: 2, type: 'force', value: F[onset],
-      how: 'Force when the push starts (the start of movement): ' + N0(F[onset]) + ' N at ' + fs3(T(onset)) + ' s, ' + N2(F[onset] / BW) + ' &times; bodyweight. From a still squat this is close to bodyweight. Compare it with Force at zero velocity in a countermovement jump, which is where that jump&rsquo;s push starts.' });
+    add({ key: 'f0v', name: 'Force at the start of propulsion', short: 'Start-of-propulsion force', group: 'Propulsion', level: 2, type: 'force', value: F[onset],
+      how: 'Force when the push starts (the start of movement): ' + N0(F[onset]) + ' N at ' + fs3(T(onset)) + ' s, ' + N2(F[onset] / BW) + ' &times; bodyweight. Velocity is zero here too. From a still squat this is close to bodyweight. Compare it with Force at zero velocity in a countermovement jump, which is where that jump&rsquo;s push starts.' });
     add({ key: 'prop_mf', name: 'Mean propulsive force', group: 'Propulsion', level: 2, type: 'force', value: mpf,
       how: 'The average of every force sample from the start of the push to take-off = ' + N0(mpf) + ' N.' });
     const pImp = area(F, dt, onset, TO, meth, BW);
@@ -224,6 +224,7 @@ export function computeVars(R, set) {
         how: 'Peak braking force &divide; countermovement depth = ' + N0(F[impI]) + ' N &divide; ' + fs3(dep) + ' m = ' + f(F[impI] / dep / 1000, 1) + ' kN/m. Stiffer means less give for the same force.' });
       add({ key: 'prop_t', name: 'Propulsion duration', group: 'Propulsion', level: 2, type: 'time', value: pt, how: 'The lowest point to take-off: ' + fs3(T(TO)) + ' &minus; ' + fs3(T(low)) + ' = ' + fs3(pt) + ' s.' });
       const pI = argmax(F, low, TO);
+      add({ key: 'f0v', name: 'Force at the start of propulsion', short: 'Start-of-propulsion force', group: 'Propulsion', level: 2, type: 'force', value: F[low], how: 'Force at the lowest point, where velocity = 0 and the push upwards begins: ' + N0(F[low]) + ' N at ' + fs3(T(low)) + ' s, ' + N2(F[low] / BW) + ' &times; bodyweight.' });
       add({ key: 'prop_pf', name: 'Peak propulsive force', group: 'Propulsion', level: 2, type: 'force', value: F[pI], how: 'The biggest force from the lowest point to take-off: ' + N0(F[pI]) + ' N.' });
       const pImp = area(F, dt, low, TO, meth, BW);
       add({ key: 'prop_imp', name: 'Propulsive impulse (net)', group: 'Propulsion', level: 2, type: 'imp', value: pImp,
