@@ -57,7 +57,10 @@ function fit() {
   const f = flight(), F = fitFlight(f.t, f.x, f.y, minSigma()); if (!F) return null;
   F.pol = polar(F.vx, F.vy, F.sevx, F.sevy); F.f = f;
   F.dt = A.t.length > 1 ? (A.t[A.t.length - 1] - A.t[0]) / (A.t.length - 1) : 0;
-  FIT = F; return F;
+  FIT = F;
+  // no measured length: the flight sets the scale as soon as there are enough frames
+  if (A.calBy === 'gravity' && !fit.busy && F.n >= 8 && Number.isFinite(F.gFree) && F.gFree > 0 && Math.abs(F.gFree / G - 1) > 1e-4) { fit.busy = true; useGravity(); fit.busy = false; return fit(); }
+  return F;
 }
 // smallest believable position error: about 1.5 pixels of clicking on video, 3 mm for imported data
 function minSigma() { return A.src === 'video' && calibrated() ? 1.5 / scalePx() : 0.003; }
@@ -81,7 +84,7 @@ function suggest() {
     if (best && b - a <= best[1] - best[0]) break;
     const t = [], xs = [], ys = []; for (let i = a; i <= b; i++) { t.push(A.t[i] - A.t[a]); xs.push(x[i]); ys.push(y[i]); }
     const F = fitFlight(t, xs, ys); if (!F) continue;
-    if (Math.abs(F.gFree - G) < 0.6 + 2 * F.seg && F.rmsYFree < tol && F.rmsX < tol * 1.3 && maxAbs(F.resY) < 3.5 * tol) { best = [a, b]; break; }
+    if (F.gFree > 0 && Math.abs(F.gFree / G - 1) < 0.4 && F.rmsYFree < tol && F.rmsX < tol * 1.3 && maxAbs(F.resY) < 3.5 * tol) { best = [a, b]; break; }
   }
   if (!best) return false;
   // Refine: fit the middle of the flight (g fixed), then walk out from it and keep frames that still sit on that
@@ -219,7 +222,42 @@ function showFrame(f) { const [lo, hi] = span(); A.frame = Math.max(lo, Math.min
   if (A.avi) { const tok = ++A.avi.tok, fr = A.frame; A.pending = true; aviFrame(fr).then((bm) => { if (tok !== A.avi.tok) return; A.pending = false; frameCv.width = bm.width; frameCv.height = bm.height; frameCv.getContext('2d').drawImage(bm, 0, 0); drawStage(); }); return; }
   const vd = $('vid'); const tt = (A.frame + 0.5) / A.fileFps; if (Math.abs(vd.currentTime - tt) < 1e-4 && !vd.seeking) { grab(); drawStage(); } else { A.pending = true; drawStage(); clearTimeout(A.pendT); A.pendT = setTimeout(() => { A.pending = false; grab(); drawStage(); }, 1500); vd.currentTime = tt; } }
 function grab() { const vd = $('vid'); if (!A.vw) return; frameCv.width = A.vw; frameCv.height = A.vh; frameCv.getContext('2d').drawImage(vd, 0, 0, A.vw, A.vh); }
-function scalePx() { const c = A.cal; return c.a && c.b && c.len > 0 ? Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) / c.len : NaN; }
+function measuredPx() { const c = A.cal; return c.a && c.b && c.len > 0 ? Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) / c.len : NaN; }
+// the scale in use: the measured one, times a correction when gravity has been used to set it
+function scalePx() { return measuredPx() * (A.cal.k || 1); }
+// Gravity as the ruler: g in pixels per s^2 is known from the flight and g is 9.81 m/s^2, so the scale in the plane
+// of the flight is (g in pixels) / 9.81. Scaling is linear, so one step makes the free fit give exactly 9.81.
+function gravSet() { return A.src === 'video' && Math.abs((A.cal.k || 1) - 1) > 1e-6; }
+function gravSuggestPx(F) { return Number.isFinite(F.gFree) && F.gFree > 0 ? scalePx() * F.gFree / G : NaN; }
+function useGravity() {
+  const F = fit(); if (!F || !Number.isFinite(F.gFree) || F.gFree <= 0) return false;
+  const keep = [A.rel, A.land, A.suggested, A.fromEvents];
+  A.cal.k = (A.cal.k || 1) * F.gFree / G; FITKEY = '';
+  buildFromClicks(); [A.rel, A.land, A.suggested, A.fromEvents] = keep; FITKEY = ''; return true;
+}
+function undoGravity() { const keep = [A.rel, A.land, A.suggested, A.fromEvents]; A.cal.k = 1; FITKEY = ''; buildFromClicks(); [A.rel, A.land, A.suggested, A.fromEvents] = keep; FITKEY = ''; }
+// what to show when the check is off, or when gravity set the scale
+function gravBox(F) {
+  if (A.src !== 'video' || !Number.isFinite(F.gFree)) return '';
+  const mp = measuredPx(), pct = (r) => fmt(Math.abs(r - 1) * 100, 0) + '%';
+  if (gravSet()) {
+    const r = A.cal.k, big = Math.abs(r - 1) > 0.35;
+    return '<div class="' + (big ? 'light-warn' : 'status') + '"><p style="margin:0"><b>Scale set from gravity:</b> ' + fmt(scalePx(), 1) + ' pixels per metre, worked out from the flight itself.'
+      + (A.calBy === 'gravity' ? '' : ' Your measured scale was ' + fmt(mp, 1) + ' pixels per metre (' + pct(r) + ' different).')
+      + (big ? ' That is a big difference, so check the <b>frame rate</b> and the <b>release and end frames</b>: they also change gravity, and the scale cannot fix them.' : '')
+      + (A.calBy === 'gravity' ? '' : ' <button type="button" class="btn small ghost" data-gscale="undo">Go back to my measured scale</button>') + '</p></div>';
+  }
+  if (gClass(F) === 'light-good' || F.n < 8) return '';
+  const sp = gravSuggestPx(F), r = sp / scalePx(), big = Math.abs(r - 1) > 0.35;
+  return '<div class="status"><p style="margin:0 0 .4rem"><b>The flight says the scale should be ' + fmt(sp, 1) + ' pixels per metre</b>; you set ' + fmt(scalePx(), 1) + ' (' + pct(r) + ' different). '
+    + (big ? 'That is a big difference: first check the <b>frame rate</b> (filmed at ' + fmt(A.realFps, 0) + ' fps?) and the <b>release and end frames</b>, because they also change gravity and the scale cannot fix them.' : 'Small differences like this usually come from clicking the ends of the known length, or a known length that is a little nearer or further from the camera than the ball.')
+    + '</p>' + (big ? '' : '<button type="button" class="btn small accent" data-gscale="use">Use gravity to set the scale</button> <span class="small muted">Gravity is always 9.81 m/s&sup2;, so the flight itself is the ruler. You can undo it.</span>') + '</div>';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gscale]'); if (!b) return;
+  if (b.dataset.gscale === 'use') useGravity(); else undoGravity();
+  app.render();
+});
 function toWorld(p) { const s = scalePx(), o = A.cal.o; return [(p[0] - o[0]) / s, (o[1] - p[1]) / s]; }
 function toPx(wx, wy) { const s = scalePx(), o = A.cal.o; return [o[0] + wx * s, o[1] - wy * s]; }
 function calibrated() { return Number.isFinite(scalePx()) && !!A.cal.o; }
@@ -275,7 +313,7 @@ async function runTrack() {
   }, () => A.stopReq);
   A.busy = false; buildFromClicks();
   if (res.why === 'done') { A.trkDone = true; A.trkMsg = '&#10003; Tracked the ball from frame ' + start + ' to the end frame (' + end + '). Step through to check the dots sit on the ball.'; }
-  else if (res.why === 'edge') { A.trkDone = true; A.trkMsg = 'The ball reached the edge of the picture at frame ' + res.f + ', so tracking stopped there. That is fine: the tool uses what it has.'; }
+  else if (res.why === 'edge') { A.trkDone = true; A.trkMsg = 'The ball left the picture (or stopped moving forwards) after frame ' + res.f + ', so tracking stopped there. That is fine: the tool uses what it has. Step back a few frames to check the last dots sit on the ball.'; }
   else if (res.why === 'stopped') A.trkMsg = 'Stopped at frame ' + res.f + '. Press <b>Carry on tracking</b> to continue.';
   else { A.trkMsg = '&#9888; Lost the ball at frame ' + res.f + ' (it may be blurred or hidden). <b>Click the ball on this frame</b>, then press <b>Carry on tracking</b>. Or switch to <b>Manual</b>.'; A.frame = res.f; }
   showFrame(A.frame); app.render();
@@ -288,8 +326,9 @@ function drawStage() {
   drawBright(c, () => c.drawImage(frameCv, 0, 0), A.vw, A.vh);
   const dot = (p, col, r = 5) => { c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2 * u; c.beginPath(); c.arc(p[0], p[1], r * u, 0, 2 * Math.PI); c.fill(); c.stroke(); };
   const cal = A.cal;
-  if (cal.a) dot(cal.a, '#facc15', 6); if (cal.b) dot(cal.b, '#facc15', 6);
-  if (cal.a && cal.b) { c.strokeStyle = '#facc15'; c.lineWidth = 3 * u; c.beginPath(); c.moveTo(...cal.a); c.lineTo(...cal.b); c.stroke(); txt(c, fmt(cal.len, 2) + ' m', (cal.a[0] + cal.b[0]) / 2 + 12 * u, (cal.a[1] + cal.b[1]) / 2, '#facc15', u, 'left'); }
+  const gv = A.calBy === 'gravity';
+  if (cal.a && !gv) dot(cal.a, '#facc15', 6); if (cal.b && !gv) dot(cal.b, '#facc15', 6);
+  if (cal.a && cal.b && !gv) { c.strokeStyle = '#facc15'; c.lineWidth = 3 * u; c.beginPath(); c.moveTo(...cal.a); c.lineTo(...cal.b); c.stroke(); txt(c, fmt(cal.len, 2) + ' m', (cal.a[0] + cal.b[0]) / 2 + 12 * u, (cal.a[1] + cal.b[1]) / 2, '#facc15', u, 'left'); }
   if (cal.o) { c.strokeStyle = '#22d3ee'; c.lineWidth = 2.5 * u; const o = cal.o, L = 18 * u; c.beginPath(); c.moveTo(o[0] - L, o[1]); c.lineTo(o[0] + L, o[1]); c.moveTo(o[0], o[1] - L); c.lineTo(o[0], o[1] + L); c.stroke(); txt(c, 'origin (0, 0)', o[0] + 8 * u, o[1] - 14 * u, '#22d3ee', u, 'left'); }
   if (A.targetPx) { c.strokeStyle = '#fb923c'; c.lineWidth = 3 * u; c.beginPath(); c.arc(A.targetPx[0], A.targetPx[1], 9 * u, 0, 2 * Math.PI); c.stroke(); txt(c, 'target', A.targetPx[0], A.targetPx[1] - 18 * u, '#fb923c', u); }
   const fs = Object.keys(A.clicks).map(Number).sort((p, q) => p - q);
@@ -307,7 +346,7 @@ function drawStage() {
   const tags = []; if (A.ev.rel === A.frame) tags.push('RELEASE'); if (A.ev.end === A.frame) tags.push('END'); A.ev.extra.forEach((x) => { if (x.f === A.frame) tags.push(x.name.toUpperCase()); });
   if (tags.length) txt(c, tags.join(' \u00b7 '), A.vw - 12 * u, 22 * u, '#4ade80', u * 1.2, 'right', true);
   txt(c, 'Frame ' + A.frame + ' of ' + (A.nF - 1) + (A.trim && evFrames().length >= 2 ? '  (showing ' + span()[0] + ' to ' + span()[1] + ')' : '') + '  ·  ' + fmt(A.frame / A.realFps, 3) + ' s', 12 * u, 22 * u, '#fff', u, 'left', true);
-  const mt = { calBall: '1. Click the ball (on a sharp frame)', calA: A.calBy === 'ballEdges' ? '1. Click the left edge of the ball' : '1. Click one end of the known length', calB: A.calBy === 'ballEdges' ? '2. Now click its right edge' : '2. Now click the other end', o: '3. Click the floor where you want 0 m', dig: A.pending ? 'Loading the next frame…' : A.busy ? '' : A.ev.rel === null ? 'Find the frame where the ball has just left the hand, then click the ball' : A.clicks[A.frame] ? '' : 'Click the middle of the ball', target: A.task === 'lineout' ? '4. Click the catcher\u2019s hands' : '4. Click the middle of the ' + ringOf().what }[A.mode];
+  const mt = { calBall: '1. Click the ball (on a sharp frame)', calA: A.calBy === 'ballEdges' ? '1. Click the left edge of the ball' : '1. Click one end of the known length', calB: A.calBy === 'ballEdges' ? '2. Now click its right edge' : '2. Now click the other end', o: A.calBy === 'gravity' ? 'Click the floor where you want 0 m' : '3. Click the floor where you want 0 m', dig: A.pending ? 'Loading the next frame…' : A.busy ? '' : A.ev.rel === null ? 'Find the frame where the ball has just left the hand, then click the ball' : A.clicks[A.frame] ? '' : 'Click the middle of the ball', target: A.task === 'lineout' ? '4. Click the catcher\u2019s hands' : '4. Click the middle of the ' + ringOf().what }[A.mode];
   if (mt) txt(c, mt, A.vw / 2, 70 * u, '#fde047', u * 1.6, 'center', true);
   const s = document.getElementById('frameNo'); if (s) s.textContent = A.frame; const s2 = document.getElementById('frameNo2'); if (s2) s2.textContent = A.frame;
   const k = document.getElementById('clickCount'); if (k) k.textContent = fs.length;
@@ -349,9 +388,9 @@ function stageClick(e) {
   if (!A.vw) return; const p = stagePt(e).map((q) => Math.round(q * 10) / 10);
   if (A.mode === 'calBall') {
     const im = frameCv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, A.vw, A.vh), b = findBall(im, p, 14);
-    if (b) { A.cal.a = [b.c[0] - b.r, b.c[1]]; A.cal.b = [b.c[0] + b.r, b.c[1]]; A.ballR = b.r; A.mode = 'x'; } else { A.calBy = 'ballEdges'; A.mode = 'calA'; app.render(); return; }
-  } else if (A.mode === 'calA') { A.cal.a = p; A.mode = 'x'; }
-  else if (A.mode === 'calB') { A.cal.b = p; A.mode = 'x'; }
+    if (b) { A.cal.a = [b.c[0] - b.r, b.c[1]]; A.cal.b = [b.c[0] + b.r, b.c[1]]; A.cal.k = 1; A.ballR = b.r; A.mode = 'x'; } else { A.calBy = 'ballEdges'; A.mode = 'calA'; app.render(); return; }
+  } else if (A.mode === 'calA') { A.cal.a = p; A.cal.k = 1; A.mode = 'x'; }
+  else if (A.mode === 'calB') { A.cal.b = p; A.cal.k = 1; A.mode = 'x'; }
   else if (A.mode === 'o') { A.cal.o = p; A.mode = 'x'; }
   else if (A.mode === 'target') { A.targetPx = p; A.mode = 'x'; }
   else if (A.mode === 'dig') {
@@ -485,7 +524,7 @@ const OLD = [
       wireFrameTools();
       $('fileFps').addEventListener('change', (e) => { A.fileFps = Math.max(1, +e.target.value || 30); A.nF = Math.max(1, Math.round($('vid').duration * A.fileFps)); showFrame(A.frame); buildFromClicks(); app.render(); });
       $('realFps').addEventListener('change', (e) => { A.realFps = Math.max(1, +e.target.value || A.fileFps); buildFromClicks(); app.render(); });
-      $('calLen').addEventListener('change', (e) => { A.cal.len = Math.max(0.001, +e.target.value || 1); buildFromClicks(); app.render(); });
+      $('calLen').addEventListener('change', (e) => { A.cal.len = Math.max(0.001, +e.target.value || 1); A.cal.k = 1; buildFromClicks(); app.render(); });
       $('bCal').addEventListener('click', () => { A.mode = 'calA'; app.render(); });
       $('bOrig').addEventListener('click', () => { A.mode = 'o'; app.render(); });
       $('bTgt').addEventListener('click', () => { A.mode = 'target'; app.render(); });
@@ -523,7 +562,7 @@ const OLD = [
         + (A.suggested ? '<div class="status">The tool has <b>suggested</b> these frames, from where the data stop looking like a clean projectile, then moved in by about 15 ms at each end to be safe. Check them against the video, and move them if needed.</div>' : A.fromEvents ? '<div class="status">' + (A.event && A.event.how ? esc(A.event.how) : 'Set from the frame where the ball can be seen leaving the hand.') + ' Try moving them to see what the gravity check does.</div>' : '')
         + '<div class="slider"><label for="rel">Release</label><input type="range" id="rel" min="0" max="' + (n - 1) + '" step="1" value="' + A.rel + '"><b>frame ' + fr[A.rel] + '</b></div><div class="row tight" style="justify-content:flex-end"><button type="button" class="btn small ghost" data-nud="rel,-1">&minus;1</button><button type="button" class="btn small ghost" data-nud="rel,1">+1</button></div>'
         + '<div class="slider"><label for="land">Last flight frame</label><input type="range" id="land" min="0" max="' + (n - 1) + '" step="1" value="' + A.land + '"><b>frame ' + fr[A.land] + '</b></div><div class="row tight" style="justify-content:flex-end"><button type="button" class="btn small ghost" data-nud="land,-1">&minus;1</button><button type="button" class="btn small ghost" data-nud="land,1">+1</button><button type="button" class="btn small" id="bSug">Suggest</button></div>'
-        + layer('nums', 'Live check', F ? '<p>' + F.n + ' frames in flight (' + tt(A.rel) + ' to ' + tt(A.land) + ').</p><p>' + (Number.isFinite(F.gFree) ? 'Gravity from these frames: <b>' + fmt(F.gFree, 2) + ' m/s&sup2;</b> ' + gBadge(F) : 'Too few frames for a gravity check (it needs 5).') + '</p><p class="small">Move a slider into the hand or the landing and watch this number move away from 9.81.</p>' : '<p>Choose at least 3 frames of flight.</p>');
+        + layer('nums', 'Live check', F ? '<p>' + F.n + ' frames in flight (' + tt(A.rel) + ' to ' + tt(A.land) + ').</p><p>' + (Number.isFinite(F.gFree) ? 'Gravity from these frames: <b>' + fmt(F.gFree, 2) + ' m/s&sup2;</b> ' + (gravSet() ? '<span class="muted">(scale set from gravity)</span>' : gBadge(F)) : 'Too few frames for a gravity check (it needs 5).') + '</p><p class="small">Move a slider into the hand or the landing and watch this number move away from 9.81.</p>' : '<p>Choose at least 3 frames of flight.</p>');
     },
     wire() {
       ['rel', 'land'].forEach((k) => { const el = $(k); el.addEventListener('input', () => { set(k, +el.value); }); el.addEventListener('change', () => app.render()); });
@@ -550,7 +589,7 @@ const OLD = [
     body: () => {
       const F = fit(); if (!F) return '';
       return layer('words', 'What the tool has done', '<p>It has fitted the flight equations to all ' + F.n + ' flight frames at once (least squares), with time measured from the release frame:</p>' + eqn(v('x') + ' = ' + sub('x', '0') + ' + ' + sub('v', 'x') + v('t')) + eqn(v('y') + ' = ' + sub('y', '0') + ' + ' + sub('v', 'y') + v('t') + ' &minus; &frac12;' + v('g') + v('t') + '<sup>2</sup>') + '<p>so ' + sub('v', 'x') + ' and ' + sub('v', 'y') + ' are the velocity components at release, and ' + sub('x', '0') + ' and ' + sub('y', '0') + ' are the release position.</p>')
-        + '<div class="' + gClass(F) + '"><p><b>Gravity check:</b> ' + (Number.isFinite(F.gFree) ? 'letting the data choose <em>g</em> gives <b>' + fmt(F.gFree, 2) + ' &plusmn; ' + fmt(F.seg, 2) + ' m/s&sup2;</b> (should be 9.81). ' : '') + gText(F) + '</p></div>'
+        + '<div class="' + gClass(F) + '"><p><b>Gravity check:</b> ' + (Number.isFinite(F.gFree) ? 'letting the data choose <em>g</em> gives <b>' + fmt(F.gFree, 2) + ' &plusmn; ' + fmt(F.seg, 2) + ' m/s&sup2;</b> (should be 9.81). ' : '') + gText(F) + '</p></div>' + gravBox(F)
         + layer('nums', 'How well it fits', '<p>Residuals (data minus fit): <b>' + fmt(F.rmsX * 1000, 1) + ' mm</b> horizontally and <b>' + fmt(F.rmsY * 1000, 1) + ' mm</b> vertically (RMS). This is roughly your clicking (or marker) precision.</p><p class="small">Good residuals are small and scattered randomly either side of zero. A curve or a trend in the residuals means the model does not fit: usually a contact frame included, a moving camera, or (for light balls) air resistance.</p>')
         + layer('why', 'For the rest of the analysis', '<p>Now that the check has passed, the tool <strong>fixes g at 9.81 m/s&sup2;</strong> and fits again. We know gravity, so there is one less thing to estimate and the release velocity comes out more precise. The lower graph shows why we fit rather than difference.</p>');
     },
@@ -666,7 +705,7 @@ const OLD = [
       if (F.force) return layer('words', 'Downloads', '<div class="row"><button type="button" class="btn" id="dlCsv">Results and force data (CSV)</button><button type="button" class="btn accent" id="dlPng">Figure (PNG)</button><button type="button" class="btn ghost" id="cpTxt">Copy results</button></div>')
         + layer('words', 'For a lab report', '<details class="more" open><summary>A method sentence to adapt</summary><p class="small">Take-off velocity was calculated from the ground reaction forces (' + fmt(A.force.fs, 0) + ' Hz) by dividing net vertical force (vertical force minus bodyweight, from ' + fmt((A.force.we - A.force.ws) * A.force.dt, 1) + ' s of quiet standing) and horizontal force by body mass and integrating from rest to take-off (vertical force below 20 N) using the trapezium rule. The flight of the centre of mass was then predicted from the take-off velocity and a take-off centre of mass height of ' + fmt(A.h0, 2) + ' m, with jump distance taken as the sum of take-off, flight and landing distances (Hay, 1986).</p></details>');
       return layer('words', 'Downloads', '<div class="row"><button type="button" class="btn" id="dlCsv">Results and data (CSV)</button><button type="button" class="btn accent" id="dlPng">Figure (PNG)</button><button type="button" class="btn ghost" id="cpTxt">Copy results</button></div><p class="small">The CSV has the settings, the release values with their standard errors, the predicted outcome, and every frame: time, position, the fitted position and the residual. It opens in Excel.</p>')
-        + layer('words', 'For a lab report', '<p>Report the method as well as the numbers: frame rate, how you calibrated, how many frames were fitted, the gravity check (' + fmt(F.gFree, 2) + ' m/s&sup2;) and the residuals (' + fmt(F.rmsY * 1000, 1) + ' mm). A marker would want to know how you know your numbers are trustworthy.</p><details class="more"><summary>A method sentence to adapt</summary><p class="small">Release speed, angle and height were estimated by fitting a linear model to horizontal position and a quadratic model with gravitational acceleration fixed at 9.81 m&middot;s<sup>&minus;2</sup> to vertical position across ' + F.n + ' flight frames (least squares), with time referenced to the first frame after release. ' + (Number.isFinite(F.gFree) ? 'When gravitational acceleration was freely estimated it was ' + fmt(F.gFree, 2) + ' m&middot;s<sup>&minus;2</sup>, and root' : 'Too few frames were available to estimate gravitational acceleration freely as a check, and root') + ' mean square residuals were ' + fmt(F.rmsX * 1000, 1) + ' mm (horizontal) and ' + fmt(F.rmsY * 1000, 1) + ' mm (vertical).</p></details>');
+        + layer('words', 'For a lab report', '<p>Report the method as well as the numbers: frame rate, how you calibrated, how many frames were fitted, the gravity check (' + fmt(F.gFree, 2) + ' m/s&sup2;) and the residuals (' + fmt(F.rmsY * 1000, 1) + ' mm). A marker would want to know how you know your numbers are trustworthy.</p><details class="more"><summary>A method sentence to adapt</summary><p class="small">Release speed, angle and height were estimated by fitting a linear model to horizontal position and a quadratic model with gravitational acceleration fixed at 9.81 m&middot;s<sup>&minus;2</sup> to vertical position across ' + F.n + ' flight frames (least squares), with time referenced to the first frame after release. ' + (gravSet() ? 'The image scale was set so that the freely estimated vertical acceleration equalled 9.81 m&middot;s<sup>&minus;2</sup>' + (A.calBy === 'gravity' ? '' : ' (the measured calibration length gave a scale ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '% different)') + ', and root' : Number.isFinite(F.gFree) ? 'When gravitational acceleration was freely estimated it was ' + fmt(F.gFree, 2) + ' m&middot;s<sup>&minus;2</sup>, and root' : 'Too few frames were available to estimate gravitational acceleration freely as a check, and root') + ' mean square residuals were ' + fmt(F.rmsX * 1000, 1) + ' mm (horizontal) and ' + fmt(F.rmsY * 1000, 1) + ' mm (vertical).</p></details>');
     },
     wire() { $('dlCsv').addEventListener('click', exportCSV); $('dlPng').addEventListener('click', exportPNG); $('cpTxt').addEventListener('click', () => { navigator.clipboard.writeText(resultRows().map((r) => r.join('\t')).join('\n')).then(() => { $('cpTxt').textContent = 'Copied'; }, () => {}); }); },
     draw(ctx, w, h) { const F = fit(); if (!F) return; const P = trajFigure(ctx, { x: 0, y: 0, w, h }, { predict: true }); predPath(ctx, P, P0(F), C.fit, 2.5); stamp(ctx, P, F); },
@@ -758,8 +797,10 @@ const STEPS = [
     body: () => {
       const c = A.cal, m = nextScaleMode();
       return '<div class="lead"><p>Follow the instruction on the video. The magnifier (top right) helps you click exactly.</p></div><ol class="checklist">'
-        + '<div class="subtabs" style="margin:.2rem 0 .5rem"><button type="button" data-calby="stick" class="' + (A.calBy === 'stick' ? 'on' : '') + '">Scale from a known length</button><button type="button" data-calby="ball" class="' + (A.calBy !== 'stick' ? 'on' : '') + '">Nothing measured? Use the ball</button></div>'
-        + (A.calBy === 'ball'
+        + '<div class="subtabs" style="margin:.2rem 0 .5rem"><button type="button" data-calby="stick" class="' + (A.calBy === 'stick' ? 'on' : '') + '">Scale from a known length</button><button type="button" data-calby="ball" class="' + (A.calBy === 'ball' || A.calBy === 'ballEdges' ? 'on' : '') + '">Nothing measured? Use the ball</button><button type="button" data-calby="gravity" class="' + (A.calBy === 'gravity' ? 'on' : '') + '">Let gravity set it</button></div>'
+        + (A.calBy === 'gravity'
+          ? '<li class="chk done"><span>&#10003;</span><div><b>No clicking needed for the scale.</b> Gravity is always 9.81 m/s&sup2;, so once the ball is tracked the tool works out how many pixels make a metre from the curve of its flight. It needs about <b>10 or more frames of clean flight</b> and the <b>right frame rate</b> (below). Best when nothing of known length is in the plane of the throw.</div></li>'
+          : A.calBy === 'ball'
           ? tick(!!c.a, m === 'calBall', 'Go to a frame where the ball is <b>sharp and fully in the picture</b>, then <b>click the ball</b>. The tool finds its edge and measures it.')
             + '<li class="chk' + (c.a ? ' done' : '') + '"><span>' + (c.a ? '&#10003;' : '&bull;') + '</span><div>Ball size: <select id="ballSz" style="width:auto;display:inline-block"><option value="0.239"' + (c.len === 0.239 ? ' selected' : '') + '>basketball size 7 (23.9 cm)</option><option value="0.232"' + (c.len === 0.232 ? ' selected' : '') + '>basketball size 6 (23.2 cm)</option><option value="0.224"' + (c.len === 0.224 ? ' selected' : '') + '>netball size 5 (22.4 cm)</option><option value="0.220"' + (c.len === 0.22 ? ' selected' : '') + '>size 5 ball (22.0 cm)</option></select>' + (c.a && c.b ? ' &middot; measured ' + fmt(Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), 1) + ' pixels across' : '') + '</div></li>'
             + '<li class="small muted" style="list-style:none">A ball is only a few dozen pixels across, so this is less precise than a longer known length (e.g. a 1 m stick). If the tool cannot find the ball, it asks you to click its two edges instead.</li>'
@@ -780,10 +821,10 @@ const STEPS = [
       wireFrameTools(); A.mode = nextScaleMode(); drawStage();
       $('fileFps').addEventListener('change', (e) => { A.fileFps = Math.max(1, +e.target.value || 30); A.nF = Math.max(1, Math.round($('vid').duration * A.fileFps)); showFrame(A.frame); buildFromClicks(); app.render(); });
       $('realFps').addEventListener('change', (e) => { A.realFps = Math.max(1, +e.target.value || A.fileFps); buildFromClicks(); app.render(); });
-      const cl = $('calLen'); if (cl) cl.addEventListener('change', (e) => { A.cal.len = Math.max(0.001, +e.target.value || 1); buildFromClicks(); app.render(); });
-      const bs = $('ballSz'); if (bs) bs.addEventListener('change', (e) => { A.cal.len = +e.target.value; buildFromClicks(); app.render(); });
-      document.querySelectorAll('[data-calby]').forEach((b) => b.addEventListener('click', () => { A.calBy = b.dataset.calby; A.cal = { a: null, b: null, len: A.calBy === 'ball' ? (A.task === 'netball' ? 0.224 : 0.239) : 1, o: A.cal.o }; buildFromClicks(); app.render(); }));
-      $('calReset').addEventListener('click', () => { A.cal = { a: null, b: null, len: A.cal.len, o: null }; A.targetPx = null; app.render(); });
+      const cl = $('calLen'); if (cl) cl.addEventListener('change', (e) => { A.cal.len = Math.max(0.001, +e.target.value || 1); A.cal.k = 1; buildFromClicks(); app.render(); });
+      const bs = $('ballSz'); if (bs) bs.addEventListener('change', (e) => { A.cal.len = +e.target.value; A.cal.k = 1; buildFromClicks(); app.render(); });
+      document.querySelectorAll('[data-calby]').forEach((b) => b.addEventListener('click', () => { A.calBy = b.dataset.calby; A.cal = A.calBy === 'gravity' ? { a: [0, 0], b: [0, Math.max(100, (A.vh || 800) / 4)], len: 1, o: A.cal.o, k: 1 } : { a: null, b: null, len: A.calBy === 'ball' ? (A.task === 'netball' ? 0.224 : 0.239) : 1, o: A.cal.o }; buildFromClicks(); app.render(); }));
+      $('calReset').addEventListener('click', () => { A.cal = A.calBy === 'gravity' ? { a: A.cal.a, b: A.cal.b, len: 1, o: null, k: 1 } : { a: null, b: null, len: A.cal.len, o: null }; A.targetPx = null; app.render(); });
       const t = $('bTgt'); if (t) t.addEventListener('change', () => { if (t.value) { A.task = t.value; A.targetPx = null; app.render(); } });
       const d = $('bDemoCal'); if (d) d.addEventListener('click', () => { A.cal = { a: VIDEO_DEMO.stickPx[0].slice(), b: VIDEO_DEMO.stickPx[1].slice(), len: VIDEO_DEMO.stickLen, o: VIDEO_DEMO.originPx.slice() }; A.targetPx = [VIDEO_DEMO.originPx[0] + 4.225 * VIDEO_DEMO.pxPerM, VIDEO_DEMO.originPx[1] - 3.05 * VIDEO_DEMO.pxPerM]; buildFromClicks(); app.render(); });
     },
@@ -836,7 +877,7 @@ const STEPS = [
       const pmx = (se, d, u) => (few ? '<small style="display:block;font-size:.8rem;color:var(--muted)">&plusmn; ' + fmt(2 * se, d) + u + ' (95%)</small>' : '');
       return taskSel()
         + '<p class="lead-sm">' + oneLine(F) + '</p>'
-        + '<div class="' + gc + '"><p style="margin:0"><b>' + (gc === 'light-good' ? '&#10003; You can trust these numbers.' : gc === 'light-warn' ? '&#9888; Nearly there: check before you trust these.' : '&#10007; Something is wrong: don&rsquo;t use these yet.') + '</b> ' + (!Number.isFinite(F.gFree) ? gText(F) + ' ' : few ? 'Only ' + F.n + ' frames in the air, so treat these as rough (10 or more is better). ' : '') + (!Number.isFinite(F.gFree) ? '' : gc === 'light-good' || (few && gClass(F) === 'light-good') ? 'The tool checked the flight against gravity and got ' + fmt(F.gFree, 2) + ' m/s&sup2; (it should be 9.81).' : 'Checking against gravity gave ' + fmt(F.gFree, 2) + ' m/s&sup2; instead of 9.81. The usual causes are the frame rate, the scale, or the release frame.') + '</p></div>'
+        + '<div class="' + gc + '"><p style="margin:0"><b>' + (gc === 'light-good' ? '&#10003; You can trust these numbers.' : gc === 'light-warn' ? '&#9888; Nearly there: check before you trust these.' : '&#10007; Something is wrong: don&rsquo;t use these yet.') + '</b> ' + (!Number.isFinite(F.gFree) ? gText(F) + ' ' : few ? 'Only ' + F.n + ' frames in the air, so treat these as rough (10 or more is better). ' : '') + (!Number.isFinite(F.gFree) ? '' : gravSet() ? gText(F) : gc === 'light-good' || (few && gClass(F) === 'light-good') ? 'The tool checked the flight against gravity and got ' + fmt(F.gFree, 2) + ' m/s&sup2; (it should be 9.81).' : 'Checking against gravity gave ' + fmt(F.gFree, 2) + ' m/s&sup2; instead of 9.81. The usual causes are the frame rate, the scale, or the release frame.') + '</p></div>' + gravBox(F)
         + (A.truth ? '<p class="small muted">Demo: the true release was ' + fmt(A.truth.v, 2) + ' m/s at ' + fmt(A.truth.th, 1) + '&deg; from ' + fmt(A.truth.y0, 2) + ' m.</p>' : '')
         + meaningBody() + resultButtons();
     },
@@ -956,14 +997,14 @@ function meaningCards() {
     const gOK = Number.isFinite(F.gFree);
     cards.push({ k: 'g', col: '#dc2626', name: 'Gravity check', val: gOK ? fmt(F.gFree, 2) + ' m/s&sup2;' : 'not enough frames',
       is: 'The tool also fits the flight letting gravity be anything, then compares it with the real value (9.81 m/s&sup2;). It is a check on <i>your method</i>, not on the athlete.',
-      yours: gOK ? (gClass(F) === 'light-good' ? 'Close to 9.81, so the scale, frame rate and clicks are all doing their job.' : 'Not close enough to 9.81. Check the frame rate, that the known length is in the plane of the flight, and the release and end frames.') + ' (&plusmn;' + fmt(2 * F.seg, 2) + ' m/s&sup2;, 95%.)' : 'This needs at least 5 frames of flight. With fewer, gravity was fixed at 9.81 m/s&sup2; and the results cannot be checked this way.',
-      rep: gOK ? 'Acceleration estimated from the flight (' + fmt(F.gFree, 2) + ' m/s&sup2;) was ' + (gClass(F) === 'light-good' ? 'consistent with' : 'not consistent with') + ' gravity, ' + (gClass(F) === 'light-good' ? 'supporting' : 'questioning') + ' the calibration.' : '' });
+      yours: gOK && gravSet() ? gText(F) : gOK ? (gClass(F) === 'light-good' ? 'Close to 9.81, so the scale, frame rate and clicks are all doing their job.' : 'Not close enough to 9.81. Check the frame rate, that the known length is in the plane of the flight, and the release and end frames.') + ' (&plusmn;' + fmt(2 * F.seg, 2) + ' m/s&sup2;, 95%.)' : 'This needs at least 5 frames of flight. With fewer, gravity was fixed at 9.81 m/s&sup2; and the results cannot be checked this way.',
+      rep: gOK && gravSet() ? (A.calBy === 'gravity' ? 'The image was scaled using gravitational acceleration (9.81 m/s&sup2;) estimated from the flight itself.' : 'The image scale was set from gravitational acceleration estimated from the flight; the measured calibration length agreed within ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '%.') : gOK ? 'Acceleration estimated from the flight (' + fmt(F.gFree, 2) + ' m/s&sup2;) was ' + (gClass(F) === 'light-good' ? 'consistent with' : 'not consistent with') + ' gravity, ' + (gClass(F) === 'light-good' ? 'supporting' : 'questioning') + ' the calibration.' : '' });
   }
   return cards;
 }
 function methodLine() {
   const F = fit(); if (!F || F.force) return A.force ? 'Take-off velocity was calculated by integrating net ground reaction force divided by body mass from rest to take-off (force platforms, ' + fmt(A.force.fs, 0) + ' Hz); centre of mass height at take-off was ' + fmt(A.h0, 2) + ' m.' : '';
-  return (A.src === 'video' ? 'The ' + (A.task === 'broadjump' ? 'centre of mass' : 'ball') + ' was digitised from side-on video (' + fmt(A.realFps, 0) + ' fps) calibrated with a ' + fmt(A.cal.len, 2) + ' m known length in the plane of motion, and ' : 'Position data were imported, and ') + 'release values were found by least-squares fitting of the projectile equations (constant horizontal velocity; vertical acceleration fixed at 9.81 m/s&sup2;) to ' + F.n + ' frames of flight.';
+  return (A.src === 'video' ? 'The ' + (A.task === 'broadjump' ? 'centre of mass' : 'ball') + ' was digitised from side-on video (' + fmt(A.realFps, 0) + ' fps) ' + (gravSet() ? (A.calBy === 'gravity' ? 'scaled from the flight itself, using the vertical acceleration of the ' + (A.task === 'broadjump' ? 'centre of mass' : 'ball') + ' (gravity, 9.81 m/s&sup2;) as the known quantity' : 'scaled from the flight itself using gravity (9.81 m/s&sup2;) as the known quantity, which agreed within ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '% with a ' + fmt(A.cal.len, 2) + ' m known length') : 'calibrated with a ' + fmt(A.cal.len, 2) + ' m known length in the plane of motion') + ', and ' : 'Position data were imported, and ') + 'release values were found by least-squares fitting of the projectile equations (constant horizontal velocity; vertical acceleration fixed at 9.81 m/s&sup2;) to ' + F.n + ' frames of flight.';
 }
 function meaningBody() {
   const cards = meaningCards(); if (!cards.length) return '';
@@ -1075,11 +1116,12 @@ function welcome(ctx, w, h) {
   line(ctx, P, xs, ys, '#cbd5e1', 2.5, [7, 5]); line(ctx, P, [4.0, 4.6], [3.05, 3.05], '#ea580c', 4);
   label(ctx, 'Choose a demo or open your own file on the right', (P.r.L + P.r.R) / 2, P.r.T + 24, COL.muted, { bold: false });
 }
-function gClass(F) { if (!Number.isFinite(F.gFree)) return 'light-warn'; const d = Math.abs(F.gFree - G); return d < Math.max(0.5, 2 * F.seg) ? 'light-good' : d < 1.2 ? 'light-warn' : 'light-bad'; }
+function gClass(F) { if (!Number.isFinite(F.gFree)) return 'light-warn'; if (gravSet() || (A.src === 'video' && A.calBy === 'gravity')) { const d = Math.abs((A.cal.k || 1) - 1); return A.calBy === 'gravity' || d < 0.15 ? 'light-good' : d < 0.35 ? 'light-warn' : 'light-bad'; } const d = Math.abs(F.gFree - G); return d < Math.max(0.5, 2 * F.seg) ? 'light-good' : d < 1.2 ? 'light-warn' : 'light-bad'; }
 function gBadge(F) { const c = gClass(F); return c === 'light-good' ? '<span style="color:var(--good)">&#10003; close to 9.81</span>' : c === 'light-warn' ? '<span style="color:var(--warn)">check</span>' : '<span style="color:var(--bad)">&#10007; wrong</span>'; }
 function gText(F) {
   if (!Number.isFinite(F.gFree)) return 'Only ' + F.n + ' frames in the air, and the check needs at least 5, so nothing has checked these numbers. Treat them as rough and use the &plusmn; values.';
   const c = gClass(F);
+  if (gravSet()) return A.calBy === 'gravity' ? 'The scale was set from gravity, so the flight gives 9.81 by design. Check the frame rate is right: it is the one thing this cannot correct.' : c === 'light-good' ? 'The scale was set from gravity, and your own measured scale agreed within ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '%, so the frame rate and flight frames look right.' : 'The scale was set from gravity, but your measured scale was ' + fmt(Math.abs(A.cal.k - 1) * 100, 0) + '% different. Check the frame rate and the release and end frames.';
   if (c === 'light-good') return 'Close enough: frame rate, scale and flight frames look right.';
   const lo = F.gFree < G, list = '<ul class="small"><li>The <b>frame rate</b> (slow-motion clips: use the rate it was filmed at). A factor of 2 out changes g by a factor of 4.</li><li>The <b>scale</b> (was the known length in the plane of the flight? the right length typed in?).</li><li><b>Release or landing frames</b> that include contact (step 4).</li><li>The camera not <b>side-on</b>, or the ball moving towards it.</li>' + (lo ? '<li>For a light or fast ball, <b>air resistance</b>.</li>' : '') + '</ul>';
   return (c === 'light-warn' ? 'A little off. ' : 'Too far from 9.81 to trust the results yet. ') + 'Things to check:' + list;
