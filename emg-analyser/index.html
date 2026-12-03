@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.5.1">
+<link rel="stylesheet" href="css/style.css?v=1.5.2">
 </head>
 <body>
 <header class="top">
@@ -111,6 +111,7 @@
       <div class="row tight toolbar"><span class="lab inl">Show</span><span class="chips" id="showChips"></span><button class="btn small ghost" id="graphTgl" type="button">Hide the graph</button></div>
     </div>
     <div class="card-body">
+      <div class="trialbar" id="trialBar"></div>
       <div class="emptyBox" id="empty">
         <p><strong>Press Add files</strong> to open EMG files (Delsys EMGworks text export, or any text or CSV file with EMG columns).</p>
         <p class="muted">New to this? Try the demo: a real hamstring session with 7 MVICs, a Romanian deadlift and a Nordic hamstring exercise.</p>
@@ -209,7 +210,7 @@
   <footer>EMG Analysis. Works offline once loaded. Nothing is uploaded. Built by Dr Tommy Bright.</footer>
 </main>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=1.5.1"></script>
+<script type="module" src="js/app.js?v=1.5.2"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>

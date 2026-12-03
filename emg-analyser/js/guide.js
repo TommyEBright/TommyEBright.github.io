@@ -3,8 +3,8 @@
 //  - a plain line saying what 100% means here, with a check that the reference reads 100%
 //  - checks that say what to do (a missed foot strike, too few reps, a cadence that missed its target)
 //  - a plain-English summary of the results, revealed on request, with a fixed caution
-import { A, $, esc, persist, status, uid, muscle, SET, W, isCyclic, trialLabel } from './state.js?v=1.5.1';
-import { repWindows, trialFs, refPeaks } from './emg.js?v=1.5.1';
+import { A, $, esc, persist, status, uid, muscle, SET, W, isCyclic, trialLabel } from './state.js?v=1.5.2';
+import { repWindows, trialFs, refPeaks } from './emg.js?v=1.5.2';
 
 const f = (v, n) => (Number.isFinite(v) ? v.toFixed(n) : '–');
 const mean = (a) => { const b = a.filter(Number.isFinite); return b.length ? b.reduce((s, v) => s + v, 0) / b.length : NaN; };

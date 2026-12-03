@@ -1,8 +1,8 @@
 // Tab 1: what the file is (an MVIC or a task trial), the muscles, normalisation and the processing settings.
-import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_COLS, W } from './state.js?v=1.5.1';
-import { references, refPeaks, forget, trialFs } from './emg.js?v=1.5.1';
-import { findAll } from './session.js?v=1.5.1';
-import { activityChanged, presetPhaseNames } from './events.js?v=1.5.1';
+import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_COLS, W } from './state.js?v=1.5.2';
+import { references, refPeaks, forget, trialFs } from './emg.js?v=1.5.2';
+import { findAll } from './session.js?v=1.5.2';
+import { activityChanged, presetPhaseNames } from './events.js?v=1.5.2';
 
 export function renderSetup() {
   const el = $('setupBox'); const t = A.S;

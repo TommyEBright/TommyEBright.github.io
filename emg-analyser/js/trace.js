@@ -1,10 +1,11 @@
 // The main graph: one lane per muscle (the normalised linear envelope, with the raw EMG behind it if you
 // want), an accelerometer lane, the reps, the points you marked (drag their labels to move them), a cursor
 // you can step one sample at a time, zoom, and the overview strip underneath.
-import { A, $, esc, persist, muscle, POINT_COL, SET, W, PHASE_COLS } from './state.js?v=1.5.1';
-import { moveSignal, finderLevel } from './events.js?v=1.5.1';
-import { Chart, frame, axes, line, band, vline, hline, dot, halo, niceStep, numTxt } from './plot.js?v=1.5.1';
-import { pointLabel } from './emg.js?v=1.5.1';
+import { A, $, esc, persist, muscle, POINT_COL, SET, W, PHASE_COLS } from './state.js?v=1.5.2';
+import { moveSignal, finderLevel } from './events.js?v=1.5.2';
+import { Chart, frame, axes, line, band, vline, hline, dot, halo, niceStep, numTxt } from './plot.js?v=1.5.2';
+import { pointLabel } from './emg.js?v=1.5.2';
+import { overlayMax, drawLaneOverlays } from './trialbar.js?v=1.5.2';
 
 let main = null, over = null, drag = null;
 const SHORT = { rep0: 'Start', rep1: 'End', phase: 'Phase', on: 'On', off: 'Off', rest0: 'Rest', rest1: 'Rest end', mark: 'Mark', hold0: 'MVIC start', hold1: 'MVIC end' };
@@ -22,6 +23,7 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arc
 function yMax(i0, i1) {
   const R = A.R; let m = 0;
   R.pr.ch.forEach((c, k) => { const y = R.N[k] || c.env, s = R.N[k] ? 1 : 1e6; for (let i = i0; i <= Math.min(i1, c.n - 1); i++) if (y[i] * s > m) m = y[i] * s; });
+  m = Math.max(m, overlayMax(i0 / R.fs, i1 / R.fs));
   return m > 0 ? m * 1.08 : 1;
 }
 
@@ -58,6 +60,7 @@ function drawMain(ctx, w, h, exp) {
         line(ctx, fr, t, sc2, { col: '#94a3b8', width: 1, alpha: 0.7, i0, i1 });
       }
       if (A.show.guide && R.guide && R.guide[ln.k]) hline(ctx, fr, R.guide[ln.k].thr, '#0f766e', [3, 4], 'guide ' + R.guide[ln.k].thr.toFixed(1), 1.2);
+      if (!exp) drawLaneOverlays(ctx, fr, c.key, line);
       line(ctx, fr, t, sc === 1 ? y : (c._uv || (c._uv = Float64Array.from(c.env, (v) => v * 1e6))), { col, width: 2, i0, i1 });
       laneLabel(ctx, fr, muscle(c.key).short + (R.N[ln.k] ? '' : R.ni.unit !== 'µV' ? ' (µV: no MVIC)' : ''), col, A.lane === ln.k);
       // onsets and offsets on this muscle

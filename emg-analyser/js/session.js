@@ -1,9 +1,9 @@
 // The session: adding files, saying which are MVICs, labelling trials and moving between them.
-import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.5.1';
-import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.5.1';
-import { parseText } from './parse.js?v=1.5.1';
-import { registerMuscles, guessMvicFor } from './setup.js?v=1.5.1';
-import { forget, proc, repWindows } from './emg.js?v=1.5.1';
+import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.5.2';
+import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.5.2';
+import { parseText } from './parse.js?v=1.5.2';
+import { registerMuscles, guessMvicFor } from './setup.js?v=1.5.2';
+import { forget, proc, repWindows } from './emg.js?v=1.5.2';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 
@@ -140,6 +140,7 @@ function renderGuide() {
 
 export function renderSession() {
   renderGuide();
+  if (A.fn.trialBar) A.fn.trialBar();
   const T = A.session.trials, el = $('sesTab');
   const nM = T.filter((t) => t.role === 'mvic').length, nR = T.filter((t) => t.role === 'ref').length, nT = T.length - nM - nR;
   $('sesCount').textContent = T.length ? '(' + nT + ' task trial' + (nT === 1 ? '' : 's') + (nR ? ', ' + nR + ' reference' : '') + (nM ? ', ' + nM + ' MVIC' + (nM === 1 ? '' : 's') : '') + ')' : '';

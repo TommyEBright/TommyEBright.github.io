@@ -390,3 +390,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .top .brand { display: flex; align-items: center; gap: 1rem; }
 .top .mlogo { height: 44px; width: auto; flex: none; padding-right: 1rem; border-right: 1px solid rgba(255,255,255,.25); }
 @media (max-width: 600px) { .top .brand { flex-direction: column; align-items: flex-start; gap: .5rem; } .top .mlogo { height: 34px; padding-right: 0; border-right: 0; } }
+
+/* bar above the graph: switch file, draw others on top */
+.trialbar:empty { display: none; }
+.trialbar { border: 1px solid var(--line); background: var(--soft); border-radius: .5rem; padding: .45rem .7rem; margin: 0 0 .7rem; display: grid; gap: .35rem; }
+.tb-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.tb-lab { font-weight: 700; font-size: .85rem; min-width: 5.6rem; }
+.trialbar select#tbSel { width: auto; max-width: min(28rem, 60vw); margin: 0; }
+@media (max-width: 600px) { .tb-lab { min-width: 0; } }
+.trialbar .small { font-size: .82rem; }
