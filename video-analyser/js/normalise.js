@@ -1,8 +1,8 @@
 // Time normalisation: each phase between a start event and an end event is resampled to 0-100 %.
 // The filtered data are interpolated with a natural cubic spline at n evenly spaced points.
-import { A, tReal } from './state.js?v=2.5.2';
-import { allVariables } from './vars.js?v=2.5.2';
-import { units, spline, mean, sd } from './maths.js?v=2.5.2';
+import { A, tReal } from './state.js?v=2.5.3';
+import { allVariables } from './vars.js?v=2.5.3';
+import { units, spline, mean, sd } from './maths.js?v=2.5.3';
 
 // Start/end frames of every phase: each start event paired with the next end event after it.
 export function phases(S, start, end) {

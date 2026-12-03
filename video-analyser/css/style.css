@@ -211,3 +211,16 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .top .brand { display: flex; align-items: center; gap: 1rem; }
 .top .mlogo { height: 44px; width: auto; flex: none; padding-right: 1rem; border-right: 1px solid rgba(255,255,255,.25); }
 @media (max-width: 600px) { .top .brand { flex-direction: column; align-items: flex-start; gap: .5rem; } .top .mlogo { height: 34px; padding-right: 0; border-right: 0; } }
+
+/* docked video: follows you down to the results */
+.dock { position: fixed; right: 12px; bottom: 60px; z-index: 900; background: #0f172a; color: #e2e8f0; border-radius: .6rem; box-shadow: 0 8px 28px rgba(15,23,42,.35); padding: .35rem; max-width: calc(100vw - 24px); }
+.dock canvas { display: block; width: 100%; border-radius: .35rem; background: #000; }
+.dock-head { display: flex; justify-content: space-between; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 700; padding: 0 .15rem .3rem; }
+.dock-btns { display: flex; gap: .25rem; }
+.dbtn { font: inherit; font-size: .78rem; font-weight: 600; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: .35rem; padding: .15rem .45rem; cursor: pointer; }
+.dbtn:hover { background: #334155; }
+.dock-ctrls { display: flex; align-items: center; gap: .25rem; margin-top: .35rem; }
+.dock-ctrls input[type=range] { flex: 1; min-width: 60px; margin: 0; }
+.dock-read { font-size: .74rem; color: #94a3b8; margin-top: .2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dockpill { position: fixed; right: 12px; bottom: 60px; z-index: 900; font: inherit; font-size: .84rem; font-weight: 600; background: #0f172a; color: #fff; border: 0; border-radius: 999px; padding: .45rem .8rem; cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.3); }
+.dock.hide, .dockpill.hide { display: none; }

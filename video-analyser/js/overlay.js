@@ -1,7 +1,7 @@
 // Drawing on top of the video, the magnifier, mouse/touch input, digitising and quick measurements.
-import { A, $, esc, status, persist, points, colourOf, angleDefs, tReal, isObject, clickSet } from './state.js?v=2.5.2';
-import { toWorld, toPixel, jointAngle, segFromVertical, segFromHorizontal, angleValue, anglePoints, units } from './maths.js?v=2.5.2';
-import { seek, viewCanvas } from './video.js?v=2.5.2';
+import { A, $, esc, status, persist, points, colourOf, angleDefs, tReal, isObject, clickSet } from './state.js?v=2.5.3';
+import { toWorld, toPixel, jointAngle, segFromVertical, segFromHorizontal, angleValue, anglePoints, units } from './maths.js?v=2.5.3';
+import { seek, viewCanvas } from './video.js?v=2.5.3';
 
 const ov = () => $('ov');
 let ctx = null;

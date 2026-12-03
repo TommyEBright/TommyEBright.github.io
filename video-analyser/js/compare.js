@@ -1,13 +1,13 @@
 // Compare trials: key numbers for every trial side by side, group means, overlaid time-normalised curves
 // and combined exports for the whole session.
-import { A, $, esc, fx, status, persist, withState, PALETTE, download, VERSION, APP, tReal } from './state.js?v=2.5.2';
-import { computeData, summaryRows } from './results.js?v=2.5.2';
-import { normalise, meanSd } from './normalise.js?v=2.5.2';
-import { mean, sd } from './maths.js?v=2.5.2';
-import { chart, legend, svgToPng } from './charts.js?v=2.5.2';
-import { label } from './session.js?v=2.5.2';
-import { sessionDiscreteCSV, selection } from './builder.js?v=2.5.2';
-import { allVariables } from './vars.js?v=2.5.2';
+import { A, $, esc, fx, status, persist, withState, PALETTE, download, VERSION, APP, tReal } from './state.js?v=2.5.3';
+import { computeData, summaryRows } from './results.js?v=2.5.3';
+import { normalise, meanSd } from './normalise.js?v=2.5.3';
+import { mean, sd } from './maths.js?v=2.5.3';
+import { chart, legend, svgToPng } from './charts.js?v=2.5.3';
+import { label } from './session.js?v=2.5.3';
+import { sessionDiscreteCSV, selection } from './builder.js?v=2.5.3';
+import { allVariables } from './vars.js?v=2.5.3';
 
 let cache = null;
 const groupOf = (t, g) => (g === 'athlete' ? t.labels.athlete || '(no participant)' : g === 'condition' ? t.labels.condition || '(no condition)' : g === 'both' ? (t.labels.athlete || '?') + ' / ' + (t.labels.condition || '?') : 'All trials');

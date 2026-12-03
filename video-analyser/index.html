@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.5.2">
+<link rel="stylesheet" href="css/style.css?v=2.5.3">
 </head>
 <body>
 <header class="top">
@@ -67,6 +67,7 @@
       <div class="card-head">
         <h2>Video</h2>
         <div class="row tight">
+          <button class="btn ghost small" type="button" onclick="document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'})" title="Go to the graphs; the video stays in the corner">Results &darr;</button>
           <label class="inline" for="zoom" style="margin:0">Zoom</label>
           <select id="zoom" style="width:auto"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select>
           <label class="inline" style="margin:0"><input type="checkbox" id="loupeOn" checked> Magnifier</label>
@@ -469,6 +470,7 @@
     <div class="card-head">
       <h2>Results <span class="muted">(this trial)</span></h2>
       <div class="row tight">
+        <button class="btn ghost small" type="button" onclick="document.getElementById('stagewrap').scrollIntoView({behavior:'smooth',block:'center'})">&uarr; Video</button>
         <label class="inline" for="activity" style="margin:0">Results for</label>
         <select id="activity" class="actSel" style="width:auto"></select>
         <label class="inline" style="margin:0"><input type="checkbox" id="filtOn" checked> Filter</label>
@@ -492,7 +494,7 @@
           <div id="gXevWrap" class="hide"><label for="gXev">Event</label><select id="gXev"></select></div>
           <div class="auto"><label class="inline"><input type="checkbox" id="gMinMax"> Mark max and min</label></div>
         </div>
-        <p class="muted">Click any graph to move the video to that moment. Dashed orange lines are your events; the red line is the frame you are on.</p>
+        <p class="muted">Click any graph to move the video to that moment; the video stays in view in the corner while you are down here (step frames with <kbd>&larr;</kbd> <kbd>&rarr;</kbd>). Dashed orange lines are your events; the red line is the frame you are on.</p>
         <div class="gridc">
           <div><span class="lab">Linear position</span><svg class="chart" id="cPos" viewBox="0 0 640 300"></svg></div>
           <div><span class="lab">Linear velocity</span><svg class="chart" id="cVel" viewBox="0 0 640 300"></svg></div>
@@ -707,7 +709,8 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong loading the tool.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.5.2"></script>
+<script type="module" src="js/app.js?v=2.5.3"></script>
+<script type="module" src="js/dock.js?v=2.5.3"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>
