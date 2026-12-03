@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the Signal Comes From</title>
+<meta name="description" content="From the brain to the EMG sensor: how a muscle's electrical signal is made and picked up, one step at a time.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">Where the Signal Comes From</h1>
+    <p>From the brain to the EMG sensor, one step at a time.</p>
+  </div></div>
+  <nav class="jumps" aria-label="Parts">
+    <a class="jbtn" href="origin.html" aria-current="page">Part 1: Where it comes from</a>
+    <a class="jbtn" href="./">Part 2: Signal to activation</a>
+  </nav>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+
+  <div class="layout">
+    <section class="card graphcard">
+      <div class="graphwrap" id="wrap">
+        <canvas id="cv" aria-label="Animated diagram for this step"></canvas>
+      </div>
+      <div class="ctrls" id="ctrls"></div>
+      <div class="board" id="board" hidden></div>
+    </section>
+
+    <section class="card stepcard">
+      <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot muted small">Part 1 of Signal to Activation. The diagrams are simplified and slowed right down (a real action potential lasts a few milliseconds). When you are ready, see how the raw signal is processed in <a href="./">Part 2</a>, then analyse your own EMG in <a href="../emg-analyser/">EMG Analysis</a>. Built by Dr Tommy Bright, Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/origin.js?v=1.1.0"></script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>
