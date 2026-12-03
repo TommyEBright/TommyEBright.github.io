@@ -1,9 +1,9 @@
 // The session: adding files, saying which are MVICs, labelling trials and moving between them.
-import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.5.2';
-import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.5.2';
-import { parseText } from './parse.js?v=1.5.2';
-import { registerMuscles, guessMvicFor } from './setup.js?v=1.5.2';
-import { forget, proc, repWindows } from './emg.js?v=1.5.2';
+import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.6.0';
+import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.6.0';
+import { parseText } from './parse.js?v=1.6.0';
+import { registerMuscles, guessMvicFor, sideOfFile } from './setup.js?v=1.6.0';
+import { forget, proc, repWindows } from './emg.js?v=1.6.0';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 
@@ -21,6 +21,7 @@ export async function addFiles(files) {
     } catch (e) { status('<span class="bad">Could not read ' + esc(f.name) + ': ' + esc(e.message || e) + '</span>'); }
   }
   if (added) {
+    nameParticipants(A.session.trials.slice(firstNew));
     if (isCyclic()) findAll(A.session.trials.slice(firstNew));
     A.fn.openTrial(firstNew);
     const nm = A.session.trials.slice(firstNew).filter((t) => t.role === 'mvic').length;
@@ -36,17 +37,41 @@ export function addText(txt, name, opts) {
   const prev = A.session.trials[A.session.cur];
   const tr = {
     id: 't' + Date.now().toString(36) + uid(), name, P, points: [], wins: [], fsOverride: 0, scale: 1,
-    labels: { athlete: prev ? prev.labels.athlete : '', condition: '', trial: '' }
+    labels: { athlete: prev ? prev.labels.athlete : '', condition: '', trial: '', side: sideOfFile(name) }
   };
   const base = name.replace(/\.[^.]+$/, '');
   const m = base.match(/(?:^|[_\-\s])(?:t|trial|rep)?\s*(\d{1,2})$/i) || base.match(/trial[_\-\s]?(\d{1,2})/i); if (m) tr.labels.trial = m[1];
   tr.role = opts.role || (/mvi?c|max(imal)?[_\s-]?(vol|effort)/i.test(name) ? 'mvic' : 'task');
   if (tr.role === 'mvic') tr.mvicFor = opts.mvicFor || guessMvicFor(tr);
+  else tr.labels.condition = exerciseOf(name);
   if (opts.labels) Object.assign(tr.labels, opts.labels);
   if (opts.points) tr.points = opts.points.map((p) => Object.assign({ id: uid() }, p));
   A.session.trials.push(tr);
   persist();
   return tr;
+}
+
+// Exercise names read from the file name ("P01_nordic_L.csv" -> Nordic hamstring). Students can change them.
+const EX = [[/nordic|\bnhe\b/, 'Nordic hamstring'], [/\brdl\b|romanian/, 'Romanian deadlift'], [/\bsl ?rdl\b/, 'Single-leg RDL'], [/deadlift|\bdl\b/, 'Deadlift'],
+  [/split ?squat|bulgarian/, 'Split squat'], [/squat/, 'Squat'], [/lunge/, 'Lunge'], [/hip ?thrust/, 'Hip thrust'], [/bridge/, 'Bridge'], [/leg ?curl|ham(string)? ?curl/, 'Leg curl'],
+  [/good ?morning/, 'Good morning'], [/\bcmj\b|counter ?movement/, 'Countermovement jump'], [/drop ?jump|\bdj\b/, 'Drop jump'], [/sprint/, 'Sprint'], [/\brun|jog/, 'Running'], [/walk/, 'Walking'], [/cycl|\bbike/, 'Cycling']];
+export function exerciseOf(name) {
+  const n = ' ' + String(name).toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[_\-.]+/g, ' ') + ' ';
+  const hit = EX.find(([re]) => re.test(n)); return hit ? hit[1] : '';
+}
+// A participant's name is the first word that every file of theirs starts with ("Kieron_hammy_L_RDL", "kieron_MVC_L_BF").
+// Only used when two or more new files share it, and never a word that describes the test.
+const NOT_NAME = /^(mvi?c|max|trial|test|emg|data|session|left|right|l|r|t?\d+|hammy|hamstrings?|quads?|glutes?|calf|ref|reference|rest|baseline|pre|post)$/i;
+function nameParticipants(list) {
+  const first = (t) => (t.name.replace(/\.[^.]+$/, '').split(/[_\-\s.]+/)[0] || '').trim();
+  const count = {};
+  list.forEach((t) => { const w = first(t).toLowerCase(); if (w) count[w] = (count[w] || 0) + 1; });
+  list.forEach((t) => {
+    const w = first(t), lw = w.toLowerCase();
+    if (count[lw] < 2 || NOT_NAME.test(w) || exerciseOf(w) || !/^[a-z]/i.test(w)) return;
+    if (!t.labels.athlete || t.labels.athlete.toLowerCase() !== lw) t.labels.athlete = w[0].toUpperCase() + w.slice(1);
+  });
+  persist();
 }
 
 // Finds the reps (strides, cycles...) in one file from its movement signal, with the session's finder settings
@@ -97,19 +122,19 @@ function renderGuide() {
           : '<span class="muted">Set the <strong>Type</strong> of the reference file(s) to <strong>Reference</strong> in the table below (one for each muscle).</span>' + (covered ? '' : ' <span class="bad">Not every muscle has one yet.</span>') });
   } else {
     const has = keys.every((k) => T.some((t) => t.role === 'mvic' && (t.mvicFor || []).includes(k)));
-    steps.push({ ok: set.norm !== 'mvic' || has, title: 'What sets 100%?', body: set.norm === 'mvic' ? '<span class="muted">Set each MVIC file&rsquo;s <strong>Type</strong> to MVIC in the table below' + (has ? '.' : '; <span class="bad">not every muscle has one yet</span>.') + '</span>' : '<span class="muted">Change this in <strong>Step 1 (Set up)</strong> &rarr; Normalise to.</span>' });
+    steps.push({ ok: set.norm !== 'mvic' || has, title: 'What sets 100%?', body: set.norm === 'mvic' ? (has ? '<span>Every muscle has an MVIC.</span>' : '<span class="muted">Set each MVIC file&rsquo;s <strong>Type</strong> to MVIC in the file list; <span class="bad">not every muscle has one yet</span>.</span>') : '<span class="muted">Change this under the graph: <strong>Normalise to</strong>.</span>' });
   }
   // 3 conditions
   const condOk = work.every((t) => t.labels.condition);
   steps.push({ ok: condOk, title: 'Name each ' + (act === 'reps' ? 'exercise' : 'condition'),
     body: byNum ? trialNums.map((n) => { const v = work.find((t) => t.labels.trial === n && t.labels.condition); return '<label class="inline" style="margin:0">Trial ' + esc(n) + '</label><input type="text" class="mini cond" data-cond="' + esc(n) + '" value="' + esc(v ? v.labels.condition : '') + '" placeholder="' + (act === 'reps' ? 'e.g. RDL' : 'e.g. 9 km/h') + '">'; }).join('') + '<span class="muted small">Files with the same name are grouped together in Compare.</span>'
-      : '<span class="muted">Type it in the <em>Exercise or condition</em> column below. Files with the same name are grouped together in Compare.</span>' });
+      : condOk ? '<span>' + [...new Set(work.map((t) => t.labels.condition))].map(esc).join(', ') + '</span>' : '<span class="muted">Type it in the <em>Exercise</em> column of the file list. Files with the same name are grouped in Compare.</span>' });
   // 4 cycles
   const done = work.filter((t) => nCyc(t) >= 2).length;
   steps.push({ ok: work.length && done === work.length, title: 'Find the ' + w.many + ' in every file',
-    body: '<span><strong>' + done + ' of ' + work.length + '</strong> files done.</span><button type="button" class="btn small accent" id="gFind">Find ' + w.many + ' in every file</button><span class="muted small">Then open each file and check them on the graph in <strong>Step 2 (Reps and phases)</strong> (you can also mark them by hand there).</span>' });
+    body: '<span><strong>' + done + ' of ' + work.length + '</strong> files.</span>' + (done === work.length && work.length ? '' : '<button type="button" class="btn small accent" id="gFind">Find ' + w.many + ' in every file</button><span class="muted small">then check them in Step 2</span>') });
   let first = steps.findIndex((x) => !x.ok);
-  el.innerHTML = '<p class="lab" style="margin:.2rem 0 .3rem">Checklist before you start' + (steps.every((x) => x.ok) ? ': <span style="color:var(--accent)">all done, carry on with Step 1 below</span>' : '') + '</p><ol class="guide">' + steps.map((x, j) => '<li class="' + (x.ok ? 'ok' : j === first ? 'now' : '') + '"><span class="gn">' + (x.ok ? '&#10003;' : '') + '</span><div><p class="gt">' + x.title + '</p><div class="gb">' + x.body + '</div></div></li>').join('') + '</ol>';
+  el.innerHTML = '<p class="lab" style="margin:.2rem 0 .3rem">Before you start' + (steps.every((x) => x.ok) ? ': <span style="color:var(--accent)">all done. Check the file list, then press <strong>Next</strong></span>' : '') + '</p><ol class="guide compact">' + steps.map((x, j) => '<li class="' + (x.ok ? 'ok' : j === first ? 'now' : '') + '"><span class="gn">' + (x.ok ? '&#10003;' : '') + '</span><div><p class="gt">' + x.title + '</p><div class="gb">' + x.body + '</div></div></li>').join('') + '</ol>';
   const re = (msg) => { persist(); forget(); A.fn.refresh({ keepView: true, keepStatus: !!msg }); if (msg) status(msg); };
   $('gAct').addEventListener('change', function () {
     set.activity = this.value;
@@ -143,17 +168,18 @@ export function renderSession() {
   if (A.fn.trialBar) A.fn.trialBar();
   const T = A.session.trials, el = $('sesTab');
   const nM = T.filter((t) => t.role === 'mvic').length, nR = T.filter((t) => t.role === 'ref').length, nT = T.length - nM - nR;
-  $('sesCount').textContent = T.length ? '(' + nT + ' task trial' + (nT === 1 ? '' : 's') + (nR ? ', ' + nR + ' reference' : '') + (nM ? ', ' + nM + ' MVIC' + (nM === 1 ? '' : 's') : '') + ')' : '';
-  $('sesNext').disabled = !(A.session.cur >= 0 && A.session.cur < T.length - 1);
+  $('sesCount').textContent = T.length ? '(' + T.length + ': ' + nT + ' task trial' + (nT === 1 ? '' : 's') + (nR ? ', ' + nR + ' reference' : '') + (nM ? ', ' + nM + ' MVIC' + (nM === 1 ? '' : 's') : '') + ')' : '';
   if (!T.length) { el.innerHTML = '<tr><td class="muted">No files yet. Press <strong>Add files</strong> (add the MVIC files and the task trials together), or try the demo.</td></tr>'; return; }
-  let h = '<thead><tr><th>#</th><th>File</th><th>Type</th><th>Participant</th><th>Exercise or condition</th><th>Trial</th><th>Summary</th><th></th></tr></thead><tbody>';
+  let h = '<thead><tr><th>#</th><th>File</th><th>Type</th><th>Participant</th><th>Exercise or condition</th><th title="The leg (or arm) tested, if the trial is one-sided">Side</th><th>Trial</th><th>Summary</th><th></th></tr></thead><tbody>';
+  const sideSel = (k, t) => '<td><select class="mini" data-side="' + k + '" style="width:auto" aria-label="side"><option value="">&ndash;</option><option value="L"' + (t.labels.side === 'L' ? ' selected' : '') + '>Left</option><option value="R"' + (t.labels.side === 'R' ? ' selected' : '') + '>Right</option></select></td>';
   T.forEach((t, k) => {
     const cur = k === A.session.cur, mv = t.role === 'mvic';
     h += '<tr class="' + (cur ? 'current' : '') + (mv ? ' mvrow' : '') + '"><td>' + (k + 1) + '</td><td class="small">' + esc(t.name) + '</td>'
       + '<td><select class="mini" data-role="' + k + '" style="width:auto">' + [['task', 'Task'], ['ref', 'Reference'], ['mvic', 'MVIC']].map(([v, l]) => '<option value="' + v + '"' + ((t.role || 'task') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></td>'
       + '<td><input type="text" class="mini" data-k="' + k + '" data-f="athlete" value="' + esc(t.labels.athlete || '') + '" aria-label="participant"></td>'
-      + (mv ? '<td colspan="2" class="small">for ' + ((t.mvicFor || []).map((m) => '<strong>' + esc(muscle(m).short) + '</strong>').join(', ') || '<span class="bad">choose in Step 1 (Set up)</span>') + '</td>'
-        : ['condition', 'trial'].map((f) => '<td><input type="text" class="mini" data-k="' + k + '" data-f="' + f + '" value="' + esc(t.labels[f] || '') + '" aria-label="' + f + '"' + (f === 'condition' ? ' placeholder="e.g. RDL, 9 km/h"' : ' style="min-width:3rem;width:3.5rem"') + '></td>').join(''))
+      + (mv ? '<td colspan="3" class="small">for ' + ((t.mvicFor || []).map((m) => '<strong style="color:' + muscle(m).col + '">' + esc(muscle(m).short) + '</strong>').join(', ') || '<span class="bad">tick the muscle under the graph</span>') + '</td>'
+        : '<td><input type="text" class="mini" data-k="' + k + '" data-f="condition" value="' + esc(t.labels.condition || '') + '" aria-label="exercise or condition" placeholder="e.g. RDL, 9 km/h"></td>' + sideSel(k, t)
+          + '<td><input type="text" class="mini" data-k="' + k + '" data-f="trial" value="' + esc(t.labels.trial || '') + '" aria-label="trial" style="min-width:3rem;width:3.5rem"></td>')
       + '<td class="small" id="sesRes' + k + '">' + (t._sum || '') + '</td><td class="nowrap">'
       + (cur ? '<span class="muted small">open</span>' : '<button class="btn small" type="button" data-open="' + k + '">Open</button>')
       + ' <button class="btn small ghost" type="button" data-rm="' + k + '" title="Remove from the session">&times;</button></td></tr>';
@@ -163,6 +189,7 @@ export function renderSession() {
     const t = T[+this.getAttribute('data-k')]; t.labels[this.getAttribute('data-f')] = this.value.trim(); persist();
     A.fn.refresh({ keepView: true });
   }));
+  el.querySelectorAll('[data-side]').forEach((s) => s.addEventListener('change', function () { T[+this.getAttribute('data-side')].labels.side = this.value; persist(); A.fn.refresh({ keepView: true }); }));
   el.querySelectorAll('[data-role]').forEach((s) => s.addEventListener('change', function () {
     const t = T[+this.getAttribute('data-role')]; t.role = this.value;
     if (t.role === 'mvic' && !(t.mvicFor && t.mvicFor.length)) t.mvicFor = guessMvicFor(t);
@@ -182,7 +209,6 @@ export function initSession() {
   const onFiles = function () { addFiles(this.files); this.value = ''; };
   $('file').addEventListener('change', onFiles);
   $('file2').addEventListener('change', onFiles);
-  $('sesNext').addEventListener('click', () => { if (A.session.cur < A.session.trials.length - 1) A.fn.openTrial(A.session.cur + 1); });
   $('sesNew').addEventListener('click', () => {
     if (A.session.trials.length && !confirm('Start a new session? The files in this session will be cleared from the browser (save a project file first if you want to keep them).')) return;
     A.session = { trials: [], cur: -1, muscles: {}, set: defaultSet() }; forget(); forgetSession(); A.fn.openTrial(-1);

@@ -1,11 +1,11 @@
 // The bar above the EMG graph: switch file without scrolling up to the table, and tick other files to draw their
 // envelopes on the same lanes (matched by muscle), lined up at the start of the first rep or of each recording.
-import { A, $, esc, trialLabel } from './state.js?v=1.5.2';
-import { analyse } from './emg.js?v=1.5.2';
+import { A, $, esc, trialLabel } from './state.js?v=1.6.0';
+import { analyse } from './emg.js?v=1.6.0';
 
 const OCOL = ['#be185d', '#0f766e', '#d97706', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#475569', '#c026d3', '#0369a1'];
 const on = new Set();
-let align = 'rep', cache = null;
+let align = 'rep', cache = null, moreOpen = false;
 const colOf = (t) => OCOL[A.session.trials.indexOf(t) % OCOL.length];
 // the first rep when both files have reps, otherwise the start of the recording
 const hasRep = (R) => !!(R.reps && R.reps.length);
@@ -25,12 +25,14 @@ export function renderTrialBar() {
     + '<select id="tbSel" class="mini" aria-label="Open file">' + T.map((t, j) => '<option value="' + j + '"' + (j === k ? ' selected' : '') + '>' + (j + 1) + '. ' + esc(lab(t)) + '</option>').join('') + '</select>'
     + '<button type="button" class="btn small ghost" id="tbNext" title="Next file"' + (k < T.length - 1 ? '' : ' disabled') + '>&rsaquo;</button>'
     + '<span class="muted small">' + (k + 1) + ' of ' + T.length + '</span></div>'
-    + '<div class="tb-row"><span class="tb-lab">Also draw</span><span class="chips">'
+    + '<details class="tb-more"' + (on.size || moreOpen ? ' open' : '') + '><summary>Draw other files on top' + (on.size ? ' (' + on.size + ')' : '') + '</summary><div class="tb-row"><span class="chips">'
     + others.map((t) => { const a = on.has(t.id); return '<button type="button" class="chip' + (a ? ' active' : '') + '" data-ov="' + t.id + '" aria-pressed="' + a + '"' + (a ? ' style="background:' + colOf(t) + ';border-color:' + colOf(t) + '"' : '') + '>' + esc(lab(t)) + '</button>'; }).join('')
     + '</span>' + (others.length > 1 ? '<button type="button" class="btn small ghost" id="tbAll">' + (others.every((t) => on.has(t.id)) ? 'None' : 'All') + '</button>' : '') + '</div>';
   if (on.size) h += '<div class="tb-row"><span class="tb-lab">Line up at</span><select id="tbAlign" class="mini" style="width:auto"><option value="rep"' + (align === 'rep' ? ' selected' : '') + '>the start of the first rep or stride (if both are marked)</option><option value="rec"' + (align === 'rec' ? ' selected' : '') + '>the start of each recording</option></select>'
     + '<span class="muted small">The open file is drawn in each muscle&rsquo;s own colour; the others in the colours above, on the lane of the same muscle.</span></div>';
+  h += '</details>';
   el.innerHTML = h;
+  const det = el.querySelector('.tb-more'); if (det) det.addEventListener('toggle', () => { moreOpen = det.open; });
   const open = (j) => { if (j >= 0 && j < T.length && j !== k) A.fn.openTrial(j); };
   $('tbSel').addEventListener('change', function () { open(+this.value); });
   $('tbPrev').addEventListener('click', () => open(k - 1));

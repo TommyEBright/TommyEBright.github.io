@@ -399,3 +399,25 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .trialbar select#tbSel { width: auto; max-width: min(28rem, 60vw); margin: 0; }
 @media (max-width: 600px) { .tb-lab { min-width: 0; } }
 .trialbar .small { font-size: .82rem; }
+/* v1.6: calmer layout */
+.tb-more > summary { cursor: pointer; font-weight: 600; font-size: .85rem; color: var(--brand-dark); }
+.tb-more[open] > summary { margin-bottom: .3rem; }
+.guide.compact { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.guide.compact li { padding: .4rem .55rem; grid-template-columns: 1.5rem 1fr; gap: .45rem; }
+.guide.compact .gn { width: 1.4rem; height: 1.4rem; font-size: .78rem; }
+.guide.compact .gt { margin: 0 0 .15rem; font-size: .9rem; }
+.guide.compact .gb { font-size: .85rem; gap: .25rem .5rem; }
+details.filelist > summary { cursor: pointer; font-weight: 700; margin: .2rem 0 .3rem; }
+.stepintro .si p { margin: 0; }
+.stepintro .si .do { font-weight: 600; }
+.stepintro details.why { display: inline; }
+.stepintro details.why[open] { display: block; }
+.stepintro details.why > summary { display: inline; font-size: .86rem; }
+.stepintro details.why p { font-weight: 400; margin: .3rem 0 0; font-size: .88rem; }
+.cmpbar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; padding: .5rem .6rem; background: var(--soft); border: 1px solid var(--line); border-radius: .5rem; margin-bottom: .4rem; }
+.cmpbar .chips { margin: 0; }
+.cmpbar .chip { font-size: .9rem; padding: .28rem .8rem; }
+.tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: .05rem .4rem; border-radius: 999px; background: #e2e8f0; color: #334155; }
+.tag.hi { background: #fef3c7; color: #92400e; }
+p.cav { border-left: 3px solid #cbd5e1; padding-left: .6rem; }
+table.asym td { white-space: nowrap; }

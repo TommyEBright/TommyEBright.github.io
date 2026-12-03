@@ -1,22 +1,18 @@
 // Tab 1: what the file is (an MVIC or a task trial), the muscles, normalisation and the processing settings.
-import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_COLS, W } from './state.js?v=1.5.2';
-import { references, refPeaks, forget, trialFs } from './emg.js?v=1.5.2';
-import { findAll } from './session.js?v=1.5.2';
-import { activityChanged, presetPhaseNames } from './events.js?v=1.5.2';
+import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_PAIRS, W, sideOf, baseOf } from './state.js?v=1.6.0';
+import { references, refPeaks, forget, trialFs } from './emg.js?v=1.6.0';
 
 export function renderSetup() {
   const el = $('setupBox'); const t = A.S;
   if (!t) { el.innerHTML = '<p class="muted">Open a file first.</p>'; return; }
   const set = SET(), keys = t.P.emg.map((e) => e.key), refs = set.norm === 'ref' ? refPeaks() : references();
   let h = '<div class="gridc"><div>';
-  h += '<label for="activity">What are you analysing?</label><select id="activity">' + ACTS.map(([v, l]) => '<option value="' + v + '"' + (set.activity === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
-    + '<p class="muted" style="margin:.25rem 0 0">' + ACT_HELP[set.activity] + '</p>';
-  h += '<label for="role">What is this file?</label><select id="role">' + [['task', 'A task trial (a movement to analyse)'], ['ref', 'A reference trial (sets 100% for each muscle, e.g. preferred speed)'], ['mvic', 'An MVIC (maximal effort, to set 100% for a muscle)']].map(([v, l]) => '<option value="' + v + '"' + ((t.role || 'task') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+  h += '<h3 style="margin-top:0">This file</h3><label for="role">What is it?</label><select id="role">' + [['task', 'A task trial (a movement to analyse)'], ['ref', 'A reference trial (sets 100% for each muscle, e.g. preferred speed)'], ['mvic', 'An MVIC (maximal effort, to set 100% for a muscle)']].map(([v, l]) => '<option value="' + v + '"' + ((t.role || 'task') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
   if (t.role === 'mvic') {
     h += '<label>This MVIC is for</label><div class="chks">' + keys.map((k) => '<label class="inline"><input type="checkbox" data-mv="' + esc(k) + '"' + ((t.mvicFor || []).includes(k) ? ' checked' : '') + '> ' + esc(muscle(k).short) + '</label>').join('') + '</div>'
       + '<p class="muted" style="margin:.2rem 0">Tick only the muscle(s) this test was <em>for</em>. Other sensors record during the test too, but they are not at their maximum.</p>';
   } else {
-    h += '<p class="muted" style="margin:.25rem 0 0">Label it in Your files above (participant, exercise or condition, and trial number) so Compare can group it.' + (t.role === 'ref' ? ' A reference trial is analysed like any other trial, and sits at 100% in Compare.' : '') + '</p>';
+    h += '<p class="muted" style="margin:.25rem 0 0">' + ACT_HELP[set.activity] + ' Label it in the file list above (participant, exercise, side and trial) so Compare can group it.' + (t.role === 'ref' ? ' A reference trial is analysed like any other trial, and sits at 100% in Compare.' : '') + '</p>';
   }
   h += '<h3>Normalise to</h3><select id="norm">' + [['mvic', 'MVIC (% of a maximal voluntary isometric contraction)'], ['ref', 'A reference trial (% of its average ' + W().one + '; Burden, 2010)'], ['peak', 'The highest value in this session&rsquo;s task trials (%)'], ['none', 'Nothing: leave it in µV']].map(([v, l]) => '<option value="' + v + '"' + (set.norm === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
   h += '<p class="muted" style="margin:.25rem 0 0">' + (set.norm === 'mvic' ? 'The usual choice for gym exercises. Raw EMG (µV) depends on the skin, the fat under it and exactly where the sensor is, so it cannot be compared between muscles, people or days. Dividing by each muscle&rsquo;s MVIC fixes that (Kamen and Gabriel, 2010).' : set.norm === 'ref' ? 'For running, walking and cycling, where MVICs are hard to get. Set one trial&rsquo;s Type to <strong>Reference</strong> (e.g. 9 km/h, or preferred speed). 100% = the ' + (set.refStat === 'peak' ? 'peak of each muscle&rsquo;s average ' + W().one : '<strong>mean</strong> of each muscle&rsquo;s ' + W().many) + ' in that trial, so the reference reads 100% and another trial at 120% means the muscle worked 20% harder than in the reference. Dynamic references like this are more reliable than MVICs for gait (Burden, 2010), but they cannot be compared between people on how hard they worked.' : set.norm === 'peak' ? 'Use when there are no MVICs (e.g. people who cannot give a true maximum). Muscles and trials in this session can be compared with each other, but not with other studies, and not between people on how hard they worked.' : 'Only for looking at one muscle in one session (e.g. timing). Do not compare µV between muscles or people.') + '</p>';
@@ -55,14 +51,6 @@ export function renderSetup() {
     + (t.P.warnings.length ? '<div class="warn">' + t.P.warnings.map((w) => '<p>' + esc(w) + '</p>').join('') + '</div>' : '') + '</details>';
   el.innerHTML = h;
 
-  $('activity').addEventListener('change', function () {
-    set.activity = this.value;
-    const anyMvic = A.session.trials.some((q) => q.role === 'mvic');
-    if ((set.activity === 'gait' || set.activity === 'cycling') && set.norm === 'mvic' && !anyMvic) set.norm = 'ref';
-    presetPhaseNames(activityChanged().preset);
-    let n = 0; if (set.activity === 'gait' || set.activity === 'cycling') n = findAll(A.session.trials);
-    forget(); after('Set up for ' + ACTS.find((a) => a[0] === set.activity)[1].split(' (')[0].toLowerCase() + '.' + (n ? ' Found the ' + W().many + ' in ' + n + ' file' + (n > 1 ? 's' : '') + ': check them on the graph.' : ''));
-  });
   $('role').addEventListener('change', function () {
     t.role = this.value;
     if (t.role === 'mvic' && !(t.mvicFor && t.mvicFor.length)) t.mvicFor = guessMvicFor(t);
@@ -86,7 +74,6 @@ export function renderSetup() {
   $('fsIn').addEventListener('change', function () { const v = +this.value; t.fsOverride = v > 0 && Math.abs(v - (t.P.emg[0] && t.P.emg[0].fs)) > 1e-9 ? v : 0; forget(t); after(); });
   $('scale').addEventListener('change', function () { t.scale = +this.value; forget(t); after(); });
 }
-const ACTS = [['reps', 'A gym exercise (reps found from how far the sensor tilts)'], ['gait', 'Running or walking (strides found from foot contacts)'], ['cycling', 'Cycling (pedal cycles found from the accelerometer)'], ['jump', 'Jumping (flight found from the accelerometer)'], ['iso', 'Isometric holds (found from the EMG itself)'], ['open', 'Something else (you choose how reps are found)']];
 const ACT_HELP = {
   jump: 'In flight the body is in free fall, so the accelerometer reads close to 0 g. <strong>Step 2 (Reps and phases)</strong> finds each flight, and a jump runs from 1 s before take-off to 0.5 s after landing (change these there). Check them on the graph.',
   iso: 'A hold is each stretch where the EMG is above a level. <strong>Step 2 (Reps and phases)</strong> finds them for you to check, or mark the start and end of each hold by hand.',
@@ -102,13 +89,30 @@ export function guessMvicFor(t) {
   const keys = t.P.emg.map((e) => e.key);
   if (keys.length === 1) return keys.slice();
   const nm = t.name.toUpperCase();
-  const hit = keys.filter((k) => { const s = muscle(k).short.replace(/^[LR]\s+/, '').toUpperCase(); return new RegExp('(^|[^A-Z])' + s + '([^A-Z]|$)').test(nm); });
+  const fside = sideOfFile(nm);
+  const hit = keys.filter((k) => { const m = muscle(k), s = (m.base || m.short.replace(/^[LR]\s+/, '')).toUpperCase(); return new RegExp('(^|[^A-Z])' + s + '([^A-Z]|$)').test(nm) && (!fside || !m.side || m.side === fside); });
   return hit.length ? hit : [];
 }
+// "P01_MVIC_L_ST.csv" -> 'L'; '' if the name doesn't say
+export function sideOfFile(name) { const m = String(name).toUpperCase().replace(/\.[A-Z0-9]+$/, '').match(/(?:^|[_\-\s.])(L|R|LEFT|RIGHT)(?=$|[_\-\s.])/); return m ? m[1][0] : ''; }
 export function registerMuscles(P) {
   P.emg.forEach((e) => {
     if (A.session.muscles[e.key]) return;
     const n = Object.keys(A.session.muscles).length;
-    A.session.muscles[e.key] = { short: e.short, name: e.name, col: MUSCLE_COLS[n % MUSCLE_COLS.length], order: n };
+    A.session.muscles[e.key] = { short: e.short, name: e.name, order: n };
   });
+  colourMuscles();
+}
+// One colour family per muscle (BF, ST...), darker for the right side and lighter for the left.
+// Order: muscles sorted so the same muscle on each side sits together (R ST, L ST, R BF, L BF).
+export function colourMuscles() {
+  const M = A.session.muscles, keys = Object.keys(M).sort((a, b) => M[a].order - M[b].order), bases = [];
+  keys.forEach((k) => {
+    const m = M[k]; m.side = sideOf(k) || sideOf(m.short); m.base = baseOf(m.short || k);
+    if (!bases.includes(m.base)) bases.push(m.base);
+    const pair = MUSCLE_PAIRS[bases.indexOf(m.base) % MUSCLE_PAIRS.length];
+    m.col = m.side === 'L' ? pair[1] : pair[0];
+  });
+  const rank = (k) => bases.indexOf(M[k].base) * 3 + (M[k].side === 'R' ? 0 : M[k].side === 'L' ? 1 : 2);
+  keys.sort((a, b) => rank(a) - rank(b) || M[a].order - M[b].order).forEach((k, j) => { M[k].order = j; });
 }

@@ -1,6 +1,6 @@
 // Shared state and small helpers.
 // The session holds every file: MVIC files (to normalise each muscle) and task trials (the movements).
-export const VERSION = '1.5.2';
+export const VERSION = '1.6.0';
 export const APP = 'EMG Analysis';
 export const MUSCLE_COLS = ['#1d4ed8', '#be185d', '#0f766e', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#65a30d'];
 export const POINT_COL = { rep0: '#15803d', rep1: '#b91c1c', phase: '#7c3aed', on: '#0f766e', off: '#c2410c', rest0: '#64748b', rest1: '#64748b', mark: '#2563eb', hold0: '#15803d', hold1: '#b91c1c' };
@@ -61,7 +61,20 @@ export function currentTrial() { return A.session.trials[A.session.cur] || null;
 export const SET = () => A.session.set;
 
 // Muscles: one entry per muscle name in the files, shared by every trial (short name and colour).
-export function muscle(key) { return A.session.muscles[key] || { short: key, col: '#334155' }; }
+export function muscle(key) { return A.session.muscles[key] || { short: key, col: '#334155', side: sideOf(key), base: baseOf(key) }; }
+// Side and muscle from a name like "R SEMITENDINOSUS", "Left BF" or "ST_L": side 'L', 'R' or ''.
+export function sideOf(name) {
+  const u = String(name || '').toUpperCase().trim();
+  const m = u.match(/^(L|R|LEFT|RIGHT)\b[\s._-]*/) || u.match(/[\s._-](L|R|LEFT|RIGHT)$/) || u.match(/\((L|R|LEFT|RIGHT)\)/);
+  return m ? m[1][0] : '';
+}
+export function baseOf(name) {
+  return String(name || '').trim().replace(/^(L|R|LEFT|RIGHT)\b[\s._-]*/i, '').replace(/[\s._-](L|R|LEFT|RIGHT)$/i, '').replace(/\s*\((L|R|LEFT|RIGHT)\)/i, '').trim() || String(name || '');
+}
+export const SIDE_NAME = { L: 'Left', R: 'Right', '': '' };
+// Each muscle keeps one colour family: right side darker, left side lighter, so ST stays "the pink one" on both legs.
+export const MUSCLE_PAIRS = [['#9d174d', '#ec4899'], ['#1e40af', '#3b82f6'], ['#115e59', '#14b8a6'], ['#92400e', '#f59e0b'], ['#5b21b6', '#8b5cf6'], ['#991b1b', '#ef4444'], ['#155e75', '#06b6d4'], ['#3f6212', '#84cc16']];
+export const SIDE_COL = { L: '#2563eb', R: '#dc2626', '': '#475569' };
 export function muscleKeys() { return Object.keys(A.session.muscles).sort((a, b) => A.session.muscles[a].order - A.session.muscles[b].order); }
 
 // ---------- saving (in this browser, with IndexedDB) ----------
@@ -114,12 +127,12 @@ const safe = (s) => String(s || '').trim().replace(/[^\w\-]+/g, '_');
 export function baseName(t) {
   t = t || currentTrial(); if (!t) return 'emg';
   const L = t.labels || {};
-  const lab = [L.athlete, L.condition, L.trial ? 'trial' + L.trial : ''].filter(Boolean).map(safe).join('_');
+  const lab = [L.athlete, L.condition, L.side, L.trial ? 'trial' + L.trial : ''].filter(Boolean).map(safe).join('_');
   return lab || safe((t.name || 'emg').replace(/\.[^.]+$/, '')) || 'emg';
 }
 export function trialLabel(t) {
   const L = t.labels || {};
-  const s = [L.athlete, L.condition, L.trial ? 'trial ' + L.trial : ''].filter(Boolean).join(', ');
+  const s = [L.athlete, L.condition, SIDE_NAME[L.side] ? SIDE_NAME[L.side].toLowerCase() : '', L.trial ? 'trial ' + L.trial : ''].filter(Boolean).join(', ');
   return s || t.name;
 }
 export function csvCell(v) { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }

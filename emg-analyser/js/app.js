@@ -1,22 +1,22 @@
 // Start-up: wires the page together.
-import { openIntro, maybeIntro } from './guide.js?v=1.5.2';
-import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel, muscle, defaultSet, W, SET } from './state.js?v=1.5.2';
-import { findSet, moveSignal } from './events.js?v=1.5.2';
-import { renderFigure, figureViewChanged } from './figure.js?v=1.5.2';
-import { analyse, references, forget } from './emg.js?v=1.5.2';
-import { initTrace, redraw, wholeRange } from './trace.js?v=1.5.2';
-import { renderTrialBar } from './trialbar.js?v=1.5.2';
-import { renderPoints } from './points.js?v=1.5.2';
-import { renderResults } from './results.js?v=1.5.2';
-import { renderSetup } from './setup.js?v=1.5.2';
-import { initSession, renderSession, addText } from './session.js?v=1.5.2';
-import { renderCompare } from './compare.js?v=1.5.2';
-import { initExport } from './export.js?v=1.5.2';
-import { renderSteps, stepsView, renderFatigue, renderRor, renderOnOff } from './deeper.js?v=1.5.2';
+import { openIntro, maybeIntro } from './guide.js?v=1.6.0';
+import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel, muscle, defaultSet, W, SET } from './state.js?v=1.6.0';
+import { findSet, moveSignal } from './events.js?v=1.6.0';
+import { renderFigure, figureViewChanged } from './figure.js?v=1.6.0';
+import { analyse, references, forget } from './emg.js?v=1.6.0';
+import { initTrace, redraw, wholeRange } from './trace.js?v=1.6.0';
+import { renderTrialBar } from './trialbar.js?v=1.6.0';
+import { renderPoints } from './points.js?v=1.6.0';
+import { renderResults } from './results.js?v=1.6.0';
+import { renderSetup, colourMuscles } from './setup.js?v=1.6.0';
+import { initSession, renderSession, addText } from './session.js?v=1.6.0';
+import { renderCompare } from './compare.js?v=1.6.0';
+import { initExport } from './export.js?v=1.6.0';
+import { renderSteps, stepsView, renderFatigue, renderRor, renderOnOff } from './deeper.js?v=1.6.0';
 
 const curTab = () => { const b = $('stepbar').querySelector('.tab[data-t][aria-selected=true]'); return b ? b.getAttribute('data-t') : 'setup'; };
-const STEPS = ['setup', 'events', 'results', 'figure', 'files'];
-const STEP_NAME = { setup: 'Set up', events: 'Reps and phases', results: 'Results', figure: 'Figure', files: 'Export' };
+const STEPS = ['setup', 'events', 'results', 'compare', 'figure', 'files'];
+const STEP_NAME = { setup: 'Files and set-up', events: 'Reps', results: 'Results', compare: 'Compare', figure: 'Figure', files: 'Export' };
 
 // ---------- analysis and redrawing ----------
 function refresh(o) {
@@ -31,7 +31,7 @@ function refresh(o) {
   if (ok && A.lane >= A.R.pr.ch.length) A.lane = -1;
   $('traceWrap').classList.toggle('hide', !ok);
   if (ok) redraw();
-  $('tabPts').innerHTML = 'Step 2 &middot; ' + (S.role === 'mvic' ? 'Reps and phases (optional)' : 'Reps and phases');
+  $('tabPts').innerHTML = '2 &middot; Reps' + (S.role === 'mvic' ? ' (optional)' : '');
   if (o.quick) { if (curTab() === 'results') renderResults(); if (curTab() === 'events') renderPoints(); return; }
   showChips(); renderSession(); renderTab(); sessionSummaries(); badge(); stepGuide();
   if (!o.keepStatus) status(!ok ? '<span class="bad">' + A.R.error + '</span>' : nextStep());
@@ -44,9 +44,9 @@ function nextStep() {
   if (set.norm === 'mvic' && R.missing.length) return 'No MVIC yet for <strong>' + R.missing.map((k) => esc(muscle(k).short)).join(', ') + '</strong>: add the MVIC files (and set their Type to MVIC) so the EMG can be shown as %MVIC.';
   if (set.norm === 'ref' && R.missing.length) return 'No reference trial yet for <strong>' + R.missing.map((k) => esc(muscle(k).short)).join(', ') + '</strong>: set the reference trial&rsquo;s <strong>Type</strong> to Reference in Your files' + (cyc ? ' and find its ' + w.many : '') + '.';
   if (!R.reps.length) return 'Next: open <strong>Step 2 (Reps and phases)</strong> and press <strong>Find ' + w.many + '</strong> (or mark them by hand), then check them on the graph.';
-  return R.reps.length + ' ' + (R.reps.length > 1 ? w.many : w.one) + (R.phases.length ? ', each split into phases' : '') + '. Check them on the graph, then look at <strong>Step 3 (Results)</strong>' + (R.autoOn ? ' (on/off is found automatically)' : '') + ' and make a figure in <strong>Step 4 (Figure)</strong>.';
+  return R.reps.length + ' ' + (R.reps.length > 1 ? w.many : w.one) + (R.phases.length ? ', each split into phases' : '') + '. Check them on the graph, then look at <strong>Step 3 (Results)</strong> for this file and <strong>Step 4 (Compare)</strong> for every file together.';
 }
-function badge() { const R = A.R, w = W(); $('tabRes').innerHTML = 'Step 3 &middot; Results' + (R && R.ok && !R.mvic && R.reps.length ? ' (' + R.reps.length + ' ' + (R.reps.length > 1 ? w.many : w.one) + ')' : ''); }
+function badge() { const R = A.R, w = W(); $('tabRes').innerHTML = '3 &middot; Results' + (R && R.ok && !R.mvic && R.reps.length ? ' (' + R.reps.length + ' ' + (R.reps.length > 1 ? w.many : w.one) + ')' : ''); }
 function showEmpty(on) { $('empty').classList.toggle('hide', !on); if (on) { $('traceWrap').classList.add('hide'); $('readout').innerHTML = ''; $('trialName').textContent = ''; $('showChips').innerHTML = ''; } }
 
 function openTrial(k) {
@@ -108,8 +108,6 @@ function showTab(t) {
   document.querySelectorAll('#stepbar .tab[data-t]').forEach((b) => b.setAttribute('aria-selected', String(b.getAttribute('data-t') === t)));
   document.querySelectorAll('#panel .pane').forEach((p) => p.classList.toggle('hide', p.getAttribute('data-p') !== t));
   if (['steps', 'fatigue', 'onoff', 'ror'].includes(t)) $('stepbar').classList.add('showdeep');
-  // once past setup, fold the file list away so the graph and the step sit together
-  if (t !== 'setup' && A.session.trials.length) { const ses = document.querySelector('details.session'); if (ses) ses.open = false; }
   renderTab(); stepGuide();
   if (A.R && A.R.ok) {
     const R = A.R, w = W(), n = R.reps ? R.reps.length : 0, nn = n + ' ' + (n === 1 ? w.one : w.many);
@@ -117,6 +115,7 @@ function showTab(t) {
       : t === 'results' ? 'Results for <strong>' + nn + '</strong> in this file. The first three sections are the ones most lab reports need.'
       : t === 'figure' ? 'Making a figure from ' + nn + '. Press <strong>Show the graph</strong> if you want to zoom in on part of the trial first.'
       : t === 'files' ? 'Ready to save the data for ' + nn + '.'
+      : t === 'compare' ? 'Every task file in the session, side by side.'
       : nextStep());
   }
   const si = $('stepIntro'), bar = $('stepbar');
@@ -141,7 +140,8 @@ function stepGuide() {
   if (nxt) next.innerHTML = 'Next: ' + STEP_NAME[nxt] + ' &rsaquo;';
   back.onclick = () => prev && showTab(prev); next.onclick = () => nxt && showTab(nxt);
   const I = intro(t, w);
-  $('stepIntro').innerHTML = I ? '<div class="si"><p class="what">' + I[0] + '</p><p class="do">' + I[1] + '</p>' + (I[2] ? '<details><summary>Why?</summary><p>' + I[2] + '</p></details>' : '') + '</div>' : '';
+  $('stepIntro').innerHTML = I ? '<div class="si"><p><span class="what">' + I[0] + '</span> <span class="do">' + I[1] + '</span>' + (I[2] ? ' <details class="why"><summary>Why?</summary><p>' + I[2] + '</p></details>' : '') + '</p></div>' : '';
+  $('filesCard').classList.toggle('hide', t !== 'setup' || !A.session.trials.length);
   const cap = $('graphCap'); if (cap) cap.innerHTML = caption(t, w);
   if (A.graphTab !== t) { A.graphTab = t; A.graphOpen = undefined; }
   graphFold();
@@ -150,19 +150,20 @@ function stepGuide() {
 }
 function intro(t, w) {
   const R = A.R, mv = R && R.ok && R.mvic, norm = SET().norm;
-  const ref = norm === 'mvic' ? 'each muscle&rsquo;s MVIC' : norm === 'ref' ? 'each muscle in your reference trial' : norm === 'peak' ? 'each muscle&rsquo;s highest value in the session' : 'nothing (µV)';
-  if (t === 'setup') return ['Tell the tool what you recorded and what counts as 100% for each muscle. At the moment 100% = ' + ref + '.',
-    mv ? 'This is an MVIC file: tick which muscle it is for, then open a task trial.' : 'Check the muscle names and where 100% comes from. The defaults are usually right, so if it all looks sensible press Next.',
-    'Raw EMG (in µV) depends on the skin, the fat underneath and exactly where the sensor sits, so it can&rsquo;t be compared between muscles, people or days. Dividing by a reference (an MVIC or a normal trial of the task) puts every muscle on the same scale.'];
-  if (t === 'events') return ['Every result is worked out inside each ' + w.one + ', so the tool needs to know where each one starts and ends.',
-    mv ? 'MVIC files don&rsquo;t need ' + w.many + '. Open a task trial instead.' : 'Press <button type="button" class="btn small accent" id="introFind">Find ' + w.many + '</button> then check each shaded box on the graph covers one whole ' + w.one + '. Drag any label that looks wrong, or mark them by hand underneath the graph.',
+  const ref = norm === 'mvic' ? 'its MVIC' : norm === 'ref' ? 'your reference trial' : norm === 'peak' ? 'its highest value in the session' : 'nothing (µV)';
+  if (t === 'setup') return ['Check the files, and what 100% is for each muscle (now: ' + ref + ').',
+    mv ? 'This is an MVIC file: tick the muscle it is for under the graph.' : 'Most of the list is read from the file names. Fix anything wrong, then press Next.',
+    'Raw EMG (in µV) depends on the skin, the fat underneath and exactly where the sensor sits, so it can&rsquo;t be compared between muscles, people or days. Dividing by a reference (an MVIC, or a normal trial of the task) puts every muscle on the same scale.'];
+  if (t === 'events') return ['Every result is worked out inside each ' + w.one + '.',
+    mv ? 'MVIC files don&rsquo;t need ' + w.many + '. Open a task trial instead.' : 'Press <button type="button" class="btn small accent" id="introFind">Find ' + w.many + '</button> and check each shaded box covers one whole ' + w.one + '. Drag any label that looks wrong.',
     'The tool looks at the accelerometer inside the sensor (e.g. the knock of each foot strike, or how far the thigh tilts) to find each ' + w.one + '. It&rsquo;s a good estimate, not a perfect one, which is why you check it by eye.'];
-  if (t === 'results') return ['Your results, worked out inside each ' + w.one + ' and then averaged.',
-    'Start with the first three: how hard each muscle worked, when it switched on and off, and its average ' + w.one + '. The methods paragraph underneath can go straight into your lab report.',
+  if (t === 'results') return ['Results for the open file, ' + w.one + ' by ' + w.one + '.',
+    'Start with the first three sections. The methods paragraph can go straight into a lab report.',
     'Everything comes from the smoothed envelope shown on the graph. The strip at the top shows what happened to the raw signal to get there.'];
-  if (t === 'figure') return ['Build a figure for your lab report from this trial.', 'Pick a view (over time, an average ' + w.one + ' or bars), switch muscles and labels on or off, then save it as a PNG.', ''];
-  if (t === 'files') return ['Save your numbers to use in Excel, SPSS or R.', '<strong>Discrete</strong> = one number per ' + w.one + ' (for your statistics). <strong>Continuous</strong> = the whole curve (for graphs).', ''];
-  if (t === 'compare') return ['Line up every trial in the session (e.g. 9 vs 12 km/h, or RDL vs Nordic).', 'Name each trial&rsquo;s exercise or condition in your file list first, so trials with the same name are grouped.', ''];
+  if (t === 'compare') return ['Every file side by side.', 'Choose what to compare: left vs right, one muscle vs another, or one exercise vs another.',
+    'Each value is the average of every ' + w.one + ' in the files that match, so check the ' + w.many + ' in each file first (Step 2). Everything is in %MVIC (or your chosen 100%), which is what makes muscles and sides comparable.'];
+  if (t === 'figure') return ['Build a figure from the open file.', 'Pick a view, switch muscles and labels on or off, then save it as a PNG.', ''];
+  if (t === 'files') return ['Save your numbers for Excel, SPSS or R.', '<strong>Discrete</strong> = one number per ' + w.one + ' (for statistics). <strong>Continuous</strong> = the whole curve (for graphs).', ''];
   return null;
 }
 function caption(t, w) {
@@ -198,7 +199,38 @@ async function demo(marked) {
     }
     persist();
     openTrial(A.session.trials.length - (marked ? 1 : 2));
-    status(marked ? 'Demo loaded with the reps already marked (and, in the Nordic, onsets and offsets for the first two reps). Look through <strong>Step 3 (Results)</strong>, then try marking the rest yourself.' : 'Demo loaded: 7 MVIC files and two exercises. Start with the <strong>Romanian deadlift</strong>: open <strong>Step 2 (Reps and phases)</strong> and press <strong>Find reps</strong>.');
+    status(marked ? 'Demo loaded with the reps already marked (and, in the Nordic, onsets and offsets for the first two reps). Look through <strong>Step 3 (Results)</strong>, then try marking the rest yourself.' : 'Demo loaded: 7 MVIC files and two exercises. Start with the <strong>Romanian deadlift</strong>: open <strong>Step 2 (Reps)</strong> and press <strong>Find reps</strong>.');
+  } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }
+}
+
+// ---------- demo: left vs right hamstrings (one participant, 4 MVICs, Nordics and RDLs on each leg) ----------
+// Recorded in a Marjon biomechanics practical. MVICs prone, knee at ~30° of flexion, a maximal 5 s isometric pull into a
+// fixed object: foot turned out for biceps femoris, foot neutral for semitendinosus. In the Nordics a rep is the lowering
+// (from the start until the hands catch the fall); in the RDLs it is the whole rep, split at the bottom.
+const LRF = [
+  ['P01_MVIC_R_BF.csv', 'R BICEPS FEMORIS'], ['P01_MVIC_R_ST.csv', 'R SEMITENDINOSUS'], ['P01_MVIC_L_BF.csv', 'L BICEPS FEMORIS'], ['P01_MVIC_L_ST.csv', 'L SEMITENDINOSUS'],
+  ['P01_Nordic_R.csv', '', 'Nordic hamstring', 'R', [[0.56, 8.37]]],
+  ['P01_Nordic_L.csv', '', 'Nordic hamstring', 'L', [[1.35, 8.07]]],
+  ['P01_RDL_R.csv', '', 'Romanian deadlift', 'R', [[0.68, 6.36, 4.34], [7.72, 12.68, 11.01], [13.26, 17.86, 16.78]]],
+  ['P01_RDL_L.csv', '', 'Romanian deadlift', 'L', [[0.36, 5.79, 3.66], [5.94, 11.22, 9.47], [11.43, 16.09, 14.6]]]
+];
+async function demoLR() {
+  try {
+    if (A.session.trials.length && !confirm('Load the demo session? It replaces the files open now (save a project file first if you want to keep them).')) return;
+    A.session = { trials: [], cur: -1, muscles: {}, set: defaultSet() }; forget();
+    A.session.set.phaseNames = ['Lowering', 'Lifting', 'Phase 3', 'Phase 4'];
+    for (let j = 0; j < LRF.length; j++) {
+      const [f, mv, ex, side, R] = LRF[j];
+      status('Loading the demo: file ' + (j + 1) + ' of ' + LRF.length + '&hellip;');
+      const r = await fetch('demo/' + f); if (!r.ok) throw new Error(f + ' not found');
+      const pts = R ? [].concat(...R.map(([a, b, c]) => [{ type: 'rep0', t: a }, { type: 'rep1', t: b }].concat(c ? [{ type: 'phase', t: c }] : []))) : [];
+      addText(await r.text(), f, mv ? { role: 'mvic', mvicFor: [mv], labels: { athlete: 'P01', side: mv[0] } } : { role: 'task', labels: { athlete: 'P01', condition: ex, side, trial: '1' }, points: pts });
+    }
+    persist();
+    A.cmpView = 'side';
+    openTrial(4);
+    showTab('compare');
+    status('Demo loaded: one participant, 4 MVICs, and a Nordic and an RDL on each leg, with the reps marked. This is <strong>Step 4 (Compare)</strong>: try <em>Left vs right</em> and <em>Muscle vs muscle</em>.');
   } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }
 }
 
@@ -217,11 +249,12 @@ async function start() {
   document.querySelectorAll('#stepbar .tab[data-t]').forEach((b) => b.addEventListener('click', () => showTab(b.getAttribute('data-t'))));
   $('graphTgl').addEventListener('click', () => { const card = $('traceCard'); A.graphTab = curTab(); A.graphOpen = card.classList.contains('folded'); graphFold(); });
   $('deepBtn').addEventListener('click', function () { const on = $('stepbar').classList.toggle('showdeep'); this.setAttribute('aria-expanded', String(on)); });
-  $('demoSel').addEventListener('change', function () { const k = this.value; this.value = ''; if (k) demo(k === 'marked'); });
+  $('demoSel').addEventListener('change', function () { const k = this.value; this.value = ''; if (k === 'lr') demoLR(); else if (k) demo(k === 'marked'); });
   if ($('introBtn')) $('introBtn').addEventListener('click', () => openIntro(0));
   const saved = await restoreSession();
   if (saved) {
     A.session = { trials: saved.trials, cur: saved.cur, muscles: saved.muscles || {}, set: Object.assign(defaultSet(), saved.set || {}) };
+    colourMuscles();
     openTrial(Math.max(0, Math.min(saved.trials.length - 1, saved.cur || 0)));
     status('Your last session was restored (' + saved.trials.length + ' file' + (saved.trials.length > 1 ? 's' : '') + ').');
   } else openTrial(-1);

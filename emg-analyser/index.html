@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.5.2">
+<link rel="stylesheet" href="css/style.css?v=1.6.0">
 </head>
 <body>
 <header class="top">
@@ -19,76 +19,27 @@
   </div></div>
   <div class="actions">
     <label class="btn light filebtn">Add files<input type="file" id="file" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple aria-label="Add EMG files"></label>
-    <button type="button" class="btn light" id="introBtn">How EMG works (1 min)</button>
-    <a class="btn light" href="../emg-explainer/" target="_blank" rel="noopener" title="Step through how raw EMG becomes muscle activity">&#9654; How it works: Signal to Activation</a>
     <select id="demoSel" class="demosel" aria-label="Try a demo">
       <option value="">Try a demo&hellip;</option>
-      <option value="plain">Hamstrings: find the reps yourself</option>
-      <option value="marked">Hamstrings: reps already marked</option>
+      <option value="lr">Hamstrings, left vs right (ready to compare)</option>
+      <option value="plain">Hamstrings, one leg (find the reps yourself)</option>
     </select>
+    <button type="button" class="btn light" id="introBtn">How EMG works (1 min)</button>
+    <a class="btn light" href="../emg-explainer/" target="_blank" rel="noopener" title="Step through how raw EMG becomes muscle activity">&#9654; Signal to activation</a>
     <button class="btn accent hide" id="installBtn" type="button">Install as an app</button>
   </div>
 </header>
 
 <main>
-  <details class="help">
-    <summary>Before you collect: how to get EMG you can trust</summary>
-    <div class="hb">
-      <ul>
-        <li><strong>Prepare the skin.</strong> Shave the hair, lightly abrade, then clean with alcohol and let it dry. Poor contact is the biggest cause of noisy EMG.</li>
-        <li><strong>Place each sensor on the belly of the muscle</strong>, half-way between the innervation zone and the tendon, with the bars (or arrow) <strong>along the muscle fibres</strong> (SENIAM; Hermens et al., 2000). Keep away from the edge of the muscle to limit crosstalk from its neighbours. Tape the sensor and cable down so they cannot move.</li>
-        <li><strong>Check the signal</strong> before you start: ask for a contraction, then complete relaxation. The resting signal should be flat and small (a few µV), with no regular spikes (heartbeat) or hum.</li>
-        <li><strong>Record a rest period</strong> (1&ndash;2 s fully relaxed) at the start of each trial. It shows the noise level and helps you judge onsets.</li>
-        <li><strong>Running, walking or cycling?</strong> You don&rsquo;t need MVICs. Record a <strong>reference trial</strong> (e.g. preferred speed) in the same session without moving the sensors, then normalise every trial to it. Record at least 10 to 15 steady strides (or pedal cycles) per trial, and keep the cables taped so they don&rsquo;t swing.</li>
-        <li><strong>MVICs:</strong> for each muscle, 2&ndash;3 maximal isometric efforts of 3&ndash;5 s in a standard position, with strong encouragement and 1&ndash;2 min rest between. Do them in the same session, without moving the sensors. Keep each MVIC in its own file, or note which muscle each one is for.</li>
-        <li><strong>Help the tool find the reps:</strong> it finds them from the Trigno sensor&rsquo;s own accelerometer, so have at least one sensor on a part of the body that moves (e.g. the thigh in a squat or a run). Start each trial standing still in the start position for a second, and pause briefly between reps.</li>
-        <li><strong>Export from EMGworks Analysis as a text file</strong> with the <strong>raw</strong> EMG (the tool does its own filtering; any RMS or filtered channels in the file are ignored). Open the MVIC files and the task trials together with <strong>Add files</strong>.</li>
-      </ul>
-    </div>
-  </details>
-
-  <details class="help">
-    <summary>Words used in this tool</summary>
-    <div class="hb">
-      <dl class="gloss">
-        <dt>Raw EMG</dt><dd>The electrical signal the sensor picks up from the muscle: a fast, spiky line that goes above and below zero.</dd>
-        <dt>Linear envelope</dt><dd>A smooth line showing <em>how much</em> the muscle is active over time. It is made by filtering the raw EMG, flipping the negative half upwards (rectifying) and smoothing it. Every result here is worked out from it.</dd>
-        <dt>Normalising</dt><dd>Turning microvolts into a percentage of something meaningful, so muscles, people and days can be compared. <strong>%MVIC</strong> is a percentage of the muscle&rsquo;s maximal voluntary isometric contraction. <strong>% of a reference trial</strong> is a percentage of the muscle&rsquo;s peak in a trial you choose (e.g. a steady run), so values above 100% just mean &ldquo;more active than in the reference&rdquo;.</dd>
-        <dt>Rep, stride, cycle</dt><dd>One complete go at the movement: one squat, one stride (foot strike to the next foot strike of the same leg), one turn of the pedals. Results are worked out inside each one, then averaged.</dd>
-        <dt>Phase</dt><dd>A part of a rep, e.g. lowering then lifting, or stance then swing. A <strong>phase change</strong> is the moment one phase becomes the next. Phases describe the <em>movement</em>.</dd>
-        <dt>Onset and offset</dt><dd>The moments a <em>muscle</em> switches on and off. They are not phases: a muscle can switch on before the phase it works in begins.</dd>
-        <dt>Movement signal</dt><dd>A line that follows the movement, taken from the sensor&rsquo;s built-in accelerometer: the knock of each foot strike, or how far the sensor has tilted. The tool uses it to find the reps.</dd>
-        <dt>Peak, mean, iEMG</dt><dd>The highest point of the envelope, its average, and the area under it (integrated EMG), inside a rep or phase.</dd>
-        <dt>Co-contraction</dt><dd>How much two muscles (usually on opposite sides of a joint) are active at the same time.</dd>
-        <dt>Discrete and continuous data</dt><dd>Discrete: one number for each rep (e.g. its peak). Continuous: the whole curve.</dd>
-      </dl>
-    </div>
-  </details>
-
-  <!-- SESSION -->
-  <details class="help session" open>
-    <summary>Your files <span id="sesCount" class="muted"></span></summary>
-    <div class="hb">
-      <p class="muted">Add every file from the session together (one muscle per file is fine). Tick off the checklist, then work through the steps below. The table lets you change any file by hand.</p>
-      <div id="sesGuide"></div>
-      <div class="tablewrap" style="max-height:300px"><table id="sesTab"></table></div>
-      <div class="row tight">
-        <label class="btn small filebtn">Add files<input type="file" id="file2" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple aria-label="Add EMG files"></label>
-        <button class="btn small accent" id="sesNext" type="button" disabled>Next file &rsaquo;</button>
-        <button class="btn small ghost" id="sesNew" type="button">New session</button>
-      </div>
-    </div>
-  </details>
-
   <!-- STEP BAR: one set of steps, always in view -->
   <nav class="stepbar" id="stepbar" aria-label="Steps">
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" type="button" data-t="setup" aria-selected="true">Step 1 &middot; Set up</button>
-      <button class="tab" role="tab" type="button" data-t="events" aria-selected="false" id="tabPts">Step 2 &middot; Reps and phases</button>
-      <button class="tab" role="tab" type="button" data-t="results" aria-selected="false" id="tabRes">Step 3 &middot; Results</button>
-      <button class="tab" role="tab" type="button" data-t="figure" aria-selected="false">Step 4 &middot; Figure</button>
-      <button class="tab" role="tab" type="button" data-t="files" aria-selected="false">Step 5 &middot; Export</button>
-      <button class="tab" role="tab" type="button" data-t="compare" aria-selected="false">Compare trials</button>
+      <button class="tab" role="tab" type="button" data-t="setup" aria-selected="true">1 &middot; Files and set-up</button>
+      <button class="tab" role="tab" type="button" data-t="events" aria-selected="false" id="tabPts">2 &middot; Reps</button>
+      <button class="tab" role="tab" type="button" data-t="results" aria-selected="false" id="tabRes">3 &middot; Results</button>
+      <button class="tab" role="tab" type="button" data-t="compare" aria-selected="false">4 &middot; Compare</button>
+      <button class="tab" role="tab" type="button" data-t="figure" aria-selected="false">5 &middot; Figure</button>
+      <button class="tab" role="tab" type="button" data-t="files" aria-selected="false">6 &middot; Export</button>
       <button class="tab godeep" type="button" id="deepBtn" aria-expanded="false">Go deeper &#9662;</button>
       <button class="tab deep" role="tab" type="button" data-t="steps" aria-selected="false">Processing steps</button>
       <button class="tab deep" role="tab" type="button" data-t="fatigue" aria-selected="false">Fatigue (frequency)</button>
@@ -104,6 +55,23 @@
 
   <div id="stepIntro" class="stepintro"></div>
 
+  <!-- YOUR FILES (shown in Step 1) -->
+  <section class="card" id="filesCard">
+    <div class="card-head">
+      <h2>Your files <span id="sesCount" class="muted"></span></h2>
+      <div class="row tight toolbar">
+        <label class="btn small filebtn">Add files<input type="file" id="file2" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple aria-label="Add EMG files"></label>
+        <button class="btn small ghost" id="sesNew" type="button">New session</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="sesGuide"></div>
+      <details class="filelist" id="fileList" open><summary>The file list <span class="muted small">(type, participant, exercise, side and trial: read from the file names, change anything that&rsquo;s wrong)</span></summary>
+        <div class="tablewrap" style="max-height:340px"><table id="sesTab"></table></div>
+      </details>
+    </div>
+  </section>
+
   <!-- GRAPH -->
   <section class="card" id="traceCard">
     <div class="card-head">
@@ -114,7 +82,7 @@
       <div class="trialbar" id="trialBar"></div>
       <div class="emptyBox" id="empty">
         <p><strong>Press Add files</strong> to open EMG files (Delsys EMGworks text export, or any text or CSV file with EMG columns).</p>
-        <p class="muted">New to this? Try the demo: a real hamstring session with 7 MVICs, a Romanian deadlift and a Nordic hamstring exercise.</p>
+        <p class="muted">New to this? <strong>Try a demo</strong> (top right): a real hamstring session with MVICs, Nordics and Romanian deadlifts on both legs.</p>
       </div>
       <div id="traceWrap" class="hide">
         <p class="graphcap" id="graphCap"></p>
@@ -163,13 +131,13 @@
       </div>
       <p class="muted"><strong>0&ndash;100%</strong> has each rep (or stride, or cycle) at 101 points, plus the mean and SD: use it to redraw or compare average curves. <strong>Every sample</strong> has the raw, band-passed, envelope and normalised EMG for each muscle, with the rep and phase each sample is in and the movement signal (a big file). <strong>The points</strong> has the time of every point on the graph.</p>
       <h3>Images</h3>
-      <p class="muted" style="margin:.2rem 0">To design your own figure, use <strong>Step 4 (Figure)</strong>. These are quick copies of the graphs already on the page.</p>
+      <p class="muted" style="margin:.2rem 0">To design your own figure, use <strong>Step 5 (Figure)</strong>. These are quick copies of the graphs already on the page.</p>
       <div class="row tight">
         <button class="btn small accent" id="xPng" type="button">EMG graph (PNG)</button>
         <button class="btn small" id="xPngWf" type="button">Average waveform (PNG)</button>
         <button class="btn small" id="xPngBar" type="button">Session bar chart (PNG)</button>
       </div>
-      <p class="muted">The waveform and bar chart are saved as they were last shown in <strong>Step 3 (Results)</strong> and <strong>Compare trials</strong>.</p>
+      <p class="muted">The waveform and bar chart are saved as they were last shown in <strong>Step 3 (Results)</strong> and <strong>Step 4 (Compare)</strong>.</p>
       <h3>Project file</h3>
       <p class="muted" style="margin:.2rem 0">Saves the whole session (files, labels, settings and points) so you can carry on later or on another computer.</p>
       <div class="row tight">
@@ -181,6 +149,39 @@
 
   <section class="card full">
     <div class="card-body">
+  <details class="help method">
+    <summary>Before you collect: how to get EMG you can trust</summary>
+    <div class="hb">
+      <ul>
+        <li><strong>Prepare the skin.</strong> Shave the hair, lightly abrade, then clean with alcohol and let it dry. Poor contact is the biggest cause of noisy EMG.</li>
+        <li><strong>Place each sensor on the belly of the muscle</strong>, half-way between the innervation zone and the tendon, with the bars (or arrow) <strong>along the muscle fibres</strong> (SENIAM; Hermens et al., 2000). Keep away from the edge of the muscle to limit crosstalk from its neighbours. Tape the sensor and cable down so they cannot move.</li>
+        <li><strong>Check the signal</strong> before you start: ask for a contraction, then complete relaxation. The resting signal should be flat and small (a few µV), with no regular spikes (heartbeat) or hum.</li>
+        <li><strong>Record a rest period</strong> (1&ndash;2 s fully relaxed) at the start of each trial. It shows the noise level and helps you judge onsets.</li>
+        <li><strong>Running, walking or cycling?</strong> You don&rsquo;t need MVICs. Record a <strong>reference trial</strong> (e.g. preferred speed) in the same session without moving the sensors, then normalise every trial to it. Record at least 10 to 15 steady strides (or pedal cycles) per trial, and keep the cables taped so they don&rsquo;t swing.</li>
+        <li><strong>MVICs:</strong> for each muscle, 2&ndash;3 maximal isometric efforts of 3&ndash;5 s in a standard position, with strong encouragement and 1&ndash;2 min rest between. Do them in the same session, without moving the sensors. Keep each MVIC in its own file, or note which muscle each one is for.</li>
+        <li><strong>Help the tool find the reps:</strong> it finds them from the Trigno sensor&rsquo;s own accelerometer, so have at least one sensor on a part of the body that moves (e.g. the thigh in a squat or a run). Start each trial standing still in the start position for a second, and pause briefly between reps.</li>
+        <li><strong>Export from EMGworks Analysis as a text file</strong> with the <strong>raw</strong> EMG (the tool does its own filtering; any RMS or filtered channels in the file are ignored). Open the MVIC files and the task trials together with <strong>Add files</strong>.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="help method">
+    <summary>Words used in this tool</summary>
+    <div class="hb">
+      <dl class="gloss">
+        <dt>Raw EMG</dt><dd>The electrical signal the sensor picks up from the muscle: a fast, spiky line that goes above and below zero.</dd>
+        <dt>Linear envelope</dt><dd>A smooth line showing <em>how much</em> the muscle is active over time. It is made by filtering the raw EMG, flipping the negative half upwards (rectifying) and smoothing it. Every result here is worked out from it.</dd>
+        <dt>Normalising</dt><dd>Turning microvolts into a percentage of something meaningful, so muscles, people and days can be compared. <strong>%MVIC</strong> is a percentage of the muscle&rsquo;s maximal voluntary isometric contraction. <strong>% of a reference trial</strong> is a percentage of the muscle&rsquo;s peak in a trial you choose (e.g. a steady run), so values above 100% just mean &ldquo;more active than in the reference&rdquo;.</dd>
+        <dt>Rep, stride, cycle</dt><dd>One complete go at the movement: one squat, one stride (foot strike to the next foot strike of the same leg), one turn of the pedals. Results are worked out inside each one, then averaged.</dd>
+        <dt>Phase</dt><dd>A part of a rep, e.g. lowering then lifting, or stance then swing. A <strong>phase change</strong> is the moment one phase becomes the next. Phases describe the <em>movement</em>.</dd>
+        <dt>Onset and offset</dt><dd>The moments a <em>muscle</em> switches on and off. They are not phases: a muscle can switch on before the phase it works in begins.</dd>
+        <dt>Movement signal</dt><dd>A line that follows the movement, taken from the sensor&rsquo;s built-in accelerometer: the knock of each foot strike, or how far the sensor has tilted. The tool uses it to find the reps.</dd>
+        <dt>Peak, mean, iEMG</dt><dd>The highest point of the envelope, its average, and the area under it (integrated EMG), inside a rep or phase.</dd>
+        <dt>Co-contraction</dt><dd>How much two muscles (usually on opposite sides of a joint) are active at the same time.</dd>
+        <dt>Discrete and continuous data</dt><dd>Discrete: one number for each rep (e.g. its peak). Continuous: the whole curve.</dd>
+      </dl>
+    </div>
+  </details>
       <details class="help method">
         <summary>How everything is calculated</summary>
         <div class="hb">
@@ -210,7 +211,7 @@
   <footer>EMG Analysis. Works offline once loaded. Nothing is uploaded. Built by Dr Tommy Bright.</footer>
 </main>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=1.5.2"></script>
+<script type="module" src="js/app.js?v=1.6.0"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>

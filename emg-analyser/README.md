@@ -3,18 +3,22 @@
 The third tool in the suite, after Kinematic Analysis and Force Analysis. It runs in the browser on surface EMG from Delsys EMGworks text exports, or from any text or CSV file with EMG columns. Nothing is uploaded. It works offline once loaded and can be installed as an app.
 
 ## What students do
-One row of steps stays at the top of the page, with **Back** and **Next** buttons and a message saying what just happened. Each step opens with a short box: what is happening, what to do, and a **Why?** for more.
+One row of six steps stays at the top of the page, with **Back** and **Next** and a one-line note on what to do (with a **Why?**).
 
-1. **Add files** (or try a demo). The **Your files** checklist (what you are analysing, what sets 100%, naming each exercise, finding the reps) ticks itself off. The file list folds away once you move on, and can be opened again at any time.
-2. **Step 1 · Set up.** For each MVIC file, tick the muscle it is for. Choose how to normalise: %MVIC (the default), % of a reference trial, % of the session peak, or µV.
-3. **Step 2 · Reps and phases.** Press **Find reps** (also in the box above the graph), then check each shaded box covers one rep. Every point can be dragged, deleted or marked by hand. Onsets and offsets are automatic unless marked.
-4. **Step 3 · Results.** A strip shows what happened to the data (raw → filtered → rectified → smoothed → normalised), with a link to see each step on the file. Then the three results most lab reports need: (1) peak and mean, (2) onset, offset and burst duration, (3) average waveform (mean ± SD, VR). **More results** holds (4) order of activation, (5) co-contraction, (6) ratios between muscles and (7) iEMG. A **methods paragraph** is written from the settings actually used, ready to copy. Quality checks are underneath.
-5. **Step 4 · Figure.** A figure builder: over time, average rep (0–100%) or bars; layers, muscles, labels and size can be switched; saves PNG or SVG.
-6. **Step 5 · Export.** Discrete data (one row per rep, phase and muscle) and continuous data (0–100% curves, or every sample with its rep and phase).
-7. **Compare trials.** Results by exercise or participant, a bar chart, overlaid average waveforms, and session CSVs.
-8. **Go deeper** (opens from the step bar). Processing steps, median frequency (fatigue), on/off settings and rate of rise.
+1. **Files and set-up.** Add every file from the session at once (or try a demo). Participant, exercise and side are read from the file names (e.g. `P01_Nordic_L.csv`, `Kieron_hammy_MVC_R_BF.csv`) and MVIC files are matched to their muscle and side; anything wrong can be changed in the file list. A four-box checklist (what you are analysing, what sets 100%, exercises named, reps found) ticks itself off. Normalisation and the muscles' MVIC values sit under the graph.
+2. **Reps.** Press **Find reps**, then check each shaded box covers one rep. Every point can be dragged, deleted or marked by hand.
+3. **Results** for the open file: peak and mean, on/off, average waveform, then more; a methods paragraph; quality checks.
+4. **Compare** every file side by side, with one click: **Left vs right**, **Muscle vs muscle**, **Exercise vs exercise** (and participants, if there are several). Bars show mean ± SD with every rep as a dot. Left vs right adds an asymmetry table: (higher − lower) ÷ higher × 100 and which side is higher (Bishop et al., 2018), next to the rep-to-rep CV, so students can see whether the difference is bigger than the noise. Muscle vs muscle adds a ratio table (e.g. BF:ST). Average waveforms follow the same choice. The per-file table and timing/co-contraction are under **Every file**.
+5. **Figure** builder (PNG or SVG).
+6. **Export**: discrete and continuous data, images, project file.
 
-The graph is shown while setting up and finding reps, and folds away for results, figures and exports (**Show the graph** brings it back).
+**Go deeper** (from the step bar): processing steps, median frequency, on/off settings and rate of rise. Help for before collecting, the glossary and every calculation are at the bottom of the page.
+
+## Muscles and sides (v1.6.0)
+Side (L/R) is read from the muscle name (or the file name, for one sensor moved between legs). Each muscle keeps one colour family: darker for the right, lighter for the left. Side is a column in every session CSV.
+
+## Demo: hamstrings, left vs right
+One participant (P01) from a Marjon practical: sensors on both biceps femoris and semitendinosus; MVICs prone, knee at ~30° flexion, a 5 s maximal isometric pull into a fixed object (foot turned out for BF, neutral for ST); then a Nordic and an RDL on each leg. Reps are marked: a Nordic rep is the lowering (start to the catch), an RDL rep is the whole rep, split at the bottom. The files are the raw EMG in µV (1 dp), checked against SciPy: e.g. Nordic right BF 54.9% MVIC mean, 91.6% peak.
 
 ## Help for first-time EMG users (v1.5.0)
 - **How EMG works (1 min):** a four-card walkthrough that opens the first time (and from the header). It covers what the sensor records, what 100% means, one rep or stride at a time, and the words students will see.
