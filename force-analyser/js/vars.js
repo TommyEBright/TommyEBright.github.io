@@ -1,6 +1,6 @@
 // Every variable the tool reports: name, phase, level, units, how it is worked out (with the trial's own numbers).
 // Levels: 1 Foundation (Level 4), 2 Intermediate (Level 5), 3 Advanced (Level 6 and MSc).
-import { G, area, mean, argmax, argmin } from './maths.js?v=2.9.1';
+import { G, area, mean, argmax, argmin } from './maths.js?v=2.9.2';
 
 const f = (x, d) => (x === null || x === undefined || !Number.isFinite(x) ? '&ndash;' : x.toFixed(d));
 const fs3 = (x) => f(x, 3);
@@ -77,8 +77,8 @@ export function computeVars(R, set) {
 
   if (jump !== 'dj') {
     const ttt = (TO - onset) / fs;
-    add({ key: 'ttt', name: jump === 'cmj' ? 'Time to take-off' : 'Propulsion time', group: 'Outcome', level: jump === 'cmj' ? 2 : 1, type: 'time', value: ttt,
-      how: 'Take-off &minus; start of movement = ' + fs3(T(TO)) + ' &minus; ' + fs3(T(onset)) + ' = ' + fs3(ttt) + ' s.' + (jump === 'cmj' ? ' Also called contraction time.' : '') });
+    add({ key: 'ttt', name: 'Time to take-off', group: 'Outcome', level: 2, type: 'time', value: ttt,
+      how: 'Take-off &minus; start of movement = ' + fs3(T(TO)) + ' &minus; ' + fs3(T(onset)) + ' = ' + fs3(ttt) + ' s.' + (jump === 'cmj' ? ' Also called contraction time.' : ' In a squat jump the whole jump is the push, so this is the same as the propulsion duration.') });
     if (!slj) add({ key: 'rsimod', name: 'RSImod (reactive strength index modified)', short: 'RSImod', group: 'Outcome', level: 2, type: 'rsi', value: jhT / ttt,
       how: 'Jump height (take-off velocity) &divide; time to take-off = ' + fs3(jhT) + ' m &divide; ' + fs3(ttt) + ' s = ' + N2(jhT / ttt) + ' (Ebben &amp; Petushek, 2010). Higher means the jump was both high and quick.' });
   }
@@ -86,7 +86,7 @@ export function computeVars(R, set) {
   // Peak force before take-off
   const i0 = jump === 'dj' ? TD : onset;
   const pkI = argmax(F, i0, TO);
-  add({ key: 'pf', name: jump === 'dj' ? 'Peak force (contact)' : slj ? 'Peak vertical force' : 'Peak force', group: 'Outcome', level: 1, type: 'force', value: F[pkI], key1: !slj,
+  add({ key: 'pf', name: slj ? 'Peak vertical force' : 'Peak force', group: 'Outcome', level: 1, type: 'force', value: F[pkI], key1: !slj,
     how: 'The biggest force between ' + (jump === 'dj' ? 'touchdown' : 'the start of movement') + ' and take-off: ' + N0(F[pkI]) + ' N at ' + fs3(T(pkI)) + ' s (' + N2(F[pkI] / BW) + ' &times; bodyweight).' });
 
   // Peak power
@@ -164,6 +164,9 @@ export function computeVars(R, set) {
     const pt = (TO - onset) / fs;
     const pI = argmax(F, onset, TO);
     const mpf = mean(F, onset, TO);
+    add({ key: 'prop_t', name: 'Propulsion duration', group: 'Propulsion', level: 1, type: 'time', value: pt,
+      how: 'The start of the push to take-off: ' + fs3(T(TO)) + ' &minus; ' + fs3(T(onset)) + ' = ' + fs3(pt) + ' s. A squat jump starts from a still squat, so the push begins at the start of movement.' });
+    add({ key: 'prop_pf', name: 'Peak propulsive force', group: 'Propulsion', level: 2, type: 'force', value: F[pI], how: 'The biggest force from the start of the push to take-off: ' + N0(F[pI]) + ' N at ' + fs3(T(pI)) + ' s.' });
     add({ key: 'f_start', name: 'Force at the start of the push', short: 'Start-of-push force', group: 'Propulsion', level: 2, type: 'force', value: F[onset],
       how: 'Force when the push starts (the start of movement): ' + N0(F[onset]) + ' N at ' + fs3(T(onset)) + ' s, ' + N2(F[onset] / BW) + ' &times; bodyweight. From a still squat this is close to bodyweight. Compare it with Force at zero velocity in a countermovement jump, which is where that jump&rsquo;s push starts.' });
     add({ key: 'prop_mf', name: 'Mean propulsive force', group: 'Propulsion', level: 2, type: 'force', value: mpf,
@@ -204,8 +207,8 @@ export function computeVars(R, set) {
       how: 'The height the centre of mass actually fell: h = v&sup2; &divide; 2g = ' + N2(R.vTD) + '&sup2; &divide; 19.62 = ' + fs3(R.dropEff) + ' m.' + (set.drop > 0 ? ' The box was ' + f(set.drop, 2) + ' m. People often step down or hop off, so the real drop is rarely exactly the box height.' : '') });
     const low = R.lowI, hasL = low > 0;
     const impI = argmax(F, TD, hasL ? low + 1 : TO);
-    add({ key: 'pif', name: 'Peak impact force', group: 'Braking', level: 2, type: 'force', value: F[impI],
-      how: 'The biggest force during braking (touchdown to the lowest point): ' + N0(F[impI]) + ' N at ' + fs3(T(impI)) + ' s, ' + fs3((impI - TD) / fs) + ' s after touchdown.' });
+    add({ key: 'brk_pf', name: 'Peak braking force', group: 'Braking', level: 2, type: 'force', value: F[impI],
+      how: 'The biggest force during braking (touchdown to the lowest point): ' + N0(F[impI]) + ' N at ' + fs3(T(impI)) + ' s, ' + fs3((impI - TD) / fs) + ' s after touchdown. Often called the peak impact force in drop jumps.' });
     if (hasL) {
       const bt = (low - TD) / fs, pt = (TO - low) / fs;
       add({ key: 'brk_t', name: 'Braking duration', group: 'Braking', level: 2, type: 'time', value: bt, how: 'Touchdown to the lowest point (velocity = 0): ' + fs3(T(low)) + ' &minus; ' + fs3(T(TD)) + ' = ' + fs3(bt) + ' s.' });
@@ -215,10 +218,10 @@ export function computeVars(R, set) {
       const mbf = mean(F, TD, low + 1);
       add({ key: 'brk_mf', name: 'Mean braking force', group: 'Braking', level: 3, type: 'force', value: mbf, how: 'The average force from touchdown to the lowest point = ' + N0(mbf) + ' N.' });
       const dep = -s[low];
-      add({ key: 'depth', name: 'Centre of mass displacement (contact)', short: 'COM displacement', group: 'Braking', level: 2, type: 'disp', value: dep,
+      add({ key: 'depth', name: 'Countermovement depth', group: 'Braking', level: 2, type: 'disp', value: dep,
         how: 'How far the centre of mass dropped after touchdown: ' + N1(dep * 100) + ' cm (from integrating velocity).' });
       add({ key: 'kvert', name: 'Vertical stiffness', group: 'Braking', level: 3, type: 'stiff', value: F[impI] / dep,
-        how: 'Peak force &divide; centre of mass displacement = ' + N0(F[impI]) + ' N &divide; ' + fs3(dep) + ' m = ' + f(F[impI] / dep / 1000, 1) + ' kN/m. Stiffer means less give for the same force.' });
+        how: 'Peak braking force &divide; countermovement depth = ' + N0(F[impI]) + ' N &divide; ' + fs3(dep) + ' m = ' + f(F[impI] / dep / 1000, 1) + ' kN/m. Stiffer means less give for the same force.' });
       add({ key: 'prop_t', name: 'Propulsion duration', group: 'Propulsion', level: 2, type: 'time', value: pt, how: 'The lowest point to take-off: ' + fs3(T(TO)) + ' &minus; ' + fs3(T(low)) + ' = ' + fs3(pt) + ' s.' });
       const pI = argmax(F, low, TO);
       add({ key: 'prop_pf', name: 'Peak propulsive force', group: 'Propulsion', level: 2, type: 'force', value: F[pI], how: 'The biggest force from the lowest point to take-off: ' + N0(F[pI]) + ' N.' });
@@ -236,7 +239,7 @@ export function computeVars(R, set) {
     add({ key: 'plf', name: 'Peak landing force', group: 'Landing', level: 1, type: 'force', value: F[pl], key1: jump !== 'dj',
       how: 'The biggest force after landing' + (le > 0 ? ' (before the lowest point)' : '') + ': ' + N0(F[pl]) + ' N at ' + fs3(T(pl)) + ' s (' + N1(F[pl] / BW) + ' &times; bodyweight).' });
     add({ key: 'tplf', name: 'Time to peak landing force', group: 'Landing', level: 3, type: 'time', value: (pl - LD) / fs, how: fs3(T(pl)) + ' &minus; ' + fs3(T(LD)) + ' = ' + fs3((pl - LD) / fs) + ' s after landing. Shorter means a more sudden impact.' });
-    add({ key: 'lrate', name: 'Average loading rate', group: 'Landing', level: 3, type: 'rfd', value: (F[pl] - F[LD]) / ((pl - LD) / fs),
+    add({ key: 'lrate', name: 'Loading rate (landing to peak)', short: 'Loading rate', group: 'Landing', level: 3, type: 'rfd', value: (F[pl] - F[LD]) / ((pl - LD) / fs),
       how: '(Peak landing force &minus; force at landing) &divide; time to peak = (' + N0(F[pl]) + ' &minus; ' + N0(F[LD]) + ') &divide; ' + fs3((pl - LD) / fs) + ' = ' + N0((F[pl] - F[LD]) / ((pl - LD) / fs)) + ' N/s.' });
     if (le > 0) {
       add({ key: 'land_t', name: 'Landing duration (to the lowest point)', short: 'Landing duration', group: 'Landing', level: 3, type: 'time', value: (le - LD) / fs, how: 'Landing to where the centre of mass stops moving down (velocity = 0): ' + fs3((le - LD) / fs) + ' s. Longer means a softer landing.' });

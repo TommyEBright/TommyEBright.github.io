@@ -2,7 +2,7 @@
 // The user finds the points by hand; the tool works out the results between them.
 // The results come out in the same form as the jump results (see vars.js), so the same tables, exports and
 // comparisons work for both.
-import { G, area, mean, sd, argmax, argmin, butter, quietestWindow } from './maths.js?v=2.9.1';
+import { G, area, mean, sd, argmax, argmin, butter, quietestWindow } from './maths.js?v=2.9.2';
 
 export const TYPES = {
   any: 'Any force–time data',
@@ -179,7 +179,7 @@ function genericVars(R, set, axes) {
     const firstTiles = nTiles < 8;
     if (w.gait) {
       const key = (x) => kk + x;
-      add(tile({ key: key('ct'), name: 'Contact time', short: 'Contact time' + (R.windows.length > 1 ? ' (' + w.name + ')' : ''), group: grp, type: 'time', value: s.dur, how: 'Toe-off &minus; foot contact = ' + f3(t(w.i1)) + ' &minus; ' + f3(t(w.i0)) + ' = ' + f3(s.dur) + ' s.' }, firstTiles));
+      add(tile({ key: key('ct'), name: 'Ground contact time', short: 'Ground contact time' + (R.windows.length > 1 ? ' (' + w.name + ')' : ''), group: grp, type: 'time', value: s.dur, how: 'Toe-off &minus; foot contact = ' + f3(t(w.i1)) + ' &minus; ' + f3(t(w.i0)) + ' = ' + f3(s.dur) + ' s.' }, firstTiles));
       const mid = Math.round((w.i0 + w.i1) / 2);
       if (T === 'walk') {
         const i1 = argmax(y, w.i0, mid + 1), i2 = argmax(y, mid, w.i1 + 1), iv = i2 > i1 ? argmin(y, i1, i2 + 1) : mid;
@@ -215,7 +215,7 @@ function genericVars(R, set, axes) {
       const pk = s.iPk, tp = (pk - w.i0) / fs, lr = tp > 0 ? (y[pk] - y[w.i0]) / tp : NaN;
       add(tile({ key: kk + 'pk', name: 'Peak landing force', short: 'Peak landing force', group: grp, type: 'force', value: y[pk], how: 'The largest vertical force after touchdown: ' + f0(y[pk]) + ' N at ' + f3(t(pk)) + ' s.' + (bw ? ' That is ' + f2(y[pk] / R.BW) + ' &times; bodyweight.' : '') }, k === 0));
       add(tile({ key: kk + 'tp', name: 'Time to peak landing force', short: 'Time to peak', group: grp, type: 'time', value: tp, how: f3(t(pk)) + ' &minus; ' + f3(t(w.i0)) + ' = ' + f3(tp) + ' s.' }, k === 0));
-      add(tile({ key: kk + 'lr', name: 'Loading rate (touchdown to peak)', short: 'Loading rate', group: grp, type: 'rfd', value: lr, how: '(Peak &minus; force at touchdown) &divide; time to peak = (' + f0(y[pk]) + ' &minus; ' + f0(y[w.i0]) + ') &divide; ' + f3(tp) + ' = ' + f0(lr) + ' N/s.' }, k === 0));
+      add(tile({ key: kk + 'lr', name: 'Loading rate (landing to peak)', short: 'Loading rate', group: grp, type: 'rfd', value: lr, how: '(Peak &minus; force at touchdown) &divide; time to peak = (' + f0(y[pk]) + ' &minus; ' + f0(y[w.i0]) + ') &divide; ' + f3(tp) + ' = ' + f0(lr) + ' N/s.' }, k === 0));
       const i100 = Math.min(w.i1, w.i0 + Math.round(0.1 * fs));
       add({ key: kk + 'imp100', name: 'Impulse in the first 100 ms', group: grp, type: 'imp', value: area(y, 1 / fs, w.i0, i100, set.method), how: 'The area under the force from touchdown to 100 ms later = ' + f1(area(y, 1 / fs, w.i0, i100, set.method)) + ' N&middot;s.' });
       if (w.stable) {
@@ -332,7 +332,7 @@ function isoVars(R, w, y, set, add, tile, k, grp) {
   } else add({ key: kk + 'npk', name: 'Peak force above baseline', group: gPk, type: 'force', value: s.peak - base, how: 'Peak force &minus; baseline = ' + f0(s.peak) + ' &minus; ' + f0(base) + ' = ' + f0(s.peak - base) + ' N. Type the body mass in Setup to get net force (minus bodyweight) and relative force.' });
   add(tile({ key: kk + 'tpk', name: 'Time to peak force', short: 'Time to peak', group: gPk, type: 'time', value: (s.iPk - on) / fs, how: f3(t(s.iPk)) + ' &minus; ' + f3(t(on)) + ' = ' + f3((s.iPk - on) / fs) + ' s.' }, false));
   if (w.ended) {
-    add({ key: kk + 'len', name: 'Length of pull', group: gPk, type: 'time', value: s.dur, how: 'Onset to the end of the pull (where force falls back below the onset threshold) = ' + f3(t(end)) + ' &minus; ' + f3(t(on)) + ' = ' + f3(s.dur) + ' s.' });
+    add({ key: kk + 'len', name: 'Pull duration', group: gPk, type: 'time', value: s.dur, how: 'Onset to the end of the pull (where force falls back below the onset threshold) = ' + f3(t(end)) + ' &minus; ' + f3(t(on)) + ' = ' + f3(s.dur) + ' s.' });
     add({ key: kk + 'mean', name: 'Mean force (onset to end of pull)', group: gPk, type: 'force', value: s.mean, how: 'Impulse &divide; time = ' + f1(s.imp) + ' &divide; ' + f3(s.dur) + ' = ' + f0(s.mean) + ' N.' });
   }
   // force at set times
