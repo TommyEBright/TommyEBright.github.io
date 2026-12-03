@@ -2,6 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta name="suite-tool" content="EMG Analysis|https://tommyebright.github.io/emg-analyser/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EMG Analysis</title>
 <meta name="description" content="Surface EMG analysis from your own Delsys EMGworks (or any text) files, for gym exercises, running, walking, cycling or anything else: %MVIC or a reference trial, automatic or hand-marked on/off, order of activation, co-contraction, ratios, average waveforms and iEMG. Runs in the browser; your data never leave your device.">
@@ -9,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.6.1">
+<link rel="stylesheet" href="css/style.css?v=1.6.2">
 </head>
 <body>
 <header class="top">
@@ -24,8 +25,8 @@
       <option value="lr">Hamstrings, left vs right (ready to compare)</option>
       <option value="plain">Hamstrings, one leg (find the reps yourself)</option>
     </select>
-    <button type="button" class="btn light" id="introBtn">How EMG works (1 min)</button>
-    <a class="btn light" href="../emg-explainer/" target="_blank" rel="noopener" title="Step through how raw EMG becomes muscle activity">&#9654; Signal to activation</a>
+    <button type="button" class="btn light" id="introBtn">EMG in 1 minute</button>
+    <a class="btn light" href="../emg-explainer/" target="_blank" rel="noopener" title="Step through how raw EMG becomes muscle activity">&#9654; How it works: Signal to Activation</a>
     <button class="btn accent hide" id="installBtn" type="button">Install as an app</button>
   </div>
 </header>
@@ -116,6 +117,7 @@
     <div class="pane hide" data-p="ror"><div id="rorBox"></div></div>
     <div class="pane hide" data-p="onoff"><div id="onBox"></div></div>
     <div class="pane hide" data-p="files">
+      <div class="classbox"><p><strong>For the class dataset:</strong> one file with every result from every trial in this session, labelled with participant, condition, side and trial. Send it to your tutor, who opens everyone&rsquo;s files together in <a href="../class-data/" target="_blank" rel="noopener">Class Data</a>.</p><button class="btn small accent" id="xClass" type="button">Class file (CSV)</button> <span class="muted small" id="xClassMsg"></span></div>
       <p class="lead">Data files open in Excel, SPSS or R. They come in two kinds: <strong>discrete</strong> (one number for each rep, e.g. its peak) and <strong>continuous</strong> (the whole signal).</p>
       <h3>Discrete data: one number for each rep</h3>
       <div class="row tight">
@@ -209,10 +211,11 @@
       </details>
     </div>
   </section>
-  <footer>EMG Analysis. Works offline once loaded. Nothing is uploaded. Built by Dr Tommy Bright.</footer>
+  <footer>EMG Analysis <span id="verFoot"></span>. Created by Dr Tommy Bright, Senior Lecturer in Sports Biomechanics, Plymouth Marjon University. Works offline once loaded; nothing is uploaded. <button class="linkbtn" type="button" onclick="document.getElementById('citeBtn').click()">How to cite</button></footer>
 </main>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=1.6.1"></script>
+<script type="module" src="js/app.js?v=1.6.2"></script>
+<script src="../suite.js?v=1"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>

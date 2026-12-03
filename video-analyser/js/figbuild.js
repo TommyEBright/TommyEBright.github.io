@@ -4,11 +4,11 @@
 // plot (any variable against any other), and a stick-figure sequence. Every colour, line style, axis limit, font
 // and size can be changed. Everything is drawn through a small set of shapes with two back ends (canvas and SVG),
 // so the preview, the PNG and the SVG match.
-import { A, $, esc, status, download, baseName, tReal, withState } from './state.js?v=2.5.3';
-import { allVariables } from './vars.js?v=2.5.3';
-import { computeData } from './results.js?v=2.5.3';
-import { normalise, phases, meanSd, eventNames } from './normalise.js?v=2.5.3';
-import { units } from './maths.js?v=2.5.3';
+import { A, $, esc, status, download, baseName, tReal, withState } from './state.js?v=2.5.4';
+import { allVariables } from './vars.js?v=2.5.4';
+import { computeData } from './results.js?v=2.5.4';
+import { normalise, phases, meanSd, eventNames } from './normalise.js?v=2.5.4';
+import { units } from './maths.js?v=2.5.4';
 
 const OKABE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999']; // Okabe and Ito (2008)
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569', '#65a30d', '#7c2d12'];
@@ -288,10 +288,10 @@ function normSets(f, R) {
   return { pct, nCyc: sessCache.list.reduce((a, x) => a + x.N.cycles.length, 0), ev, per };
 }
 function buildNorm(g, w, h, f, R) {
-  if (!f.nStart || !f.nEnd) return 'Choose where each phase starts and ends (step 2). Add events in 5. Events first.';
+  if (!f.nStart || !f.nEnd) return 'Choose where each phase starts and ends (step 2). Add events in 5 &middot; Events first.';
   if (!f.series.length) return 'Add a line in step 2.';
   const D = normSets(f, R);
-  if (!D.nCyc) return 'No complete ' + f.nStart.toLowerCase() + ' to ' + f.nEnd.toLowerCase() + ' phases found' + (f.src === 'session' ? ' in any trial.' : '. Mark both events in 5. Events.');
+  if (!D.nCyc) return 'No complete ' + f.nStart.toLowerCase() + ' to ' + f.nEnd.toLowerCase() + ' phases found' + (f.src === 'session' ? ' in any trial.' : '. Mark both events in 5 &middot; Events.');
   const sets = []; // { panel, label, col, dash, curves, mean, sd }
   f.series.forEach((s, i) => {
     const P = D.per[i]; if (!P) return;
@@ -343,7 +343,7 @@ function buildXY(g, w, h, f, R) {
   const tracks = []; // each: { xs, ys, frames (or null), main }
   let note = '';
   if (f.xySrc === 'norm') {
-    if (!f.nStart || !f.nEnd) return 'Choose where each cycle starts and ends (step 3). Mark events in 5. Events first.';
+    if (!f.nStart || !f.nEnd) return 'Choose where each cycle starts and ends (step 3). Mark events in 5 &middot; Events first.';
     const N = normalise(R, A.S, f.nStart, f.nEnd, Math.max(11, Math.min(1001, +f.nPts || 101)));
     const nx = N.vars[vx.key], ny = N.vars[vy.key];
     if (!nx || !ny) return 'No complete ' + f.nStart.toLowerCase() + ' to ' + f.nEnd.toLowerCase() + ' cycles with both variables.';
@@ -442,7 +442,7 @@ function buildStick(g, w, h, f, R) {
     g.path([x0, y0 - 4, x0, y0, x0 + px, y0, x0 + px, y0 - 4], { stroke: f.st.text, lw: 1.5 });
     g.text(numTxt(len, len) + ' ' + u, x0 + px + 6, y0, { size: f.font - 2, base: 'middle', fill: f.st.text });
   }
-  if (!links.length) return 'note:Set up segments in 3. Markers (e.g. hip to knee) to join the markers into stick figures.';
+  if (!links.length) return 'note:Set up segments in 3 &middot; Markers (e.g. hip to knee) to join the markers into stick figures.';
   if (f.legend && f.legendPos === 'inside') legendInside(g, f, items, b.x + b.w, b.y);
   return 'note:' + frames.length + ' figure' + (frames.length === 1 ? '' : 's') + (f.spread ? ', each moved ' + f.spread + ' ' + u + ' to the right of the one before' : '') + '. Positions are filtered and the scale is the same in both directions.';
 }
@@ -531,16 +531,16 @@ export function renderFigBuilder() {
   }
   if (f.type === 'time' || (f.type === 'xy' && f.xySrc !== 'norm') || f.type === 'stick') {
     h += (f.type === 'time' ? '' : '<p class="fl">' + (f.type === 'xy' ? '3b' : '2') + '. Which part of the trial</p>') + '<div class="row tight">' + sel('fbRange', [['all', 'The whole trial'], ['events', 'Between two events']], f.range) + '</div>';
-    if (f.range === 'events') h += EV.length ? '<div class="row tight">' + sel('fbEvA', evOpts, f.evA) + '<span class="muted">to</span>' + sel('fbEvB', evOpts, f.evB) + '<label class="inline" style="margin:0">± <input type="number" id="fbPad" class="mini" style="width:4.5rem" min="0" max="2" step="0.01" value="' + f.pad + '"> s</label></div>' : '<p class="muted small">Mark events in <strong>5. Events</strong> first.</p>';
+    if (f.range === 'events') h += EV.length ? '<div class="row tight">' + sel('fbEvA', evOpts, f.evA) + '<span class="muted">to</span>' + sel('fbEvB', evOpts, f.evB) + '<label class="inline" style="margin:0">± <input type="number" id="fbPad" class="mini" style="width:4.5rem" min="0" max="2" step="0.01" value="' + f.pad + '"> s</label></div>' : '<p class="muted small">Mark events in <strong>5 &middot; Events</strong> first.</p>';
   }
   if (f.type === 'time') {
     h += '<p class="fl">4. What else to show</p><div class="chips">' + [['events', 'Event lines'], ['evNames', 'Event and shading names'], ['peaks', 'Mark max and min'], ['peakVals', 'Max and min values'], ['zero', 'Zero line']].map(([k, l]) => chip('data-fl', k, l, f.on[k])).join('') + (f.layout === 'stack' ? chip('data-fc2', 'letters', 'Panel letters (A, B, C)', f.letters) : '') + '</div>'
       + '<p class="small" style="margin:.4rem 0 .1rem"><strong>Shade phases</strong> (e.g. touchdown to toe-off labelled &ldquo;Stance&rdquo;)</p>'
       + f.shades.map((sh, i) => '<div class="serrow">' + sel('', names.map((n) => [n, esc(n)]), sh.a, ' data-sha="' + i + '"') + '<span class="muted">to</span>' + sel('', names.map((n) => [n, esc(n)]), sh.b, ' data-shb="' + i + '"') + '<input type="text" class="mini" data-shl="' + i + '" value="' + esc(sh.label || '') + '" placeholder="Label" style="width:7rem"><input type="color" data-shc="' + i + '" value="' + (sh.col || '#64748b') + '"><button type="button" class="btn small ghost" data-shx="' + i + '">&times;</button></div>').join('')
-      + (names.length ? '<button type="button" class="btn small ghost" id="fbShAdd">+ Add shading</button>' : '<p class="muted small">Mark events in <strong>5. Events</strong> to shade phases.</p>');
+      + (names.length ? '<button type="button" class="btn small ghost" id="fbShAdd">+ Add shading</button>' : '<p class="muted small">Mark events in <strong>5 &middot; Events</strong> to shade phases.</p>');
   }
   if (f.type === 'norm') {
-    h += '<p class="fl">3. Each phase runs from</p>' + (names.length ? '<div class="row tight">' + sel('fbNs', names.map((n) => [n, esc(n)]), f.nStart) + '<span class="muted">to the next</span>' + sel('fbNe', names.map((n) => [n, esc(n)]), f.nEnd) + '<label class="inline" style="margin:0">points <input type="number" id="fbNp" class="mini" style="width:5rem" min="11" max="1001" step="10" value="' + f.nPts + '"></label></div><p class="muted small">For a whole cycle (e.g. a stride), choose the same event for both.</p>' : '<p class="muted small">Mark events in <strong>5. Events</strong> first (e.g. touchdown and toe-off).</p>')
+    h += '<p class="fl">3. Each phase runs from</p>' + (names.length ? '<div class="row tight">' + sel('fbNs', names.map((n) => [n, esc(n)]), f.nStart) + '<span class="muted">to the next</span>' + sel('fbNe', names.map((n) => [n, esc(n)]), f.nEnd) + '<label class="inline" style="margin:0">points <input type="number" id="fbNp" class="mini" style="width:5rem" min="11" max="1001" step="10" value="' + f.nPts + '"></label></div><p class="muted small">For a whole cycle (e.g. a stride), choose the same event for both.</p>' : '<p class="muted small">Mark events in <strong>5 &middot; Events</strong> first (e.g. touchdown and toe-off).</p>')
       + '<p class="fl">4. From</p><div class="row tight">' + sel('fbSrc', [['trial', 'This trial (each cycle)']].concat(multiTrials ? [['session', 'Every trial in the session']] : []), f.src) + (f.src === 'session' ? sel('fbColBy', [['trial', 'A line per trial'], ['athlete', 'Mean per participant'], ['condition', 'Mean per condition'], ['both', 'Mean per participant and condition'], ['all', 'One mean of everything']], f.colourBy) : '') + '</div>'
       + '<div class="chips">' + [['each', f.src === 'session' ? 'Each phase' : 'Each cycle'], ['mean', 'Mean'], ['sd', '± 1 SD band'], ['normEv', 'Lines at the other events'], ['evNames', 'Event names'], ['zero', 'Zero line']].map(([k, l]) => chip('data-fl', k, l, f.on[k])).join('') + (f.layout === 'stack' ? chip('data-fc2', 'letters', 'Panel letters', f.letters) : '') + '</div>';
     if (f.src === 'session' && sessCache) {
@@ -552,7 +552,7 @@ export function renderFigBuilder() {
     h += '<p class="fl">2. Plot</p><div class="row tight"><label class="inline" style="margin:0">y axis</label><select class="mini" id="fbYk">' + varOptions(R, f.yKey) + '</select></div><div class="row tight"><label class="inline" style="margin:0">against x axis</label><select class="mini" id="fbXk">' + varOptions(R, f.xKey) + '</select></div>'
       + '<p class="muted small">Angle&ndash;angle diagrams (e.g. knee against hip) show how two joints are coordinated. A phase plane (an angle against its own angular velocity) shows how a joint moves through its range.</p>'
       + '<p class="fl">3. Which data</p><div class="row tight">' + sel('fbXySrc', [['raw', 'Over real time'], ['norm', 'Mean cycle (time-normalised)']], f.xySrc) + '</div>'
-      + (f.xySrc === 'norm' ? (names.length ? '<div class="row tight"><span class="muted">Each cycle runs from</span>' + sel('fbNs', names.map((n) => [n, esc(n)]), f.nStart) + '<span class="muted">to the next</span>' + sel('fbNe', names.map((n) => [n, esc(n)]), f.nEnd) + '</div><p class="muted small">For a whole cycle (e.g. touchdown to the next touchdown of the same foot), choose the same event for both.</p>' : '<p class="muted small">Mark events in <strong>5. Events</strong> first.</p>') : '')
+      + (f.xySrc === 'norm' ? (names.length ? '<div class="row tight"><span class="muted">Each cycle runs from</span>' + sel('fbNs', names.map((n) => [n, esc(n)]), f.nStart) + '<span class="muted">to the next</span>' + sel('fbNe', names.map((n) => [n, esc(n)]), f.nEnd) + '</div><p class="muted small">For a whole cycle (e.g. touchdown to the next touchdown of the same foot), choose the same event for both.</p>' : '<p class="muted small">Mark events in <strong>5 &middot; Events</strong> first.</p>') : '')
       + '<p class="fl">4. What else to show</p><div class="chips">' + [['start', 'Dot at the start'], ['arrows', 'Direction arrows'], ['evDots', 'Events as dots'], ['evNames', 'Event names'], ['zero', 'Zero lines']].concat(f.xySrc === 'norm' ? [['each', 'Each cycle']] : []).map(([k, l]) => chip('data-fl', k, l, f.on[k])).join('') + chip('data-fc2', 'equal', 'Same scale on both axes', f.equal) + '</div>';
   }
   if (f.type === 'stick') {

@@ -1,13 +1,13 @@
 // Compare trials: pick trials, put them in groups (participant, condition, left vs right...), draw them on one graph
 // (every trial, group means, mean ± SD) between any two events, then a table of results with group means and session exports.
-import { A, $, esc, download, trialLabel, persist } from './state.js?v=2.9.3';
-import { buildData } from './parse.js?v=2.9.3';
-import { analyse, JUMP_SHORT, eventUnion, eventIndexAny } from './analyse.js?v=2.9.3';
-import { drawCompare, saveCompare, sendToFigure } from './figbuild.js?v=2.9.3';
-import { computeVars, display } from './vars.js?v=2.9.3';
-import { meanSD, resample } from './maths.js?v=2.9.3';
-import { toCsv, plain } from './results.js?v=2.9.3';
-import { analyseGeneric, TYPE_SHORT } from './generic.js?v=2.9.3';
+import { A, $, esc, download, trialLabel, persist } from './state.js?v=2.9.4';
+import { buildData } from './parse.js?v=2.9.4';
+import { analyse, JUMP_SHORT, eventUnion, eventIndexAny } from './analyse.js?v=2.9.4';
+import { drawCompare, saveCompare, sendToFigure } from './figbuild.js?v=2.9.4';
+import { computeVars, display } from './vars.js?v=2.9.4';
+import { meanSD, resample } from './maths.js?v=2.9.4';
+import { toCsv, plain } from './results.js?v=2.9.4';
+import { analyseGeneric, TYPE_SHORT } from './generic.js?v=2.9.4';
 
 const PAL = ['#2563eb', '#be185d', '#0f766e', '#d97706', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#475569', '#c026d3'];
 const DEFAULT = { slj: ['vh', 'tov', 'toang', 'himp', 'hpf', 'ptot'], walk: ['w0_ct', 'w0_p1', 'w0_p2', 'w0_lr', 'w0_pimp', 'w0_bimp'], run: ['w0_ct', 'w0_act', 'w0_imp', 'w0_lr'], land: ['w0_pk', 'w0_tp', 'w0_lr', 'w0_tts'], iso: ['w0_pk', 'w0_npk', 'w0_rpk', 'w0_f100', 'w0_f200', 'w0_rfd100', 'w0_pret'], any: ['w0_dur', 'w0_pk', 'w0_mean', 'w0_imp'], cmj: ['jh_tov', 'jh_ft', 'ttt', 'rsimod', 'depth', 'prop_imp', 'pp'], sj: ['jh_tov', 'jh_ft', 'prop_mf', 'prop_imp', 'pp', 'rfd100'], dj: ['rsi', 'gct', 'jh_ft', 'jh_tov', 'vtd', 'brk_pf'] };
@@ -241,7 +241,18 @@ function normCsv() {
   return toCsv(rows);
 }
 
+// The class file (suite.js): every result from every trial. Forces, impulses, power and work per kg of body mass,
+// so participants of different sizes can be pooled.
+function classRows() {
+  const rows = [];
+  A.session.trials.forEach((t) => {
+    const a = analyseTrial(t); if (!a.R || !a.R.ok) return;
+    a.V.forEach((v) => { const x = display(v.type, v.value, 'Nkg', a.R); rows.push({ participant: t.labels.athlete, condition: t.labels.condition, side: t.labels.side || '', trial: t.labels.trial, file: t.name, test: nmOf(t), variable: plain(v.name), value: x.num, unit: plain(x.unit) }); });
+  });
+  return rows;
+}
 export function initCompare() {
+  if ($('xClass')) $('xClass').addEventListener('click', () => { const n = window.Suite ? window.Suite.classFile('Force Analysis', classRows()) : 0; $('xClassMsg').textContent = n ? 'Saved ' + n + ' results from ' + A.session.trials.length + ' trial' + (A.session.trials.length > 1 ? 's' : '') + ' (forces per kg of body mass).' : 'No results yet.'; });
   ['cmpVar', 'cmpFrom', 'cmpTo'].forEach((id) => $(id).addEventListener('change', renderCompare));
   ['cmpPre', 'cmpPost'].forEach((id) => $(id).addEventListener('change', drawGraph));
   $('cmpUnits').addEventListener('change', function () { const u = $('units'); u.value = this.value; u.dispatchEvent(new Event('change')); renderCompare(); });

@@ -1,13 +1,13 @@
 // Compare trials: key numbers for every trial side by side, group means, overlaid time-normalised curves
 // and combined exports for the whole session.
-import { A, $, esc, fx, status, persist, withState, PALETTE, download, VERSION, APP, tReal } from './state.js?v=2.5.3';
-import { computeData, summaryRows } from './results.js?v=2.5.3';
-import { normalise, meanSd } from './normalise.js?v=2.5.3';
-import { mean, sd } from './maths.js?v=2.5.3';
-import { chart, legend, svgToPng } from './charts.js?v=2.5.3';
-import { label } from './session.js?v=2.5.3';
-import { sessionDiscreteCSV, selection } from './builder.js?v=2.5.3';
-import { allVariables } from './vars.js?v=2.5.3';
+import { A, $, esc, fx, status, persist, withState, PALETTE, download, VERSION, APP, tReal } from './state.js?v=2.5.4';
+import { computeData, summaryRows } from './results.js?v=2.5.4';
+import { normalise, meanSd } from './normalise.js?v=2.5.4';
+import { mean, sd } from './maths.js?v=2.5.4';
+import { chart, legend, svgToPng } from './charts.js?v=2.5.4';
+import { label } from './session.js?v=2.5.4';
+import { sessionDiscreteCSV, selection } from './builder.js?v=2.5.4';
+import { allVariables } from './vars.js?v=2.5.4';
 
 let cache = null;
 const groupOf = (t, g) => (g === 'athlete' ? t.labels.athlete || '(no participant)' : g === 'condition' ? t.labels.condition || '(no condition)' : g === 'both' ? (t.labels.athlete || '?') + ' / ' + (t.labels.condition || '?') : 'All trials');
@@ -194,7 +194,16 @@ function normAll() {
   download('session_time_normalised_' + stamp() + '.csv', csv(lines)); status('Downloaded the time-normalised data for ' + data.length + ' trials.');
 }
 
+// The class file (../suite.js): every summary result from every trial in the session.
+function classFile() {
+  if (!A.S) { $('xClassMsg').textContent = 'Add a video first.'; return; }
+  const rows = [];
+  gather().forEach((d) => d.rows.forEach((r) => rows.push({ participant: d.t.labels.athlete, condition: d.t.labels.condition, side: d.t.labels.side || '', trial: d.t.labels.trial, file: d.t.name, test: 'Video', variable: r[0], value: r[3], unit: r[4] })));
+  const n = window.Suite ? window.Suite.classFile('Kinematic Analysis', rows) : 0;
+  $('xClassMsg').textContent = n ? 'Saved ' + n + ' results from ' + A.session.trials.length + ' video' + (A.session.trials.length > 1 ? 's' : '') + '.' : 'No results yet: digitise some frames first.';
+}
 export function initCompare() {
+  if ($('xClass')) $('xClass').addEventListener('click', classFile);
   $('ovVar').addEventListener('change', () => { A.session.ovVar = $('ovVar').value; persist(); renderOverlay(cache || gather(), A.session.cmpGroup || 'athlete'); });
   $('ovAlign').addEventListener('change', () => { A.session.ovAlign = $('ovAlign').value; persist(); renderOverlay(cache || gather(), A.session.cmpGroup || 'athlete'); });
   $('ovMean').addEventListener('change', () => { A.session.ovMean = $('ovMean').checked; persist(); renderOverlay(cache || gather(), A.session.cmpGroup || 'athlete'); });

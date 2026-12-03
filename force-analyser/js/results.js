@@ -1,9 +1,9 @@
 // Key numbers under the graph, the full results table (tab 5), warnings and quality checks.
-import { A, $, esc, download, baseName, trialLabel, currentTrial } from './state.js?v=2.9.3';
-import { display, groupsFor } from './vars.js?v=2.9.3';
-import { JUMPS, PHASES } from './analyse.js?v=2.9.3';
-import { TYPES } from './generic.js?v=2.9.3';
-import { defFor } from './defs.js?v=2.9.3';
+import { A, $, esc, download, baseName, trialLabel, currentTrial } from './state.js?v=2.9.4';
+import { display, groupsFor } from './vars.js?v=2.9.4';
+import { JUMPS, PHASES } from './analyse.js?v=2.9.4';
+import { TYPES } from './generic.js?v=2.9.4';
+import { defFor } from './defs.js?v=2.9.4';
 
 const GCOL = { Unweighting: PHASES.unweight.col, Braking: PHASES.brake.col, Propulsion: PHASES.prop.col, Landing: PHASES.land.col, Touchdown: '#2563eb', Outcome: '#1d4ed8', Body: '#64748b', 'Left vs right': '#0f766e' };
 const open = new Set();
@@ -37,7 +37,7 @@ export function renderResults() {
   const R = A.R;
   if (!R || !R.ok) { el.innerHTML = '<p class="muted">No results yet.</p>'; $('qualBox').innerHTML = ''; return; }
   const list = shown();
-  if (R.generic && !R.windows.length && !R.V.length) { el.innerHTML = '<p class="muted">No results yet. Mark the points in <strong>2. Points</strong> (e.g. ' + ({ any: 'a Start and an End', walk: 'a Foot contact and a Toe-off', run: 'a Foot contact and a Toe-off', land: 'Touchdown', iso: 'the Onset' }[R.type]) + ') and the results appear here.</p>'; $('qualBox').innerHTML = ''; return; }
+  if (R.generic && !R.windows.length && !R.V.length) { el.innerHTML = '<p class="muted">No results yet. Mark the points in <strong>2 &middot; Points</strong> (e.g. ' + ({ any: 'a Start and an End', walk: 'a Foot contact and a Toe-off', run: 'a Foot contact and a Toe-off', land: 'Touchdown', iso: 'the Onset' }[R.type]) + ') and the results appear here.</p>'; $('qualBox').innerHTML = ''; return; }
   const keys = [];
   let h = '<table class="restab"><thead><tr><th>Result</th><th style="text-align:right">Value</th><th>Units</th><th></th></tr></thead><tbody>';
   (R.generic ? R.groups : groupsFor(R.jump)).forEach((g) => {

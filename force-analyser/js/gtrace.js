@@ -1,10 +1,10 @@
 // The force-time graph for any force-time data: every force you choose to show, the points you have marked
 // (drag their labels to move them), the windows between them, a cursor you can step one sample at a time,
 // zoom and the overview strip underneath.
-import { A, $, esc, persist, iOf } from './state.js?v=2.9.3';
-import { Chart, frame, axes, line, range, band, vline, hline, dot, halo } from './plot.js?v=2.9.3';
-import { overlays, overlayRange, drawOverlays } from './trialbar.js?v=2.9.3';
-import { POINT_COL, GAIT } from './generic.js?v=2.9.3';
+import { A, $, esc, persist, iOf } from './state.js?v=2.9.4';
+import { Chart, frame, axes, line, range, band, vline, hline, dot, halo } from './plot.js?v=2.9.4';
+import { overlays, overlayRange, drawOverlays } from './trialbar.js?v=2.9.4';
+import { POINT_COL, GAIT } from './generic.js?v=2.9.4';
 
 let main = null, over = null, drag = null;
 
@@ -192,7 +192,7 @@ function overMove(p, fr) {
 export function readout() {
   const el = $('readout'); const R = A.R; if (!el || !R || !R.generic) return;
   const i = A.cursor;
-  if (i < 0) { el.className = 'readout idle'; el.innerHTML = 'Hover over the graph to read the forces. <strong>Click</strong> to fix the cursor, then step one sample at a time with <kbd>&larr;</kbd> <kbd>&rarr;</kbd> (<kbd>Shift</kbd> for ten) and press a point button in <strong>2. Points</strong>.'; return; }
+  if (i < 0) { el.className = 'readout idle'; el.innerHTML = 'Hover over the graph to read the forces. <strong>Click</strong> to fix the cursor, then step one sample at a time with <kbd>&larr;</kbd> <kbd>&rarr;</kbd> (<kbd>Shift</kbd> for ten) and press a point button in <strong>2 &middot; Points</strong>.'; return; }
   el.className = 'readout';
   const c = (lab, v) => '<div><span>' + lab + '</span><b>' + v + '</b></div>';
   let h = '<div class="nums">' + c('Time', A.D.t[i].toFixed(3) + ' s') + c('Sample', String(i));

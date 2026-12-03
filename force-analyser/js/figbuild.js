@@ -2,11 +2,11 @@
 // stacked panels), or several trials overlaid between any two events, in seconds or time-normalised, with means,
 // SD bands and a second y axis. Every colour, line style, axis limit, font and size can be changed. The figure is
 // drawn through a small set of shapes with two back ends (canvas and SVG), so the preview, PNG and SVG match.
-import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.9.3';
-import { niceStep, numTxt } from './plot.js?v=2.9.3';
-import { analyseTrial } from './compare.js?v=2.9.3';
-import { eventChoices, eventIndexAny, eventUnion } from './analyse.js?v=2.9.3';
-import { workFD } from './vars.js?v=2.9.3';
+import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.9.4';
+import { niceStep, numTxt } from './plot.js?v=2.9.4';
+import { analyseTrial } from './compare.js?v=2.9.4';
+import { eventChoices, eventIndexAny, eventUnion } from './analyse.js?v=2.9.4';
+import { workFD } from './vars.js?v=2.9.4';
 
 const OKABE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999']; // Okabe and Ito (2008)
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569', '#65a30d', '#7c2d12'];
@@ -514,14 +514,14 @@ const png = (scale) => pngOf(F(), A.R, scale, baseName() + '_figure');
 const svg = () => svgOf(F(), A.R, baseName() + '_figure');
 
 // The Compare trials tab draws its graph with the same code, so what it shows is what is saved.
-// over: the compare choices (trials, groups, quantity, events, time axis); the look (size, font, colours) comes from 4. Figure.
+// over: the compare choices (trials, groups, quantity, events, time axis); the look (size, font, colours) comes from 5 &middot; Figure.
 function cmpFig(over) {
   const f0 = F();
   return Object.assign({}, f0, over, { type: 'trials', on: Object.assign({}, f0.on, over.on || {}), lim: { x0: '', x1: '', y0: '', y1: '', z0: '', z1: '' }, title: '', xlab: '', ylab: '', y2lab: '' });
 }
 export function drawCompare(cv, over, R) { return msgHtml(render(cv, cmpFig(over), R)); }
 export function saveCompare(kind, over, R) { const f = cmpFig(over); if (kind === 'svg') svgOf(f, R, 'compare_figure'); else pngOf(f, R, 3, 'compare_figure'); }
-// open the same graph in 4. Figure to fine-tune it (axis limits, colours, titles...)
+// open the same graph in 5 &middot; Figure to fine-tune it (axis limits, colours, titles...)
 export function sendToFigure(over) { const f = F(); Object.assign(f, over, { type: 'trials', on: Object.assign(f.on, over.on || {}), lim: { x0: '', x1: '', y0: '', y1: '', z0: '', z1: '' } }); save(); }
 export function figSize() { return sizeOf(F()); }
 export function figureSvg(w, h) { const f = F(); setLook(f, true); const g = svgG(w, h); const m = build(g, w, h, f, A.R); setLook(f, false); return isErr(m) ? null : g.done(); } // for tests
@@ -562,7 +562,7 @@ export function renderFigBuilder() {
     if (!MK.includes(f.evA)) f.evA = mDefault(R, 0);
     if (!MK.includes(f.evB)) f.evB = jump ? (MK.includes('le') ? 'le' : 'to') : mDefault(R, 1);
     h += '<p class="fl">3. Which part of the trial</p><div class="row tight">' + sel('fbRange', [['move', jump ? 'The jump' : 'The windows'], ['events', jump ? 'Between two events' : 'Between two points or window ends'], ['view', 'The part the graph above shows'], ['all', 'The whole trial']], f.range) + '</div>';
-    if (f.range === 'events') h += (!jump && !R.points.length && !R.windows.length ? '<p class="muted small">Add points or windows in <strong>2. Points</strong> to choose where the figure starts and ends.</p>' : '') + '<div class="row tight">' + sel('fbEvA', mChoices(R), f.evA) + '<span class="muted">to</span>' + sel('fbEvB', mChoices(R), f.evB) + '<label class="inline" style="margin:0">± <input type="number" id="fbPad" class="mini" style="width:4.5rem" min="0" max="2" step="0.05" value="' + f.pad + '"> s</label></div>';
+    if (f.range === 'events') h += (!jump && !R.points.length && !R.windows.length ? '<p class="muted small">Add points or windows in <strong>2 &middot; Points</strong> to choose where the figure starts and ends.</p>' : '') + '<div class="row tight">' + sel('fbEvA', mChoices(R), f.evA) + '<span class="muted">to</span>' + sel('fbEvB', mChoices(R), f.evB) + '<label class="inline" style="margin:0">± <input type="number" id="fbPad" class="mini" style="width:4.5rem" min="0" max="2" step="0.05" value="' + f.pad + '"> s</label></div>';
   }
   if (f.type === 'trials') {
     const allJ = A.session.trials.filter((t) => (jump ? jumpOK(t) : sameKind(t, R))), kindsAll = jump ? [...new Set(allJ.map((t) => t.set.jump))] : [], tick = allJ.filter((t) => trOn(f, t, R));

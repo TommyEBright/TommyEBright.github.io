@@ -1,9 +1,9 @@
 // Tab 2 for any force-time data: the point buttons, the points table (nudge one sample at a time), the
 // windows (made from the points, plus your own), and the exports for these trials.
-import { A, $, esc, persist, status, download, baseName, currentTrial } from './state.js?v=2.9.3';
-import { POINTS, POINT_HELP, GAIT, TYPES, defaultG } from './generic.js?v=2.9.3';
-import { setGView, gCursorChanged } from './gtrace.js?v=2.9.3';
-import { toCsv } from './results.js?v=2.9.3';
+import { A, $, esc, persist, status, download, baseName, currentTrial } from './state.js?v=2.9.4';
+import { POINTS, POINT_HELP, GAIT, TYPES, defaultG } from './generic.js?v=2.9.4';
+import { setGView, gCursorChanged } from './gtrace.js?v=2.9.4';
+import { toCsv } from './results.js?v=2.9.4';
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 function G() { const set = A.S.set; if (!set.g) set.g = defaultG(); return set.g; }
@@ -70,10 +70,10 @@ export function renderPoints() {
       + '<div><label for="gwB">To</label><select id="gwB">' + opts + '</select></div>'
       + '<div><label for="gwCh">Force</label><select id="gwCh">' + R.ch.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></div>'
       + '<div class="auto"><button class="btn small" type="button" id="gwAdd">Add window</button></div></div>'
-      + '<p class="muted">You get its duration, peak, time of peak, minimum, mean, impulse and mean rate of force development in <strong>3. Results</strong>.</p></details>';
+      + '<p class="muted">You get its duration, peak, time of peak, minimum, mean, impulse and mean rate of force development in <strong>3 &middot; Results</strong>.</p></details>';
   }
   // bodyweight from standing still
-  h += '<h3>Bodyweight <span class="muted">(optional)</span></h3><p class="muted" style="margin:.1rem 0 .3rem">To give results in N/kg or bodyweights, mark a period of standing completely still (or type the mass in <strong>1. Setup</strong>). Now: ' + (R.BW > 0 ? '<strong>' + R.BW.toFixed(1) + ' N</strong> from ' + esc(R.bwSource) : '<strong>none</strong>') + '.</p>'
+  h += '<h3>Bodyweight <span class="muted">(optional)</span></h3><p class="muted" style="margin:.1rem 0 .3rem">To give results in N/kg or bodyweights, mark a period of standing completely still (or type the mass in <strong>1 &middot; Setup</strong>). Now: ' + (R.BW > 0 ? '<strong>' + R.BW.toFixed(1) + ' N</strong> from ' + esc(R.bwSource) : '<strong>none</strong>') + '.</p>'
     + '<div class="row tight"><button type="button" class="btn ghost small" data-pt="Still start">Still start</button><button type="button" class="btn ghost small" data-pt="Still end">Still end</button></div>';
   el.innerHTML = h;
   if (P.length >= 2) { $('gwB').selectedIndex = Math.min(1, P.length - 1); }
@@ -99,7 +99,7 @@ export function renderPoints() {
     const a = $('gwA').value, b = $('gwB').value; if (a === b) { status('Choose two different points for the window.'); return; }
     if (!g.windows) g.windows = [];
     g.windows.push({ id: uid(), name: $('gwName').value.trim() || 'My window ' + (g.windows.length + 1), a, b, ch: $('gwCh').value });
-    persist(); A.fn.refresh({ keepView: true }); status('Window added. Its results are in <strong>3. Results</strong>.');
+    persist(); A.fn.refresh({ keepView: true }); status('Window added. Its results are in <strong>3 &middot; Results</strong>.');
   });
 }
 

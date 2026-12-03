@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COP Analysis</title>
-<meta name="description" content="Centre of pressure and force under one foot, from your own force platform files: kicks, landings, cuts, balance and more. Compare conditions with tables and report-ready figures. Runs in the browser; your data never leave your device.">
+<meta name="description" content="Centre of pressure and force under one foot, from your own force platform files: kicks, landings, cuts, balance and more. Compare with tables and report-ready figures. Runs in the browser; your data never leave your device.">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.3.0">
+<link rel="stylesheet" href="css/style.css?v=1.3.1">
 </head>
 <body>
 <header class="top">
   <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
     <h1><img src="icons/icon-192.png" alt="">COP Analysis <span class="muted" id="ver" style="color:#94a3b8;font-weight:400"></span></h1>
-    <p>Centre of pressure and force under one foot on a force platform: kicks, plants, landings, cuts or single-leg balance. Compare conditions with tables, report-ready figures and coach-friendly footprints. Everything runs in your browser and nothing is uploaded.</p>
+    <p>Centre of pressure and force under one foot on a force platform: kicks, plants, landings, cuts or single-leg balance. Compare with tables, report-ready figures and coach-friendly footprints. Everything runs in your browser and nothing is uploaded.</p>
   </div></div>
   <div class="actions">
     <label class="btn light filebtn">Add files<input type="file" id="file" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple aria-label="Add force files"></label>
@@ -35,26 +35,12 @@
 </header>
 
 <main>
-  <details class="help">
-    <summary>Before you collect: how to get centre of pressure data you can analyse</summary>
-    <div class="hb">
-      <ul>
-        <li><strong>Zero (reset) the plate with nobody on it</strong> before every trial.</li>
-        <li><strong>The whole foot must be on the plate</strong>, and nothing else (no other foot, hand or kit). If the heel or toes are off the edge, the centre of pressure is wrong. In a kick or a landing, do not let the player aim for the plate: set up the ball or the start position so the foot lands on it naturally.</li>
-        <li><strong>Keep everything else the same</strong> between trials (e.g. the same run-up, step count and angle for a kick, or the same drop height for a landing), so differences come from the condition you are testing.</li>
-        <li><strong>Film it side-on in slow motion</strong> if there is a moment that matters that the plate cannot see (e.g. ball contact in a kick). You can then mark that key event from the video frame numbers in 2. Points. Without it, the whole contact is analysed.</li>
-        <li><strong>Several trials of each condition</strong> (three to five) give a mean and SD. With one each, you can only describe the differences.</li>
-        <li><strong>Enter the participant&rsquo;s body weight in BioWare</strong> (or type the mass in Setup), and note which foot is the standing foot and which way the plate&rsquo;s x axis points.</li>
-        <li><strong>Sample at 1000 Hz and export as text (ASCII)</strong> with Fx, Fy, Fz, Tz, Ax and Ay ticked, then open it here with <strong>Add files</strong>. Name each file after the condition and trial (e.g. <code>Laces_1.txt</code>, <code>EyesClosed_2.txt</code>) and they are filled in for you.</li>
-      </ul>
-    </div>
-  </details>
 
   <!-- SESSION -->
   <details class="help session" open>
-    <summary>Session: your trials <span id="sesCount" class="muted"></span></summary>
+    <summary>Your files <span id="sesCount" class="muted"></span></summary>
     <div class="hb">
-      <p class="muted">Add one file per trial. Give each one its condition (e.g. a kick type, a task or eyes open/closed): trials with the same condition are averaged together in <strong>Compare conditions</strong>. Settings are the same for every trial.</p>
+      <p class="muted">Add one file per trial. Give each one its condition (e.g. a kick type, a task or eyes open/closed): trials with the same condition are averaged together in <strong>Compare</strong>. Settings are the same for every trial.</p>
       <div class="tablewrap" style="max-height:300px"><table id="sesTab"></table></div>
       <div class="row tight">
         <label class="btn small filebtn">Add files<input type="file" id="file2" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple aria-label="Add force files"></label>
@@ -113,12 +99,12 @@
   <!-- PANEL -->
   <section class="card full" id="panel">
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" type="button" data-t="setup" aria-selected="true">1. Setup</button>
-      <button class="tab" role="tab" type="button" data-t="points" aria-selected="false">2. Points</button>
-      <button class="tab" role="tab" type="button" data-t="results" aria-selected="false">3. Results</button>
-      <button class="tab" role="tab" type="button" data-t="figure" aria-selected="false">4. Figure</button>
-      <button class="tab" role="tab" type="button" data-t="compare" aria-selected="false">Compare conditions</button>
-      <button class="tab" role="tab" type="button" data-t="files" aria-selected="false">Export</button>
+      <button class="tab" role="tab" type="button" data-t="setup" aria-selected="true">1 &middot; Setup</button>
+      <button class="tab" role="tab" type="button" data-t="points" aria-selected="false">2 &middot; Points</button>
+      <button class="tab" role="tab" type="button" data-t="results" aria-selected="false">3 &middot; Results</button>
+      <button class="tab" role="tab" type="button" data-t="compare" aria-selected="false">4 &middot; Compare</button>
+      <button class="tab" role="tab" type="button" data-t="figure" aria-selected="false">5 &middot; Figure</button>
+      <button class="tab" role="tab" type="button" data-t="files" aria-selected="false">6 &middot; Export</button>
       <span class="tabsep">Go deeper:</span>
       <button class="tab deep" role="tab" type="button" data-t="cop" aria-selected="false">Centre of pressure</button>
     </div>
@@ -210,7 +196,7 @@
           <div><label for="cmpShow">Lines</label><select id="cmpShow"><option value="each">Each trial</option><option value="mean">Mean &plusmn; SD per condition</option></select></div>
         </div>
         <div id="cCmp" class="chartbox"></div>
-        <div class="row tight"><button class="btn small accent" id="cmpFig" type="button">Make a publishable figure of these curves &rsaquo;</button><span class="muted">Opens them in <strong>4. Figure</strong>, where you can change every colour and label and save a PNG or SVG.</span></div>
+        <div class="row tight"><button class="btn small accent" id="cmpFig" type="button">Make a publishable figure of these curves &rsaquo;</button><span class="muted">Opens them in <strong>5 &middot; Figure</strong>, where you can change every colour and label and save a PNG or SVG.</span></div>
         <h3>Download the whole session</h3>
         <div class="row tight"><button class="btn small accent" id="cmpLong" type="button">Every result, one row per trial (CSV)</button><button class="btn small" id="cmpNorm" type="button">Time-normalised curves (CSV)</button></div>
         <p class="muted">Every file has participant, condition and trial columns, so you can filter or group them in Excel, R or SPSS.</p>
@@ -219,13 +205,14 @@
 
     <!-- EXPORT -->
     <div class="pane hide" data-p="files">
-      <p class="lead">Downloads for <strong>this trial</strong>. For every trial together, use <strong>Compare conditions</strong>.</p>
+      <p class="lead">Downloads for <strong>this trial</strong>. For every trial together, use <strong>Compare</strong>.</p>
+      <div class="classbox"><p><strong>For the class dataset:</strong> one file with every result from every trial in this session, labelled with participant, condition and trial. Send it to your tutor, who opens everyone&rsquo;s files together in <a href="../class-data/" target="_blank" rel="noopener">Class Data</a>.</p><button class="btn small accent" id="xClass" type="button">Class file (CSV)</button> <span class="muted small" id="xClassMsg"></span></div>
       <h3>Data (CSV, opens in Excel)</h3>
       <div class="row tight">
         <button class="btn small accent" id="xCont" type="button">Continuous (every sample of stance)</button>
         <button class="btn small" id="xRes" type="button">Results</button>
       </div>
-      <p class="muted"><strong>Continuous</strong> has every sample from foot contact to toe-off: time, filtered vertical, front&ndash;back and side-to-side force, centre of pressure front&ndash;back and side to side (cm, relative to foot contact) and free moment. <strong>Results</strong> has every result in <strong>3. Results</strong> with its units.</p>
+      <p class="muted"><strong>Continuous</strong> has every sample from foot contact to toe-off: time, filtered vertical, front&ndash;back and side-to-side force, centre of pressure front&ndash;back and side to side (cm, relative to foot contact) and free moment. <strong>Results</strong> has every result in <strong>3 &middot; Results</strong> with its units.</p>
       <h3>Project file</h3>
       <p class="muted" style="margin:.2rem 0">Saves the whole session (files, labels, key events and settings) so you can carry on later or on another computer.</p>
       <div class="row tight">
@@ -258,6 +245,20 @@
   <section class="card full">
     <div class="card-body">
       <details class="help method">
+        <summary>Before you collect: how to get centre of pressure data you can analyse</summary>
+        <div class="hb">
+          <ul>
+            <li><strong>Zero (reset) the plate with nobody on it</strong> before every trial.</li>
+            <li><strong>The whole foot must be on the plate</strong>, and nothing else (no other foot, hand or kit). If the heel or toes are off the edge, the centre of pressure is wrong. In a kick or a landing, do not let the player aim for the plate: set up the ball or the start position so the foot lands on it naturally.</li>
+            <li><strong>Keep everything else the same</strong> between trials (e.g. the same run-up, step count and angle for a kick, or the same drop height for a landing), so differences come from the condition you are testing.</li>
+            <li><strong>Film it side-on in slow motion</strong> if there is a moment that matters that the plate cannot see (e.g. ball contact in a kick). You can then mark that key event from the video frame numbers in 2. Points. Without it, the whole contact is analysed.</li>
+            <li><strong>Several trials of each condition</strong> (three to five) give a mean and SD. With one each, you can only describe the differences.</li>
+            <li><strong>Enter the participant&rsquo;s body weight in BioWare</strong> (or type the mass in Setup), and note which foot is the standing foot and which way the plate&rsquo;s x axis points.</li>
+            <li><strong>Sample at 1000 Hz and export as text (ASCII)</strong> with Fx, Fy, Fz, Tz, Ax and Ay ticked, then open it here with <strong>Add files</strong>. Name each file after the condition and trial (e.g. <code>Laces_1.txt</code>, <code>EyesClosed_2.txt</code>) and they are filled in for you.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="help method">
         <summary>How everything is calculated</summary>
         <div class="hb">
           <ol>
@@ -270,7 +271,7 @@
             <li><strong>Front&ndash;back force.</strong> Peak braking and peak propulsive force are the most negative and most positive values. Braking and propulsive impulse are the areas below and above zero (trapezoid rule); net impulse is their sum.</li>
             <li><strong>Centre of pressure results.</strong> Excursion = furthest &minus; least position, front&ndash;back and side to side. Path length = the sum of the straight-line distances between consecutive samples, <span class="formula">&Sigma;&radic;(&Delta;AP&sup2; + &Delta;ML&sup2;)</span>. Mean COP speed = path length &divide; time. Front&ndash;back and side-to-side speeds use the distance travelled in that direction only.</li>
             <li><strong>Free moment</strong> (Tz): the twisting torque between the foot and the ground about the vertical axis through the COP. Peak = the largest value in either direction while COP is valid.</li>
-            <li><strong>Time normalisation</strong> (Compare conditions and figures): foot contact to toe-off resampled to 101 points (0&ndash;100%) by linear interpolation. Group curves are the mean &plusmn; SD point by point.</li>
+            <li><strong>Time normalisation</strong> (Compare and figures): foot contact to toe-off resampled to 101 points (0&ndash;100%) by linear interpolation. Group curves are the mean &plusmn; SD point by point.</li>
             <li><strong>Limits.</strong> The plate only measures the foot on it. It says nothing directly about the other leg, the joints or any implement (e.g. the ball). A foot partly off the plate, or anything else touching it, changes the results.</li>
           </ol>
           <p class="muted"><strong>References.</strong> Bobbert, M.F. and Schamhardt, H.C. (1990) Accuracy of determining the point of force application with piezoelectric force plates. <em>Journal of Biomechanics</em>, 23(7), 705&ndash;710. Schmiedmayer, H.B. and Kastner, J. (1999) Parameters influencing the accuracy of the point of force application determined with piezoelectric force plates. <em>Journal of Biomechanics</em>, 32(11), 1237&ndash;1242. Winter, D.A. (2009) <em>Biomechanics and Motor Control of Human Movement</em>, 4th edn. Wiley.</p>
@@ -319,6 +320,7 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=1.3.0"></script>
+<script src="../suite.js?v=1"></script>
+<script type="module" src="js/app.js?v=1.3.1"></script>
 </body>
 </html>

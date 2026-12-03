@@ -1,8 +1,8 @@
 // Page shell: files, session, the main graph, Setup, Points, Results, Compare, Export, Centre of pressure, dialogs.
-import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.0';
-import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.0';
-import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.0';
-import { renderFigure, openFigure } from './figure.js?v=1.3.0';
+import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.1';
+import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.1';
+import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.1';
+import { renderFigure, openFigure } from './figure.js?v=1.3.1';
 
 const UI = FONTS['System UI'];
 A.set = loadSettings();
@@ -32,7 +32,7 @@ function addText(text, name, labels) {
 async function addFiles(list) {
   let last = null;
   for (const f of list) { const t = addText(await f.text(), f.name); if (t) last = t; }
-  if (last) { A.cur = A.trials.indexOf(last); A.view = null; A.cursor = -1; A.pinned = false; refreshAll(); status('Loaded. Check the condition in <strong>Session</strong>, then foot contact, toe-off and any key event in <strong>2. Points</strong>.'); }
+  if (last) { A.cur = A.trials.indexOf(last); A.view = null; A.cursor = -1; A.pinned = false; refreshAll(); status('Loaded. Check the condition in <strong>Session</strong>, then foot contact, toe-off and any key event in <strong>2 &middot; Points</strong>.'); }
 }
 $('file').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
 $('file2').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
@@ -270,6 +270,17 @@ const csvq = (s) => { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/
 function resultRows(t) { const r = results(t); return VARS.map((v) => [v.g, v.l, valOf(v, r, t), unitOf(v)]).filter((x) => Number.isFinite(x[2])); }
 $('resCsv').addEventListener('click', () => { const t = cur(); if (!t) return; download(fname(t) + '_results.csv', ['Group,Result,Value,Units', ...resultRows(t).map((x) => [x[0], x[1], x[2].toFixed(4), x[3]].map(csvq).join(','))].join('\n')); });
 $('xRes').addEventListener('click', () => $('resCsv').click());
+// The class file (../suite.js): every result from every trial, forces in body weights so participants can be pooled.
+$('xClass').addEventListener('click', () => {
+  const rows = [];
+  A.trials.forEach((t) => {
+    let r; try { r = results(t); } catch (e) { return; }
+    VARS.forEach((v) => { let x = r[v.k]; if (x === null || x === undefined || !Number.isFinite(x)) return; const f = v.u === 'F' || v.u === 'I'; if (f) x /= t.p.bw;
+      rows.push({ participant: t.labels.athlete, condition: t.labels.kick, side: t.labels.side || '', trial: t.labels.trial, file: t.name, test: r.win === 'ball' ? 'Foot contact to key event' : 'Stance', variable: v.l, value: x, unit: v.u === 'F' ? 'BW' : v.u === 'I' ? 'BW·s' : v.u }); });
+  });
+  const n = window.Suite ? window.Suite.classFile('COP Analysis', rows) : 0;
+  $('xClassMsg').textContent = n ? 'Saved ' + n + ' results from ' + A.trials.length + ' trial' + (A.trials.length > 1 ? 's' : '') + ' (forces in body weights).' : 'No results yet.';
+});
 const fname = (t) => safe(trialLabel(t)) || 'kick';
 
 // ---------- compare ----------

@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.5.3">
+<link rel="stylesheet" href="css/style.css?v=2.5.4">
 </head>
 <body>
 <header class="top">
@@ -18,9 +18,14 @@
     <p>Linear and angular kinematics from your own video files. Everything runs in your browser and nothing is uploaded.</p>
   </div></div>
   <div class="actions">
-    <label class="btn light filebtn">Add videos<input type="file" id="file" accept="video/*,.avi" multiple aria-label="Add videos"></label>
-    <button class="btn light" id="demoCmj" type="button">Demo: CMJ</button>
-    <button class="btn light" id="demoSprint" type="button">Demo: sprint</button>
+    <label class="btn light filebtn">Add files<input type="file" id="file" accept="video/*,.avi" multiple aria-label="Add videos"></label>
+    <select id="demoSel" class="demosel" aria-label="Try a demo" onchange="var v=this.value;this.value='';if(v)document.getElementById(v).click()">
+      <option value="">Try a demo&hellip;</option>
+      <option value="demoCmj">Countermovement jump</option>
+      <option value="demoSprint">Sprint</option>
+    </select>
+    <button class="hide" id="demoCmj" type="button">Demo: CMJ</button>
+    <button class="hide" id="demoSprint" type="button">Demo: sprint</button>
     <button class="btn light" id="setBtn" type="button" aria-haspopup="dialog">&#9881; Settings</button>
     <a class="btn light" href="../kinematic-explainer/" target="_blank" rel="noopener" title="Step through how position becomes velocity and acceleration">&#9654; How it works: Position to Motion</a>
     <button class="btn light" id="citeBtn" type="button" aria-haspopup="dialog">&#10077; Cite</button>
@@ -29,25 +34,10 @@
 </header>
 
 <main>
-  <details class="help">
-    <summary>Before you film: how to get video you can analyse</summary>
-    <div class="hb">
-      <ul>
-        <li><strong>Side-on and square.</strong> Point the camera straight at the plane the movement happens in (the plane of motion). This is a 2D tool, so movement towards or away from the camera is measured wrongly.</li>
-        <li><strong>Far back, zoomed in a little</strong> (e.g. 5 to 10 m away for a sprint, a few metres for a squat or a cyclist). Close up with a wide angle gives perspective error, especially near the edges of the picture.</li>
-        <li><strong>Keep the camera still</strong> on a tripod. Do not pan to follow the person, or the scale changes. Leave it in the same place for every trial and you only need to calibrate once.</li>
-        <li><strong>Film something of known length in the same plane as the movement</strong> (e.g. a 1 m stick, or two cones 5 m apart on the running line). You calibrate with it.</li>
-        <li><strong>Use a high frame rate</strong> (100 to 240 fps) for fast movements (e.g. sprinting, jumping, kicking), and plenty of light so each frame is sharp.</li>
-        <li><strong>Mark the joints</strong> with reflective markers, tape or stickers that stand out from the background, and wear fitted clothing. Clicks auto-centre on these markers and automatic tracking follows them.</li>
-        <li><strong>Video files:</strong> MP4 or MOV work best. Other files (e.g. AVI from Quintic or lab cameras) are converted to MP4 inside the tool when you open them. You can also convert them yourself with the free HandBrake: choose the &ldquo;Fast 1080p30&rdquo; preset, then in the Video tab set Framerate to &ldquo;Same as source&rdquo; and tick &ldquo;Constant Framerate&rdquo;, so the frame rate is not changed.</li>
-        <li><strong>iPhone:</strong> Settings &rarr; Camera &rarr; Formats &rarr; &ldquo;Most Compatible&rdquo;. Move videos by cable, AirDrop or cloud storage rather than WhatsApp or email, which squash the video and can drop frames.</li>
-      </ul>
-    </div>
-  </details>
 
   <!-- SESSION -->
   <details class="help session" open>
-    <summary>Session: your videos <span id="sesCount" class="muted"></span></summary>
+    <summary>Your files <span id="sesCount" class="muted"></span></summary>
     <div class="hb">
       <p class="muted">Add one video or several (e.g. one participant&rsquo;s trials, or one trial from each participant). Work through them one at a time: markers, angles and settings carry over to the next trial. Then compare them all at the bottom of the page.</p>
       <div class="tablewrap" style="max-height:260px"><table id="sesTab"></table></div>
@@ -111,14 +101,14 @@
     <!-- PANEL -->
     <section class="card">
       <div class="tabs" role="tablist">
-        <button class="tab" role="tab" type="button" data-t="setup" aria-selected="true">1. Setup</button>
-        <button class="tab" role="tab" type="button" data-t="calib" aria-selected="false">2. Calibrate</button>
-        <button class="tab" role="tab" type="button" data-t="points" aria-selected="false">3. Markers</button>
-        <button class="tab" role="tab" type="button" data-t="digi" aria-selected="false">4. Digitise</button>
-        <button class="tab" role="tab" type="button" data-t="events" aria-selected="false">5. Events</button>
-        <button class="tab" role="tab" type="button" data-t="force" aria-selected="false">6. Force</button>
+        <button class="tab" role="tab" type="button" data-t="setup" aria-selected="true">1 &middot; Setup</button>
+        <button class="tab" role="tab" type="button" data-t="calib" aria-selected="false">2 &middot; Calibrate</button>
+        <button class="tab" role="tab" type="button" data-t="points" aria-selected="false">3 &middot; Markers</button>
+        <button class="tab" role="tab" type="button" data-t="digi" aria-selected="false">4 &middot; Digitise</button>
+        <button class="tab" role="tab" type="button" data-t="events" aria-selected="false">5 &middot; Events</button>
+        <button class="tab" role="tab" type="button" data-t="force" aria-selected="false">6 &middot; Force</button>
+        <button class="tab" role="tab" type="button" data-t="files" aria-selected="false">7 &middot; Export</button>
         <button class="tab" role="tab" type="button" data-t="measure" aria-selected="false">Measure</button>
-        <button class="tab" role="tab" type="button" data-t="files" aria-selected="false">Export</button>
       </div>
 
       <!-- SETUP -->
@@ -361,7 +351,8 @@
 
       <!-- EXPORT -->
       <div class="pane hide" data-p="files">
-        <p class="lead">Downloads for <strong>this trial</strong>. For every trial together, use <strong>Compare trials</strong> at the bottom of the page.</p>
+        <p class="lead">Downloads for <strong>this trial</strong>. For every trial together, use <strong>Compare</strong> at the bottom of the page.</p>
+      <div class="classbox"><p><strong>For the class dataset:</strong> one file with every result from every trial in this session, labelled with participant, condition and trial. Send it to your tutor, who opens everyone&rsquo;s files together in <a href="../class-data/" target="_blank" rel="noopener">Class Data</a>.</p><button class="btn small accent" id="xClass" type="button">Class file (CSV)</button> <span class="muted small" id="xClassMsg"></span></div>
         <h3>Data (CSV, opens in Excel)</h3>
         <div class="row tight">
           <button class="btn small" id="xbCont" type="button">Continuous</button>
@@ -553,7 +544,7 @@
   <!-- COMPARE -->
   <section class="card full hide" id="compare">
     <div class="card-head">
-      <h2>Compare trials <span class="muted">(whole session)</span></h2>
+      <h2>Compare <span class="muted">(whole session)</span></h2>
       <div class="row tight">
         <label class="inline" for="cmpGroup" style="margin:0">Group by</label>
         <select id="cmpGroup" style="width:auto"><option value="athlete">Participant</option><option value="condition">Condition</option><option value="both">Participant and condition</option><option value="none">No groups</option></select>
@@ -600,6 +591,21 @@
 
   <section class="card full">
     <div class="card-body">
+      <details class="help method">
+        <summary>Before you film: how to get video you can analyse</summary>
+        <div class="hb">
+          <ul>
+            <li><strong>Side-on and square.</strong> Point the camera straight at the plane the movement happens in (the plane of motion). This is a 2D tool, so movement towards or away from the camera is measured wrongly.</li>
+            <li><strong>Far back, zoomed in a little</strong> (e.g. 5 to 10 m away for a sprint, a few metres for a squat or a cyclist). Close up with a wide angle gives perspective error, especially near the edges of the picture.</li>
+            <li><strong>Keep the camera still</strong> on a tripod. Do not pan to follow the person, or the scale changes. Leave it in the same place for every trial and you only need to calibrate once.</li>
+            <li><strong>Film something of known length in the same plane as the movement</strong> (e.g. a 1 m stick, or two cones 5 m apart on the running line). You calibrate with it.</li>
+            <li><strong>Use a high frame rate</strong> (100 to 240 fps) for fast movements (e.g. sprinting, jumping, kicking), and plenty of light so each frame is sharp.</li>
+            <li><strong>Mark the joints</strong> with reflective markers, tape or stickers that stand out from the background, and wear fitted clothing. Clicks auto-centre on these markers and automatic tracking follows them.</li>
+            <li><strong>Video files:</strong> MP4 or MOV work best. Other files (e.g. AVI from Quintic or lab cameras) are converted to MP4 inside the tool when you open them. You can also convert them yourself with the free HandBrake: choose the &ldquo;Fast 1080p30&rdquo; preset, then in the Video tab set Framerate to &ldquo;Same as source&rdquo; and tick &ldquo;Constant Framerate&rdquo;, so the frame rate is not changed.</li>
+            <li><strong>iPhone:</strong> Settings &rarr; Camera &rarr; Formats &rarr; &ldquo;Most Compatible&rdquo;. Move videos by cable, AirDrop or cloud storage rather than WhatsApp or email, which squash the video and can drop frames.</li>
+          </ul>
+        </div>
+      </details>
       <details class="help method">
         <summary>How everything is calculated</summary>
         <div class="hb">
@@ -709,8 +715,9 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong loading the tool.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.5.3"></script>
-<script type="module" src="js/dock.js?v=2.5.3"></script>
+<script type="module" src="js/app.js?v=2.5.4"></script>
+<script type="module" src="js/dock.js?v=2.5.4"></script>
+<script src="../suite.js?v=1"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>

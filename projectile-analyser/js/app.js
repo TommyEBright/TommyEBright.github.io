@@ -1,11 +1,11 @@
 // Projectile Motion: the page shell. Two parts, Collect (filming and recording) and Analyse, each a list of steps.
 // How projectile motion works is taught in the separate explainer, Release to Landing (../projectile-explainer/). A step has a title, a body
 // (HTML for the right-hand card), an optional quick check, and either a figure drawn on the canvas or the video stage.
-import { hidpi } from './plot.js?v=1.8.0';
-import { COLLECT } from './film.js?v=1.8.0';
-import { ANALYSE } from './analyse.js?v=1.8.0';
+import { hidpi } from './plot.js?v=1.8.1';
+import { COLLECT } from './film.js?v=1.8.1';
+import { ANALYSE } from './analyse.js?v=1.8.1';
 
-const VERSION = '1.8.0';
+const VERSION = '1.8.1';
 const $ = (id) => document.getElementById(id);
 const PARTS = { collect: COLLECT, analyse: ANALYSE };
 const S = { mode: 'collect', step: { collect: 0, analyse: 0 }, seen: {} };

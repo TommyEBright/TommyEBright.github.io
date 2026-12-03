@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="suite-tool" content="Class Data|https://tommyebright.github.io/class-data/">
+<title>Class Data</title>
+<meta name="description" content="Pool a whole class's results from Force, Kinematic, EMG, COP and Projectile Analysis: one class file from each student, every participant's mean, group means, left vs right and condition comparisons. Runs in the browser; nothing is uploaded.">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="../force-analyser/icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="../force-analyser/css/style.css?v=2.9.4">
+<style>
+  .drop { border: 2px dashed #94a3b8; border-radius: .7rem; padding: 1.4rem; text-align: center; background: #f8fafc; }
+  .drop.over { background: #eff6ff; border-color: var(--brand); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .4rem .9rem; align-items: end; }
+  .grid2 label { margin-top: .2rem; }
+  select, input[type=text] { width: 100%; }
+  .chartbox { width: 100%; height: 360px; }
+  .chartbox canvas { width: 100%; height: 100%; display: block; }
+  table.t { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  table.t th, table.t td { border-bottom: 1px solid var(--line); padding: .3rem .5rem; text-align: left; }
+  table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; background: #e2e8f0; border-radius: 999px; padding: .05rem .5rem; font-size: .8rem; font-weight: 600; margin: 0 .2rem .2rem 0; }
+  .card + .card { margin-top: 1rem; }
+  .note { font-size: .86rem; color: var(--muted); }
+  .warnTxt { color: var(--warn); }
+  .top .actions .btn, .top .actions select { width: auto; }
+  .stepnum { display: inline-flex; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--brand); color: #fff; align-items: center; justify-content: center; font-size: .85rem; margin-right: .4rem; }
+  .muted { color: var(--muted); }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="../force-analyser/icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1>Class Data <span class="muted" id="ver" style="color:#94a3b8;font-weight:400">v1.0</span></h1>
+    <p>Pool the whole class: open every student&rsquo;s class file from Force, Kinematic, EMG, COP or Projectile Analysis, and compare participants, conditions and sides. Everything runs in your browser and nothing is uploaded.</p>
+  </div></div>
+  <div class="actions">
+    <label class="btn light filebtn">Add class files<input type="file" id="file" accept=".csv,text/csv" multiple aria-label="Add class files"></label>
+    <button class="btn light" id="demoBtn" type="button">Try a demo</button>
+    <a class="btn light" href="../lab.html">&#8592; All tools</a>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-head"><h2><span class="stepnum">1</span>Class files <span class="muted" id="fileCount"></span></h2>
+      <div class="row tight"><label class="inline" style="margin:0"><input type="checkbox" id="anon"> Hide names (P01, P02&hellip;)</label><button class="btn small ghost" id="clearBtn" type="button">Start again</button></div></div>
+    <div class="card-body">
+      <div class="drop" id="drop"><p style="margin:0"><strong>Drop the class files here</strong> (or press <strong>Add class files</strong>). Each student saves one from their tool: <em>Export &rarr; Class file</em>.</p></div>
+      <div id="fileList"></div>
+    </div>
+  </section>
+
+  <section class="card hide" id="chooseCard">
+    <div class="card-head"><h2><span class="stepnum">2</span>What to look at</h2></div>
+    <div class="card-body">
+      <div class="grid2">
+        <div><label for="selTool">Tool</label><select id="selTool"></select></div>
+        <div><label for="selTest">Test</label><select id="selTest"></select></div>
+        <div><label for="selVar">Result</label><select id="selVar"></select></div>
+        <div><label for="selBy">Compare</label><select id="selBy"></select></div>
+      </div>
+      <p class="note" id="chooseNote"></p>
+    </div>
+  </section>
+
+  <section class="card hide" id="resCard">
+    <div class="card-head"><h2><span class="stepnum">3</span><span id="resTitle">Results</span></h2>
+      <div class="row tight"><button class="btn small" id="pngBtn" type="button">Graph (PNG)</button></div></div>
+    <div class="card-body">
+      <div class="chartbox"><canvas id="cv" aria-label="Class results graph"></canvas></div>
+      <p class="note" id="chartNote"></p>
+      <div class="tablewrap"><table class="t" id="sumTab"></table></div>
+      <div id="pairBox"></div>
+      <h3>Download the class dataset</h3>
+      <div class="row tight">
+        <button class="btn small accent" id="dlWide" type="button">One row per participant (CSV)</button>
+        <button class="btn small" id="dlLong" type="button">Every value, one per row (CSV)</button>
+      </div>
+      <p class="note">One row per participant has each participant&rsquo;s mean of their trials, for every result, condition and side: ready for SPSS, R or Excel. Every value keeps every trial as the students saved it.</p>
+    </div>
+  </section>
+
+  <section class="card full">
+    <div class="card-body">
+      <details class="help method"><summary>How the class data are put together</summary><div class="hb">
+        <ol>
+          <li><strong>Each student</strong> labels their trials (participant, condition, side) in their tool, then saves <em>Export &rarr; Class file</em>. Every tool writes the same columns: tool, participant, condition, side, trial, file, test, result, value, unit.</li>
+          <li><strong>Participants are matched by name</strong> (ignoring capitals and spaces), so the same person in two students&rsquo; files counts once. Make sure the class agrees the names (e.g. P01, P02) before collecting.</li>
+          <li><strong>Each participant counts once.</strong> Their trials are averaged first, then the group mean and SD are worked out from the participants&rsquo; means.</li>
+          <li><strong>Two conditions or sides</strong> for the same participants are compared within each person: the mean difference, its SD, the 95% confidence interval of the mean difference (t distribution) and Cohen&rsquo;s d<sub>z</sub> (mean difference &divide; SD of the differences). For left vs right, the asymmetry is (higher &minus; lower) &divide; higher &times; 100 for each person, then averaged.</li>
+          <li><strong>Units</strong> are as each tool saves them: Force Analysis gives forces, impulses and power per kg of body mass, COP Analysis in body weights, EMG in %MVIC (or µV if a muscle had no MVIC). Results with different units are never mixed.</li>
+          <li>These are <strong>descriptive</strong> numbers for teaching. The confidence interval assumes the differences are roughly normal, which is hard to judge with a small class.</li>
+        </ol>
+      </div></details>
+    </div>
+  </section>
+  <footer>Class Data v1.0. Created by Dr Tommy Bright, Senior Lecturer in Sports Biomechanics, Plymouth Marjon University. Works offline once loaded; nothing is uploaded. <button class="linkbtn" type="button" onclick="document.getElementById('citeBtn').click()">How to cite</button></footer>
+</main>
+
+<script src="../suite.js?v=1"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mean = (a) => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+  const sd = (a) => { if (a.length < 2) return NaN; const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+  const fx = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+  const dp = (vals) => { const m = Math.max(...vals.map(Math.abs).filter(Number.isFinite), 0); return m >= 100 ? 1 : m >= 10 ? 2 : 3; };
+  // two-sided 95% t critical values by degrees of freedom
+  const T95 = [NaN, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16, 2.145, 2.131, 2.12, 2.11, 2.101, 2.093, 2.086, 2.08, 2.074, 2.069, 2.064, 2.06, 2.056, 2.052, 2.048, 2.045, 2.042];
+  const tcrit = (df) => (df < 1 ? NaN : df <= 30 ? T95[df] : df <= 40 ? 2.021 : df <= 60 ? 2.0 : df <= 120 ? 1.98 : 1.96);
+  const PAL = ['#2563eb', '#dc2626', '#0f766e', '#d97706', '#7c3aed', '#0891b2', '#65a30d', '#be185d', '#475569', '#ea580c'];
+  const SIDE_COL = { Left: '#2563eb', Right: '#dc2626' };
+
+  const S = { files: [], rows: [] };
+  const key = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  // ---------- reading ----------
+  function parseCsv(text) {
+    const out = []; let row = [], cell = '', q = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); out.push(row); row = []; cell = ''; } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); out.push(row); }
+    return out.filter((r) => r.some((x) => x !== ''));
+  }
+  function addText(text, name) {
+    const R = parseCsv(text); if (!R.length) return 'empty';
+    const h = R[0].map((x) => x.trim().toLowerCase()), need = ['tool', 'participant', 'variable', 'value'];
+    if (!need.every((n) => h.includes(n))) return 'not a class file (save it from a tool with Export → Class file)';
+    const ix = Object.fromEntries(h.map((n, j) => [n, j]));
+    const fileNo = S.files.length; let n = 0;
+    R.slice(1).forEach((r) => {
+      const v = parseFloat(r[ix.value]); if (!Number.isFinite(v)) return;
+      const g = (k) => (ix[k] !== undefined ? (r[ix[k]] || '').trim() : '');
+      S.rows.push({ tool: g('tool'), participant: g('participant') || 'Unlabelled', condition: g('condition'), side: g('side'), trial: g('trial'), file: g('file'), test: g('test'), variable: g('variable'), value: v, unit: g('unit'), src: fileNo });
+      n++;
+    });
+    S.files.push({ name, n, tool: R[1] ? R[1][ix.tool] : '' });
+    return n ? '' : 'no results in it';
+  }
+  async function addFiles(list) {
+    const bad = [];
+    for (const f of Array.from(list || [])) {
+      if (S.files.some((x) => x.name === f.name)) { bad.push(f.name + ': already added'); continue; }
+      try { const e = addText(await f.text(), f.name); if (e) bad.push(f.name + ': ' + e); } catch (e) { bad.push(f.name + ': could not be read'); }
+    }
+    render(bad);
+  }
+
+  // ---------- names ----------
+  let anonMap = {};
+  function pName(p) {
+    if (!$('anon').checked) return p;
+    const k = key(p); if (!(k in anonMap)) anonMap[k] = 'P' + String(Object.keys(anonMap).length + 1).padStart(2, '0');
+    return anonMap[k];
+  }
+  function people() { const m = new Map(); S.rows.forEach((r) => { const k = key(r.participant); if (!m.has(k)) m.set(k, r.participant); }); return m; }
+
+  // ---------- choosing ----------
+  const uniq = (a) => [...new Set(a)];
+  function fillSel(id, vals, labelOf, keep) {
+    const el = $(id), cur = keep !== undefined ? keep : el.value;
+    el.innerHTML = vals.map((v) => '<option value="' + esc(v) + '">' + esc(labelOf ? labelOf(v) : v) + '</option>').join('');
+    if (vals.includes(cur)) el.value = cur;
+  }
+  function current() {
+    const tool = $('selTool').value, test = $('selTest').value, vk = $('selVar').value;
+    const [variable, unit] = vk.split('\u0001');
+    return S.rows.filter((r) => r.tool === tool && (test === '*' || r.test === test) && r.variable === variable && r.unit === unit);
+  }
+  function choose() {
+    const tools = uniq(S.rows.map((r) => r.tool));
+    fillSel('selTool', tools);
+    const R1 = S.rows.filter((r) => r.tool === $('selTool').value);
+    const tests = uniq(R1.map((r) => r.test));
+    fillSel('selTest', tests.length > 1 ? ['*'].concat(tests) : tests, (v) => (v === '*' ? 'All tests' : v || '(not given)'));
+    const R2 = R1.filter((r) => $('selTest').value === '*' || r.test === $('selTest').value);
+    const vars = uniq(R2.map((r) => r.variable + '\u0001' + r.unit));
+    fillSel('selVar', vars, (v) => { const [a, b] = v.split('\u0001'); return a + (b ? ' (' + b + ')' : ''); });
+    const R3 = current();
+    const conds = uniq(R3.map((r) => r.condition || '')), sides = uniq(R3.map((r) => r.side || ''));
+    const opts = [['none', 'Nothing: one group']];
+    if (conds.length > 1) opts.push(['condition', 'Conditions (' + conds.length + ')']);
+    if (sides.filter(Boolean).length > 1) opts.push(['side', 'Left vs right']);
+    if (conds.length > 1 && sides.filter(Boolean).length > 1) opts.push(['both', 'Conditions and sides']);
+    const prev = $('selBy').value;
+    fillSel('selBy', opts.map((o) => o[0]), (v) => opts.find((o) => o[0] === v)[1]);
+    if (!opts.some((o) => o[0] === prev)) $('selBy').value = opts.length > 1 ? opts[1][0] : 'none';
+    const np = uniq(R3.map((r) => key(r.participant))).length;
+    $('chooseNote').innerHTML = np + ' participant' + (np === 1 ? '' : 's') + ' have this result, from ' + uniq(R3.map((r) => r.src)).length + ' file' + (uniq(R3.map((r) => r.src)).length === 1 ? '' : 's') + '.';
+  }
+
+  // ---------- the numbers ----------
+  function levelOf(r, by) { const c = r.condition || '(no condition)', s = r.side || '(no side)'; return by === 'condition' ? c : by === 'side' ? s : by === 'both' ? c + ' · ' + s : 'All'; }
+  function analyse() {
+    const by = $('selBy').value, R = current().filter((r) => by !== 'side' || r.side);
+    const levels = uniq(R.map((r) => levelOf(r, by)));
+    if (by === 'side' || by === 'both') levels.sort((a, b) => (a.replace(/Right$/, 'zz') > b.replace(/Right$/, 'zz') ? 1 : -1));
+    const P = [...people().keys()].filter((k) => R.some((r) => key(r.participant) === k));
+    // each participant's mean of their trials in each level
+    const cell = {}; P.forEach((p) => { cell[p] = {}; levels.forEach((l) => { const v = R.filter((r) => key(r.participant) === p && levelOf(r, by) === l).map((r) => r.value); if (v.length) cell[p][l] = { m: mean(v), n: v.length }; }); });
+    const stats = levels.map((l) => { const v = P.filter((p) => cell[p][l]).map((p) => cell[p][l].m); return { l, n: v.length, m: mean(v), s: sd(v), min: Math.min(...v), max: Math.max(...v), trials: P.reduce((a, p) => a + (cell[p][l] ? cell[p][l].n : 0), 0) }; });
+    return { R, by, levels, P, cell, stats, unit: R.length ? R[0].unit : '', variable: R.length ? R[0].variable : '' };
+  }
+  function pairStats(A, a, b) {
+    const ps = A.P.filter((p) => A.cell[p][a] && A.cell[p][b]);
+    const d = ps.map((p) => A.cell[p][b].m - A.cell[p][a].m);
+    const md = mean(d), sdd = sd(d), n = d.length, t = tcrit(n - 1), half = t * sdd / Math.sqrt(n);
+    const asym = ps.map((p) => { const x = A.cell[p][a].m, y = A.cell[p][b].m, hi = Math.max(Math.abs(x), Math.abs(y)); return hi > 0 ? Math.abs(x - y) / hi * 100 : NaN; }).filter(Number.isFinite);
+    return { ps, n, md, sdd, lo: md - half, hi: md + half, dz: sdd > 0 ? md / sdd : NaN, higherB: d.filter((x) => x > 0).length, asym: mean(asym), asymSd: sd(asym) };
+  }
+
+  // ---------- drawing ----------
+  let lastA = null;
+  function draw(A, cv, w, h, scale) {
+    const ctx = cv.getContext('2d'); ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    if (!A || !A.R.length) return;
+    const L = 64, Rm = 16, T = 30, B = 46, W = w - L - Rm, H = h - T - B;
+    const vals = []; A.P.forEach((p) => A.levels.forEach((l) => { if (A.cell[p][l]) vals.push(A.cell[p][l].m); }));
+    A.stats.forEach((s) => { if (Number.isFinite(s.s)) { vals.push(s.m + s.s, s.m - s.s); } });
+    let y0 = Math.min(0, ...vals), y1 = Math.max(0, ...vals); if (y1 - y0 < 1e-9) y1 = y0 + 1; const pad = (y1 - y0) * 0.08; y1 += pad; if (y0 < 0) y0 -= pad;
+    const Y = (v) => T + H - (v - y0) / (y1 - y0) * H, gw = W / A.levels.length, X = (j) => L + gw * (j + 0.5);
+    const step = (() => { const r = (y1 - y0) / 5, p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; })();
+    ctx.font = '12px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(y0 / step) * step; v <= y1 + 1e-9; v += step) { ctx.strokeStyle = '#e8edf1'; ctx.beginPath(); ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(L + W, Math.round(Y(v)) + .5); ctx.stroke(); ctx.fillStyle = '#5b6770'; ctx.fillText(+v.toPrecision(6), L - 6, Y(v)); }
+    ctx.strokeStyle = '#334155'; ctx.beginPath(); ctx.moveTo(L + .5, T); ctx.lineTo(L + .5, T + H); ctx.lineTo(L + W, T + H); ctx.stroke();
+    if (y0 < 0) { ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(L + W, Y(0)); ctx.stroke(); }
+    ctx.save(); ctx.translate(14, T + H / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillStyle = '#1f2a33'; ctx.font = 'bold 12.5px system-ui'; ctx.fillText(A.variable + (A.unit ? ' (' + A.unit + ')' : ''), 0, 0); ctx.restore();
+    const col = (l, j) => SIDE_COL[l] || SIDE_COL[l.split(' · ').pop()] || PAL[j % PAL.length];
+    // bars: mean ± SD of the participants' means
+    A.stats.forEach((s, j) => {
+      if (!s.n) return; const c = col(s.l, j), bw = Math.min(90, gw * 0.5);
+      ctx.globalAlpha = 0.28; ctx.fillStyle = c; ctx.fillRect(X(j) - bw / 2, Math.min(Y(s.m), Y(0)), bw, Math.abs(Y(0) - Y(s.m))); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(j) - bw / 2, Y(s.m)); ctx.lineTo(X(j) + bw / 2, Y(s.m)); ctx.stroke();
+      if (Number.isFinite(s.s)) { ctx.strokeStyle = '#1f2a33'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X(j), Y(s.m - s.s)); ctx.lineTo(X(j), Y(s.m + s.s)); ctx.moveTo(X(j) - 6, Y(s.m + s.s)); ctx.lineTo(X(j) + 6, Y(s.m + s.s)); ctx.moveTo(X(j) - 6, Y(s.m - s.s)); ctx.lineTo(X(j) + 6, Y(s.m - s.s)); ctx.stroke(); }
+      ctx.fillStyle = '#1f2a33'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      let lab = s.l; while (lab.length > 4 && ctx.measureText(lab).width > gw - 6) lab = lab.slice(0, -2); if (lab !== s.l) lab += '…';
+      ctx.fillText(lab, X(j), T + H + 8); ctx.font = '11px system-ui'; ctx.fillStyle = '#5b6770'; ctx.fillText('n = ' + s.n, X(j), T + H + 25);
+    });
+    // each participant: a dot per level, joined when they have more than one
+    const jit = (p) => { let h0 = 0; for (const c of p) h0 = (h0 * 31 + c.charCodeAt(0)) % 997; return (h0 / 997 - 0.5) * Math.min(26, gw * 0.18); };
+    A.P.forEach((p) => {
+      const pts = A.levels.map((l, j) => (A.cell[p][l] ? [X(j) + jit(p), Y(A.cell[p][l].m)] : null));
+      const have = pts.filter(Boolean);
+      if (have.length > 1 && A.levels.length <= 6) { ctx.strokeStyle = 'rgba(71,85,105,.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); let st = false; pts.forEach((q) => { if (!q) { st = false; return; } if (!st) { ctx.moveTo(q[0], q[1]); st = true; } else ctx.lineTo(q[0], q[1]); }); ctx.stroke(); }
+      pts.forEach((q, j) => { if (!q) return; ctx.fillStyle = '#fff'; ctx.strokeStyle = col(A.levels[j], j); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    });
+    ctx.fillStyle = '#5b6770'; ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Bars: mean ± SD of the participants. Dots: each participant (the mean of their trials)' + (A.levels.length > 1 ? ', joined across ' + (A.by === 'side' ? 'sides' : 'conditions') : '') + '.', L, 16);
+  }
+  function redraw() {
+    const cv = $('cv'), r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); draw(lastA, cv, r.width, r.height, dpr);
+  }
+
+  // ---------- tables ----------
+  function results() {
+    const A = analyse(); lastA = A;
+    $('resTitle').textContent = A.variable ? A.variable + (A.unit ? ' (' + A.unit + ')' : '') : 'Results';
+    const d = dp(A.stats.map((s) => s.m));
+    $('sumTab').innerHTML = '<thead><tr><th>' + (A.by === 'none' ? 'Group' : A.by === 'side' ? 'Side' : 'Condition') + '</th><th class="num">Participants</th><th class="num">Trials</th><th class="num">Mean</th><th class="num">SD</th><th class="num">Min</th><th class="num">Max</th></tr></thead><tbody>'
+      + A.stats.map((s) => '<tr><td>' + esc(s.l) + '</td><td class="num">' + s.n + '</td><td class="num">' + s.trials + '</td><td class="num"><strong>' + fx(s.m, d) + '</strong></td><td class="num">' + fx(s.s, d) + '</td><td class="num">' + fx(s.min, d) + '</td><td class="num">' + fx(s.max, d) + '</td></tr>').join('') + '</tbody>';
+    let h = '';
+    if (A.levels.length === 2) {
+      const [a, b] = A.levels, Q = pairStats(A, a, b);
+      if (Q.n >= 2) {
+        const side = A.by === 'side';
+        h += '<h3>' + esc(b) + ' minus ' + esc(a) + ', within each participant</h3><table class="t"><tbody>'
+          + '<tr><td>Participants with both</td><td class="num">' + Q.n + '</td></tr>'
+          + '<tr><td>Mean difference (' + esc(b) + ' &minus; ' + esc(a) + ')</td><td class="num"><strong>' + fx(Q.md, d) + '</strong> ' + esc(A.unit) + '</td></tr>'
+          + '<tr><td>SD of the differences</td><td class="num">' + fx(Q.sdd, d) + '</td></tr>'
+          + '<tr><td>95% confidence interval of the mean difference</td><td class="num">' + fx(Q.lo, d) + ' to ' + fx(Q.hi, d) + '</td></tr>'
+          + '<tr><td>Effect size, Cohen&rsquo;s d<sub>z</sub></td><td class="num">' + fx(Q.dz, 2) + '</td></tr>'
+          + '<tr><td>Participants higher in ' + esc(b) + '</td><td class="num">' + Q.higherB + ' of ' + Q.n + '</td></tr>'
+          + (side ? '<tr><td>Asymmetry, (higher &minus; lower) &divide; higher, mean &plusmn; SD</td><td class="num">' + fx(Q.asym, 1) + ' &plusmn; ' + fx(Q.asymSd, 1) + '%</td></tr>' : '')
+          + '</tbody></table><p class="note">' + (Q.lo > 0 || Q.hi < 0 ? 'The confidence interval does not include zero: across this class, ' + esc(b) + ' was consistently ' + (Q.md > 0 ? 'higher' : 'lower') + '.' : 'The confidence interval includes zero: this class does not show a clear difference either way.') + ' Paired within each participant, so differences between people cancel out.</p>';
+      } else h += '<p class="note">Only ' + Q.n + ' participant has both ' + esc(a) + ' and ' + esc(b) + ', so they cannot be compared within people yet.</p>';
+    }
+    const miss = A.P.filter((p) => A.levels.some((l) => !A.cell[p][l]));
+    if (A.levels.length > 1 && miss.length) h += '<p class="note warnTxt">' + miss.length + ' participant' + (miss.length > 1 ? 's are' : ' is') + ' missing a ' + (A.by === 'side' ? 'side' : 'condition') + ': ' + miss.map((p) => esc(pName(people().get(p)))).join(', ') + '.</p>';
+    $('pairBox').innerHTML = h;
+    $('chartNote').textContent = '';
+    redraw();
+  }
+
+  function renderFiles(bad) {
+    const tools = uniq(S.files.map((f) => f.tool)), np = people().size;
+    $('fileCount').textContent = S.files.length ? '(' + S.files.length + ' file' + (S.files.length > 1 ? 's' : '') + ', ' + np + ' participant' + (np === 1 ? '' : 's') + ')' : '';
+    $('fileList').innerHTML = (bad && bad.length ? '<p class="warnTxt">' + bad.map(esc).join('<br>') + '</p>' : '')
+      + (S.files.length ? '<p style="margin:.6rem 0 .2rem">' + tools.map((t) => '<span class="pill">' + esc(t) + '</span>').join('') + '</p><details><summary class="note" style="cursor:pointer">The files and participants</summary><table class="t"><thead><tr><th>File</th><th>Tool</th><th class="num">Values</th><th>Participants</th></tr></thead><tbody>'
+        + S.files.map((f, j) => '<tr><td>' + esc(f.name) + '</td><td>' + esc(f.tool) + '</td><td class="num">' + f.n + '</td><td>' + uniq(S.rows.filter((r) => r.src === j).map((r) => pName(r.participant))).map(esc).join(', ') + '</td></tr>').join('') + '</tbody></table></details>' : '');
+  }
+  function render(bad) {
+    anonMap = {}; [...people().values()].forEach(pName);
+    renderFiles(bad);
+    const on = S.rows.length > 0;
+    $('chooseCard').classList.toggle('hide', !on); $('resCard').classList.toggle('hide', !on);
+    if (on) { choose(); results(); }
+  }
+
+  // ---------- downloads ----------
+  const q = (s) => { s = String(s === null || s === undefined ? '' : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  function save(name, lines) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  function wide() {
+    const tool = $('selTool').value, R = S.rows.filter((r) => r.tool === tool);
+    const cols = uniq(R.map((r) => (r.test ? r.test + ': ' : '') + r.variable + (r.unit ? ' (' + r.unit + ')' : '')));
+    const rowKey = (r) => key(r.participant) + '\u0001' + r.condition + '\u0001' + r.side;
+    const groups = new Map(); R.forEach((r) => { const k = rowKey(r); if (!groups.has(k)) groups.set(k, { p: r.participant, c: r.condition, s: r.side, v: {} }); const g = groups.get(k), c = (r.test ? r.test + ': ' : '') + r.variable + (r.unit ? ' (' + r.unit + ')' : ''); (g.v[c] = g.v[c] || []).push(r.value); });
+    const lines = [['participant', 'condition', 'side', 'trials'].concat(cols).map(q).join(',')];
+    [...groups.values()].sort((a, b) => (key(a.p) + a.c + a.s > key(b.p) + b.c + b.s ? 1 : -1)).forEach((g) => lines.push([pName(g.p), g.c, g.s, Math.max(...Object.values(g.v).map((a) => a.length))].concat(cols.map((c) => (g.v[c] ? +mean(g.v[c]).toPrecision(6) : ''))).map(q).join(',')));
+    save('class_' + tool.toLowerCase().replace(/\W+/g, '_') + '_by_participant.csv', lines);
+  }
+  function long() {
+    const lines = [window.Suite.HEAD.concat(['class_file']).join(',')];
+    S.rows.forEach((r) => lines.push([r.tool, pName(r.participant), r.condition, r.side, r.trial, $('anon').checked ? '' : r.file, r.test, r.variable, r.value, r.unit, '', $('anon').checked ? '' : S.files[r.src].name].map(q).join(',')));
+    save('class_dataset_every_value.csv', lines);
+  }
+
+  // ---------- demo: a made-up class of 12 doing CMJs, left and right ----------
+  function demo() {
+    if (S.rows.length && !confirm('Replace the files open now with the demo class?')) return;
+    S.files = []; S.rows = [];
+    let seed = 20261203; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; for (let i = 0; i < 20; i++) rnd(); const nrm = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+    for (let s = 0; s < 6; s++) {
+      const rows = [];
+      for (let k = 0; k < 2; k++) {
+        const p = 'P' + String(s * 2 + k + 1).padStart(2, '0'), jh = 30 + 6 * nrm(), arms = 3 + 1.2 * nrm(), imp = 2.3 + 0.18 * nrm(), asym = 4 * nrm();
+        ['No arm swing', 'Arm swing'].forEach((c, ci) => { for (let t = 1; t <= 3; t++) {
+          rows.push({ participant: p, condition: c, trial: String(t), file: p + '_' + (ci ? 'arms' : 'hands') + '_' + t + '.txt', test: 'CMJ', variable: 'Jump height (from take-off velocity)', value: jh + ci * arms + 1.1 * nrm(), unit: 'cm' });
+          rows.push({ participant: p, condition: c, trial: String(t), file: p + '_' + (ci ? 'arms' : 'hands') + '_' + t + '.txt', test: 'CMJ', variable: 'Propulsive impulse (net)', value: imp + ci * 0.12 + 0.05 * nrm(), unit: 'N·s/kg' });
+          rows.push({ participant: p, condition: c, trial: String(t), file: p + '_' + (ci ? 'arms' : 'hands') + '_' + t + '.txt', test: 'CMJ', variable: 'Propulsion duration', value: 0.26 + 0.03 * nrm() - ci * 0.01, unit: 's' });
+        } });
+        ['Left', 'Right'].forEach((sd0, si) => { for (let t = 1; t <= 3; t++) rows.push({ participant: p, condition: 'Single-leg CMJ', side: sd0, trial: String(t), file: p + '_SL_' + sd0[0] + '_' + t + '.txt', test: 'CMJ', variable: 'Jump height (from take-off velocity)', value: 13 + 3 * nrm() * 0.3 + (si ? asym / 2 : -asym / 2) + 0.9 * nrm(), unit: 'cm' }); });
+      }
+      const c = window.Suite.classCsv('Force Analysis', rows); addText(c.text, 'class_force_analysis_student' + (s + 1) + '.csv');
+    }
+    render();
+  }
+
+  // ---------- wiring ----------
+  $('file').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+  const dz = $('drop');
+  ['dragover', 'dragenter'].forEach((e) => document.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((e) => document.addEventListener(e, () => dz.classList.remove('over')));
+  document.addEventListener('drop', (ev) => { ev.preventDefault(); if (ev.dataTransfer && ev.dataTransfer.files.length) addFiles(ev.dataTransfer.files); });
+  $('selTool').addEventListener('change', () => { choose(); results(); });
+  $('selTest').addEventListener('change', () => { choose(); results(); });
+  $('selVar').addEventListener('change', () => { choose(); results(); });
+  $('selBy').addEventListener('change', results);
+  $('anon').addEventListener('change', () => render());
+  $('clearBtn').addEventListener('click', () => { S.files = []; S.rows = []; render(); });
+  $('demoBtn').addEventListener('click', demo);
+  $('dlWide').addEventListener('click', wide);
+  $('dlLong').addEventListener('click', long);
+  $('pngBtn').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1800; c.height = 900; draw(lastA, c, 900, 450, 2); c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'class_' + ($('resTitle').textContent || 'result').replace(/\W+/g, '_').toLowerCase() + '.png'; a.click(); }); });
+  window.addEventListener('resize', () => { if (lastA) redraw(); });
+  window.__CD = S;
+  render();
+})();
+</script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>

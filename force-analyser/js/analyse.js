@@ -1,6 +1,6 @@
 // The analysis of one trial: bodyweight, events, integration (force -> acceleration -> velocity ->
 // displacement), phases and power. No page code here, so it can be tested on its own.
-import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.9.3';
+import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.9.4';
 
 export const JUMPS = { cmj: 'Countermovement jump (CMJ)', sj: 'Squat jump (SJ)', dj: 'Drop jump (DJ)', slj: 'Standing long jump (SLJ)' };
 export const JUMP_SHORT = { cmj: 'CMJ', sj: 'SJ', dj: 'Drop jump', slj: 'SLJ' };
@@ -276,7 +276,7 @@ function analyseCore(D, set0, off) {
     if (set.jump === 'cmj') {
       // a rise above bodyweight just before the dip (e.g. rising onto the toes or a small arm movement) is flagged, not fatal
       const up = argmax(F, Math.max(c0, cross - Math.round(0.5 * fs)), cross);
-      if (up >= 0 && F[up] > BW + Math.max(R.onsetBand, 0.05 * BW)) R.warnings.push('Force rose ' + (F[up] - BW).toFixed(0) + ' N above bodyweight just before the countermovement (at ' + t[up].toFixed(3) + ' s). The participant may have shifted or moved their arms before dipping. The start of movement was taken at the dip; check it in 2. Events.');
+      if (up >= 0 && F[up] > BW + Math.max(R.onsetBand, 0.05 * BW)) R.warnings.push('Force rose ' + (F[up] - BW).toFixed(0) + ' N above bodyweight just before the countermovement (at ' + t[up].toFixed(3) + ' s). The participant may have shifted or moved their arms before dipping. The start of movement was taken at the dip; check it in 2 &middot; Events.');
     }
     R.onsetCross = cross;
     onset = Math.max(0, cross - back);

@@ -1,6 +1,6 @@
 // Tab 1: jump type, drop jump options, bodyweight, plates and columns, thresholds.
-import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.9.3';
-import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.9.3';
+import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.9.4';
+import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.9.4';
 
 const JUMP_HELP = {
   cmj: 'Stand still, dip down and jump straight up. Phases: unweighting, braking, propulsion, flight and landing.',
@@ -16,7 +16,7 @@ export function syncSetup() {
   const jump = set.type === 'jump' || !set.type;
   $('type').value = jump ? set.jump : set.type;
   $('jumpHelp').textContent = jump ? JUMP_HELP[set.jump] : TYPE_HELP[set.type];
-  $('typeNext').innerHTML = jump ? 'Events are found automatically: check them in <strong>2. Events</strong>, then read <strong>3. Results</strong>.' : set.type === 'iso' ? 'The baseline, onset and end of the pull are found automatically: check them in <strong>2. Points</strong>, then read <strong>3. Results</strong>.' : 'Next: mark the points by hand in <strong>2. Points</strong>, then read <strong>3. Results</strong>.';
+  $('typeNext').innerHTML = jump ? 'Events are found automatically: check them in <strong>2 &middot; Events</strong>, then read <strong>3 &middot; Results</strong>.' : set.type === 'iso' ? 'The baseline, onset and end of the pull are found automatically: check them in <strong>2 &middot; Points</strong>, then read <strong>3 &middot; Results</strong>.' : 'Next: mark the points by hand in <strong>2 &middot; Points</strong>, then read <strong>3 &middot; Results</strong>.';
   $('djBox').classList.toggle('hide', !(jump && set.jump === 'dj'));
   $('advSetup').classList.toggle('hide', !jump);
   $('axesBox').classList.toggle('hide', !GAIT[set.type]);
@@ -38,7 +38,7 @@ export function syncSetup() {
     b = 'Bodyweight ' + R.BW.toFixed(1) + ' N, body mass ' + R.m.toFixed(1) + ' kg (from ' + R.bwSource + ').';
     if (R.headerBW > 0 && R.bwMode !== 'header') b += ' <span class="muted">The file also stores ' + R.headerBW.toFixed(1) + ' N.</span>';
   } else if (R && R.error) b = '<span class="bad">' + R.error + '</span>';
-  else if (R && R.generic) b = R.BW > 0 ? 'Bodyweight ' + R.BW.toFixed(1) + ' N, body mass ' + R.m.toFixed(1) + ' kg (from ' + R.bwSource + ').' : 'No bodyweight yet, so results are in newtons only. Mark <strong>Still start</strong> and <strong>Still end</strong> in <strong>2. Points</strong>, or type a body mass.';
+  else if (R && R.generic) b = R.BW > 0 ? 'Bodyweight ' + R.BW.toFixed(1) + ' N, body mass ' + R.m.toFixed(1) + ' kg (from ' + R.bwSource + ').' : 'No bodyweight yet, so results are in newtons only. Mark <strong>Still start</strong> and <strong>Still end</strong> in <strong>2 &middot; Points</strong>, or type a body mass.';
   $('bwInfo').innerHTML = b;
   const used = S.map.filter((m, k) => (set.roles[k] || 'on') !== 'off').length;
   $('plateSum').textContent = '(' + used + ' plate' + (used === 1 ? '' : 's') + ', ' + (S.fs || '?') + ' Hz)';

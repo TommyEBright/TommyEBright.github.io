@@ -1,24 +1,24 @@
 // Start-up: wires the page together. Jumps use the automatic jump analysis (analyse.js); everything else
 // (walking, running, landing, isometric, any force-time data) uses points marked by hand (generic.js).
-import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.9.3';
-import { buildData } from './parse.js?v=2.9.3';
-import { analyse, JUMPS } from './analyse.js?v=2.9.3';
-import { computeVars, display } from './vars.js?v=2.9.3';
-import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.9.3';
-import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.9.3';
-import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.9.3';
-import { keyStats, warnings, renderResults } from './results.js?v=2.9.3';
-import { initEvents, renderEvents } from './events.js?v=2.9.3';
-import { initSetup, syncSetup } from './setup.js?v=2.9.3';
-import { initSettings } from './settings.js?v=2.9.3';
-import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.9.3';
-import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.9.3';
-import { renderTrialBar } from './trialbar.js?v=2.9.3';
-import { initExport } from './export.js?v=2.9.3';
-import { analyseGeneric, TYPES } from './generic.js?v=2.9.3';
-import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.9.3';
-import { renderPoints } from './gpanel.js?v=2.9.3';
-import { renderFigBuilder } from './figbuild.js?v=2.9.3';
+import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.9.4';
+import { buildData } from './parse.js?v=2.9.4';
+import { analyse, JUMPS } from './analyse.js?v=2.9.4';
+import { computeVars, display } from './vars.js?v=2.9.4';
+import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.9.4';
+import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.9.4';
+import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.9.4';
+import { keyStats, warnings, renderResults } from './results.js?v=2.9.4';
+import { initEvents, renderEvents } from './events.js?v=2.9.4';
+import { initSetup, syncSetup } from './setup.js?v=2.9.4';
+import { initSettings } from './settings.js?v=2.9.4';
+import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.9.4';
+import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.9.4';
+import { renderTrialBar } from './trialbar.js?v=2.9.4';
+import { initExport } from './export.js?v=2.9.4';
+import { analyseGeneric, TYPES } from './generic.js?v=2.9.4';
+import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.9.4';
+import { renderPoints } from './gpanel.js?v=2.9.4';
+import { renderFigBuilder } from './figbuild.js?v=2.9.4';
 
 const isJump = () => !A.S || !A.S.set.type || A.S.set.type === 'jump';
 
@@ -39,7 +39,7 @@ function refresh(o) {
   const noBW = A.R.generic && !(A.R.BW > 0);
   $('units').disabled = noBW; if (noBW && A.units !== 'N') { A.unitsWas = A.units; A.units = 'N'; $('units').value = 'N'; }
   else if (!noBW && A.unitsWas) { A.units = A.unitsWas; A.unitsWas = null; $('units').value = A.units; }
-  $('units').title = noBW ? 'Needs a bodyweight: mark a still period in 2. Points, or type a body mass in 1. Setup.' : '';
+  $('units').title = noBW ? 'Needs a bodyweight: mark a still period in 2 · Points, or type a body mass in 1 · Setup.' : '';
   if (A.R.ok && (!o.keepView || !A.view)) A.view = jump ? jumpRange() : wholeRange();
   if (!A.R.ok && A.D && A.D.fs > 0) A.view = A.view || { x0: 0, x1: (A.D.n - 1) / A.D.fs };
   if (A.D && A.cursor >= A.D.n) A.cursor = -1;
@@ -54,7 +54,7 @@ function refresh(o) {
     sessionSummaries();
     if (!o.keepStatus) status(!A.R.ok ? '<span class="bad">' + A.R.error + '</span>'
       : jump ? JUMPS[A.R.jump] + ' analysed. ' + (A.R.warnings.length ? '<span class="bad">Check the notes under the graph.</span>' : 'Hover over the graph to explore it, or press <strong>Play the jump</strong>.')
-        : TYPES[A.R.type] + '. ' + (A.R.points.length ? A.R.windows.length + ' window' + (A.R.windows.length === 1 ? '' : 's') + ' so far; results are in <strong>3. Results</strong>.' : 'Now mark the points by hand in <strong>2. Points</strong>.'));
+        : TYPES[A.R.type] + '. ' + (A.R.points.length ? A.R.windows.length + ' window' + (A.R.windows.length === 1 ? '' : 's') + ' so far; results are in <strong>3 &middot; Results</strong>.' : 'Now mark the points by hand in <strong>2 &middot; Points</strong>.'));
   } else if (jump) renderInteg(); else { renderResults(); }
 }
 function layout(jump) {
@@ -62,7 +62,7 @@ function layout(jump) {
   $('traceWrap').classList.toggle('hide', !(ok && jump));
   $('gWrap').classList.toggle('hide', !(ok && !jump));
   $('gPts').classList.toggle('hide', jump); $('jumpEv').classList.toggle('hide', !jump);
-  $('tabPts').textContent = jump ? '2. Events' : '2. Points';
+  $('tabPts').textContent = jump ? '2 · Events' : '2 · Points';
   $('tabInteg').classList.toggle('hide', !jump);
   $('xGen').classList.toggle('hide', jump); $('xGenHelp').classList.toggle('hide', jump);
   $('xJump').classList.toggle('hide', !jump); $('xJumpHelp').classList.toggle('hide', !jump); $('xPngI').classList.toggle('hide', !jump);

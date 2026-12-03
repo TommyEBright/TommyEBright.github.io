@@ -1,19 +1,19 @@
 // Start-up: wires the page together. Setup, calibration, the marker and angle builders, demos and the app install.
-import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.5.3';
-import { tiltAngle } from './maths.js?v=2.5.3';
-import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo } from './video.js?v=2.5.3';
-import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.5.3';
-import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.5.3';
-import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.5.3';
-import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.5.3';
-import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.5.3';
-import { initSession, addFiles, renderSession } from './session.js?v=2.5.3';
-import { initCompare, renderCompare } from './compare.js?v=2.5.3';
-import { initBuilder, renderBuilder } from './builder.js?v=2.5.3';
-import { initConvert } from './convert.js?v=2.5.3';
-import { initForce, renderForce, forceKey } from './force.js?v=2.5.3';
-import { initSettings } from './settings.js?v=2.5.3';
-import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.5.3';
+import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.5.4';
+import { tiltAngle } from './maths.js?v=2.5.4';
+import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo } from './video.js?v=2.5.4';
+import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.5.4';
+import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.5.4';
+import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.5.4';
+import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.5.4';
+import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.5.4';
+import { initSession, addFiles, renderSession } from './session.js?v=2.5.4';
+import { initCompare, renderCompare } from './compare.js?v=2.5.4';
+import { initBuilder, renderBuilder } from './builder.js?v=2.5.4';
+import { initConvert } from './convert.js?v=2.5.4';
+import { initForce, renderForce, forceKey } from './force.js?v=2.5.4';
+import { initSettings } from './settings.js?v=2.5.4';
+import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.5.4';
 
 Object.assign(A.fn, { draw, syncInputs, showCalib, compute, drawResults, clearFlag, renderFlags, live, renderPhotoOpts, renderNorm, renderDigiMode });
 
@@ -300,7 +300,7 @@ const DEMOS = {
   cmj: {
     file: 'demo/demo-cmj-2026-120fps', name: 'demo-cmj-120fps',
     preset: { state: { fps: 120, fpsSet: true, slow: 1, activity: 'jump', dir: 'right', every: 1 }, labels: { athlete: 'Demo', condition: 'CMJ', trial: '1' },
-      msg: 'Demo loaded: a computer-made countermovement jump (hands on hips) filmed at <strong>120 fps</strong>, with a 1 m pole on the left for calibration and five markers on the body (shoulder, hip, knee, ankle, toe). Add those markers in the <strong>Markers</strong> tab, calibrate on the pole, click the markers on one frame, then <strong>Track forwards</strong>. To practise syncing with force data from the same jump, open <strong>6. Force</strong> and press <strong>Demo CMJ force data</strong>.' }
+      msg: 'Demo loaded: a computer-made countermovement jump (hands on hips) filmed at <strong>120 fps</strong>, with a 1 m pole on the left for calibration and five markers on the body (shoulder, hip, knee, ankle, toe). Add those markers in the <strong>Markers</strong> tab, calibrate on the pole, click the markers on one frame, then <strong>Track forwards</strong>. To practise syncing with force data from the same jump, open <strong>6 &middot; Force</strong> and press <strong>Demo CMJ force data</strong>.' }
   },
   sprint: {
     file: 'demo/demo-sprint-240fps-slowed8x', name: 'demo-sprint-240fps-slowed8x',

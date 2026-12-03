@@ -1,9 +1,9 @@
 // The session: adding files, saying which are MVICs, labelling trials and moving between them.
-import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.6.1';
-import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.6.1';
-import { parseText } from './parse.js?v=1.6.1';
-import { registerMuscles, guessMvicFor, sideOfFile, colourMuscles } from './setup.js?v=1.6.1';
-import { forget, proc, repWindows } from './emg.js?v=1.6.1';
+import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.6.2';
+import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.6.2';
+import { parseText } from './parse.js?v=1.6.2';
+import { registerMuscles, guessMvicFor, sideOfFile, colourMuscles } from './setup.js?v=1.6.2';
+import { forget, proc, repWindows } from './emg.js?v=1.6.2';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 

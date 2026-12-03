@@ -1,9 +1,9 @@
 // Step 4, Compare: every task file in the session side by side. Left vs right, muscle vs muscle, exercise vs exercise
 // (or participant vs participant), as bars with every rep shown, a table (asymmetry or muscle ratios), and average waveforms.
-import { A, $, esc, muscle, muscleKeys, toCsv, download, trialLabel, SET, W, SIDE_COL } from './state.js?v=1.6.1';
-import { Chart, frame, axes, line } from './plot.js?v=1.6.1';
-import { analyse, curveBursts, burstTxt } from './emg.js?v=1.6.1';
-import { compute, resultRows, mean, sd, bothOn } from './results.js?v=1.6.1';
+import { A, $, esc, muscle, muscleKeys, toCsv, download, trialLabel, SET, W, SIDE_COL } from './state.js?v=1.6.2';
+import { Chart, frame, axes, line } from './plot.js?v=1.6.2';
+import { analyse, curveBursts, burstTxt } from './emg.js?v=1.6.2';
+import { compute, resultRows, mean, sd, bothOn } from './results.js?v=1.6.2';
 
 let barChart = null, wfChart = null;
 const f = (v, n) => (Number.isFinite(v) ? v.toFixed(n) : '&ndash;');
