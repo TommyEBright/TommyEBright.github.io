@@ -1,8 +1,8 @@
 // Sessions: adding files, labelling trials, moving between them, carrying settings over.
-import { A, $, esc, persist, status, newTrial, currentTrial, SHARED, clone, forgetSession } from './state.js?v=2.9.0';
-import { parseText, buildData } from './parse.js?v=2.9.0';
-import { guessJump, JUMP_SHORT, analyse, defaultSettings } from './analyse.js?v=2.9.0';
-import { guessType, guessAxes, GAIT, TYPE_SHORT, defaultG } from './generic.js?v=2.9.0';
+import { A, $, esc, persist, status, newTrial, currentTrial, SHARED, clone, forgetSession } from './state.js?v=2.9.1';
+import { parseText, buildData } from './parse.js?v=2.9.1';
+import { guessJump, JUMP_SHORT, analyse, defaultSettings } from './analyse.js?v=2.9.1';
+import { guessType, guessAxes, GAIT, TYPE_SHORT, defaultG } from './generic.js?v=2.9.1';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 
@@ -67,6 +67,7 @@ export function addText(txt, name, prev, opts) {
 
 export function renderSession() {
   const T = A.session.trials, el = $('sesTab');
+  if (A.fn.trialBar) A.fn.trialBar();
   $('sesCount').textContent = T.length ? '(' + T.length + ' trial' + (T.length > 1 ? 's' : '') + ')' : '';
   $('sesNext').disabled = !(A.session.cur >= 0 && A.session.cur < T.length - 1);
   if (!T.length) { el.innerHTML = '<tr><td class="muted">No files yet. Press <strong>Add files</strong>, or try a demo trial.</td></tr>'; return; }

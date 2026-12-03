@@ -1,9 +1,10 @@
 // The main force-time graph: phases, net impulse shading, events you can drag, hover read-out, zoom and the
 // overview strip underneath. Also the jumper figure and "play the jump".
-import { A, $, esc, COL, PLATE_COLS, persist, iOf } from './state.js?v=2.9.0';
-import { Chart, frame, axes, line, range, band, vline, hline, halo, dot, fillBetween } from './plot.js?v=2.9.0';
-import { phaseAt, explain, PHASES } from './analyse.js?v=2.9.0';
-import { drawFigure } from './figure.js?v=2.9.0';
+import { A, $, esc, COL, PLATE_COLS, persist, iOf } from './state.js?v=2.9.1';
+import { Chart, frame, axes, line, range, band, vline, hline, halo, dot, fillBetween } from './plot.js?v=2.9.1';
+import { phaseAt, explain, PHASES } from './analyse.js?v=2.9.1';
+import { drawFigure } from './figure.js?v=2.9.1';
+import { overlays, overlayRange, drawOverlays } from './trialbar.js?v=2.9.1';
 
 let main = null, over = null, fig = null;
 let drag = null, hoverEv = null;
@@ -61,7 +62,8 @@ function drawMain(ctx, w, h, exp) {
   const i0 = Math.max(0, Math.floor(x0 * D.fs) - 1), i1 = Math.min(D.n - 1, Math.ceil(x1 * D.fs) + 1);
   const k = unitK();
   const ser = seriesList();
-  const yr = range(ser.map((s) => s.y), i0, i1, [0, R.BW], 0.06).map((v) => v / k);
+  const ov = exp ? [] : overlays();
+  const yr = range(ser.map((s) => s.y), i0, i1, [0, R.BW].concat(overlayRange(ov, x0, x1).map((v) => v * k)), 0.06).map((v) => v / k);
   const fr = frame(w, h, x0, x1, yr[0], yr[1], { T: 30, L: 62, B: 36 });
   axes(ctx, fr, { ylab: unitLab(), xlab: 'Time (s)', xGrid: false });
   // phases
@@ -76,6 +78,7 @@ function drawMain(ctx, w, h, exp) {
   hline(ctx, fr, R.BW / k, COL.bw, [7, 5], 'Bodyweight ' + (A.units === 'N' ? R.BW.toFixed(0) + ' N' : A.units === 'BW' ? '(1)' : (R.BW / R.m).toFixed(2) + ' N/kg'), 1.4);
   hline(ctx, fr, (R.thrUsed || A.S.set.thr) / k, '#94a3b8', [2, 3], 'Contact threshold ' + (+(R.thrUsed || A.S.set.thr).toFixed(1)) + ' N', 1);
   // lines
+  drawOverlays(ctx, fr, ov, line);
   ser.forEach((s) => line(ctx, fr, t, scaled(s.y), { col: s.col, width: s.width, dash: s.dash, i0, i1 }));
   // phase labels
   if (A.show.phases) {

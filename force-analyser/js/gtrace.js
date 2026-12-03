@@ -1,9 +1,10 @@
 // The force-time graph for any force-time data: every force you choose to show, the points you have marked
 // (drag their labels to move them), the windows between them, a cursor you can step one sample at a time,
 // zoom and the overview strip underneath.
-import { A, $, esc, persist, iOf } from './state.js?v=2.9.0';
-import { Chart, frame, axes, line, range, band, vline, hline, dot, halo } from './plot.js?v=2.9.0';
-import { POINT_COL, GAIT } from './generic.js?v=2.9.0';
+import { A, $, esc, persist, iOf } from './state.js?v=2.9.1';
+import { Chart, frame, axes, line, range, band, vline, hline, dot, halo } from './plot.js?v=2.9.1';
+import { overlays, overlayRange, drawOverlays } from './trialbar.js?v=2.9.1';
+import { POINT_COL, GAIT } from './generic.js?v=2.9.1';
 
 let main = null, over = null, drag = null;
 
@@ -33,7 +34,8 @@ function drawMain(ctx, w, h, exp) {
   const { x0, x1 } = A.view, t = D.t, k = gUnitK();
   const i0 = Math.max(0, Math.floor(x0 * D.fs) - 1), i1 = Math.min(D.n - 1, Math.ceil(x1 * D.fs) + 1);
   const ser = shownChannels();
-  const yr = range(ser.map((c) => c.y), i0, i1, [0].concat(R.BW > 0 && ser.some((c) => c.kind === 'z') ? [R.BW] : []), 0.06).map((v) => v / k);
+  const ov = exp ? [] : overlays();
+  const yr = range(ser.map((c) => c.y), i0, i1, [0].concat(R.BW > 0 && ser.some((c) => c.kind === 'z') ? [R.BW] : [], overlayRange(ov, x0, x1).map((v) => v * k)), 0.06).map((v) => v / k);
   const fr = frame(w, h, x0, x1, yr[0], yr[1], { T: 30, L: 62, B: 36 });
   axes(ctx, fr, { ylab: gUnitLab(), xlab: 'Time (s)' });
   // windows
@@ -45,6 +47,7 @@ function drawMain(ctx, w, h, exp) {
     ctx.restore();
   });
   if (R.BW > 0 && ser.some((c) => c.kind === 'z')) hline(ctx, fr, R.BW / k, '#475569', [7, 5], 'Bodyweight ' + (A.units === 'N' ? R.BW.toFixed(0) + ' N' : A.units === 'BW' ? '(1)' : (R.BW / R.m).toFixed(2) + ' N/kg'), 1.3);
+  drawOverlays(ctx, fr, ov, line);
   ser.forEach((c) => line(ctx, fr, t, scaledArr(c), { col: c.col, width: c.id === 'tot' ? 2.4 : 1.7, dash: c.dash, i0, i1 }));
   // points
   ctx.save(); ctx.font = '600 10.5px system-ui, Arial, sans-serif';

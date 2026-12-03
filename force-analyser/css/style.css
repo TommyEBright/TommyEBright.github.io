@@ -314,3 +314,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .owngrid .tn { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .owngrid input { margin: 0; }
 #cmpOwn { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .8rem; margin: .5rem 0; background: #f8fafc; }
+
+/* trial bar above the graph: switch trial, draw others on top */
+.trialbar:empty { display: none; }
+.trialbar { border: 1px solid var(--line); background: var(--soft); border-radius: .5rem; padding: .45rem .7rem; margin: 0 0 .7rem; display: grid; gap: .35rem; }
+.tb-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.tb-lab { font-weight: 700; font-size: .85rem; min-width: 5.6rem; }
+.trialbar select#tbSel { width: auto; max-width: min(28rem, 60vw); margin: 0; }
+@media (max-width: 600px) { .tb-lab { min-width: 0; } }
