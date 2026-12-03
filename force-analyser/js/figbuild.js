@@ -2,11 +2,11 @@
 // stacked panels), or several trials overlaid between any two events, in seconds or time-normalised, with means,
 // SD bands and a second y axis. Every colour, line style, axis limit, font and size can be changed. The figure is
 // drawn through a small set of shapes with two back ends (canvas and SVG), so the preview, PNG and SVG match.
-import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.8.1';
-import { niceStep, numTxt } from './plot.js?v=2.8.1';
-import { analyseTrial } from './compare.js?v=2.8.1';
-import { eventChoices, eventIndexAny, eventUnion } from './analyse.js?v=2.8.1';
-import { workFD } from './vars.js?v=2.8.1';
+import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.9.0';
+import { niceStep, numTxt } from './plot.js?v=2.9.0';
+import { analyseTrial } from './compare.js?v=2.9.0';
+import { eventChoices, eventIndexAny, eventUnion } from './analyse.js?v=2.9.0';
+import { workFD } from './vars.js?v=2.9.0';
 
 const OKABE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999']; // Okabe and Ito (2008)
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569', '#65a30d', '#7c2d12'];
@@ -313,7 +313,18 @@ const trOn = (f, t, R0) => (f.trials[t.id] !== undefined ? f.trials[t.id] : same
 const evUnion = eventUnion;
 const shortEv = (l) => (l || '').replace(/ \(.*\)$/, '').replace(/ (CMJ) or push \(SJ\)$/, '').toLowerCase();
 function sameKind(t, R) { const s = t.set; return R.generic ? s.type === R.type : (!s.type || s.type === 'jump') && s.jump === R.jump; }
-export function groupKey(f, t) { const L = t.labels || {}; return f.colourBy === 'jump' ? (JT[t.set.jump] || t.set.jump) : f.colourBy === 'athlete' ? (L.athlete || '(no participant)') : f.colourBy === 'condition' ? (L.condition || '(no condition)') : f.colourBy === 'both' ? (L.athlete || '?') + ' · ' + (L.condition || '?') : null; }
+export function groupKey(f, t) {
+  const L = t.labels || {}, c = f.colourBy, ty = JT[t.set.jump] || TYPE_NM[t.set.type] || t.set.jump;
+  if (c === 'all') return 'All trials';
+  if (c === 'own') return L.group || '(no group)';
+  if (c === 'jump') return ty;
+  if (c === 'typeath') return ty + ' · ' + (L.athlete || '(no participant)');
+  if (c === 'athlete') return L.athlete || '(no participant)';
+  if (c === 'condition') return L.condition || '(no condition)';
+  if (c === 'both') return (L.athlete || '?') + ' · ' + (L.condition || '?');
+  return null;
+}
+const TYPE_NM = { walk: 'Walking', run: 'Running', land: 'Landing', iso: 'Isometric', any: 'Force' };
 // one trial cut between two events: x (s from the anchor, or 0-100 %) and y for the chosen quantity
 function cut(f, R, key, iA, iB, ancI) {
   const s = sig(f, R, key); if (!s) return null;
@@ -474,30 +485,45 @@ function buildFD(g, w, h, f, R0) {
 // ---------- drawing, saving and the controls ----------
 const isErr = (m) => m && !m.startsWith('note:');
 function setLook(f, forExport) { FONT = FONTS[f.fontFam] || FONTS.Arial; BG = f.bg === 'none' && forExport ? '' : '#ffffff'; }
-function draw() {
-  const cv = $('figCv'); if (!cv) return;
-  const f = F(), [w, h] = sizeOf(f), dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+function render(cv, f, R) {
+  const [w, h] = sizeOf(f), dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
   setLook(f, false);
   cv.width = w * dpr; cv.height = h * dpr; cv.style.aspectRatio = w + ' / ' + h; cv.style.maxWidth = w + 'px';
   const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-  let msg = ''; try { msg = build(canvasG(ctx), w, h, f, A.R); } catch (e) { msg = 'Could not draw this figure (' + (e.message || e) + ').'; console.error(e); }
-  $('figMsg').innerHTML = !msg ? '' : isErr(msg) ? '<span class="bad">' + esc(msg) + '</span>' : esc(msg.slice(5));
+  let msg = ''; try { msg = build(canvasG(ctx), w, h, f, R); } catch (e) { msg = 'Could not draw this figure (' + (e.message || e) + ').'; console.error(e); }
   if (isErr(msg)) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#6b7280'; ctx.font = '16px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('Nothing to draw yet', w / 2, h / 2); }
+  return msg;
 }
-function png(scale) {
-  const f = F(), [w, h] = sizeOf(f), c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale;
+const msgHtml = (msg) => (!msg ? '' : isErr(msg) ? '<span class="bad">' + esc(msg) + '</span>' : esc(msg.slice(5)));
+function draw() { const cv = $('figCv'); if (!cv) return; $('figMsg').innerHTML = msgHtml(render(cv, F(), A.R)); }
+function pngOf(f, R, scale, name) {
+  const [w, h] = sizeOf(f), c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale;
   setLook(f, true);
   const ctx = c.getContext('2d'); ctx.setTransform(scale, 0, 0, scale, 0, 0); if (BG) { ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h); }
-  const m = build(canvasG(ctx), w, h, f, A.R); setLook(f, false);
+  const m = build(canvasG(ctx), w, h, f, R); setLook(f, false);
   if (isErr(m)) { status('Nothing to save yet.'); return; }
-  c.toBlob((bl) => { download(baseName() + '_figure.png', bl); status('Figure saved as a PNG (' + c.width + ' × ' + c.height + ' pixels' + (f.bg === 'none' ? ', transparent background' : '') + ').'); }, 'image/png');
+  c.toBlob((bl) => { download(name + '.png', bl); status('Figure saved as a PNG (' + c.width + ' × ' + c.height + ' pixels' + (f.bg === 'none' ? ', transparent background' : '') + ').'); }, 'image/png');
 }
-function svg() {
-  const f = F(), [w, h] = sizeOf(f); setLook(f, true); const g = svgG(w, h);
-  const m = build(g, w, h, f, A.R); setLook(f, false);
+function svgOf(f, R, name) {
+  const [w, h] = sizeOf(f); setLook(f, true); const g = svgG(w, h);
+  const m = build(g, w, h, f, R); setLook(f, false);
   if (isErr(m)) { status('Nothing to save yet.'); return; }
-  download(baseName() + '_figure.svg', new Blob([g.done()], { type: 'image/svg+xml' })); status('Figure saved as an SVG: it stays sharp at any size and can still be edited (PowerPoint, Inkscape, Illustrator).');
+  download(name + '.svg', new Blob([g.done()], { type: 'image/svg+xml' })); status('Figure saved as an SVG: it stays sharp at any size and can still be edited (PowerPoint, Inkscape, Illustrator).');
 }
+const png = (scale) => pngOf(F(), A.R, scale, baseName() + '_figure');
+const svg = () => svgOf(F(), A.R, baseName() + '_figure');
+
+// The Compare trials tab draws its graph with the same code, so what it shows is what is saved.
+// over: the compare choices (trials, groups, quantity, events, time axis); the look (size, font, colours) comes from 4. Figure.
+function cmpFig(over) {
+  const f0 = F();
+  return Object.assign({}, f0, over, { type: 'trials', on: Object.assign({}, f0.on, over.on || {}), lim: { x0: '', x1: '', y0: '', y1: '', z0: '', z1: '' }, title: '', xlab: '', ylab: '', y2lab: '' });
+}
+export function drawCompare(cv, over, R) { return msgHtml(render(cv, cmpFig(over), R)); }
+export function saveCompare(kind, over, R) { const f = cmpFig(over); if (kind === 'svg') svgOf(f, R, 'compare_figure'); else pngOf(f, R, 3, 'compare_figure'); }
+// open the same graph in 4. Figure to fine-tune it (axis limits, colours, titles...)
+export function sendToFigure(over) { const f = F(); Object.assign(f, over, { type: 'trials', on: Object.assign(f.on, over.on || {}), lim: { x0: '', x1: '', y0: '', y1: '', z0: '', z1: '' } }); save(); }
+export function figSize() { return sizeOf(F()); }
 export function figureSvg(w, h) { const f = F(); setLook(f, true); const g = svgG(w, h); const m = build(g, w, h, f, A.R); setLook(f, false); return isErr(m) ? null : g.done(); } // for tests
 
 export function setFigure(o) { const f = F(); Object.assign(f, o); save(); }
@@ -556,7 +582,7 @@ export function renderFigBuilder() {
       + '<div class="row tight">' + sel('fbTmode', [['norm', 'Time-normalised (0–100%, 101 points)'], ['raw', 'Real time (s)']], f.tmode) + '</div>';
     if (f.tmode === 'raw') h += '<div class="row tight"><label class="inline" style="margin:0">Line up at</label>' + sel('fbAnchor', [['from', 'the first ' + (jump ? 'event' : 'point') + ' (0 s)'], ['to', 'the second ' + (jump ? 'event' : 'point') + ' (0 s)'], ['peak', 'the peak of the left-axis line (0 s)']], jump ? f.anchor : (f.ganchor || 'from')) + '<label class="inline" style="margin:0">extra before <input type="number" id="fbPre" class="mini" style="width:4.5rem" min="0" max="2" step="0.05" value="' + f.pre + '"> s</label><label class="inline" style="margin:0">after <input type="number" id="fbPost" class="mini" style="width:4.5rem" min="0" max="2" step="0.05" value="' + f.post + '"> s</label></div>';
     h += '<p class="muted small">' + (f.tmode === 'norm' ? 'Each trial between the two events is stretched or squashed to 0–100% so trials of different lengths can be averaged point by point. The event lines show where the other events fall on average.' : 'Each trial is shown in seconds, lined up at the chosen event. Means and SDs are drawn only where every trial has data.') + '</p>'
-      + '<p class="fl">5. Colours, means and spread</p><div class="row tight"><label class="inline" style="margin:0">Colour by</label>' + sel('fbColBy', [['trial', 'Trial']].concat(jump ? [['jump', 'Jump type (mean ± SD per type)']] : []).concat([ ['athlete', 'Participant (mean ± SD per participant)'], ['condition', 'Condition (mean ± SD per condition)'], ['both', 'Participant and condition']]), f.colourBy) + '</div>'
+      + '<p class="fl">5. Colours, means and spread</p><div class="row tight"><label class="inline" style="margin:0">Colour by</label>' + sel('fbColBy', [['trial', 'Each trial on its own'], ['all', 'All together (one mean ± SD)']].concat(jump ? [['jump', 'Jump type (mean ± SD per type)'], ['typeath', 'Jump type and participant']] : []).concat([['athlete', 'Participant (mean ± SD per participant)'], ['condition', 'Condition (mean ± SD per condition)'], ['both', 'Participant and condition'], ['own', 'My own groups (set in Compare trials)']]), f.colourBy) + '</div>'
       + '<div class="row tight"><label class="inline" style="margin:0">Show</label>' + sel('fbShow', [['each', 'Every trial'], ['mean', 'Mean ± SD only'], ['both', 'Every trial with the mean ± SD']], f.on.each && !f.on.mean ? 'each' : !f.on.each ? 'mean' : 'both') + '</div>'
       + '<div class="chips" style="margin-top:.3rem">' + [['each', 'Each trial'], ['mean', 'Mean'], ['sd', '± SD band'], ['events', 'Event lines'], ['evNames', 'Event names'], ['bw', 'Bodyweight line']].map(([k, l]) => chip('data-fl', k, l, f.on[k])).join('') + '</div>';
     // colour per trial or per group

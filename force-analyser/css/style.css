@@ -305,3 +305,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .top .brand { display: flex; align-items: center; gap: 1rem; }
 .top .mlogo { height: 44px; width: auto; flex: none; padding-right: 1rem; border-right: 1px solid rgba(255,255,255,.25); }
 @media (max-width: 600px) { .top .brand { flex-direction: column; align-items: flex-start; gap: .5rem; } .top .mlogo { height: 34px; padding-right: 0; border-right: 0; } }
+
+/* Compare trials: numbered steps and the own-groups editor */
+.cmpstep { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.02rem; margin: 1.1rem 0 .35rem; }
+.cmpstep:first-of-type { margin-top: .2rem; }
+.cmpstep span { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--brand-dark); color: #fff; font-size: .82rem; }
+.owngrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem); gap: .3rem .6rem; align-items: center; max-width: 40rem; margin: .4rem 0; }
+.owngrid .tn { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owngrid input { margin: 0; }
+#cmpOwn { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .8rem; margin: .5rem 0; background: #f8fafc; }

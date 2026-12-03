@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.8.1">
+<link rel="stylesheet" href="css/style.css?v=2.9.0">
 </head>
 <body>
 <header class="top">
@@ -290,35 +290,56 @@
     <div class="pane hide" data-p="figure"><div id="fbBox"></div></div>
     <div class="pane hide" data-p="compare">
       <p id="cmpMsg" class="muted"></p>
-      <span class="lab">Trials to compare</span>
+      <p class="fl cmpstep"><span>1</span> Which trials?</p>
       <div class="row tight" id="cmpKinds"></div>
       <div class="chips" id="cmpPick"></div>
       <div id="cmpBody" class="hide">
-        <div class="row">
-          <div><label for="cmpGroup">Group by</label><select id="cmpGroup"><option value="athlete">Participant</option><option value="condition">Condition</option><option value="both">Participant and condition</option><option value="type">Trial type (e.g. CMJ vs SJ)</option><option value="typeath">Trial type and participant</option><option value="none">No groups</option></select></div>
-          <div class="auto"><button class="btn small" id="cmpCalc" type="button">Update comparison</button></div>
+        <p class="fl cmpstep"><span>2</span> Which trials go together?</p>
+        <p class="muted small" style="margin:.1rem 0 .35rem">Trials in the same group share a colour, and get a group mean &plusmn; SD on the graph and in the table.</p>
+        <div class="chips" id="cmpGroupChips"></div>
+        <select id="cmpGroup" class="hide" aria-hidden="true" tabindex="-1"><option value="trial">Each trial on its own</option><option value="all">All together</option><option value="own">My own groups</option><option value="athlete">Participant</option><option value="condition">Condition</option><option value="both">Participant and condition</option><option value="type">Trial type</option><option value="typeath">Trial type and participant</option></select>
+        <div id="cmpOwn" class="hide"></div>
+
+        <p class="fl cmpstep"><span>3</span> The graph</p>
+        <div class="figgrid">
+          <div class="figctl">
+            <p class="fl">What to draw</p>
+            <div class="chips" id="cmpShow"></div>
+            <p class="fl">Which quantity</p>
+            <div class="row tight">
+              <select id="cmpVar" class="mini" style="width:auto"><option value="F">Force</option><option value="a">Acceleration</option><option value="v">Velocity</option><option value="s">Displacement</option><option value="P">Power</option></select>
+              <span id="cmpUnitsWrap"><select id="cmpUnits" class="mini" style="width:auto" title="Force in N/kg or bodyweights puts people of different sizes on the same scale"><option value="N">Force in N</option><option value="Nkg">Force in N/kg (normalised to body mass)</option><option value="BW">Force in bodyweights (&times; BW)</option></select></span>
+            </div>
+            <div id="cmpEvBox">
+              <p class="fl">Which part of the movement</p>
+              <div class="chips" id="cmpPresets"></div>
+              <div class="row tight" style="margin-top:.35rem"><span class="muted" id="cmpEvWrap">From</span><select id="cmpFrom" class="mini" style="width:auto"></select><span class="muted" id="cmpEvWrap2">to</span><select id="cmpTo" class="mini" style="width:auto"></select></div>
+            </div>
+            <p class="fl">Time axis</p>
+            <div class="chips" id="cmpTimeChips"></div>
+            <select id="cmpAlign" class="hide" aria-hidden="true" tabindex="-1"><option value="from">from</option><option value="to" selected>to</option><option value="norm">norm</option></select>
+            <div class="row tight" id="cmpPad"><label class="inline" style="margin:0">Extra before <input type="number" id="cmpPre" class="mini" style="width:4.5rem" min="0" max="2" step="0.05" value="0.1"> s</label><label class="inline" style="margin:0">after <input type="number" id="cmpPost" class="mini" style="width:4.5rem" min="0" max="2" step="0.05" value="0.05"> s</label></div>
+            <p class="muted small" id="cmpNormInfo"></p>
+            <p class="fl">Save it</p>
+            <div class="row tight"><button type="button" class="btn accent small" id="cmpPng">Picture (PNG)</button><button type="button" class="btn small" id="cmpSvg">Editable drawing (SVG)</button></div>
+            <div class="row tight"><button class="btn small ghost" id="cmpFig" type="button">Fine-tune it in 4. Figure &rsaquo;</button></div>
+            <p class="muted small">The graph is drawn exactly as it will be saved. In <strong>4. Figure</strong> you can change its size (e.g. journal column), font, colours, line styles and axis limits, add a title or a second y axis, and the changes carry back here.</p>
+          </div>
+          <div class="figprev"><canvas id="cmpCv" role="img" aria-label="Graph of the trials being compared"></canvas><p class="muted small" id="cmpFigMsg" role="status"></p></div>
         </div>
+
+        <p class="fl cmpstep"><span>4</span> Results table</p>
         <span class="lab">Measures in the table</span>
         <div class="chips" id="cmpMetrics"></div>
         <div class="tablewrap" style="max-height:420px" id="cmpTab"></div>
-        <h3>Curves</h3>
-        <div class="row">
-          <div><label for="cmpVar">Show</label><select id="cmpVar"><option value="F">Force</option><option value="a">Acceleration</option><option value="v">Velocity</option><option value="s">Displacement</option><option value="P">Power</option></select></div>
-          <div id="cmpEvWrap"><label for="cmpFrom">From</label><select id="cmpFrom"></select></div>
-          <div id="cmpEvWrap2"><label for="cmpTo">To</label><select id="cmpTo"></select></div>
-          <div><label for="cmpAlign">Time axis</label><select id="cmpAlign"><option value="to">Seconds, lined up at the second event</option><option value="from">Seconds, lined up at the first event</option><option value="norm">Time-normalised (0&ndash;100%)</option></select></div>
-          <div class="auto"><label class="inline"><input type="checkbox" id="cmpTrials" checked> Show each trial</label></div>
-        </div>
-        <div class="row tight"><button class="btn small accent" id="cmpFig" type="button">Make a publishable figure of these curves &rsaquo;</button><span class="muted">Opens them in <strong>4. Figure</strong> with your choices, where you can add a second y axis, change every colour and save a PNG or SVG.</span></div>
-        <p class="muted" id="cmpNormInfo"></p>
-        <div id="cCmp" class="chartbox"></div>
-        <div id="cmpLegend"></div>
+        <div class="row tight"><button class="btn small ghost" id="cmpCalc" type="button">Update comparison</button></div>
+
         <h3>Download the whole session</h3>
         <div class="row">
           <div><label for="cmpLayout">Summary layout</label><select id="cmpLayout"><option value="wide">One row per trial (Excel)</option><option value="long">One row per measure (R, SPSS, pivot tables)</option></select></div>
         </div>
         <div class="row tight"><button class="btn small accent" id="cmpDiscCsv" type="button">Session results (CSV)</button><button class="btn small" id="cmpNormCsv" type="button">Session time-normalised curves (CSV)</button></div>
-        <p class="muted">Every file has participant, condition and trial columns, so you can filter or group them in Excel, R or SPSS.</p>
+        <p class="muted">Every file has participant, condition, group and trial columns, so you can filter or group them in Excel, R or SPSS.</p>
       </div>
     </div>
 
@@ -457,7 +478,7 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.8.1"></script>
+<script type="module" src="js/app.js?v=2.9.0"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>
