@@ -3,8 +3,8 @@
 // sensor has tilted from where it started, a dynamometer's angle, or the EMG itself. Three choices find the
 // events in it: which signal, what to look for (a steady rhythm, out and back, or above or below a level),
 // and the limits. Each activity has a preset, and every event found can be checked and moved by hand.
-import { SET, muscle } from './state.js?v=1.6.0';
-import { butterSos, sosfiltfilt } from './dsp.js?v=1.6.0';
+import { SET, muscle } from './state.js?v=1.6.1';
+import { butterSos, sosfiltfilt } from './dsp.js?v=1.6.1';
 
 export const PRESETS = {
   run: { name: 'Running or walking', set: { signal: 'impact', mode: 'cycle', dir: 'above' } },
@@ -63,7 +63,7 @@ export function resolve(pr, f) {
   let signal = f.signal;
   if (signal === 'emg' && pr.ch.length === 1) signal = 'emg:' + pr.ch[0].key;
   if (!opts.includes(signal)) signal = /^(emg|aux)/.test(signal) ? (opts.find((o) => o.startsWith(signal.slice(0, 3))) || opts[0]) : (opts.find((o) => o.startsWith('aux:')) || opts.find((o) => o.startsWith('emg')));
-  return { signal, sensor: sensors.includes(f.sensor) ? f.sensor : sensors[0] || '', usesAcc: !/^(emg|aux)/.test(signal) };
+  return { signal, sensor: sensors.includes(f.sensor) ? f.sensor : sensors.find((s) => muscle(s).move) || sensors[0] || '', usesAcc: !/^(emg|aux)/.test(signal) };
 }
 const UNIT = { impact: 'g', tilt: '°', mag: 'g', move: 'g' };
 // Builds the movement signal: { y, t, fs, a, b (first and last sample with data), unit, name, id, sensor }.

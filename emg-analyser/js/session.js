@@ -1,9 +1,9 @@
 // The session: adding files, saying which are MVICs, labelling trials and moving between them.
-import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.6.0';
-import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.6.0';
-import { parseText } from './parse.js?v=1.6.0';
-import { registerMuscles, guessMvicFor, sideOfFile } from './setup.js?v=1.6.0';
-import { forget, proc, repWindows } from './emg.js?v=1.6.0';
+import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.6.1';
+import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.6.1';
+import { parseText } from './parse.js?v=1.6.1';
+import { registerMuscles, guessMvicFor, sideOfFile, colourMuscles } from './setup.js?v=1.6.1';
+import { forget, proc, repWindows } from './emg.js?v=1.6.1';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 
@@ -185,6 +185,7 @@ export function renderSession() {
       + ' <button class="btn small ghost" type="button" data-rm="' + k + '" title="Remove from the session">&times;</button></td></tr>';
   });
   el.innerHTML = h + '</tbody>';
+  renderSensors();
   el.querySelectorAll('input[data-f]').forEach((i) => i.addEventListener('change', function () {
     const t = T[+this.getAttribute('data-k')]; t.labels[this.getAttribute('data-f')] = this.value.trim(); persist();
     A.fn.refresh({ keepView: true });
@@ -202,6 +203,21 @@ export function renderSession() {
     if (!T.length) { A.session.cur = -1; A.fn.openTrial(-1); }
     else A.fn.openTrial(Math.min(k <= A.session.cur ? Math.max(0, A.session.cur - 1) : A.session.cur, T.length - 1));
     persist();
+  }));
+}
+
+// Each sensor is a muscle (EMG analysed) or movement only (e.g. one on the trunk, used just to find the reps).
+function renderSensors() {
+  const el = $('sensBox'); if (!el) return;
+  const keys = muscleKeys(true);
+  el.innerHTML = keys.length ? '<span class="lab inl">Sensors</span>' + keys.map((k) => { const m = muscle(k); return '<label class="sens"><span class="swatch" style="background:' + m.col + '"></span>' + esc(m.short) + ' <select class="mini" data-mv-k="' + esc(k) + '" style="width:auto"><option value="">Muscle</option><option value="1"' + (m.move ? ' selected' : '') + '>Movement only</option></select></label>'; }).join('')
+    + '<span class="muted small">Movement only: no EMG results or MVIC, just its accelerometer for finding reps (e.g. a sensor on the trunk for RDLs).</span>' : '';
+  el.querySelectorAll('[data-mv-k]').forEach((s) => s.addEventListener('change', function () {
+    const k = this.getAttribute('data-mv-k'), m = A.session.muscles[k]; if (!m) return;
+    m.move = !!this.value; colourMuscles();
+    if (m.move) { const f = findSet(); f.sensor = k; }
+    forget(); persist(); A.fn.refresh({ keepView: true, keepStatus: true });
+    status(m.move ? '<strong>' + esc(m.short) + '</strong> is now a movement sensor: its accelerometer finds the reps. Press <strong>Find reps</strong> again (Step 2).' : '<strong>' + esc(m.short) + '</strong> is a muscle again.');
   }));
 }
 

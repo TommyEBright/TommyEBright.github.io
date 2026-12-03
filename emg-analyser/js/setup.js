@@ -1,6 +1,6 @@
 // Tab 1: what the file is (an MVIC or a task trial), the muscles, normalisation and the processing settings.
-import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_PAIRS, W, sideOf, baseOf } from './state.js?v=1.6.0';
-import { references, refPeaks, forget, trialFs } from './emg.js?v=1.6.0';
+import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_PAIRS, W, sideOf, baseOf } from './state.js?v=1.6.1';
+import { references, refPeaks, forget, trialFs } from './emg.js?v=1.6.1';
 
 export function renderSetup() {
   const el = $('setupBox'); const t = A.S;
@@ -26,8 +26,9 @@ export function renderSetup() {
   // muscles and references
   const hasRef = set.norm === 'mvic' || set.norm === 'ref';
   h += '<h3>Muscles</h3><table><thead><tr><th>Name in the file</th><th>Short name</th>' + (hasRef ? '<th>' + (set.norm === 'ref' ? 'Reference' : 'MVIC') + ' (100%)</th>' : '') + '</tr></thead><tbody>';
-  muscleKeys().forEach((k) => {
+  muscleKeys(true).forEach((k) => {
     const m = muscle(k), r = refs[k];
+    if (m.move) { h += '<tr><td class="small"><span class="swatch" style="background:' + m.col + '"></span>' + esc(m.name || k) + '</td><td class="small">' + esc(m.short) + '</td>' + (hasRef ? '<td class="small muted">movement only (finds the reps)</td>' : '') + '</tr>'; return; }
     const txt = !r ? '<span class="bad">none yet</span>' : set.norm === 'ref' ? '<strong>' + (r.v * 1e6).toFixed(1) + ' µV</strong> ' + (r.n ? (r.stat === 'peak' ? 'peak of the average of ' : 'mean of ') + r.n + ' ' + W().many : '<span class="warnTxt">highest point (mark its ' + W().many + ' to use the average)</span>') + ' in ' + esc(r.names.join(', ')) : '<strong>' + (r.v * 1e6).toFixed(1) + ' µV</strong> from ' + esc(r.name);
     h += '<tr><td class="small"><span class="swatch" style="background:' + m.col + '"></span>' + esc(m.name || k) + '</td><td><input type="text" class="mini" data-mn="' + esc(k) + '" value="' + esc(m.short) + '" style="min-width:4rem;width:6rem"></td>'
       + (hasRef ? '<td class="small">' + txt + '</td>' : '') + '</tr>';
@@ -111,7 +112,7 @@ export function colourMuscles() {
     const m = M[k]; m.side = sideOf(k) || sideOf(m.short); m.base = baseOf(m.short || k);
     if (!bases.includes(m.base)) bases.push(m.base);
     const pair = MUSCLE_PAIRS[bases.indexOf(m.base) % MUSCLE_PAIRS.length];
-    m.col = m.side === 'L' ? pair[1] : pair[0];
+    m.col = m.move ? '#64748b' : m.side === 'L' ? pair[1] : pair[0];
   });
   const rank = (k) => bases.indexOf(M[k].base) * 3 + (M[k].side === 'R' ? 0 : M[k].side === 'L' ? 1 : 2);
   keys.sort((a, b) => rank(a) - rank(b) || M[a].order - M[b].order).forEach((k, j) => { M[k].order = j; });

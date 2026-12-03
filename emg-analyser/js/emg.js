@@ -2,8 +2,8 @@
 // Every EMG channel: raw -> band-pass (zero lag) -> full-wave rectify -> low-pass (zero lag) = linear envelope.
 // The envelope is then normalised to the muscle's MVIC (or the session's highest task peak, or left in µV).
 // Windows (reps, phases, your own) come from the points marked by hand, and every result is worked out in them.
-import { A, SET, muscle, muscleKeys, W, ptName } from './state.js?v=1.6.0';
-import { processEmg, butterSos, sosfiltfilt, movingMean, welch, specStats, powerBelow, humRatio, normalise } from './dsp.js?v=1.6.0';
+import { A, SET, muscle, muscleKeys, W, ptName } from './state.js?v=1.6.1';
+import { processEmg, butterSos, sosfiltfilt, movingMean, welch, specStats, powerBelow, humRatio, normalise } from './dsp.js?v=1.6.1';
 
 // ---------- processing (cached) ----------
 const cache = new Map();
@@ -17,7 +17,9 @@ export function proc(t) {
   const set = SET(), fs = trialFs(t);
   if (!(fs > 0)) return { ok: false, error: 'The sample rate is unknown. Type it in <strong>Step 1 (Set up)</strong>.' };
   const sc = t.scale || 1;
-  const ch = t.P.emg.map((e) => {
+  const ems = t.P.emg.filter((e) => !(A.session.muscles[e.key] || {}).move);
+  if (!ems.length) return { ok: false, error: 'Every sensor in this file is set to <strong>movement only</strong>, so there is no EMG to analyse. Change it in Step 1 (Sensors).' };
+  const ch = ems.map((e) => {
     const raw = sc === 1 ? e.y : Float32Array.from(e.y, (v) => v * sc);
     const p = processEmg(raw, fs, set);
     return { key: e.key, raw, bp: p.bp, rect: p.rect, env: p.env, n: raw.length };

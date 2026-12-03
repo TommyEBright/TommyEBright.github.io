@@ -17,6 +17,9 @@ One row of six steps stays at the top of the page, with **Back** and **Next** an
 ## Muscles and sides (v1.6.0)
 Side (L/R) is read from the muscle name (or the file name, for one sensor moved between legs). Each muscle keeps one colour family: darker for the right, lighter for the left. Side is a column in every session CSV.
 
+## Movement sensors (v1.6.1)
+Under the file list, each sensor can be set to **Muscle** or **Movement only**. A movement sensor (e.g. a spare Trigno taped to the trunk for RDLs) has no EMG results and needs no MVIC; its accelerometer becomes the default signal for finding reps.
+
 ## Demo: hamstrings, left vs right
 One participant (P01) from a Marjon practical: sensors on both biceps femoris and semitendinosus; MVICs prone, knee at ~30° flexion, a 5 s maximal isometric pull into a fixed object (foot turned out for BF, neutral for ST); then a Nordic and an RDL on each leg. Reps are marked: a Nordic rep is the lowering (start to the catch), an RDL rep is the whole rep, split at the bottom. The files are the raw EMG in µV (1 dp), checked against SciPy: e.g. Nordic right BF 54.9% MVIC mean, 91.6% peak.
 

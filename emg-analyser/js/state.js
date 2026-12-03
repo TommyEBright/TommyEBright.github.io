@@ -1,6 +1,6 @@
 // Shared state and small helpers.
 // The session holds every file: MVIC files (to normalise each muscle) and task trials (the movements).
-export const VERSION = '1.6.0';
+export const VERSION = '1.6.1';
 export const APP = 'EMG Analysis';
 export const MUSCLE_COLS = ['#1d4ed8', '#be185d', '#0f766e', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#65a30d'];
 export const POINT_COL = { rep0: '#15803d', rep1: '#b91c1c', phase: '#7c3aed', on: '#0f766e', off: '#c2410c', rest0: '#64748b', rest1: '#64748b', mark: '#2563eb', hold0: '#15803d', hold1: '#b91c1c' };
@@ -75,7 +75,8 @@ export const SIDE_NAME = { L: 'Left', R: 'Right', '': '' };
 // Each muscle keeps one colour family: right side darker, left side lighter, so ST stays "the pink one" on both legs.
 export const MUSCLE_PAIRS = [['#9d174d', '#ec4899'], ['#1e40af', '#3b82f6'], ['#115e59', '#14b8a6'], ['#92400e', '#f59e0b'], ['#5b21b6', '#8b5cf6'], ['#991b1b', '#ef4444'], ['#155e75', '#06b6d4'], ['#3f6212', '#84cc16']];
 export const SIDE_COL = { L: '#2563eb', R: '#dc2626', '': '#475569' };
-export function muscleKeys() { return Object.keys(A.session.muscles).sort((a, b) => A.session.muscles[a].order - A.session.muscles[b].order); }
+// Movement-only sensors (e.g. one on the trunk to find the reps) are left out unless `all` is true.
+export function muscleKeys(all) { return Object.keys(A.session.muscles).filter((k) => all || !A.session.muscles[k].move).sort((a, b) => A.session.muscles[a].order - A.session.muscles[b].order); }
 
 // ---------- saving (in this browser, with IndexedDB) ----------
 const DB = 'emg-analysis', STORE = 'kv', KEY = 'session-v1';

@@ -1,7 +1,7 @@
 // The bar above the EMG graph: switch file without scrolling up to the table, and tick other files to draw their
 // envelopes on the same lanes (matched by muscle), lined up at the start of the first rep or of each recording.
-import { A, $, esc, trialLabel } from './state.js?v=1.6.0';
-import { analyse } from './emg.js?v=1.6.0';
+import { A, $, esc, trialLabel } from './state.js?v=1.6.1';
+import { analyse } from './emg.js?v=1.6.1';
 
 const OCOL = ['#be185d', '#0f766e', '#d97706', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#475569', '#c026d3', '#0369a1'];
 const on = new Set();
