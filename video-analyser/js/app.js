@@ -1,19 +1,19 @@
 // Start-up: wires the page together. Setup, calibration, the marker and angle builders, demos and the app install.
-import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.0';
-import { tiltAngle } from './maths.js?v=2.6.0';
-import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo } from './video.js?v=2.6.0';
-import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.0';
-import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.0';
-import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.0';
-import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.0';
-import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.0';
-import { initSession, addFiles, renderSession } from './session.js?v=2.6.0';
-import { initCompare, renderCompare } from './compare.js?v=2.6.0';
-import { initBuilder, renderBuilder } from './builder.js?v=2.6.0';
-import { initConvert } from './convert.js?v=2.6.0';
-import { initForce, renderForce, forceKey } from './force.js?v=2.6.0';
-import { initSettings } from './settings.js?v=2.6.0';
-import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.0';
+import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.1';
+import { tiltAngle } from './maths.js?v=2.6.1';
+import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo } from './video.js?v=2.6.1';
+import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.1';
+import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.1';
+import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.1';
+import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.1';
+import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.1';
+import { initSession, addFiles, renderSession } from './session.js?v=2.6.1';
+import { initCompare, renderCompare } from './compare.js?v=2.6.1';
+import { initBuilder, renderBuilder } from './builder.js?v=2.6.1';
+import { initConvert } from './convert.js?v=2.6.1';
+import { initForce, renderForce, forceKey } from './force.js?v=2.6.1';
+import { initSettings } from './settings.js?v=2.6.1';
+import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.1';
 
 Object.assign(A.fn, { draw, syncInputs, showCalib, compute, drawResults, clearFlag, renderFlags, live, renderPhotoOpts, renderNorm, renderDigiMode });
 
@@ -302,6 +302,14 @@ const DEMOS = {
     preset: { state: { fps: 120, fpsSet: true, slow: 1, activity: 'jump', dir: 'right', every: 1 }, labels: { athlete: 'Demo', condition: 'CMJ', trial: '1' },
       msg: 'Demo loaded: a computer-made countermovement jump (hands on hips) filmed at <strong>120 fps</strong>, with a 1 m pole on the left for calibration and five markers on the body (shoulder, hip, knee, ankle, toe). Add those markers in the <strong>Markers</strong> tab, calibrate on the pole, click the markers on one frame, then <strong>Track forwards</strong>. To practise syncing with force data from the same jump, open <strong>6 &middot; Force</strong> and press <strong>Demo CMJ force data</strong>.' }
   },
+  lab: {
+    // Tommy Bright's lab: a countermovement jump (hands on chest) filmed side on at 200 fps (Quintic, face blurred), one
+    // foot on each of two Kistler plates at 1000 Hz. Comes ready digitised (markers tracked from the video), calibrated in
+    // the plane of the leg and lined up with the force at landing, so it can go straight to Joint Moment Analysis.
+    file: 'demo/demo-cmj-lab-200fps', name: 'demo-cmj-lab-200fps', stateUrl: 'demo/demo-cmj-lab-state.json', forceUrl: 'demo/demo-cmj-lab-force.txt',
+    preset: { state: {}, labels: { athlete: 'Demo', condition: 'CMJ (lab)', trial: '1' },
+      msg: 'Demo loaded: a real countermovement jump (hands on chest) from our lab, filmed side on at <strong>200 fps</strong>, with one foot on each of two force plates (1000 Hz). It is <strong>ready to go</strong>: six markers tracked (shoulder, hip, knee, ankle, heel, toe), calibrated in the plane of the leg (the plate edge is about 15 cm nearer the camera than the leg, so it is not used as the scale), the origin at the middle of the plate on its surface, and the force lined up at landing. Press <strong>Play</strong>, look at <strong>Results</strong>, or go to <strong>Export &rarr; Open in Joint Moment Analysis</strong> to get the joint moments, powers and work.' }
+  },
   sprint: {
     file: 'demo/demo-sprint-240fps-slowed8x', name: 'demo-sprint-240fps-slowed8x',
     preset: { state: { fps: 30, fpsSet: true, slow: 8, activity: 'sprint', dir: 'left', every: 1, snap: false }, labels: { athlete: 'Demo', condition: 'Sprint', trial: '1' },
@@ -315,7 +323,13 @@ async function loadDemo(k) {
   try {
     const r = await fetch(d.file + ext); if (!r.ok) throw new Error(r.status);
     const b = await r.blob();
-    addFiles([new File([b], d.name + ext, { type: b.type || (ext === '.mp4' ? 'video/mp4' : 'video/webm') })], d.preset);
+    let preset = d.preset;
+    if (d.stateUrl) {
+      const [rs, rf] = await Promise.all([fetch(d.stateUrl), fetch(d.forceUrl)]); if (!rs.ok || !rf.ok) throw new Error('demo data');
+      preset = Object.assign({}, d.preset, { state: Object.assign({}, d.preset.state, await rs.json()) });
+      A.forceRaw = { name: d.forceUrl.split('/').pop(), text: await rf.text() }; // so it can be sent to Joint Moment Analysis
+    }
+    addFiles([new File([b], d.name + ext, { type: b.type || (ext === '.mp4' ? 'video/mp4' : 'video/webm') })], preset);
   } catch (e) { status('The demo clip could not be loaded. It needs to sit in the <code>demo</code> folder next to this page.'); }
 }
 
@@ -334,6 +348,7 @@ function start() {
   initSetup(); initCalib(); initTemplates(); initAngles(); initControls(); initPWA(); initSession(); initConvert(); initDigiMode(); initForce();
   $('demoCmj').addEventListener('click', () => loadDemo('cmj'));
   $('demoSprint').addEventListener('click', () => loadDemo('sprint'));
+  if ($('demoLab')) $('demoLab').addEventListener('click', () => loadDemo('lab'));
   $('ver').textContent = 'v' + VERSION; document.title = APP;
   syncInputs(); if (A.S.duration) recount(); renderSession(); renderCompare();
   window.__KVA = A; window.__KVA_compute = compute; window.__KVA_demo = loadDemo; window.__KVA_seek = seek;

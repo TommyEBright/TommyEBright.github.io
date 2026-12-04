@@ -248,7 +248,7 @@ function buildOne(t, plate) {
   void tq;
   return { K: { t: tK, fs: fsK, m }, Fo: { t: tF, fs: FP.fs, fx: Float64Array.from(fxRaw, (v) => v * sF), fz, fzTot, cop, floor: +t.copY || 0 }, info };
 }
-function process(t) {
+function processCore(t) {
   t.out = null; t.err = ''; t.info = null;
   if (!t.kin || !t.frc) { t.err = !t.kin ? 'Needs its marker file.' : 'Needs its force file.'; return; }
   const mass = +A.set.mass;
@@ -276,6 +276,21 @@ function process(t) {
     }
     t.out = R; t.pre = { K, Fo };
   } catch (e) { t.err = e.message + '.'; }
+}
+// With several plates and a jump, the tool cannot see from 2D markers which plate the filmed foot is on. Each plate is
+// tried, and the one whose joint work best matches the energy the body gains (the work-energy check) is kept.
+function process(t) {
+  processCore(t);
+  const list = t.frc && t.frc.P.plates;
+  if (t.fm.plate !== 'auto' || !t.out || t.out.mov !== 'jump' || !list || list.length < 2) return;
+  const ratio = () => { if (!t.out) return Infinity; const r = results(t.out).find((x) => /^Check: both/.test(x.name)); return r && Number.isFinite(r.val) ? Math.abs(r.val - 100) : Infinity; };
+  const tries = list.map((q) => { t.fm.plate = String(q.id); processCore(t); return { id: q.id, d: ratio(), out: t.out, info: t.info, err: t.err }; });
+  t.fm.plate = 'auto';
+  const best = tries.reduce((a, b) => (b.d < a.d ? b : a));
+  if (!Number.isFinite(best.d)) { processCore(t); return; }
+  Object.assign(t, { out: best.out, info: best.info, err: best.err });
+  t.info.notes = t.info.notes.filter((n) => !/^Plate .* was used/.test(n));
+  t.info.notes.push('Plate <strong>' + esc(String(best.id)) + '</strong> was used for this leg: with it, both legs&rsquo; joint work matches the energy the body gains (how far each plate is from 100%: ' + tries.map((q) => esc(String(q.id)) + ' ' + (Number.isFinite(q.d) ? fx(q.d, 0) + '%' : '&ndash;')).join(', ') + '). Check it in Setup.');
 }
 const processAll = () => A.trials.forEach(process);
 // Weighing on the plates: the mean (and SD) of every plate's vertical force added up, over the first second of

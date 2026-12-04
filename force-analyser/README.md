@@ -45,6 +45,7 @@ The same quantity has the same name (and the same column in Compare and the CSVs
 ## Demo trials
 
 - **Demo: CMJ** is the BioWare sample countermovement jump (one plate, 250 Hz). The Kinematic Analysis demo CMJ is built from this jump, so students can measure the same jump with both tools.
+- **Demo: countermovement jumps from our lab** (v2.9.5): a normal and a hip-dominant CMJ (hands on chest), one foot on each of two Kistler plates at 1000 Hz (BioWare export with moments and centre of pressure). The same jumps, filmed at 200 fps, are the lab demo in Kinematic Analysis and the CMJ demo in Joint Moment Analysis.
 - **Demo: drop jump** is a real drop jump from two plates at 1000 Hz, with still standing after landing, so backward integration works.
 - **Demo: squat jump** is computer-generated (one plate, 1000 Hz, body mass 72 kg). The push starts at 1.50 s from a still squat. Take-off velocity at the true take-off (1.80 s) is 2.29 m/s (26.7 cm), and the flight time is 0.475 s (27.7 cm by flight time, because it lands 2 cm lower than it took off). The tool gives about 1 cm more from take-off velocity (27.8 cm), because take-off is found where force drops below the contact threshold, slightly before the true take-off (the threshold from the empty plate, about 8 N here, gets closer than a fixed 20 N), when the body is still slightly faster. That makes a useful discussion point.
 - **Demo: walking (two plates)** is the BioWare sample walking trial: two footsteps on two plates at 250 Hz, with Fx, Fy and Fz.

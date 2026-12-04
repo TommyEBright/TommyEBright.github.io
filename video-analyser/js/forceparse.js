@@ -82,7 +82,7 @@ export function parseText(text, fileName) {
   for (let i = firstData - 1; i >= 0 && i >= firstData - 4; i--) {
     const cells = split(lines[i]);
     if (cells.filter((c) => /[a-z]/i.test(c)).length >= 2 && cells.length >= nData - 1) {
-      const isUnits = cells.every((c) => /^\s*(n|nm|m|s|mm|m\/s(\/s)?|m\/s\^2|deg|v|mv|)\s*$/i.test(c));
+      const isUnits = cells.every((c) => /^\s*(n|nm|n\s*\.?\s*m|m|s|mm|m\/s(\/s)?|m\/s\^2|deg|v|mv|)\s*$/i.test(c));
       if (!isUnits) { headerIdx = i; break; }
     }
   }

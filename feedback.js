@@ -12,7 +12,10 @@
     document.head.appendChild(s);
   }
 
-  if (!FORM) return;
+  // The Feedback button belongs to the biomechanics tools only: not on the Physiology or Professional & Research Skills
+  // pages (or any page that opts out with <body data-no-feedback>). The visit counter above still runs.
+  const notMine = /(physiology|research-skills)/i.test(location.pathname) || (document.body && document.body.hasAttribute('data-no-feedback'));
+  if (!FORM || notMine) return;
   const font = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   const css = document.createElement('style');
   css.textContent =

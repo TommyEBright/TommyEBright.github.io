@@ -1,24 +1,24 @@
 // Start-up: wires the page together. Jumps use the automatic jump analysis (analyse.js); everything else
 // (walking, running, landing, isometric, any force-time data) uses points marked by hand (generic.js).
-import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.9.4';
-import { buildData } from './parse.js?v=2.9.4';
-import { analyse, JUMPS } from './analyse.js?v=2.9.4';
-import { computeVars, display } from './vars.js?v=2.9.4';
-import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.9.4';
-import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.9.4';
-import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.9.4';
-import { keyStats, warnings, renderResults } from './results.js?v=2.9.4';
-import { initEvents, renderEvents } from './events.js?v=2.9.4';
-import { initSetup, syncSetup } from './setup.js?v=2.9.4';
-import { initSettings } from './settings.js?v=2.9.4';
-import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.9.4';
-import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.9.4';
-import { renderTrialBar } from './trialbar.js?v=2.9.4';
-import { initExport } from './export.js?v=2.9.4';
-import { analyseGeneric, TYPES } from './generic.js?v=2.9.4';
-import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.9.4';
-import { renderPoints } from './gpanel.js?v=2.9.4';
-import { renderFigBuilder } from './figbuild.js?v=2.9.4';
+import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.9.5';
+import { buildData } from './parse.js?v=2.9.5';
+import { analyse, JUMPS } from './analyse.js?v=2.9.5';
+import { computeVars, display } from './vars.js?v=2.9.5';
+import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.9.5';
+import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.9.5';
+import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.9.5';
+import { keyStats, warnings, renderResults } from './results.js?v=2.9.5';
+import { initEvents, renderEvents } from './events.js?v=2.9.5';
+import { initSetup, syncSetup } from './setup.js?v=2.9.5';
+import { initSettings } from './settings.js?v=2.9.5';
+import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.9.5';
+import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.9.5';
+import { renderTrialBar } from './trialbar.js?v=2.9.5';
+import { initExport } from './export.js?v=2.9.5';
+import { analyseGeneric, TYPES } from './generic.js?v=2.9.5';
+import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.9.5';
+import { renderPoints } from './gpanel.js?v=2.9.5';
+import { renderFigBuilder } from './figbuild.js?v=2.9.5';
 
 const isJump = () => !A.S || !A.S.set.type || A.S.set.type === 'jump';
 
@@ -135,6 +135,7 @@ function showTab(t) {
 const DEMOS = {
   cmj: { file: 'demo/demo-cmj.txt', labels: { athlete: 'Demo', condition: 'CMJ', trial: '1' }, set: { type: 'jump', jump: 'cmj' } },
   sj: { file: 'demo/demo-squat-jump.txt', labels: { athlete: 'Demo', condition: 'Squat jump', trial: '1' }, set: { type: 'jump', jump: 'sj' } },
+  cmjlab: { files: [['demo/demo-cmj-lab-normal.txt', 'Normal'], ['demo/demo-cmj-lab-hip.txt', 'Hip-dominant']], labels: { athlete: 'Demo', condition: '', trial: '1' }, set: { type: 'jump', jump: 'cmj' } },
   dj: { file: 'demo/demo-drop-jump.txt', labels: { athlete: 'Demo', condition: 'Drop jump', trial: '1' }, set: { type: 'jump', jump: 'dj' } },
   slj: { file: 'demo/demo-slj.txt', labels: { athlete: 'Demo', condition: 'Standing long jump', trial: '1' }, set: { type: 'jump', jump: 'slj' } },
   slj1: { file: 'demo/demo-slj-single-leg.txt', labels: { athlete: 'Demo', condition: 'Standing long jump, left leg', trial: '1' }, set: { type: 'jump', jump: 'slj' } },
@@ -145,10 +146,15 @@ const DEMOS = {
 async function demo(k) {
   try {
     status('Loading the demo&hellip;');
-    const r = await fetch(DEMOS[k].file); if (!r.ok) throw new Error('not found');
-    const txt = await r.text();
-    addText(txt, DEMOS[k].file.split('/').pop(), null, { labels: DEMOS[k].labels, set: DEMOS[k].set });
-    openTrial(A.session.trials.length - 1);
+    const D = DEMOS[k], files = D.files || [[D.file, D.labels.condition]];
+    let first = -1;
+    for (const [f, cond] of files) {
+      const r = await fetch(f); if (!r.ok) throw new Error('not found');
+      addText(await r.text(), f.split('/').pop(), null, { labels: Object.assign({}, D.labels, { condition: cond }), set: D.set });
+      if (first < 0) first = A.session.trials.length - 1;
+    }
+    openTrial(first);
+    if (k === 'cmjlab') status('Demo loaded: two countermovement jumps (hands on chest) from our lab, one foot on each of two Kistler plates at 1000 Hz: a normal jump and a <strong>hip-dominant</strong> one (more trunk lean, less knee bend). Compare them in <strong>Compare</strong>. The same jumps, filmed, are in Kinematic Analysis and Joint Moment Analysis.');
   } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }
 }
 
