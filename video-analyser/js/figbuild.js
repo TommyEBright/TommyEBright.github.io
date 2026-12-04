@@ -4,11 +4,11 @@
 // plot (any variable against any other), and a stick-figure sequence. Every colour, line style, axis limit, font
 // and size can be changed. Everything is drawn through a small set of shapes with two back ends (canvas and SVG),
 // so the preview, the PNG and the SVG match.
-import { A, $, esc, status, download, baseName, tReal, withState } from './state.js?v=2.6.1';
-import { allVariables } from './vars.js?v=2.6.1';
-import { computeData } from './results.js?v=2.6.1';
-import { normalise, phases, meanSd, eventNames } from './normalise.js?v=2.6.1';
-import { units } from './maths.js?v=2.6.1';
+import { A, $, esc, status, download, baseName, tReal, withState } from './state.js?v=2.6.2';
+import { allVariables } from './vars.js?v=2.6.2';
+import { computeData } from './results.js?v=2.6.2';
+import { normalise, phases, meanSd, eventNames } from './normalise.js?v=2.6.2';
+import { units } from './maths.js?v=2.6.2';
 
 const OKABE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999']; // Okabe and Ito (2008)
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569', '#65a30d', '#7c2d12'];

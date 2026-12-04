@@ -1,5 +1,6 @@
-// Small SVG line charts. Click a chart to move the video to that moment.
-import { esc } from './state.js?v=2.6.1';
+// Small SVG line charts. Click a chart to move the video to that moment. While the video plays, a playhead line moves
+// across every time-based chart (and a dot along each trajectory) so you can pause and see where you are in the data.
+import { esc } from './state.js?v=2.6.2';
 
 export function niceStep(range) {
   if (!(range > 0)) return 1;
@@ -9,7 +10,7 @@ export function niceStep(range) {
 const num = (v) => +(+v).toFixed(Math.abs(v) < 1 ? 3 : Math.abs(v) < 100 ? 2 : 0);
 
 // series: [{x:[], y:[], col, dash, name, width, dots}]
-// o: {ylab, xlab, zero, evs:[{t,name}], now, minmax, onPick(t), W, H, xMin, xMax, refLine:{a,b} (y = a + b x), equal}
+// o: {ylab, xlab, zero, evs:[{t,name}], now, nowT (function giving the current time on this chart's x axis), minmax, onPick(t), W, H, xMin, xMax, refLine:{a,b} (y = a + b x), equal}
 export function chart(svg, series, o) {
   o = o || {};
   const W = o.W || 640, H = o.H || 300, L = 66, R = 14, T = 16, B = 46, w = W - L - R, h = H - T - B;
@@ -61,10 +62,35 @@ export function chart(svg, series, o) {
       });
     }
   });
-  if (o.now !== undefined && o.now >= x0 && o.now <= x1) s += '<line x1="' + X(o.now) + '" x2="' + X(o.now) + '" y1="' + T + '" y2="' + (T + h) + '" stroke="#c0264d" stroke-width="1.5"/>';
+  if (o.nowT) s += '<line class="ph" x1="0" x2="0" y1="' + T + '" y2="' + (T + h) + '" stroke="#c0264d" stroke-width="2" visibility="hidden"/>';
+  else if (o.now !== undefined && o.now >= x0 && o.now <= x1) s += '<line x1="' + X(o.now) + '" x2="' + X(o.now) + '" y1="' + T + '" y2="' + (T + h) + '" stroke="#c0264d" stroke-width="1.5"/>';
+  const dots = o.nowT ? series.filter((se) => se.T) : [];
+  dots.forEach((se) => (s += '<circle class="phd" r="6" fill="' + se.col + '" stroke="#fff" stroke-width="2" visibility="hidden"/>'));
   svg.innerHTML = s;
+  svg._ph = o.nowT ? { t: o.nowT, X, Y, x0, x1, dots, last: null } : null;
+  movePlayhead(svg);
   svg.onclick = o.onPick ? (ev) => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W; o.onPick(x0 + (px - L) / w * (x1 - x0)); } : null;
 }
+
+// move one chart's playhead to the current time
+function movePlayhead(svg) {
+  const P = svg._ph; if (!P) return;
+  const t = P.t(); if (t === P.last) return; P.last = t;
+  const ln = svg.querySelector('.ph');
+  if (ln) { const on = t >= P.x0 && t <= P.x1; ln.setAttribute('visibility', on ? 'visible' : 'hidden'); if (on) { const x = P.X(t).toFixed(1); ln.setAttribute('x1', x); ln.setAttribute('x2', x); } }
+  svg.querySelectorAll('.phd').forEach((c, k) => {
+    const se = P.dots[k]; let i = -1, best = Infinity;
+    se.T.forEach((tt, j) => { const d = Math.abs(tt - t); if (d < best && se.x[j] !== null && se.y[j] !== null) { best = d; i = j; } });
+    const ok = i >= 0 && best < 0.05;
+    c.setAttribute('visibility', ok ? 'visible' : 'hidden');
+    if (ok) { c.setAttribute('cx', P.X(se.x[i]).toFixed(1)); c.setAttribute('cy', P.Y(se.y[i]).toFixed(1)); }
+  });
+}
+// one loop moves every playhead, only when the time has changed
+(function loop() {
+  document.querySelectorAll('svg').forEach((svg) => { if (svg._ph && svg.isConnected) movePlayhead(svg); });
+  requestAnimationFrame(loop);
+})();
 
 export function legend(items) {
   return '<div class="legend">' + items.map((it) => '<span><span class="key" style="border-color:' + it.col + (it.dash ? ';border-top-style:dashed' : '') + '"></span>' + esc(it.name) + '</span>').join('') + '</div>';

@@ -1,11 +1,11 @@
 // Results: filtering, derivatives, angles, graphs, time normalisation, the filter check, quality checks and live data.
-import { A, $, esc, fx, status, persist, points, colourOf, angleDefs, tReal, fpsReal, PALETTE, G, fwd, hipMarker, download, baseName } from './state.js?v=2.6.1';
-import { toWorld, units, butter, residualCurve, centralDiff, secondDiff, series, angleValue, anglePoints, canWrap, unwrap, mean, sd } from './maths.js?v=2.6.1';
-import { chart, legend } from './charts.js?v=2.6.1';
-import { seek } from './video.js?v=2.6.1';
-import { eventStats, statsHTML } from './events.js?v=2.6.1';
-import { normalise, variableList, eventNames } from './normalise.js?v=2.6.1';
-import { isSynced, forceSignal, forceAtVideo } from './force.js?v=2.6.1';
+import { A, $, esc, fx, status, persist, points, colourOf, angleDefs, tReal, fpsReal, PALETTE, G, fwd, hipMarker, download, baseName } from './state.js?v=2.6.2';
+import { toWorld, units, butter, residualCurve, centralDiff, secondDiff, series, angleValue, anglePoints, canWrap, unwrap, mean, sd } from './maths.js?v=2.6.2';
+import { chart, legend } from './charts.js?v=2.6.2';
+import { seek } from './video.js?v=2.6.2';
+import { eventStats, statsHTML } from './events.js?v=2.6.2';
+import { normalise, variableList, eventNames } from './normalise.js?v=2.6.2';
+import { isSynced, forceSignal, forceAtVideo } from './force.js?v=2.6.2';
 
 const angCol = (i) => PALETTE[(i + 3) % PALETTE.length];
 
@@ -100,7 +100,7 @@ export function drawResults() {
   const S = A.S, g = S.graph, u = units(), off = xOffset();
   const kmh = g.units === 'kmh' && S.calib, vk = kmh ? 3.6 : 1, vu = kmh ? 'km/h' : u + '/s';
   const cm = compMode(), evs = S.events.map((e) => ({ t: tReal(e.frame) - off, name: e.name }));
-  const o = (ylab, zero) => ({ ylab, zero, evs, xlab: xLabel(), now: tReal(A.cur) - off, minmax: g.minmax, onPick: (t) => { seek(Math.round((t + off) * fpsReal())); setTimeout(drawResults, 30); } });
+  const o = (ylab, zero) => ({ ylab, zero, evs, xlab: xLabel(), now: tReal(A.cur) - off, nowT: () => tReal(A.cur) - off, minmax: g.minmax, onPick: (t) => { seek(Math.round((t + off) * fpsReal())); setTimeout(drawResults, 30); } });
   const sc = (arr, k) => arr.map((v) => (v === null ? null : v * k));
   const pos = [], vel = [], acc = [], leg = [], traj = [];
   g.points.filter((m) => R.sers[m]).forEach((m) => {
@@ -113,12 +113,12 @@ export function drawResults() {
       if (cm !== 'x') { vel.push({ x: T, y: sc(s.vy, vk), col, dash: '7 5' }); acc.push({ x: T, y: s.ay, col, dash: '7 5' }); }
     }
     if (!many && cm === 'speed') leg.push({ name: m + ' resultant (magnitude of velocity and acceleration)', col });
-    traj.push({ x: s.x, y: s.y, col, noMinMax: true });
+    traj.push({ x: s.x, y: s.y, col, noMinMax: true, T });
   });
   chart($('cPos'), pos, o('Linear position (' + u + ')'));
   chart($('cVel'), vel, o((cm === 'speed' ? 'Resultant velocity' : 'Linear velocity') + ' (' + vu + ')', true));
   chart($('cAcc'), acc, o((cm === 'speed' ? 'Resultant acceleration' : 'Linear acceleration') + ' (' + u + '/s²)', true));
-  chart($('cTraj'), traj, { xlab: 'x position (' + u + ')', ylab: 'y position (' + u + ')', equal: true });
+  chart($('cTraj'), traj, { xlab: 'x position (' + u + ')', ylab: 'y position (' + u + ')', equal: true, nowT: () => tReal(A.cur) - off });
   const hasAng = R.ang.length > 0;
   ['angWrap', 'angVelWrap', 'angAccWrap'].forEach((id) => $(id).classList.toggle('hide', !hasAng));
   if (hasAng) {

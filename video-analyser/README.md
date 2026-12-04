@@ -134,3 +134,7 @@ Built by Dr Tommy Bright.
 
 ## Lab CMJ demo (v2.6.1)
 A real countermovement jump from our lab, 200 fps (face blurred), one foot on each of two Kistler plates. It loads ready digitised (six markers tracked from the video), calibrated in the plane of the leg (327.5 px per m: the plate edge is about 15 cm nearer the camera, so it is not the scale), with the origin at the middle of the plate on its surface and the force lined up at landing (video time = force time + 0.0151 s, found by matching the centre of mass from the markers to the one from the force). Export → Open in Joint Moment Analysis sends it straight across.
+
+## Playhead on the graphs (v2.6.2)
+
+While the video plays (or as you step through frames), a red line moves across every time-based graph in Results, and a dot moves along each marker's trajectory. Pause at any moment to see exactly where it sits in the data. Clicking a graph still jumps the video to that moment.

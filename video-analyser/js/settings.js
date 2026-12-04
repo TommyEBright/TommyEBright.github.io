@@ -1,5 +1,5 @@
 // Settings (top bar): tracking settings and what every variable means. Citation (top bar): copies a reference to the tool.
-import { A, $, persist, VERSION } from './state.js?v=2.6.1';
+import { A, $, persist, VERSION } from './state.js?v=2.6.2';
 
 function sync() {
   const S = A.S;
