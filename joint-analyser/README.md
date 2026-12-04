@@ -6,6 +6,12 @@ Net joint moments and powers at the ankle, knee and hip from marker positions an
 - **Markers**: a Kinematic Analysis coordinates export (`<marker>_x_m`, `<marker>_y_m`), a TRC file (Qualisys, Vicon, OpenSim; forwards and up axes found from the data), or any table with a time column and x/y columns per marker. Hip (greater trochanter), knee (lateral femoral epicondyle), ankle (lateral malleolus), heel and toe; ASIS/PSIS or shoulder for hip angle and power.
 - **Force**: BioWare text, QTM, `.forces`, or any table with forces and centre of pressure. Vertical, forwards and COP columns are found from the data and can be chosen in Setup.
 - Files with the same name start are paired (`Run1_markers.csv` + `Run1_force.txt`).
+- BioWare exports with several plates are split by their `Device:` row (columns become e.g. `Fz (FP3)`); BioWare's horizontal forces act on the plate, so they are reversed for the person.
+
+## Movements
+- **Stance** (walking, running, cutting): foot contact to toe-off.
+- **Jump from the plate** (v1.1, found automatically when the foot is on the plate at the start and then leaves it): every plate's vertical force is added up for the whole body, and the start of movement (bodyweight ± 5 SD − 30 ms; Owen et al., 2014), unweighting, braking, propulsion, take-off, landing and the lowest point after landing are found as in Force Analysis. Results: jump height (take-off velocity), phase durations, countermovement depth; each joint's peak moments, angle at the lowest point, peak power in braking and propulsion, negative work (unweighting and braking; landing), positive work in propulsion and each joint's share of it (Hubley and Wells, 1983); and a work–energy check (both legs' net joint work in propulsion against the energy the centre of mass gains).
+- Lining up: same clock, or at foot contact, take-off or landing (enter the frame), or a set shift in ms.
 
 ## Steps
 1 · Setup (body mass, segment parameters, matched cut-off, marker roles, force columns, COP origin, sync, and a check that the COP sits under the foot and the force agrees with the hip's acceleration) · 2 · Events · 3 · Results (peak moments, powers, work, angles, support moment; curves with the GRF × moment arm estimate) · 4 · Compare (by condition) · 5 · Figure (PNG/SVG) · 6 · Export (continuous, results, project). Go deeper: Segment by segment (every term at the cursor) and Filtering (matched vs unfiltered force).
@@ -16,6 +22,7 @@ Robertson et al. (2014) ch. 5 Newton–Euler from the ground up; de Leva (1996) 
 ## Validation (`js/invdyn.js`)
 - Independent Python implementation (SciPy filtfilt, NumPy): identical to 1e-10 % on the demo.
 - Known answer: an analytic leg motion and ground force, exact moments from moments about each joint of everything below it (a different formulation), unfiltered at 1000 Hz: within 0.0001 %.
+- Countermovement jump demo (v1.1): matches an independent Python implementation to within 1% for every result (differences only from which frame counts as the last one on the plate), and both legs' joint work in propulsion is 97–104% of the energy the centre of mass gains.
 - Demo values are typical of walking (peak plantarflexor 1.56 N·m/kg, ankle push-off power 3.5 W/kg, knee extensor 0.45 N·m/kg).
 
 ## Demo data

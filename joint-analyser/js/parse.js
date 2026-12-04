@@ -18,7 +18,10 @@ export function readTable(text) {
   for (let i = 0; i < Math.min(lines.length, 200); i++) {
     const l = lines[i]; if (!l.trim() || /^\s*#/.test(l)) continue;
     const s = splitter(l), c = s(l);
-    if (isNum(c)) { const nx = lines[i + 1] || ''; if (!nx.trim() || isNum(s(nx))) { first = i; sp = s; break; } }
+    // the data start at the first row of numbers whose first cell is a number too (so header rows such as BioWare's
+    // 'Samples (#):  6000  6000' or 'Rate (Hz):  1000' are read as header, not data), followed by another such row
+    const lead = (cc) => { const v = String(cc[0]).trim(); return v !== '' && Number.isFinite(Number(v)); };
+    if (isNum(c) && lead(c)) { const nx = lines[i + 1] || ''; if (!nx.trim() || (isNum(s(nx)) && lead(s(nx)))) { first = i; sp = s; break; } }
     const k = String(c[0]).trim().replace(/:$/, ''); if (k) head[k.toLowerCase()] = c.slice(1).map((x) => String(x).trim());
   }
   if (first < 0) throw new Error('No rows of numbers were found');
@@ -28,7 +31,7 @@ export function readTable(text) {
     const l = lines[i]; if (!l.trim() || /^\s*#/.test(l)) continue;
     const c = sp(l);
     if (c.filter((x) => /[a-z]/i.test(x)).length >= 2 && c.length >= nData - 1) {
-      const units = c.every((x) => /^\s*(n|nm|n\.?m|m|mm|s|ms|deg|v|mv|kg|%|\(.*\)|\[.*\])?\s*$/i.test(x));
+      const units = c.every((x) => /^\s*(n|nm|n\s*\.?\s*m|n\s*m|m|mm|s|ms|deg|v|mv|kg|%|\(.*\)|\[.*\])?\s*$/i.test(x));
       if (!units) { names = c.map((x) => String(x).trim()); break; }
     }
   }
@@ -93,15 +96,22 @@ export function parseForce(text, name) {
   } else T = readTable(text);
   const { fs, tj } = rateFrom(T);
   if (!(fs > 0)) throw new Error('The sample rate could not be found. The file needs a time column (in seconds) or a header with the rate');
-  const cols = T.names.map((nm, j) => ({ name: nm, y: T.cols[j] })).filter((c, j) => j !== tj);
+  const cols = T.names.map((nm, j) => ({ name: nm, y: T.cols[j], j })).filter((c, j) => j !== tj);
+  // BioWare (Kistler) exports with several plates repeat the names (Fx, Fy, Fz, ...) and say which plate each column
+  // belongs to in a 'Device:' header row (e.g. 'FP1 9286BA'), one entry per column after the time column
+  const dev = T.head.device;
+  if (dev && dev.length >= T.names.length - 1) {
+    cols.forEach((c) => { const d = String(dev[c.j - 1] || '').trim(); c.plate = d ? d.split(/\s+/)[0] : ''; });
+    if (new Set(cols.map((c) => c.plate)).size > 1) cols.forEach((c) => { if (c.plate) c.name += ' (' + c.plate + ')'; });
+  }
   const t = tj >= 0 ? Float64Array.from(T.cols[tj], (v) => v - T.cols[tj][0]) : Float64Array.from({ length: T.n }, (_, i) => i / fs);
   // plates: names ending in a number (Fz1, FZ2, Force.Fz3) are grouped; use the plate with the biggest vertical force
-  const plateOf = (nm) => { const m = nm.match(/(\d+)\s*$/); return m ? m[1] : ''; };
+  const plateOf = (c) => { if (c.plate !== undefined) return c.plate; const m = c.name.match(/(\d+)\s*$/); return m ? m[1] : ''; };
   const base = (nm) => nm.replace(/\s*\[.*\]|\s*\(.*\)|_n$|_m$|_mm$/ig, '').replace(/\d+\s*$/, '').replace(/^.*[.:]/, '').trim().toLowerCase();
-  const plates = [...new Set(cols.map((c) => plateOf(c.name)))];
+  const plates = [...new Set(cols.map((c) => plateOf(c)))];
   const fv = /^\[Force Data\]/i.test(text.trim());
   const guessFor = (pl) => {
-    const find = (re) => cols.findIndex((c) => plateOf(c.name) === pl && re.test(base(c.name)));
+    const find = (re) => cols.findIndex((c) => plateOf(c) === pl && re.test(base(c.name)));
     const g = { fx: find(/^(f[ _]?x|fx|force[ _]?x)$/), fy: find(/^(f[ _]?y|fy|force[ _]?y)$/), fz: find(/^(f[ _]?z|fz|force[ _]?z)$/), ax: find(/^(a[ _]?x|ax|cop[ _]?x|x|px)$/), ay: find(/^(a[ _]?y|ay|cop[ _]?y|y|py|z)$/) };
     if (fv) { g.fz = find(/^fy$/); g.fy = find(/^fz$/); g.ax = find(/^x$/); g.ay = find(/^z$/); } // .forces: Y vertical, X and Z the COP in the lab
     return g;
@@ -111,7 +121,7 @@ export function parseForce(text, name) {
   const best = P.slice().sort((a, b) => b.max - a.max)[0].id, g = P.find((q) => q.id === best).g;
   // COP in mm?
   P.forEach((q) => [q.g.ax, q.g.ay].forEach((j) => { if (j < 0 || cols[j].mm !== undefined) return; let m = 0; for (const v of cols[j].y) if (Number.isFinite(v)) m = Math.max(m, Math.abs(v)); cols[j].mm = m > 20; if (cols[j].mm) { cols[j].y = cols[j].y.map((v) => v / 1000); cols[j].name += ' (mm to m)'; } }));
-  return { fs, t, cols, guess: g, plates: P, plate: best, note: P.length > 1 ? P.length + ' loaded plates in the file' : '' };
+  return { fs, t, cols, guess: g, plates: P, plate: best, bioware: !!T.head.bioware || /bioware/i.test(text.slice(0, 200)), note: (/bioware/i.test(text.slice(0, 200)) ? 'Kistler BioWare export' + (P.length > 1 ? ', ' : '') : '') + (P.length > 1 ? P.length + ' loaded plates in the file' : '') };
 }
 
 // Which marker is which: guesses from the names.

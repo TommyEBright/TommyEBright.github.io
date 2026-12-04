@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.0.0">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
 </head>
 <body>
 <header class="top">
@@ -22,6 +22,7 @@
     <select id="demoSel" class="demosel" aria-label="Try a demo">
       <option value="">Try a demo&hellip;</option>
       <option value="walk">Walking: one stance on a force plate</option>
+      <option value="cmj">Countermovement jumps: video and two plates (3 trials)</option>
     </select>
     <a class="btn light" href="../joint-explainer/" target="_blank" rel="noopener" title="Step through how inverse dynamics works, one segment at a time">&#9654; How it works: Segment to Moment</a>
     <button class="btn light" id="citeBtn" type="button" aria-haspopup="dialog">&#10077; Cite</button>
@@ -115,8 +116,8 @@
             <div><label for="fcPre">Typical for</label><select id="fcPre"><option value="">Choose&hellip;</option><option value="6">Walking (6 Hz)</option><option value="10">Running (10 Hz)</option><option value="15">Jumping, landing or cutting (15 Hz)</option></select></div>
           </div>
           <p class="muted" style="margin:.25rem 0 0">The <strong>same</strong> cut-off is used for the markers and the force on purpose. If the force keeps its sharp impact peak but the marker accelerations are smoothed, the two no longer match and the joint moments show false spikes at foot contact (Bisseling and Hof, 2006; Kristianslund et al., 2012). See <strong>Go deeper: Filtering</strong>.</p>
-          <h3>Foot contact</h3>
-          <div class="row"><div><label for="thr">Contact threshold (N)</label><input type="number" id="thr" min="5" max="200" step="1"></div></div>
+          <h3>Movement and foot contact</h3>
+          <div class="row"><div><label for="mov">Movement</label><select id="mov"><option value="auto">Work it out from the force</option><option value="stance">One stance: the foot lands on and leaves the plate (walking, running, cutting)</option><option value="jump">A jump from the plate (countermovement or squat jump), and its landing</option></select></div><div><label for="thr">Contact threshold (N)</label><input type="number" id="thr" min="5" max="200" step="1"></div></div>
         </div>
         <div>
           <h3>Which marker is which</h3>
@@ -135,8 +136,9 @@
           </div>
           <p class="muted" style="margin:.25rem 0 0">Where the plate&rsquo;s centre of pressure is measured from, in the markers&rsquo; coordinates. <strong>0 and 0</strong> if the plate and the markers share the same origin (most lab systems), or if you put the origin (0, 0) on the centre of the plate&rsquo;s top surface when calibrating in Kinematic Analysis.</p>
           <div class="row">
-            <div><label for="syncMode">Lining up markers and force</label><select id="syncMode"><option value="same">Same clock (recorded together, start at the same time)</option><option value="contact">Line up at foot contact (enter the frame)</option></select></div>
-            <div id="syncFrameWrap" class="hide"><label for="syncFrame">Marker frame where the foot first touches the plate</label><input type="number" id="syncFrame" step="1" min="0"></div>
+            <div><label for="syncMode">Lining up markers and force</label><select id="syncMode"><option value="same">Same clock (recorded together, start at the same time)</option><option value="contact">Line up at foot contact (enter the frame)</option><option value="takeoff">Line up at take-off (enter the frame)</option><option value="landing">Line up at landing (enter the frame)</option><option value="shift">Move the force by a set time (ms)</option></select></div>
+            <div id="syncFrameWrap" class="hide"><label for="syncFrame" id="syncFrameLab">Marker frame where the foot first touches the plate</label><input type="number" id="syncFrame" step="1" min="0"></div>
+            <div id="syncMsWrap" class="hide"><label for="syncMs">Move the force later by (ms; negative = earlier)</label><input type="number" id="syncMs" step="0.1"></div>
           </div>
         </div>
       </div>
@@ -146,7 +148,7 @@
 
     <!-- EVENTS -->
     <div class="pane hide" data-p="events">
-      <p class="lead">Foot contact and toe-off come from the force platform: the first and last samples above the contact threshold. The results use the time between them (stance).</p>
+      <p class="lead" id="evLead">Foot contact and toe-off come from the force platform: the first and last samples above the contact threshold. The results use the time between them (stance).</p>
       <div class="tablewrap" style="max-height:none"><table id="evTab"></table></div>
       <div class="row">
         <div><label for="win">Results and graphs over</label><select id="win"><option value="stance">Stance: foot contact to toe-off</option><option value="all">The whole recording (swing too, where only the segments&rsquo; own motion acts)</option></select></div>
@@ -162,7 +164,7 @@
       </div>
       <div id="resTab"></div>
       <h3>Curves</h3>
-      <p class="muted" style="margin:.2rem 0">Over stance (0% = foot contact, 100% = toe-off). Dashed: the quick estimate from the ground reaction force and its moment arm only, ignoring the segments&rsquo; own mass and motion.</p>
+      <p class="muted" style="margin:.2rem 0" id="curveNote">Over stance (0% = foot contact, 100% = toe-off). Dashed: the quick estimate from the ground reaction force and its moment arm only, ignoring the segments&rsquo; own mass and motion.</p>
       <div id="curveGrid" class="cgrid"></div>
     </div>
 
@@ -281,7 +283,7 @@
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
 <script src="../suite.js?v=1"></script>
-<script type="module" src="js/app.js?v=1.0.0"></script>
+<script type="module" src="js/app.js?v=1.1.0"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>

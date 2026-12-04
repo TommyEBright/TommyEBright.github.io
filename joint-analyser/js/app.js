@@ -1,9 +1,9 @@
 // Joint Moment Analysis: files, setup, the leg view, results, compare, figure, export, and the "go deeper" panes.
-import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.0.0';
-import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.0.0';
-import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.0.0';
+import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.1.0';
+import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.1.0';
+import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.1.0';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (x, n) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : x.toFixed(n));
@@ -11,7 +11,8 @@ const status = (m) => { $('status').innerHTML = m; };
 const UI = FONTS['System UI'];
 const JC = { ankle: '#0f766e', knee: '#1d4ed8', hip: '#b91c1c' }, JN = { ankle: 'Ankle', knee: 'Knee', hip: 'Hip' }, JOINTS = ['ankle', 'knee', 'hip'];
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569'];
-const DEF = { mass: '', bsp: 'deleva_m', fc: 6, thr: 20, win: 'stance', units: 'kg', mainVar: 'M' };
+const DEF = { mass: '', bsp: 'deleva_m', fc: 6, thr: 20, win: 'stance', units: 'kg', mainVar: 'M', mov: 'auto' };
+const PHC = { unweight: '#3b82f6', brake: '#f59e0b', prop: '#10b981', land: '#a855f7' }; // phase colours, as in Force Analysis
 const A = { trials: [], cur: -1, set: Object.assign({}, DEF), i: 0, pinned: false, playing: false, tab: 'setup' };
 try { const s = JSON.parse(localStorage.getItem('jma-set')); if (s) Object.keys(DEF).forEach((k) => { if (s[k] !== undefined && k !== 'mass') A.set[k] = s[k]; }); } catch (e) { /* ignore */ }
 const saveSet = () => { try { localStorage.setItem('jma-set', JSON.stringify(A.set)); } catch (e) { /* ignore */ } };
@@ -35,7 +36,7 @@ function classify(text, name) {
   return /force|grf|plate|fp/i.test(name) ? 'frc' : 'kin';
 }
 function newTrial(base) {
-  return { id: 'j' + (++uid), name: base, kin: null, frc: null, map: null, ax: { fwd: 'auto', up: 'auto' }, fm: { plate: 'auto', fwd: -1, up: -1, cop: -1, sF: 'auto', sC: 'auto' }, copX: 0, copY: 0, sync: { mode: 'same', frame: '' }, labels: guessLabels(base), out: null, info: null, err: '' };
+  return { id: 'j' + (++uid), name: base, kin: null, frc: null, map: null, ax: { fwd: 'auto', up: 'auto' }, fm: { plate: 'auto', fwd: -1, up: -1, cop: -1, sF: 'auto', sC: 'auto' }, copX: 0, copY: 0, sync: { mode: 'same', frame: '', ms: 0 }, labels: guessLabels(base), out: null, info: null, err: '' };
 }
 function guessLabels(base) {
   const parts = base.split(/[_\-\s]+/).filter(Boolean), num = parts.length && /^\d+$/.test(parts[parts.length - 1]) ? parts.pop() : '';
@@ -59,20 +60,36 @@ async function addFiles(list) {
 $('file').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
 $('file2').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
 $('sesNew').addEventListener('click', () => { if (A.trials.length && !confirm('Start a new session? This clears every trial.')) return; A.trials = []; A.cur = -1; refreshAll(); status('New session. Add a trial&rsquo;s marker file and force file.'); });
-async function demo() {
+async function demo(k) {
   status('Loading the demo&hellip;');
   try {
     if (A.trials.length && !confirm('Load the demo? It replaces the trials open now.')) return;
     A.trials = [];
-    for (const f of ['walk_kinematics.csv', 'walk_force.csv']) { const r = await fetch('demo/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); addFile(await r.text(), f); }
+    const load = async (f) => { const r = await fetch('demo/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return addFile(await r.text(), f); };
+    if (k === 'cmj') {
+      // three countermovement jumps (hands on chest): two as normal and one hip-dominant. 200 Hz video, markers tracked
+      // from it; each foot on its own Kistler plate (BioWare export, 1000 Hz). The video lags the force slightly, by an
+      // amount found by matching the centre of mass from the markers to the one from the force.
+      const T = [['cmj1', 'Normal', '1', 15.1], ['cmj2', 'Normal', '2', 14.2], ['cmj_hip', 'Hip-dominant', '1', 28.7]];
+      for (const [f, cond, tr, ms] of T) {
+        await load(f + '_kinematics.csv'); const t = await load(f + '_force.txt');
+        t.name = f; t.labels = { athlete: 'Demo', condition: cond, trial: tr }; t.fm.plate = 'FP3'; t.sync = { mode: 'shift', frame: '', ms };
+      }
+      A.set.mass = ''; A.set.bsp = 'deleva_m'; A.set.fc = 12; A.set.mov = 'auto'; A.set.win = 'stance'; A.cur = 0; processAll();
+      const t = A.trials[0]; A.i = t.out && t.out.ev.zero >= 0 ? t.out.ev.zero : 0;
+      refreshAll();
+      status('Demo loaded: three countermovement jumps, left leg filmed at 200 Hz (markers tracked from the video), one foot on each of two force plates at 1000 Hz. Trial 3 used a hip-dominant technique. Press <strong>Play</strong>, then compare the trials in <strong>4 &middot; Compare</strong>.');
+      return;
+    }
+    for (const f of ['walk_kinematics.csv', 'walk_force.csv']) await load(f);
     const t = A.trials[0]; t.name = 'walk'; t.labels = { athlete: 'Demo', condition: 'Walking', trial: '1' };
-    A.set.mass = 75; A.set.bsp = 'deleva_m'; A.set.fc = 6; A.cur = 0; process(t);
+    A.set.mass = 75; A.set.bsp = 'deleva_m'; A.set.fc = 6; A.set.mov = 'auto'; A.set.win = 'stance'; A.cur = 0; process(t);
     A.i = t.out ? Math.round(t.out.c0 + (t.out.c1 - t.out.c0) * 0.35) : 0;
     refreshAll();
     status('Demo loaded: walking at a natural speed, right leg, 150 Hz motion capture and a 450 Hz force plate recorded together (BMC repository, Marcos Duarte, CC BY 4.0; 75 kg). Press <strong>Play</strong>, then look at <strong>3 &middot; Results</strong>.');
   } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }
 }
-$('demoSel').addEventListener('change', function () { const k = this.value; this.value = ''; if (k) demo(); });
+$('demoSel').addEventListener('change', function () { const k = this.value; this.value = ''; if (k) demo(k); });
 
 // ---------- turning the files into the inputs for solve() ----------
 function fillGaps(a) {
@@ -124,24 +141,45 @@ function buildOne(t, plate) {
   let fz = Float64Array.from(cols[upC].y, (v) => (Number.isFinite(v) ? v : 0));
   { let s = 0, a = 0; for (const v of fz) { if (Math.abs(v) > a) { a = Math.abs(v); s = Math.sign(v); } } if (s < 0) { fz = fz.map((v) => -v); info.notes.push('Vertical force was negative when loaded, so its sign was flipped.'); } }
   // forwards force: the horizontal column with the bigger range in contact (or the one chosen)
-  const thr = A.set.thr; let c0 = -1, c1 = -1; for (let i = 0; i < fz.length; i++) if (fz[i] > thr) { if (c0 < 0) c0 = i; c1 = i; }
+  // the first contact: from the first sample above the threshold to the last one before the force drops below it
+  const thr = A.set.thr; let c0 = -1, c1 = -1; for (let i = 0; i < fz.length; i++) if (fz[i] > thr) { c0 = i; break; }
   if (c0 < 0) throw new Error('The vertical force never goes above the contact threshold (' + thr + ' N)');
-  info.trunc = c0 <= 1 || c1 >= fz.length - 2;
-  if (info.trunc) info.warn.push('The foot is already on the plate at the start, or still on it at the end, of the force recording, so stance is cut short.');
+  c1 = c0; while (c1 + 1 < fz.length && fz[c1 + 1] > thr) c1++;
+  let ld = -1; for (let i = c1 + 1; i < fz.length; i++) if (fz[i] > thr) { ld = i; break; } // a second contact (landing)
+  // a jump from the plate: the foot is on it when the recording starts, leaves it and (usually) lands again
+  const startsOn = c0 <= 1, jumpLike = startsOn && c1 < fz.length - 2;
+  info.mov = A.set.mov === 'auto' ? (jumpLike ? 'jump' : 'stance') : A.set.mov;
+  if (A.set.mov === 'auto' && jumpLike) info.notes.push('The foot is on the plate from the start of the recording and then leaves it, so this was analysed as a <strong>jump</strong> (change it in Setup if not).');
+  info.trunc = info.mov === 'stance' && (c0 <= 1 || c1 >= fz.length - 2);
+  if (info.trunc) info.warn.push('The foot is already on the plate at the start, or still on it at the end, of the force recording, so stance is cut short. If this is a jump from the plate, choose Jump in Setup.');
+  info.c0F = c0; info.c1F = c1; info.ldF = ld;
+  // every plate's vertical force added up: the whole body's force when each foot is on its own plate
+  const plates = FP.plates || [{ id: FP.plate, g: FP.guess }];
+  const fzTot = new Float64Array(fz.length);
+  plates.forEach((q) => { if (q.g.fz < 0) return; const y = cols[q.g.fz].y; let a = 0, sg = 1; for (const v of y) if (Math.abs(v) > a) { a = Math.abs(v); sg = Math.sign(v); } for (let i = 0; i < fz.length; i++) fzTot[i] += Number.isFinite(y[i]) ? sg * y[i] : 0; });
+  info.nPlates = plates.length;
   const rng = (j) => { if (j < 0) return -1; let a = Infinity, b = -Infinity; for (let i = c0; i <= c1; i++) { const v = cols[j].y[i]; if (Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } } return b - a; };
   let fwdC = t.fm.plate === 'auto' ? -1 : t.fm.fwd, copC = t.fm.plate === 'auto' ? -1 : t.fm.cop;
-  if (fwdC < 0) fwdC = rng(g.fx) >= rng(g.fy) ? g.fx : g.fy;
+  // forwards is the horizontal axis along which the centre of pressure travels most (heel to toe; side to side it barely
+  // moves), with the force on that axis. Without centre of pressure columns, the horizontal force with the bigger range.
+  if (fwdC < 0) {
+    const rx = g.ax >= 0 ? rng(g.ax) : -1, ry = g.ay >= 0 ? rng(g.ay) : -1;
+    if (rx > 0 && ry > 0 && g.fx >= 0 && g.fy >= 0) fwdC = ry > rx ? g.fy : g.fx; else fwdC = rng(g.fx) >= rng(g.fy) ? g.fx : g.fy;
+  }
   if (copC < 0) copC = fwdC === g.fx ? g.ax : fwdC === g.fy ? g.ay : g.ax;
   if (fwdC < 0) throw new Error('Choose the forwards-backwards force column in Setup');
   if (copC < 0) throw new Error('Choose the centre of pressure column in Setup');
   info.fwdC = fwdC; info.copC = copC; info.upC = upC;
   const fxRaw = Float64Array.from(cols[fwdC].y, (v) => (Number.isFinite(v) ? v : 0)), copRaw = cols[copC].y;
   // time on the marker clock
-  let off = 0;
-  if (t.sync.mode === 'contact' && t.sync.frame !== '' && Number.isFinite(+t.sync.frame)) off = (+t.sync.frame) / fsK - FP.t[c0];
+  let off = 0; const frm = t.sync.frame !== '' && Number.isFinite(+t.sync.frame) ? +t.sync.frame : NaN;
+  if (t.sync.mode === 'contact' && Number.isFinite(frm)) off = frm / fsK - FP.t[c0];
+  else if (t.sync.mode === 'takeoff' && Number.isFinite(frm) && c1 + 1 < fz.length) off = frm / fsK - FP.t[c1 + 1];
+  else if (t.sync.mode === 'landing' && Number.isFinite(frm) && ld > 0) off = frm / fsK - FP.t[ld];
+  else if (t.sync.mode === 'shift') off = (+t.sync.ms || 0) / 1000;
   info.offset = off;
   const tF = Float64Array.from(FP.t, (v) => v + off);
-  if (tF[c0] < tK[0] - 1e-9 || tF[c1] > tK[tK.length - 1] + 1e-9) info.warn.push('Part of the foot contact (' + fx(tF[c0], 3) + '&ndash;' + fx(tF[c1], 3) + ' s) is outside the marker recording (0&ndash;' + fx(tK[tK.length - 1], 3) + ' s). Check the lining up in Setup.');
+  if (info.mov === 'stance' && (tF[c0] < tK[0] - 1e-9 || tF[c1] > tK[tK.length - 1] + 1e-9)) info.warn.push('Part of the foot contact (' + fx(tF[c0], 3) + '&ndash;' + fx(tF[c1], 3) + ' s) is outside the marker recording (0&ndash;' + fx(tK[tK.length - 1], 3) + ' s). Check the lining up in Setup.');
   // centre of pressure direction: the one that puts it under the foot at mid-stance (unless chosen)
   const mid = (tF[c0] + tF[c1]) / 2, iK = Math.max(0, Math.min(tK.length - 1, Math.round(mid * fsK))), iF = Math.round((c0 + c1) / 2);
   const heelX = (m.heel || m.ankle).x[iK], toeX = m.toe.x[iK];
@@ -154,7 +192,14 @@ function buildOne(t, plate) {
   const e1 = across(1) + Math.max(0, -prog(1)) * 0.5, e2 = across(-1) + Math.max(0, -prog(-1)) * 0.5;
   const copAt = (s) => copAtF(s, iF), outside = (x) => outAt(x, iK);
   let sC = t.fm.sC === 'auto' ? (e1 <= e2 ? 1 : -1) : +t.fm.sC;
-  if (t.fm.sC === 'auto' && Math.abs(e1 - e2) < 0.01 && Math.abs(prog(1)) < 0.02) info.notes.push('The centre of pressure&rsquo;s direction could not be told apart from the data (both ways sit under the foot). Play the trial and check the red arrow moves from the heel to the toe; if not, flip it in Setup.');
+  // a jump from the plate: just before take-off the person is on their toes, so the centre of pressure must be at the
+  // front of the foot, at or beyond the toe marker. That tells the two directions apart even when standing still doesn't.
+  let jumpDir = false;
+  if (info.mov === 'jump' && t.fm.sC === 'auto') {
+    const j = Math.max(c0, c1 - Math.round(0.01 * FP.fs)), k = Math.round(tF[j] * fsK);
+    if (k >= 0 && k < tK.length && Number.isFinite(copRaw[j])) { const tgt = m.toe.x[k] * (face < 0 ? -1 : 1) + 0.03 * (face < 0 ? -1 : 1), d = (q) => Math.abs((face < 0 ? -1 : 1) * copAtF(q, j) - tgt); sC = d(1) <= d(-1) ? 1 : -1; jumpDir = true; info.toeGap = Math.min(d(1), d(-1)); }
+  }
+  if (t.fm.sC === 'auto' && !jumpDir && Math.abs(e1 - e2) < 0.01 && Math.abs(prog(1)) < 0.02) info.notes.push('The centre of pressure&rsquo;s direction could not be told apart from the data (both ways sit under the foot). Play the trial and check the red arrow moves from the heel to the toe; if not, flip it in Setup.');
   const dOut = Math.min(across(sC), outside(copAt(sC)) + 1);
   info.sC = sC; info.prog = prog(sC); info.copMid = copAt(sC); info.heelX = heelX; info.toeX = toeX; info.copOut = dOut;
   // the foot must be on the ground then, and (3D) the plate must be under it side to side too
@@ -168,11 +213,15 @@ function buildOne(t, plate) {
   for (let i = c0; i <= c1; i += Math.max(1, Math.round(FP.fs / fsK))) { const k = (tF[i]) * fsK; if (k >= 1 && k < tK.length - 2) { const j = Math.floor(k), f = k - j; a1.push(hipA[j] + (hipA[j + 1] - hipA[j]) * f); a2.push(fxF[i]); } }
   const corr = (p, q) => { const mp = mean(p), mq = mean(q); let s = 0, sp = 0, sq = 0; for (let i = 0; i < p.length; i++) { s += (p[i] - mp) * (q[i] - mq); sp += (p[i] - mp) ** 2; sq += (q[i] - mq) ** 2; } return s / Math.sqrt(sp * sq); };
   const r = a1.length > 5 ? corr(a1, a2) : NaN;
-  const sF = t.fm.sF === 'auto' ? (Number.isFinite(r) && r < 0 ? -1 : 1) : +t.fm.sF;
+  // Kistler BioWare exports give the force ON the plate along the plate's own axes (z down), so the force on the person is
+  // the opposite, and its forwards direction is the same way round as the centre of pressure's.
+  const bio = FP.bioware;
+  let sF = t.fm.sF === 'auto' ? (Number.isFinite(r) && r < 0 ? -1 : 1) : +t.fm.sF;
+  if (t.fm.sF === 'auto' && bio) { sF = -sC; info.notes.push('Kistler BioWare file: its horizontal forces act on the plate, along the plate&rsquo;s axes, so the force on the person is ' + (sF < 0 ? 'the opposite of the recorded one' : 'as recorded') + ' (set from the centre of pressure&rsquo;s direction).'); }
   info.sF = sF; info.r = Number.isFinite(r) ? r * sF : NaN;
-  if (Number.isFinite(r) && Math.abs(r) < 0.3) info.notes.push('The forwards force and the hip&rsquo;s acceleration only agree weakly (r = ' + fx(Math.abs(r), 2) + '), so check the force direction in Setup.');
+  if (Number.isFinite(r) && Math.abs(r) < 0.3 && !(bio && t.fm.sF === 'auto')) info.notes.push('The forwards force and the hip&rsquo;s acceleration only agree weakly (r = ' + fx(Math.abs(r), 2) + '), so check the force direction in Setup.');
   void tq;
-  return { K: { t: tK, fs: fsK, m }, Fo: { t: tF, fs: FP.fs, fx: Float64Array.from(fxRaw, (v) => v * sF), fz, cop, floor: +t.copY || 0 }, info };
+  return { K: { t: tK, fs: fsK, m }, Fo: { t: tF, fs: FP.fs, fx: Float64Array.from(fxRaw, (v) => v * sF), fz, fzTot, cop, floor: +t.copY || 0 }, info };
 }
 function process(t) {
   t.out = null; t.err = ''; t.info = null;
@@ -180,21 +229,74 @@ function process(t) {
   const mass = +A.set.mass;
   try {
     const { K, Fo, info } = build(t); t.info = info;
-    if (!(mass > 0)) { t.err = 'Type the body mass in Setup.'; t.pre = { K, Fo }; return; }
+    let mass2 = mass;
+    if (!(mass2 > 0) && info.mov === 'jump' && info.nPlates > 1) { const w = weigh(Fo); if (w) { mass2 = +(w.W / G).toFixed(1); info.notes.push('No body mass was typed, so the weighing on the plates (' + fx(mass2, 1) + ' kg, the first ' + fx(w.dur, 1) + ' s, both plates) was used.'); } }
+    if (!(mass2 > 0)) { t.err = 'Type the body mass in Setup.'; t.pre = { K, Fo }; return; }
     let bsp = A.set.bsp; if (!K.m.heel && bsp !== 'winter') { bsp = 'winter'; }
-    const R = solve(K, Fo, { mass, bsp, fc: A.set.fc, thr: A.set.thr });
-    let c0 = -1, c1 = -1; for (let i = 0; i < R.n; i++) if (R.on[i]) { if (c0 < 0) c0 = i; c1 = i; }
-    R.c0 = c0; R.c1 = c1; R.bspUsed = bsp; R.K = K; R.Fo = Fo;
+    const R = solve(K, Fo, { mass: mass2, bsp, fc: A.set.fc, thr: A.set.thr });
+    if (!R.contacts.length) throw new Error('The foot is never on the plate while the markers are recorded. Check the lining up in Setup');
+    R.bspUsed = bsp; R.K = K; R.Fo = Fo; R.mov = info.mov;
+    const fr = (tt) => Math.max(0, Math.min(R.n - 1, Math.round(tt * K.fs))); R.fr = fr;
+    if (R.mov === 'jump') {
+      R.jev = jumpEvents(Fo, mass2, info); const E = R.jev;
+      // this foot's own take-off and landing (frames) from its contacts
+      const cA = R.contacts[0], cB = R.contacts[1];
+      R.ev = { onset: E ? fr(Fo.t[E.onset]) : cA[0], vmin: E && E.vmin >= 0 ? fr(Fo.t[E.vmin]) : -1, zero: E && E.zero >= 0 ? fr(Fo.t[E.zero]) : -1, to: cA[1], td: cB ? cB[0] : -1, low2: E && E.low2 >= 0 ? fr(Fo.t[E.low2]) : (cB ? Math.min(R.n - 1, cB[0] + Math.round(0.3 * K.fs)) : -1) };
+      if (R.ev.onset >= R.ev.to) R.ev.onset = cA[0];
+      const ev = R.ev;
+      if (A.set.win === 'land' && ev.td >= 0) { R.c0 = ev.td; R.c1 = Math.max(ev.td + 2, ev.low2); R.wname = 'landing'; R.wlong = 'landing (touchdown to the lowest point)'; }
+      else { R.c0 = ev.onset; R.c1 = ev.to; R.wname = 'jump'; R.wlong = 'the jump (start of movement to take-off)'; }
+    } else {
+      const cA = R.contacts[0]; R.c0 = cA[0]; R.c1 = cA[1]; R.wname = 'stance'; R.wlong = 'stance (foot contact to toe-off)';
+    }
     t.out = R; t.pre = { K, Fo };
   } catch (e) { t.err = e.message + '.'; }
 }
 const processAll = () => A.trials.forEach(process);
+// Weighing on the plates: the mean (and SD) of every plate's vertical force added up, over the first second of
+// standing still (shorter if the movement starts sooner).
+function weigh(Fo) {
+  const F = Fo.fzTot, fs = Fo.fs; if (!F) return null;
+  let n = Math.min(F.length, Math.round(1.0 * fs));
+  const m0 = (k) => { let s = 0; for (let i = 0; i < k; i++) s += F[i]; return s / k; };
+  let W = m0(n); for (let i = 0; i < n; i++) if (Math.abs(F[i] - W) > 0.1 * W) { n = Math.max(Math.round(0.25 * fs), i); break; }
+  W = m0(n); let ss = 0; for (let i = 0; i < n; i++) ss += (F[i] - W) ** 2;
+  return W > 50 ? { W, sd: Math.sqrt(ss / (n - 1)), n, dur: n / fs } : null;
+}
+// Jump events from the whole body's vertical force (both plates added up), as in Force Analysis: start of movement
+// (bodyweight +/- 5 SD, then 30 ms earlier: Owen et al., 2014), the centre of mass velocity (impulse-momentum, integrated
+// from the start of movement), peak downward velocity, the lowest point (velocity back to 0), take-off, landing and the
+// lowest point after landing. Times are force samples.
+function jumpEvents(Fo, mass, info) {
+  const w = weigh(Fo); if (!w) return null;
+  const F = Fo.fzTot, fs = Fo.fs, thr = A.set.thr, n = F.length, W = w.W, m = W / G;
+  const ok = Math.abs(m - mass) / mass < 0.1;
+  if (!ok) info.warn.push('The plates weigh the participant at ' + fx(m, 1) + ' kg but the body mass is ' + fx(mass, 1) + ' kg. ' + (info.nPlates > 1 ? 'Check the body mass.' : 'With one foot on one plate, the whole body&rsquo;s velocity (and so the jump&rsquo;s phases and height) cannot be found from the force; only take-off and landing are used.'));
+  let TO = -1; for (let i = 0; i < n; i++) if (F[i] < thr) { TO = i; break; }
+  if (TO < 0) return null;
+  let pk = 0; for (let i = 1; i < TO; i++) if (F[i] > F[pk]) pk = i;
+  let iMin = 0; for (let i = 1; i < pk; i++) if (F[i] < F[iMin]) iMin = i;
+  let j = iMin; const band = 5 * Math.max(w.sd, 0.5); while (j > 0 && Math.abs(F[j] - W) > band) j--;
+  const onset = Math.max(0, j - Math.round(0.03 * fs));
+  let LD = -1; for (let i = TO + 1; i < n; i++) if (F[i] > thr) { LD = i; break; }
+  const E = { W, m, onset, TO, LD, vmin: -1, zero: -1, low2: -1, ok, weighDur: w.dur };
+  if (!ok) return E;
+  const v = new Float64Array(n), s = new Float64Array(n);
+  for (let i = onset + 1; i < n; i++) { v[i] = v[i - 1] + ((F[i] - W) + (F[i - 1] - W)) / 2 / m / fs; s[i] = s[i - 1] + (v[i] + v[i - 1]) / 2 / fs; }
+  let vmin = onset; for (let i = onset; i < TO; i++) if (v[i] < v[vmin]) vmin = i;
+  let zero = -1; for (let i = vmin + 1; i <= TO; i++) if (v[i] >= 0) { zero = i; break; }
+  let low2 = -1; if (LD > 0) for (let i = LD + 1; i < n; i++) if (v[i] >= 0) { low2 = i; break; }
+  Object.assign(E, { v, s, vmin, zero, low2, vTO: v[TO], h: v[TO] * v[TO] / (2 * G), depth: zero >= 0 ? -s[zero] : NaN });
+  if (zero < 0) info.warn.push('The centre of mass velocity never got back to zero before take-off, so braking and propulsion could not be split. This usually means the body mass is wrong.');
+  return E;
+}
 
 // ---------- discrete results ----------
-const kg = () => (A.set.units === 'kg' ? +A.set.mass : 1);
+const kg = (R) => (A.set.units === 'kg' ? (R && R.mass) || +A.set.mass : 1);
 function win(R) { return A.set.win === 'all' ? [0, R.n - 1] : [R.c0, R.c1]; }
 function peak(y, i0, i1, sgn) { let b = -1, v = -Infinity; for (let i = i0; i <= i1; i++) { const q = sgn * y[i]; if (Number.isFinite(q) && q > v) { v = q; b = i; } } return b < 0 ? { v: NaN, i: -1 } : { v: sgn * v, i: b }; }
 function results(R) {
+  if (R.mov === 'jump') return jumpResults(R);
   const [i0, i1] = [R.c0, R.c1], m = R.mass, pct = (i) => (i - i0) / (i1 - i0) * 100, rows = [];
   const add = (grp, name, val, unit, how, extra) => rows.push(Object.assign({ grp, name, val, unit, how }, extra || {}));
   const ct = R.tOff - R.tOn;
@@ -225,6 +327,59 @@ function results(R) {
   return rows;
 }
 
+// Results for a jump from the plate: the whole jump from the force (both plates), then each joint's moments, powers and
+// work in each phase, and how the work is shared between the joints (Hubley and Wells, 1983).
+function jumpResults(R) {
+  const m = R.mass, ev = R.ev, E = R.jev, rows = [], dt = R.dt, ms = (a, b) => (b - a) / R.Fo.fs;
+  const add = (grp, name, val, unit, how, extra) => rows.push(Object.assign({ grp, name, val, unit, how }, extra || {}));
+  const tt = (i) => fx(R.t[i], 3) + ' s', ok = E && E.ok && ev.zero >= 0;
+  if (E && E.ok) {
+    add('Jump', 'Jump height (from take-off velocity)', E.h, 'm', 'Take-off velocity&sup2; &divide; (2 &times; 9.81) = ' + fx(E.vTO, 2) + '&sup2; &divide; 19.62 = ' + fx(E.h, 3) + ' m. The velocity comes from the force on both plates (impulse&ndash;momentum), as in Force Analysis.');
+    add('Jump', 'Take-off velocity', E.vTO, 'm/s', 'The centre of mass velocity at take-off, from the net vertical impulse after the start of movement &divide; mass (' + fx(E.m, 1) + ' kg from the weighing).');
+    add('Jump', 'Time to take-off', ms(E.onset, E.TO), 's', 'Take-off &minus; start of movement (bodyweight &plusmn; 5 SD, minus 30 ms; Owen et al., 2014).');
+    if (ok) {
+      add('Jump', 'Braking duration', ms(E.vmin, E.zero), 's', 'From the peak downward velocity to the lowest point (velocity back to zero).');
+      add('Jump', 'Propulsion duration', ms(E.zero, E.TO), 's', 'From the lowest point to take-off.');
+      add('Jump', 'Countermovement depth', E.depth, 'm', 'How far the centre of mass dropped, from the force (velocity integrated again).');
+    }
+  } else add('Jump', 'Jump height', NaN, '', 'Needs both feet on force plates (each on its own) so the whole body&rsquo;s force is known.');
+  const W = (Pw, a, b) => (a >= 0 && b > a ? work(Pw, a, b, dt) : { pos: NaN, neg: NaN });
+  const share = {}, tot = { prop: 0, ecc: 0, land: 0 };
+  JOINTS.forEach((j) => { const Pw = R.J[j].Pw; if (!Pw) return; share[j] = { prop: W(Pw, ev.zero, ev.to).pos, ecc: W(Pw, ev.onset, ev.zero).neg, land: W(Pw, ev.td, ev.low2).neg }; tot.prop += share[j].prop; tot.ecc += share[j].ecc; tot.land += share[j].land; });
+  JOINTS.forEach((j) => {
+    const J = R.J[j], N = JN[j], posN = j === 'ankle' ? 'plantarflexor' : 'extensor', angN = j === 'ankle' ? 'Dorsiflexion' : 'Flexion';
+    const pk = peak(J.M, ev.onset, ev.to, 1);
+    add(N, 'Peak ' + posN + ' moment', pk.v / m, 'N·m/kg', fx(pk.v, 1) + ' N&middot;m &divide; ' + fx(m, 1) + ' kg, at ' + tt(pk.i) + ' (between the start of movement and take-off).', { abs: pk.v, absU: 'N·m' });
+    if (J.ang && ev.zero >= 0) add(N, angN + ' at the lowest point', J.ang[ev.zero], '°', 'Joint angle when the centre of mass is lowest (' + tt(ev.zero) + ').');
+    if (J.Pw) {
+      if (ok) {
+        const ab = peak(J.Pw, ev.vmin, ev.zero, -1), gen = peak(J.Pw, ev.zero, ev.to, 1);
+        add(N, 'Peak power absorption (braking)', Math.max(0, -ab.v) / m, 'W/kg', 'Most negative moment &times; angular velocity while braking: ' + fx(ab.v, 0) + ' W at ' + tt(ab.i) + ' (shown as a positive number).');
+        add(N, 'Peak power generation (propulsion)', Math.max(0, gen.v) / m, 'W/kg', 'Biggest positive value during propulsion: ' + fx(gen.v, 0) + ' W at ' + tt(gen.i) + '.');
+        add(N, 'Negative work, unweighting and braking', -share[j].ecc / m, 'J/kg', 'Area under the negative parts of the power curve from the start of movement to the lowest point: ' + fx(share[j].ecc, 1) + ' J (shown as a positive number). Energy the muscles absorb as the body goes down.');
+        add(N, 'Positive work, propulsion', share[j].prop / m, 'J/kg', 'Area under the positive parts of the power curve from the lowest point to take-off: ' + fx(share[j].prop, 1) + ' J.');
+        add(N, 'Share of the positive work in propulsion', share[j].prop / tot.prop * 100, '%', fx(share[j].prop, 1) + ' J of the ' + fx(tot.prop, 1) + ' J done by the ankle, knee and hip together (Hubley and Wells, 1983). Shows which joint drives the jump.');
+      }
+      if (ev.td >= 0 && ev.low2 > ev.td) {
+        const pl = peak(J.M, ev.td, ev.low2, 1);
+        add(N, 'Peak ' + posN + ' moment, landing', pl.v / m, 'N·m/kg', fx(pl.v, 1) + ' N&middot;m at ' + tt(pl.i) + ' (touchdown to the lowest point).');
+        add(N, 'Negative work, landing', -share[j].land / m, 'J/kg', 'Energy absorbed from touchdown to the lowest point: ' + fx(share[j].land, 1) + ' J (shown as a positive number).');
+        add(N, 'Share of the energy absorbed in landing', share[j].land / tot.land * 100, '%', fx(share[j].land, 1) + ' J of the ' + fx(tot.land, 1) + ' J absorbed by the ankle, knee and hip together.');
+      }
+    } else add(N, 'Power and work', NaN, '', 'Needs pelvis (ASIS and PSIS) or shoulder markers, because hip power uses the thigh&rsquo;s angular velocity <em>relative to the pelvis or trunk</em>.');
+  });
+  const sp = peak(R.support, ev.onset, ev.to, 1);
+  add('Whole leg', 'Peak support moment', sp.v / m, 'N·m/kg', 'Ankle + knee + hip extensor moments (Winter, 1980): ' + fx(sp.v, 1) + ' N&middot;m at ' + tt(sp.i) + '.');
+  if (ok && Object.keys(share).length === 3) {
+    let net = 0; JOINTS.forEach((j) => { const q = W(R.J[j].Pw, ev.zero, ev.to); net += q.pos + q.neg; });
+    add('Whole leg', 'Positive work in propulsion, ankle + knee + hip', tot.prop / m, 'J/kg', 'This leg&rsquo;s three joints together.');
+    const dE = 0.5 * E.m * E.vTO ** 2 + E.m * G * (E.s[E.TO] - E.s[E.zero]);
+    add('Whole leg', 'Check: energy gained by the body in propulsion', dE / m, 'J/kg', 'Kinetic + potential energy gained by the centre of mass from the lowest point to take-off, from the force: &frac12; m v&sup2; + m g &Delta;h = ' + fx(dE, 0) + ' J. If both legs did the same as this one, their joints did ' + fx(2 * net, 0) + ' J of net work (' + fx(2 * net / dE * 100, 0) + '% of it). Close to 100% means the markers, force, calibration and lining up agree; the rest is the arms, trunk and differences between the legs.', { pct: 2 * net / dE * 100 });
+    add('Whole leg', 'Check: both legs’ joint work ÷ energy gained', 2 * net / dE * 100, '%', 'See the row above. Assumes the other leg did the same work as this one.');
+  }
+  return rows;
+}
+
 // ---------- canvas helper ----------
 function canvasIn(el, h) {
   el.classList.add('cwrap');
@@ -238,7 +393,7 @@ function canvasIn(el, h) {
   return { w, h, ctx, octx, ov };
 }
 function series(R, v, j) { // y values of a variable for a joint (or GRF), in display units
-  const s = kg();
+  const s = kg(R);
   if (v === 'M') return R.J[j].M.map((x) => x / s);
   if (v === 'Ms') return R.J[j].Mstatic.map((x) => x / s);
   if (v === 'P') return R.J[j].Pw ? R.J[j].Pw.map((x) => x / s) : null;
@@ -250,11 +405,28 @@ const VNAME = { M: 'Net joint moment', P: 'Joint power', ang: 'Joint angle', grf
 const VSUB = { M: 'plantarflexor / extensor +', P: 'generation +, absorption −', ang: 'ankle dorsiflexion, knee and hip flexion +', grf: '' };
 
 // ---------- the main graph ----------
+// the part of the trial the main graph and the leg show
+function mainWin(R) {
+  if (A.set.win === 'all') return [0, R.n - 1];
+  const k = (s) => Math.round(s * R.K.fs);
+  if (R.mov === 'jump') { const e = R.ev, end = e.low2 >= 0 ? e.low2 : e.to; return [Math.max(0, e.onset - k(0.25)), Math.min(R.n - 1, end + k(0.25))]; }
+  return [Math.max(0, R.c0 - k(0.1)), Math.min(R.n - 1, R.c1 + k(0.1))];
+}
+// where frame i is: a phase of the jump, or % of stance
+function whereAt(R, i) {
+  if (R.mov === 'jump') {
+    const e = R.ev;
+    if (i < e.onset) return 'standing still'; if (e.vmin >= 0 && i < e.vmin) return 'unweighting'; if (e.zero >= 0 && i < e.zero) return 'braking'; if (i <= e.to) return 'propulsion';
+    if (e.td < 0 || i < e.td) return 'flight'; if (e.low2 >= 0 && i <= e.low2) return 'landing'; return 'after landing';
+  }
+  return R.on[i] ? fx((i - R.c0) / (R.c1 - R.c0) * 100, 0) + '% of stance' : (i < R.c0 ? 'before contact' : 'after toe-off');
+}
+const wLab = (R) => '% of ' + ((R || (cur() && cur().out) || { wname: 'stance' }).wname);
 let mainFr = null;
 function drawMain() {
   const t = cur(), R = t && t.out; if (!R) return;
   const el = $('mainChart'), c = canvasIn(el, Math.max(300, Math.min(400, el.clientWidth * 0.5)));
-  const g = canvasG(c.ctx, UI), v = A.set.mainVar, [w0, w1] = A.set.win === 'all' ? [0, R.n - 1] : [Math.max(0, R.c0 - Math.round(0.1 * R.K.fs)), Math.min(R.n - 1, R.c1 + Math.round(0.1 * R.K.fs))];
+  const g = canvasG(c.ctx, UI), v = A.set.mainVar, [w0, w1] = mainWin(R);
   const x = R.t, S = [];
   if (v === 'grf') { const s = A.set.units === 'kg' ? R.mass * G : 1; S.push({ y: R.grf.y.map((q) => q / s), c: '#1d4ed8', l: 'Vertical' }, { y: R.grf.x.map((q) => q / s), c: '#dc2626', l: 'Forwards (+) / backwards (−)' }); }
   else JOINTS.forEach((j) => { const y = series(R, v, j); if (y) S.push({ y, c: JC[j], l: JN[j] }); if (v === 'M') S.push({ y: series(R, 'Ms', j), c: JC[j], l: '', dash: [5, 4], thin: true }); });
@@ -262,7 +434,9 @@ function drawMain() {
   const yr = padRange(range(vis, 'y'), 0.08), xr = [x[w0], x[w1]];
   const L = 64, T = 30, Wd = c.w - L - 14, H = c.h - T - 46;
   const ax = axes(g, L, T, Wd, H, xr, yr, { grid: true, zero: true, xlab: 'Time (s)', ylab: VNAME[v] + ' (' + unitOf(v) + ')', fs: 12 });
-  g.rect(ax.sx(Math.max(xr[0], R.tOn)), T, ax.sx(Math.min(xr[1], R.tOff)) - ax.sx(Math.max(xr[0], R.tOn)), H, { fill: 'rgba(29,78,216,.06)' });
+  const shade = (a, b, col, lab) => { if (a < 0 || b <= a) return; const x0 = ax.sx(Math.max(xr[0], R.t[a])), x1 = ax.sx(Math.min(xr[1], R.t[b])); if (x1 <= x0) return; g.rect(x0, T, x1 - x0, H, { fill: col, alpha: 0.12 }); if (lab && x1 - x0 > 30) g.text(lab, (x0 + x1) / 2, T + H - 6, { size: 10.5, anchor: 'middle', fill: '#475569' }); };
+  if (R.mov === 'jump') { const e = R.ev; shade(e.onset, e.vmin, PHC.unweight, 'Unweighting'); shade(e.vmin, e.zero, PHC.brake, 'Braking'); shade(e.zero, e.to, PHC.prop, 'Propulsion'); shade(e.td, e.low2, PHC.land, 'Landing'); }
+  else R.contacts.forEach(([a, b]) => shade(a, b, '#1d4ed8', ''));
   g.clip(L, T, Wd, H);
   S.forEach((s) => line(g, x, s.y, ax.sx, ax.sy, { stroke: s.c, lw: s.thin ? 1.2 : 2.2, dash: s.dash, alpha: s.thin ? 0.75 : 1 }));
   g.unclip();
@@ -334,19 +508,20 @@ function drawStick() {
     ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(220,38,38,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx, by); const L = 3; ctx.lineTo(bx + (ex - bx) * L, by + (ey - by) * L); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, 7); ctx.fill();
   }
-  ctx.fillStyle = '#334155'; ctx.font = '600 12px ' + UI; ctx.fillText(fx(R.t[i], 3) + ' s' + (R.on[i] ? ', ' + fx((i - R.c0) / (R.c1 - R.c0) * 100, 0) + '% of stance' : (i < R.c0 ? ', before contact' : ', after toe-off')), 8, 18);
+  ctx.fillStyle = '#334155'; ctx.font = '600 12px ' + UI; ctx.fillText(fx(R.t[i], 3) + ' s, ' + whereAt(R, i), 8, 18);
 }
 function readout() {
   const t = cur(), R = t && t.out; if (!R) { $('readout').innerHTML = ''; return; }
-  const i = A.i, s = kg(), u = unitOf('M'), up = unitOf('P');
+  const i = A.i, s = kg(R), u = unitOf('M'), up = unitOf('P');
   $('readout').innerHTML = '<span class="muted">' + fx(R.t[i], 3) + ' s</span> &nbsp; ' + JOINTS.map((j) => '<span style="color:' + JC[j] + '">' + JN[j] + '</span> ' + fx(R.J[j].M[i] / s, 2) + ' ' + u + (R.J[j].Pw ? ', ' + fx(R.J[j].Pw[i] / s, 2) + ' ' + up : '') + (R.J[j].ang ? ', ' + fx(R.J[j].ang[i], 0) + '&deg;' : '')).join(' &nbsp;|&nbsp; ')
     + (R.on[i] ? ' &nbsp;|&nbsp; GRF ' + fx(R.grf.y[i] / (R.mass * G), 2) + ' BW up, ' + fx(R.grf.x[i] / (R.mass * G), 2) + ' BW forwards' : '');
 }
 function keyStats() {
   const t = cur(), R = t && t.out; if (!R) { $('keyStats').innerHTML = ''; return; }
   const rows = results(R), pick = (g, n) => rows.find((r) => r.grp === g && r.name === n);
-  const S = [['Ankle', 'Peak plantarflexor moment'], ['Knee', 'Peak extensor moment'], ['Hip', 'Peak extensor moment'], ['Ankle', 'Peak power generation'], ['Knee', 'Peak power absorption'], ['Stance', 'Contact time']];
-  $('keyStats').innerHTML = S.map(([g, n]) => { const r = pick(g, n); return r ? '<div class="stat"><span>' + g + ': ' + n.replace('Peak ', 'peak ') + '</span><strong>' + fx(r.val, r.unit === 's' ? 3 : 2) + '</strong> <small style="display:inline">' + r.unit + '</small></div>' : ''; }).join('');
+  const S = R.mov === 'jump' ? [['Jump', 'Jump height (from take-off velocity)'], ['Ankle', 'Share of the positive work in propulsion'], ['Knee', 'Share of the positive work in propulsion'], ['Hip', 'Share of the positive work in propulsion'], ['Knee', 'Peak extensor moment'], ['Hip', 'Peak extensor moment']]
+    : [['Ankle', 'Peak plantarflexor moment'], ['Knee', 'Peak extensor moment'], ['Hip', 'Peak extensor moment'], ['Ankle', 'Peak power generation'], ['Knee', 'Peak power absorption'], ['Stance', 'Contact time']];
+  $('keyStats').innerHTML = S.map(([g, n]) => { const r = pick(g, n); return r ? '<div class="stat"><span>' + g + ': ' + n.replace('Peak ', 'peak ').replace('Share of the positive work in propulsion', 'share of the push&rsquo;s work').replace(' (from take-off velocity)', '') + '</span><strong>' + fx(r.val, r.unit === 's' || r.unit === 'm' ? 3 : r.unit === '%' ? 0 : 2) + '</strong> <small style="display:inline">' + r.unit + '</small></div>' : ''; }).join('');
 }
 
 // ---------- session table and trial bar ----------
@@ -378,7 +553,7 @@ function renderTrialBar() {
 // ---------- setup ----------
 function renderSetup() {
   const t = cur(), S = A.set;
-  $('mass').value = S.mass; $('bsp').value = S.bsp; $('fc').value = S.fc; $('thr').value = S.thr; $('units').value = S.units; $('mainVar').value = S.mainVar; $('win').value = S.win;
+  $('mass').value = S.mass; $('mass').placeholder = !S.mass && t && t.out ? 'from the plates: ' + fx(t.out.mass, 1) : ''; $('bsp').value = S.bsp; $('fc').value = S.fc; $('thr').value = S.thr; $('units').value = S.units; $('mainVar').value = S.mainVar; $('win').value = S.win;
   const B = BSP[t && t.out ? t.out.bspUsed : S.bsp];
   $('bspInfo').innerHTML = 'Foot ' + (B.foot.m * 100).toFixed(2) + '%, shank ' + (B.shank.m * 100).toFixed(2) + '%, thigh ' + (B.thigh.m * 100).toFixed(2) + '% of body mass' + (t && t.out ? ' (' + fx(t.out.seg.foot.m, 2) + ', ' + fx(t.out.seg.shank.m, 2) + ' and ' + fx(t.out.seg.thigh.m, 2) + ' kg)' : '') + '.' + (t && t.out && t.out.bspUsed !== S.bsp ? ' <span class="bad">No heel marker, so Dempster (Winter) parameters are used: their foot runs from the ankle to the toe.</span>' : '');
   if (!t || !t.kin) { $('mapBox').innerHTML = '<p class="muted">Add a marker file.</p>'; $('axBox').innerHTML = ''; }
@@ -404,7 +579,12 @@ function renderSetup() {
     if ($('fmPlate')) $('fmPlate').addEventListener('change', function () { t.fm.plate = this.value; t.fm.up = -1; t.fm.fwd = -1; t.fm.cop = -1; recompute(); });
     $('forceBox').querySelectorAll('[data-fs]').forEach((s) => s.addEventListener('change', function () { t.fm[this.dataset.fs] = this.value === 'auto' ? 'auto' : +this.value; recompute(); }));
   }
-  if (t) { $('copX').value = t.copX; $('copY').value = t.copY; $('syncMode').value = t.sync.mode; $('syncFrame').value = t.sync.frame; $('syncFrameWrap').classList.toggle('hide', t.sync.mode !== 'contact'); }
+  $('mov').value = S.mov;
+  if (t) {
+    $('copX').value = t.copX; $('copY').value = t.copY; $('syncMode').value = t.sync.mode; $('syncFrame').value = t.sync.frame; $('syncMs').value = t.sync.ms || 0;
+    const fm = { contact: 'Marker frame where the foot first touches the plate', takeoff: 'Marker frame where the foot leaves the plate', landing: 'Marker frame where the foot lands again' };
+    $('syncFrameWrap').classList.toggle('hide', !fm[t.sync.mode]); $('syncMsWrap').classList.toggle('hide', t.sync.mode !== 'shift'); if (fm[t.sync.mode]) $('syncFrameLab').textContent = fm[t.sync.mode];
+  }
   renderCheck();
 }
 function renderCheck() {
@@ -412,12 +592,14 @@ function renderCheck() {
   if (!t || !t.info) { el.innerHTML = '<p class="muted">Shown once both files are in.</p>'; return; }
   const I = t.info, ok = (b) => (b ? '<span style="color:var(--good)">&#10003;</span>' : '<span class="bad">&#9888;</span>');
   let h = '<ul class="checks">';
-  h += '<li>' + ok(I.copOut <= 0.1) + ' At mid-stance the centre of pressure is at x = ' + fx(I.copMid, 3) + ' m; the foot runs from ' + fx(Math.min(I.heelX, I.toeX), 3) + ' (heel) to ' + fx(Math.max(I.heelX, I.toeX), 3) + ' m (toe)' + (I.copOut > 0 ? ': ' + fx(I.copOut * 100, 0) + ' cm outside it (more than 5 cm past the heel or toe).' : '. It sits under the foot.') + '</li>';
-  if (Number.isFinite(I.prog)) h += '<li>' + ok(I.prog > -0.02) + ' From 20% to 80% of stance the centre of pressure moves ' + fx(Math.abs(I.prog) * 100, 0) + ' cm ' + (I.prog >= 0 ? 'forwards (heel towards toe, as expected for walking, running and landing).' : 'backwards: unusual, so check its direction.') + '</li>';
-  if (Number.isFinite(I.r)) h += '<li>' + ok(I.r > 0.3) + ' Forwards force against the hip&rsquo;s forwards acceleration: r = ' + fx(I.r, 2) + (I.r > 0.3 ? ' (they agree, so the force acts on the person in the right direction).' : ' (weak or negative: check the force direction).') + '</li>';
-  if (t.sync.mode === 'contact') h += '<li>Force moved by ' + fx(I.offset, 3) + ' s to line up with marker frame ' + esc(t.sync.frame) + '.</li>';
+  h += '<li>' + ok(I.copOut <= 0.1) + ' ' + (I.mov === 'jump' ? 'Halfway through the first contact' : 'At mid-stance') + ' the centre of pressure is at x = ' + fx(I.copMid, 3) + ' m; the foot runs from ' + fx(Math.min(I.heelX, I.toeX), 3) + ' (heel) to ' + fx(Math.max(I.heelX, I.toeX), 3) + ' m (toe)' + (I.copOut > 0 ? ': ' + fx(I.copOut * 100, 0) + ' cm outside it (more than 5 cm past the heel or toe).' : '. It sits under the foot.') + '</li>';
+  if (Number.isFinite(I.prog) && I.mov !== 'jump') h += '<li>' + ok(I.prog > -0.02) + ' From 20% to 80% of stance the centre of pressure moves ' + fx(Math.abs(I.prog) * 100, 0) + ' cm ' + (I.prog >= 0 ? 'forwards (heel towards toe, as expected for walking, running and landing).' : 'backwards: unusual, so check its direction.') + '</li>';
+  if (I.mov === 'jump') h += '<li>Forwards force direction: ' + (t.frc.P.bioware && t.fm.sF === 'auto' ? 'set from the Kistler BioWare convention (forces on the plate).' : 'in a jump the hips move back while the trunk leans forwards, so the hip&rsquo;s acceleration is a poor guide.') + ' Check it with the energy row at the bottom of 3 &middot; Results: both legs&rsquo; joint work should be close to the energy the body gains (about 90&ndash;110%).</li>';
+  else if (Number.isFinite(I.r)) h += '<li>' + ok(I.r > 0.3) + ' Forwards force against the hip&rsquo;s forwards acceleration: r = ' + fx(I.r, 2) + (I.r > 0.3 ? ' (they agree, so the force acts on the person in the right direction).' : ' (weak or negative: check the force direction).') + '</li>';
+  if (t.sync.mode !== 'same') h += '<li>Force moved ' + (I.offset >= 0 ? 'later' : 'earlier') + ' by ' + fx(Math.abs(I.offset) * 1000, 1) + ' ms' + (t.sync.mode === 'shift' ? '' : ' to line up with marker frame ' + esc(t.sync.frame)) + '.</li>';
+  if (I.mov === 'jump' && I.nPlates > 1) h += '<li>' + ok(true) + ' Jump: the whole body&rsquo;s force is the ' + I.nPlates + ' plates added up; plate <strong>' + esc(I.plate) + '</strong> is used for this leg. With 2D markers the tool cannot see which plate the filmed foot is on, so check it: play the trial and the red arrow should sit under this foot, moving to the toes before take-off.</li>';
   (I.warn || []).forEach((w) => { h += '<li><span class="bad">&#9888;</span> ' + w + '</li>'; });
-  h += '</ul><p class="muted small">Then play the trial: the red arrow (the ground reaction force) should start under the heel at foot contact and leave from the toe.</p>';
+  h += '</ul><p class="muted small">' + (I.mov === 'jump' ? 'Then play the trial: the red arrow (the ground reaction force) should stay under the foot, move to the toes just before take-off, and land under the forefoot.' : 'Then play the trial: the red arrow (the ground reaction force) should start under the heel at foot contact and leave from the toe.') + '</p>';
   el.innerHTML = h;
 }
 function recompute() { const t = cur(); if (t) process(t); refreshAll(true); }
@@ -430,17 +612,26 @@ $('copX').addEventListener('change', function () { const t = cur(); if (t) { t.c
 $('copY').addEventListener('change', function () { const t = cur(); if (t) { t.copY = +this.value || 0; recompute(); } });
 $('syncMode').addEventListener('change', function () { const t = cur(); if (t) { t.sync.mode = this.value; recompute(); } });
 $('syncFrame').addEventListener('change', function () { const t = cur(); if (t) { t.sync.frame = this.value; recompute(); } });
+$('syncMs').addEventListener('change', function () { const t = cur(); if (t) { t.sync.ms = +this.value || 0; recompute(); } });
+$('mov').addEventListener('change', function () { A.set.mov = this.value; saveSet(); processAll(); refreshAll(true); });
 $('units').addEventListener('change', function () { A.set.units = this.value; saveSet(); refreshAll(true); });
 $('mainVar').addEventListener('change', function () { A.set.mainVar = this.value; saveSet(); drawMain(); });
-$('win').addEventListener('change', function () { A.set.win = this.value; saveSet(); refreshAll(true); });
+$('win').addEventListener('change', function () { A.set.win = this.value; saveSet(); processAll(); refreshAll(true); });
 
 // ---------- events ----------
 function renderEvents() {
   const t = cur(), R = t && t.out;
+  $('win').innerHTML = R && R.mov === 'jump' ? '<option value="stance">The jump: start of movement to take-off</option><option value="land">Landing: touchdown to the lowest point</option><option value="all">The whole recording</option>'
+    : '<option value="stance">Stance: foot contact to toe-off</option><option value="all">The whole recording (swing too, where only the segments&rsquo; own motion acts)</option>';
+  $('win').value = A.set.win === 'land' && !(R && R.mov === 'jump') ? 'stance' : A.set.win;
+  $('evLead').innerHTML = R && R.mov === 'jump' ? 'A jump from the plate. The start of movement and the phases come from the <strong>whole body&rsquo;s</strong> vertical force (every plate added up), exactly as in Force Analysis; this foot&rsquo;s take-off and landing come from its own plate.' : 'Foot contact and toe-off come from the force platform: the first and last samples above the contact threshold. The results use the time between them (stance).';
   if (!R) { $('evTab').innerHTML = '<tbody><tr><td class="muted">Needs a trial with both files.</td></tr></tbody>'; return; }
+  let L;
+  if (R.mov === 'jump') { const e = R.ev; L = [['Start of movement', e.onset], ['Peak downward velocity (end of unweighting)', e.vmin], ['Lowest point, velocity = 0 (end of braking)', e.zero], ['Take-off (this foot)', e.to], ['Landing (this foot)', e.td], ['Lowest point after landing', e.low2]]; }
+  else L = [['Foot contact', R.c0], ['Toe-off', R.c1]];
   $('evTab').innerHTML = '<thead><tr><th>Event</th><th>Time (s)</th><th>Marker frame</th><th></th></tr></thead><tbody>'
-    + [['Foot contact', R.tOn, R.c0], ['Toe-off', R.tOff, R.c1]].map(([n, tt, f]) => '<tr><td>' + n + '</td><td class="num">' + fx(tt, 3) + '</td><td class="num">' + f + '</td><td><button class="btn small ghost" data-go="' + f + '">Show</button></td></tr>').join('')
-    + '<tr><td>Stance</td><td class="num">' + fx(R.tOff - R.tOn, 3) + ' s</td><td class="num">' + (R.c1 - R.c0 + 1) + ' frames</td><td></td></tr></tbody>';
+    + L.filter((q) => q[1] >= 0).map(([n, f]) => '<tr><td>' + n + '</td><td class="num">' + fx(R.t[f], 3) + '</td><td class="num">' + f + '</td><td><button class="btn small ghost" data-go="' + f + '">Show</button></td></tr>').join('')
+    + (R.mov === 'jump' ? '' : '<tr><td>Stance</td><td class="num">' + fx(R.t[R.c1] - R.t[R.c0], 3) + ' s</td><td class="num">' + (R.c1 - R.c0 + 1) + ' frames</td><td></td></tr>') + '</tbody>';
   $('evTab').querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { A.i = +b.dataset.go; A.pinned = true; drawCursor(); }));
 }
 
@@ -454,6 +645,7 @@ function renderResults() {
     h += '<tr><td>' + esc(r.name) + '</td><td class="num"><strong>' + fx(r.val, r.unit === 's' ? 3 : r.unit === '°' ? 1 : 2) + '</strong></td><td>' + esc(r.unit) + '</td><td><button class="btn small ghost" data-how="' + k + '">&#9432; How?</button></td></tr><tr class="how hide" id="how' + k + '"><td colspan="4">' + r.how + '</td></tr>';
   });
   $('resTab').innerHTML = h + '</tbody></table>';
+  $('curveNote').innerHTML = 'Over ' + R.wlong + ', as 0&ndash;100%. Dashed: the quick estimate from the ground reaction force and its moment arm only, ignoring the segments&rsquo; own mass and motion.';
   $('resTab').querySelectorAll('[data-how]').forEach((b) => b.addEventListener('click', () => $('how' + b.dataset.how).classList.toggle('hide')));
   // curve grid: rows angle, moment, power; columns ankle, knee, hip
   const el = $('curveGrid'); el.innerHTML = '';
@@ -468,7 +660,7 @@ function smallCurve(el, R, v, j, sets) {
   if (sets) lines = sets;
   else { const y = series(R, v, j); if (!y) { g.text(JN[j] + ' ' + (v === 'P' ? 'power' : 'angle') + ': needs pelvis or shoulder markers', 8, 40, { size: 12, fill: '#5b6770' }); return; } lines.push({ y: norm101(R, y), c: JC[j], lw: 2.2 }); if (v === 'M') lines.push({ y: norm101(R, series(R, 'Ms', j)), c: JC[j], lw: 1.2, dash: [5, 4] }); }
   const yr = padRange(range(lines.map((l) => ({ y: l.y, lo: l.lo, hi: l.hi })), 'y', true), 0.1);
-  const ax = axes(g, L, T, W, H, [0, 100], yr, { grid: true, zero: true, xlab: '% of stance', fs: 11 });
+  const ax = axes(g, L, T, W, H, [0, 100], yr, { grid: true, zero: true, xlab: wLab(R), fs: 11 });
   lines.forEach((l) => { if (l.lo) band(g, PCT, l.lo, l.hi, ax.sx, ax.sy, { fill: l.c, alpha: 0.15 }); });
   lines.forEach((l) => line(g, PCT, l.y, ax.sx, ax.sy, { stroke: l.c, lw: l.lw || 2, dash: l.dash }));
   g.text(JN[j] + ' ' + (v === 'M' ? 'moment' : v === 'P' ? 'power' : 'angle') + ' (' + unitOf(v) + ')', L, 14, { size: 12, bold: true, fill: '#1f2a33' });
@@ -511,7 +703,7 @@ $('cmpCsv').addEventListener('click', () => {
 });
 $('cmpNorm').addEventListener('click', () => {
   const ok = A.trials.filter((t) => t.out); if (!ok.length) return;
-  const head = ['percent_stance'], cols = [];
+  const head = ['percent_' + ok[0].out.wname], cols = [];
   ok.forEach((t) => JOINTS.forEach((j) => ['ang', 'M', 'P'].forEach((v) => { const y = series(t.out, v, j); if (!y) return; head.push(safe(trialLabel(t)) + '_' + j + '_' + (v === 'ang' ? 'angle_deg' : v === 'M' ? 'moment_' + safe(unitOf('M')) : 'power_' + safe(unitOf('P')))); cols.push(norm101(t.out, y)); })));
   const rows = [head]; for (let p = 0; p <= 100; p++) rows.push([p].concat(cols.map((c) => +c[p].toFixed(4))));
   download('joint_moments_session_curves.csv', toCsv(rows));
@@ -531,7 +723,7 @@ function figureDraw(g, Wd, Hd, font, fsz) {
     else if (R) { const y = series(R, v, j); if (y) { sets.push({ y: norm101(R, y), c: '#111827', lw: 2 }); if (stat && v === 'M') sets.push({ y: norm101(R, series(R, 'Ms', j)), c: '#6b7280', lw: 1.3, dash: [6, 4] }); } }
     if (!sets.length) { g.text('needs pelvis or shoulder markers', X + 8, Y + H / 2, { size: fsz * 0.85, fill: '#6b7280' }); return; }
     const yr = padRange(range(sets.map((s) => ({ y: s.y, lo: s.lo, hi: s.hi })), 'y', true), 0.08);
-    const ax = axes(g, X, Y + fsz * 1.4, W, H, [0, 100], yr, { zero: true, fs: fsz, xlab: ri === rowsV.length - 1 ? '% of stance' : '', ylab: ci === 0 ? (v === 'M' ? 'Moment' : v === 'P' ? 'Power' : 'Angle') + ' (' + unitOf(v) + ')' : '' });
+    const ax = axes(g, X, Y + fsz * 1.4, W, H, [0, 100], yr, { zero: true, fs: fsz, xlab: ri === rowsV.length - 1 ? wLab(R) : '', ylab: ci === 0 ? (v === 'M' ? 'Moment' : v === 'P' ? 'Power' : 'Angle') + ' (' + unitOf(v) + ')' : '' });
     sets.forEach((s) => { if (s.lo) band(g, PCT, s.lo, s.hi, ax.sx, ax.sy, { fill: s.c, alpha: 0.18 }); });
     sets.forEach((s) => line(g, PCT, s.y, ax.sx, ax.sy, { stroke: s.c, lw: s.lw, dash: s.dash }));
     if (ri === 0) g.text(JN[j], X + W / 2, Y + fsz * 0.6, { size: fsz * 1.05, bold: true, anchor: 'middle', fill: '#111827' });
@@ -543,7 +735,7 @@ function renderFigure() {
   cv.width = w * dpr; cv.height = h * dpr; cv.style.width = '100%'; cv.style.maxWidth = w + 'px';
   const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); figureDraw(canvasG(ctx, FONTS[$('fgFont').value]), w, h, FONTS[$('fgFont').value], +$('fgSize').value);
   const cond = $('fgWhat').value === 'cond', t = cur(), R = t && t.out, v = $('fgRows').value;
-  $('fgCap').value = 'Figure X. ' + (v.includes('ang') ? 'Joint angles, net' : 'Net') + ' joint moments' + (v.includes('P') ? ' and powers' : '') + ' at the ankle, knee and hip over stance (0% = foot contact, 100% = toe-off)' + (cond ? ', mean ± SD of the trials in each condition' : R ? ', ' + trialLabel(t) : '') + '. Moments are internal and normalised to body mass' + (A.set.units === 'kg' ? '' : ' (here shown in absolute units)') + '; plantarflexor and extensor moments, and power generation, are positive. Marker and force data were low-pass filtered at ' + A.set.fc + ' Hz (4th order zero-lag Butterworth), with ' + BSP[R ? R.bspUsed : A.set.bsp].name + ' segment parameters.' + ($('fgStatic').value === '1' ? ' Dashed lines: ground reaction force × moment arm only.' : '');
+  $('fgCap').value = 'Figure X. ' + (v.includes('ang') ? 'Joint angles, net' : 'Net') + ' joint moments' + (v.includes('P') ? ' and powers' : '') + ' at the ankle, knee and hip over ' + (R && R.mov === 'jump' ? (R.wname === 'landing' ? 'the landing (0% = touchdown, 100% = lowest point)' : 'the jump (0% = start of movement, 100% = take-off)') : 'stance (0% = foot contact, 100% = toe-off)') + (cond ? ', mean ± SD of the trials in each condition' : R ? ', ' + trialLabel(t) : '') + '. Moments are internal and normalised to body mass' + (A.set.units === 'kg' ? '' : ' (here shown in absolute units)') + '; plantarflexor and extensor moments, and power generation, are positive. Marker and force data were low-pass filtered at ' + A.set.fc + ' Hz (4th order zero-lag Butterworth), with ' + BSP[R ? R.bspUsed : A.set.bsp].name + ' segment parameters.' + ($('fgStatic').value === '1' ? ' Dashed lines: ground reaction force × moment arm only.' : '');
 }
 ['fgRows', 'fgWhat', 'fgStatic', 'fgFont', 'fgSize'].forEach((id) => $(id).addEventListener('change', renderFigure));
 $('fgPng').addEventListener('click', () => { const w = 1800, rowsN = $('fgRows').value.split(',').length, h = Math.round((70 + rowsN * 230) * w / 900); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d'); ctx.scale(2, 2); figureDraw(canvasG(ctx, FONTS[$('fgFont').value]), w / 2, h / 2, FONTS[$('fgFont').value], +$('fgSize').value); cv.toBlob((b) => download('joint_moments_figure.png', b)); });
@@ -552,12 +744,12 @@ $('fgSvg').addEventListener('click', () => { const w = 900, rowsN = $('fgRows').
 // ---------- export ----------
 $('xCont').addEventListener('click', () => {
   const t = cur(), R = t && t.out; if (!R) return;
-  const head = ['frame', 'time_s', 'percent_stance', 'on_plate', 'GRF_forwards_N', 'GRF_vertical_N', 'COP_forwards_m'];
+  const head = ['frame', 'time_s', 'percent_' + R.wname, 'phase', 'on_plate', 'GRF_forwards_N', 'GRF_vertical_N', 'COP_forwards_m'];
   JOINTS.forEach((j) => head.push(j + '_angle_deg', j + '_angular_velocity_deg_s', j + '_moment_Nm', j + '_moment_Nm_per_kg', j + '_moment_GRF_only_Nm', j + '_power_W', j + '_power_W_per_kg'));
   ['foot', 'shank', 'thigh'].forEach((s) => head.push(s + '_proximal_joint_force_x_N', s + '_proximal_joint_force_y_N'));
   const rows = [head];
   for (let i = 0; i < R.n; i++) {
-    const r = [i, +R.t[i].toFixed(5), R.on[i] ? +((i - R.c0) / (R.c1 - R.c0) * 100).toFixed(2) : '', R.on[i] ? 1 : 0, +R.grf.x[i].toFixed(2), +R.grf.y[i].toFixed(2), Number.isFinite(R.grf.cop[i]) ? +R.grf.cop[i].toFixed(4) : ''];
+    const r = [i, +R.t[i].toFixed(5), i >= R.c0 && i <= R.c1 ? +((i - R.c0) / (R.c1 - R.c0) * 100).toFixed(2) : '', R.mov === 'jump' ? whereAt(R, i) : (R.on[i] ? 'stance' : ''), R.on[i] ? 1 : 0, +R.grf.x[i].toFixed(2), +R.grf.y[i].toFixed(2), Number.isFinite(R.grf.cop[i]) ? +R.grf.cop[i].toFixed(4) : ''];
     JOINTS.forEach((j) => { const J = R.J[j]; r.push(J.ang ? +J.ang[i].toFixed(2) : '', J.w ? +(J.w[i] * 180 / Math.PI).toFixed(2) : '', +J.M[i].toFixed(3), +(J.M[i] / R.mass).toFixed(4), Number.isFinite(J.Mstatic[i]) ? +J.Mstatic[i].toFixed(3) : '', J.Pw ? +J.Pw[i].toFixed(3) : '', J.Pw ? +(J.Pw[i] / R.mass).toFixed(4) : ''); });
     ['foot', 'shank', 'thigh'].forEach((s) => r.push(+R.R[s].Fx[i].toFixed(2), +R.R[s].Fy[i].toFixed(2)));
     rows.push(r);
@@ -584,7 +776,7 @@ function renderSegment() {
   const t = cur(), R = t && t.out, el = $('segBox'); if (!R) { el.innerHTML = '<p class="muted">Needs a trial with both files.</p>'; return; }
   const i = A.i, n2 = (v) => fx(v, 2), n1 = (v) => fx(v, 1), sg = (v, d) => (v < 0 ? '&minus;' + fx(-v, d) : fx(v, d));
   const vec = (x, y, d) => '(' + sg(x, d) + ', ' + sg(y, d) + ')';
-  let h = '<p><strong>Frame ' + i + '</strong>, ' + fx(R.t[i], 3) + ' s' + (R.on[i] ? ', ' + fx((i - R.c0) / (R.c1 - R.c0) * 100, 0) + '% of stance' : ' (foot not on the plate: the ground force is zero)') + '. x forwards, y up, anticlockwise +. Forces in N, distances in m, moments in N&middot;m.</p><div class="segcols">';
+  let h = '<p><strong>Frame ' + i + '</strong>, ' + fx(R.t[i], 3) + ' s, ' + whereAt(R, i) + (R.on[i] ? '' : ' (foot not on the plate: the ground force is zero)') + '. x forwards, y up, anticlockwise +. Forces in N, distances in m, moments in N&middot;m.</p><div class="segcols">';
   const order = ['foot', 'shank', 'thigh'], below = { foot: 'the ground (at the centre of pressure)', shank: 'the foot (at the ankle)', thigh: 'the shank (at the knee)' }, joint = { foot: 'ankle', shank: 'knee', thigh: 'hip' };
   let Fdx = R.on[i] ? R.grf.x[i] : 0, Fdy = R.on[i] ? R.grf.y[i] : 0, rdx = R.on[i] ? R.grf.cop[i] : NaN, rdy = R.grf.floor, Md = 0;
   order.forEach((s) => {
@@ -609,16 +801,16 @@ function renderFilter() {
   const fcm = +$('flFc').value || A.set.fc, j = $('flJoint').value; $('flFcOut').textContent = fcm + ' Hz';
   const mass = R.mass, opts = { mass, bsp: R.bspUsed, thr: A.set.thr };
   const same = solve(t.pre.K, t.pre.Fo, Object.assign({}, opts, { fc: fcm })), raw = solve(t.pre.K, t.pre.Fo, Object.assign({}, opts, { fc: fcm, fcForce: 0 }));
-  const el = $('flChart'), c = canvasIn(el, 300), g = canvasG(c.ctx, UI), s = kg();
+  const el = $('flChart'), c = canvasIn(el, 300), g = canvasG(c.ctx, UI), s = kg(R);
   const mk = (Q) => norm101(R, Q.J[j].M.map((v) => v / s));
   const a = mk(same), b = mk(raw);
   const yr = padRange(range([{ y: a }, { y: b }], 'y'), 0.08), L = 64, T = 30, W = c.w - L - 14, H = c.h - T - 46;
-  const ax = axes(g, L, T, W, H, [0, 100], yr, { grid: true, zero: true, xlab: '% of stance', ylab: JN[j] + ' moment (' + unitOf('M') + ')', fs: 12 });
+  const ax = axes(g, L, T, W, H, [0, 100], yr, { grid: true, zero: true, xlab: wLab(R), ylab: JN[j] + ' moment (' + unitOf('M') + ')', fs: 12 });
   line(g, PCT, b, ax.sx, ax.sy, { stroke: '#dc2626', lw: 1.6 }); line(g, PCT, a, ax.sx, ax.sy, { stroke: '#111827', lw: 2.4 });
   g.path([L, 14, L + 18, 14], { stroke: '#111827', lw: 3 }); g.text('Markers and force both ' + fcm + ' Hz (matched)', L + 23, 14, { size: 12, base: 'middle', bold: true, fill: '#1f2a33' });
   const x2 = L + 50 + textW('Markers and force both ' + fcm + ' Hz (matched)', 12, UI, true); g.path([x2, 14, x2 + 18, 14], { stroke: '#dc2626', lw: 3 }); g.text('Markers ' + fcm + ' Hz, force not filtered', x2 + 23, 14, { size: 12, base: 'middle', bold: true, fill: '#1f2a33' });
   const d = a.map((v, k) => Math.abs(v - b[k])), dmax = Math.max(...d.slice(0, 21)), at = d.indexOf(dmax);
-  $('flNote').innerHTML = '<div class="tip"><p><strong>Look at the first 20% of stance.</strong> With the force unfiltered, the impact as the foot lands is kept in the force but smoothed out of the marker accelerations, so the two no longer describe the same motion. The difference is ' + fx(dmax, 2) + ' ' + unitOf('M') + ' at ' + at + '% of stance here, and it is an artefact, not a real moment. Change the markers&rsquo; cut-off: lower smooths more but rounds off real changes; higher keeps more detail and more noise. Whatever you choose, use the same for the force and report it.</p></div>';
+  $('flNote').innerHTML = (R.mov === 'jump' && R.wname !== 'landing' ? '<div class="tip"><p>There is no impact in the push of a jump, so the two lines differ little. Choose <strong>Landing</strong> in 2 &middot; Events to see the artefact the impact causes.</p></div>' : '') + '<div class="tip"><p><strong>Look at the first 20% of ' + R.wname + '.</strong> With the force unfiltered, the impact as the foot lands is kept in the force but smoothed out of the marker accelerations, so the two no longer describe the same motion. The difference is ' + fx(dmax, 2) + ' ' + unitOf('M') + ' at ' + at + '% of ' + R.wname + ' here, and it is an artefact, not a real moment. Change the markers&rsquo; cut-off: lower smooths more but rounds off real changes; higher keeps more detail and more noise. Whatever you choose, use the same for the force and report it.</p></div>';
 }
 $('flFc').addEventListener('input', renderFilter); $('flJoint').addEventListener('change', renderFilter);
 
@@ -672,4 +864,4 @@ window.addEventListener('resize', () => { if (cur() && cur().out) { drawMain(); 
 $('ver').textContent = 'v' + VERSION; $('verFoot').textContent = VERSION;
 hookMain(); refreshAll();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__JMA = A;
+window.__JMA = A; window.__JMAres = (R) => results(R).map((r) => ({ grp: r.grp, name: r.name, val: r.val, unit: r.unit }));

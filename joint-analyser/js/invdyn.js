@@ -76,15 +76,24 @@ export function solve(K, Fo, O) {
   const P = {}; Object.keys(K.m).forEach((k) => { const p = K.m[k]; if (p) P[k] = { x: lowpass(p.x, O.fc, K.fs), y: lowpass(p.y, O.fc, K.fs) }; });
   // 2. filter the force at its own rate, then take it at each marker frame. The force counts only while the foot is on the
   //    plate (vertical force above the threshold in the raw signal); the centre of pressure is only defined then.
-  const thr = O.thr || 20, fxF = lowpass(Fo.fx, fcF, Fo.fs), fzF = lowpass(Fo.fz, fcF, Fo.fs);
-  let c0 = -1, c1 = -1; for (let i = 0; i < Fo.fz.length; i++) if (Fo.fz[i] > thr) { if (c0 < 0) c0 = i; c1 = i; }
+  const thr = O.thr || 20, fxF = lowpass(Fo.fx, fcF, Fo.fs), fzF = lowpass(Fo.fz, fcF, Fo.fs), nF = Fo.fz.length;
+  // contact, sample by sample: in a jump the foot leaves the plate and lands again, so there can be more than one
+  const onF = Uint8Array.from(Fo.fz, (v) => (v > thr ? 1 : 0));
+  let c0 = -1, c1 = -1; for (let i = 0; i < nF; i++) if (onF[i]) { if (c0 < 0) c0 = i; c1 = i; }
   const tOn = c0 >= 0 ? Fo.t[c0] : NaN, tOff = c1 >= 0 ? Fo.t[c1] : NaN;
-  const copC = Float64Array.from(Fo.cop, (v, i) => (i >= c0 && i <= c1 ? v : NaN));
-  // fill any gaps in the centre of pressure inside contact (e.g. a blank cell) from its neighbours
-  for (let i = c0; i <= c1 && c0 >= 0; i++) if (!Number.isFinite(copC[i])) { let j = i; while (j <= c1 && !Number.isFinite(copC[j])) j++; const a = i > c0 ? copC[i - 1] : copC[j], bb = j <= c1 ? copC[j] : a; for (let k = i; k < j; k++) copC[k] = a + (bb - a) * (k - i + 1) / (j - i + 1); i = j; }
-  const on = Float64Array.from(K.t, (t) => (t >= tOn && t <= tOff ? 1 : 0));
-  const gx = interp(K.t, Fo.t, fxF), gz = interp(K.t, Fo.t, fzF), cp = interp(K.t, Fo.t.slice(c0, c1 + 1), copC.slice(c0, c1 + 1));
-  for (let i = 0; i < n; i++) if (!on[i]) { gx[i] = 0; gz[i] = 0; cp[i] = NaN; }
+  const copC = Float64Array.from(Fo.cop, (v, i) => (onF[i] ? v : NaN));
+  // fill any gaps in the centre of pressure inside a contact (e.g. a blank cell) from its neighbours in that contact
+  for (let i = 0; i < nF; i++) if (onF[i] && !Number.isFinite(copC[i])) {
+    let j = i; while (j < nF && onF[j] && !Number.isFinite(copC[j])) j++;
+    const a = i > 0 && onF[i - 1] ? copC[i - 1] : (j < nF && onF[j] ? copC[j] : NaN), bb = j < nF && onF[j] ? copC[j] : a;
+    for (let k = i; k < j; k++) copC[k] = Number.isFinite(a) ? a + (bb - a) * (k - i + 1) / (j - i + 1) : NaN; i = j;
+  }
+  const kF = (t) => Math.round((t - Fo.t[0]) * Fo.fs); // nearest force sample to a marker time
+  const on = Float64Array.from(K.t, (t) => { const k = kF(t); return k >= 0 && k < nF && onF[k] ? 1 : 0; });
+  const gx = interp(K.t, Fo.t, fxF), gz = interp(K.t, Fo.t, fzF), cp = interp(K.t, Fo.t, copC);
+  for (let i = 0; i < n; i++) { if (on[i] && !(Number.isFinite(gx[i]) && Number.isFinite(gz[i]))) on[i] = 0; if (!on[i]) { gx[i] = 0; gz[i] = 0; cp[i] = NaN; } else if (!Number.isFinite(cp[i])) cp[i] = copC[kF(K.t[i])]; }
+  // the separate contacts, as marker frames [first, last]
+  const contacts = []; for (let i = 0; i < n; i++) if (on[i] && (i === 0 || !on[i - 1])) { let j = i; while (j + 1 < n && on[j + 1]) j++; contacts.push([i, j]); i = j; }
   const floor = Fo.floor || 0;
   // 3. segments: centre of mass, angle, mass, moment of inertia
   const footByHeel = B.foot.ends === 'heel to toe';
@@ -131,7 +140,7 @@ export function solve(K, Fo, O) {
   const stat = (Q, sgn) => Float64Array.from(K.t, (_, i) => (on[i] ? sgn * ((cp[i] - Q.x[i]) * gz[i] - (floor - Q.y[i]) * gx[i]) : NaN));
   J.ankle.Mstatic = stat(P.ankle, 1); J.knee.Mstatic = stat(P.knee, -1); J.hip.Mstatic = stat(P.hip, 1);
   const support = Float64Array.from(J.ankle.M, (v, i) => v + J.knee.M[i] + J.hip.M[i]);
-  return { n, t: K.t, dt, P, seg, R, J, on, grf: { x: gx, y: gz, cop: cp, floor }, tOn, tOff, support, ref, mass, B, fc: O.fc, fcForce: fcF };
+  return { n, t: K.t, dt, P, seg, R, J, on, contacts, grf: { x: gx, y: gz, cop: cp, floor }, tOn, tOff, support, ref, mass, B, fc: O.fc, fcForce: fcF };
 }
 // Positive and negative work (J) of a power curve between frames i0 and i1 (trapezium rule).
 export function work(Pw, i0, i1, dt) { let pos = 0, neg = 0; for (let i = i0; i < i1; i++) { const a = (Pw[i] + Pw[i + 1]) / 2 * dt; if (a > 0) pos += a; else neg += a; } return { pos, neg }; }
