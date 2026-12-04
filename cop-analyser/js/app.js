@@ -1,8 +1,8 @@
 // Page shell: files, session, the main graph, Setup, Points, Results, Compare, Export, Centre of pressure, dialogs.
-import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.1';
-import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.1';
-import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.1';
-import { renderFigure, openFigure } from './figure.js?v=1.3.1';
+import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.2';
+import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.2';
+import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.2';
+import { renderFigure, openFigure } from './figure.js?v=1.3.2';
 
 const UI = FONTS['System UI'];
 A.set = loadSettings();
@@ -34,8 +34,8 @@ async function addFiles(list) {
   for (const f of list) { const t = addText(await f.text(), f.name); if (t) last = t; }
   if (last) { A.cur = A.trials.indexOf(last); A.view = null; A.cursor = -1; A.pinned = false; refreshAll(); status('Loaded. Check the condition in <strong>Session</strong>, then foot contact, toe-off and any key event in <strong>2 &middot; Points</strong>.'); }
 }
-$('file').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
-$('file2').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+$('file').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
+$('file2').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
 const DEMOS = { instep: ['demo-instep.txt', 'Instep'], laces: ['demo-laces.txt', 'Laces'], curler: ['demo-curler.txt', 'Curler'], outside: ['demo-outside-boot.txt', 'Outside boot'] };
 async function demo(k) {
   const keys = k === 'all' ? ['instep', 'laces', 'curler', 'outside'] : [k];

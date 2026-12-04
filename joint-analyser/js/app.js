@@ -1,0 +1,675 @@
+// Joint Moment Analysis: files, setup, the leg view, results, compare, figure, export, and the "go deeper" panes.
+import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.0.0';
+import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.0.0';
+import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.0.0';
+
+export const VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fx = (x, n) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : x.toFixed(n));
+const status = (m) => { $('status').innerHTML = m; };
+const UI = FONTS['System UI'];
+const JC = { ankle: '#0f766e', knee: '#1d4ed8', hip: '#b91c1c' }, JN = { ankle: 'Ankle', knee: 'Knee', hip: 'Hip' }, JOINTS = ['ankle', 'knee', 'hip'];
+const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569'];
+const DEF = { mass: '', bsp: 'deleva_m', fc: 6, thr: 20, win: 'stance', units: 'kg', mainVar: 'M' };
+const A = { trials: [], cur: -1, set: Object.assign({}, DEF), i: 0, pinned: false, playing: false, tab: 'setup' };
+try { const s = JSON.parse(localStorage.getItem('jma-set')); if (s) Object.keys(DEF).forEach((k) => { if (s[k] !== undefined && k !== 'mass') A.set[k] = s[k]; }); } catch (e) { /* ignore */ }
+const saveSet = () => { try { localStorage.setItem('jma-set', JSON.stringify(A.set)); } catch (e) { /* ignore */ } };
+let uid = 0;
+const cur = () => A.trials[A.cur] || null;
+const trialLabel = (t) => [t.labels.athlete, t.labels.condition, t.labels.trial ? 'trial ' + t.labels.trial : ''].filter(Boolean).join(', ') || t.name;
+function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: type || 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
+const safe = (s) => String(s || '').trim().replace(/[^\w\-]+/g, '_');
+const csvCell = (v) => { const s = v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v)) ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const toCsv = (rows) => '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+
+// ---------- files ----------
+const stem = (n) => n.replace(/\.[^.]+$/, '').replace(/[_\-\s.]*(markers?|kinematics?|coords?|coordinates|trc|force|forces|grf|fp|plate)$/i, '').toLowerCase();
+function classify(text, name) {
+  if (/^PathFileType/i.test(text.trim()) || /\.trc$/i.test(name)) return 'kin';
+  if (/^\[Force Data\]/i.test(text.trim()) || /\.forces$/i.test(name)) return 'frc';
+  const head = text.slice(0, 4000);
+  if (/_x_m\b|_y_m\b/i.test(head)) return 'kin';
+  if (/(^|[\s,\t])f[ _]?z(?![a-z])|force[ _]?z|bioware/i.test(head)) return 'frc';
+  if (/(^|[,\t\s])[a-z.]+[ _.]x\b/i.test(head)) return 'kin';
+  return /force|grf|plate|fp/i.test(name) ? 'frc' : 'kin';
+}
+function newTrial(base) {
+  return { id: 'j' + (++uid), name: base, kin: null, frc: null, map: null, ax: { fwd: 'auto', up: 'auto' }, fm: { plate: 'auto', fwd: -1, up: -1, cop: -1, sF: 'auto', sC: 'auto' }, copX: 0, copY: 0, sync: { mode: 'same', frame: '' }, labels: guessLabels(base), out: null, info: null, err: '' };
+}
+function guessLabels(base) {
+  const parts = base.split(/[_\-\s]+/).filter(Boolean), num = parts.length && /^\d+$/.test(parts[parts.length - 1]) ? parts.pop() : '';
+  return { athlete: '', condition: parts.join(' '), trial: num || '1' };
+}
+function addFile(text, name) {
+  const kind = classify(text, name), st = stem(name);
+  let t = A.trials.find((q) => stem(q.name) === st && !q[kind]) || A.trials.find((q) => !q[kind] && q[kind === 'kin' ? 'frc' : 'kin'] && A.trials.length === 1 && !q.out);
+  if (!t) { t = newTrial(name.replace(/\.[^.]+$/, '').replace(/[_\-\s.]*(markers?|kinematics?|coords?|coordinates|force|forces|grf)$/i, '')); A.trials.push(t); }
+  try {
+    if (kind === 'kin') { t.kin = { name, text, P: parseKinematics(text, name) }; t.map = guessRoles(Object.keys(t.kin.P.markers)); }
+    else { const P = parseForce(text, name); t.frc = { name, text, P }; t.fm.plate = 'auto'; t.fm.fwd = -1; t.fm.up = -1; t.fm.cop = -1; }
+  } catch (e) { t.err = name + ': ' + e.message; status('<span class="bad"><strong>' + esc(name) + ':</strong> ' + esc(e.message) + '.</span>'); }
+  return t;
+}
+async function addFiles(list) {
+  let last = null;
+  for (const f of list) last = addFile(await f.text(), f.name);
+  if (last) { A.cur = A.trials.indexOf(last); A.i = 0; process(last); refreshAll(); }
+}
+$('file').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
+$('file2').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
+$('sesNew').addEventListener('click', () => { if (A.trials.length && !confirm('Start a new session? This clears every trial.')) return; A.trials = []; A.cur = -1; refreshAll(); status('New session. Add a trial&rsquo;s marker file and force file.'); });
+async function demo() {
+  status('Loading the demo&hellip;');
+  try {
+    if (A.trials.length && !confirm('Load the demo? It replaces the trials open now.')) return;
+    A.trials = [];
+    for (const f of ['walk_kinematics.csv', 'walk_force.csv']) { const r = await fetch('demo/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); addFile(await r.text(), f); }
+    const t = A.trials[0]; t.name = 'walk'; t.labels = { athlete: 'Demo', condition: 'Walking', trial: '1' };
+    A.set.mass = 75; A.set.bsp = 'deleva_m'; A.set.fc = 6; A.cur = 0; process(t);
+    A.i = t.out ? Math.round(t.out.c0 + (t.out.c1 - t.out.c0) * 0.35) : 0;
+    refreshAll();
+    status('Demo loaded: walking at a natural speed, right leg, 150 Hz motion capture and a 450 Hz force plate recorded together (BMC repository, Marcos Duarte, CC BY 4.0; 75 kg). Press <strong>Play</strong>, then look at <strong>3 &middot; Results</strong>.');
+  } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }
+}
+$('demoSel').addEventListener('change', function () { const k = this.value; this.value = ''; if (k) demo(); });
+
+// ---------- turning the files into the inputs for solve() ----------
+function fillGaps(a) {
+  const o = Float64Array.from(a), n = o.length; let gaps = 0;
+  let first = o.findIndex(Number.isFinite); if (first < 0) return { y: o, gaps: n };
+  for (let i = 0; i < first; i++) { o[i] = o[first]; gaps++; }
+  for (let i = first + 1; i < n; i++) if (!Number.isFinite(o[i])) { let j = i; while (j < n && !Number.isFinite(o[j])) j++; const a0 = o[i - 1], b0 = j < n ? o[j] : a0; for (let k = i; k < j; k++) o[k] = a0 + (b0 - a0) * (k - i + 1) / (j - i + 1); gaps += j - i; i = j; }
+  return { y: o, gaps };
+}
+const mean = (a) => { let s = 0, n = 0; for (const v of a) if (Number.isFinite(v)) { s += v; n++; } return n ? s / n : NaN; };
+function build(t) {
+  const FP0 = t.frc.P, list = FP0.plates || [{ id: FP0.plate, g: FP0.guess }];
+  if (t.fm.plate === 'auto' && list.length > 1) {
+    let best = null;
+    for (const pl of list) { try { const r = buildOne(t, pl); const score = (r.info.copOut || 0) + (r.info.footUp > 0.08 ? 5 + r.info.footUp : 0) + (r.info.mlOff > 0.1 ? r.info.mlOff : 0) + (r.info.warn.some((w) => /outside the marker recording/.test(w)) ? 10 : 0) + (r.info.trunc ? 1 : 0); if (!best || score < best.score) best = { r, score }; } catch (e) { /* try the next plate */ } }
+    if (best) { best.r.info.notes.push('Plate ' + best.r.info.plate + ' was used: the one under this foot (' + list.length + ' plates were loaded). Change it in Setup.'); return best.r; }
+  }
+  const pl = list.find((q) => String(q.id) === String(t.fm.plate)) || list.find((q) => q.id === FP0.plate) || list[0];
+  return buildOne(t, pl);
+}
+function buildOne(t, plate) {
+  const info = { notes: [], warn: [] };
+  const KP = t.kin.P, FP = t.frc.P, M = KP.markers;
+  const need = ['hip', 'knee', 'ankle', 'toe'], miss = need.filter((r) => !t.map[r] || !M[t.map[r]]);
+  if (miss.length) throw new Error('Choose the ' + miss.join(', ') + ' marker' + (miss.length > 1 ? 's' : '') + ' in Setup');
+  if (!t.map.heel && A.set.bsp !== 'winter') info.notes.push('No heel marker, so the foot runs from the ankle to the toe (Dempster/Winter foot parameters are used for the foot).');
+  // axes
+  let fwd = 'x', up = 'y';
+  if (KP.dims === 3) {
+    const H = M[t.map.hip], T = M[t.map.toe], Hl = M[t.map.heel] || M[t.map.ankle];
+    const ups = ['x', 'y', 'z'].map((a) => [a, mean(H[a]) - mean(Hl[a])]).sort((p, q) => q[1] - p[1]);
+    up = t.ax.up !== 'auto' ? t.ax.up : ups[0][0];
+    const rest = ['x', 'y', 'z'].filter((a) => a !== up).map((a) => [a, Math.abs(mean(T[a]) - mean(Hl[a]))]).sort((p, q) => q[1] - p[1]);
+    fwd = t.ax.fwd !== 'auto' && t.ax.fwd !== up ? t.ax.fwd : rest[0][0];
+    info.notes.push('3D markers: forwards = ' + fwd.toUpperCase() + ', up = ' + up.toUpperCase() + ' (from the data; change them below if wrong).');
+  }
+  info.fwd = fwd; info.up = up;
+  const m = {}; let gaps = 0;
+  ['hip', 'knee', 'ankle', 'heel', 'toe', 'asis', 'psis', 'shoulder'].forEach((r) => { const p = t.map[r] && M[t.map[r]]; if (!p) return; const gx = fillGaps(p[fwd]), gy = fillGaps(p[up]); gaps += gx.gaps; m[r] = { x: gx.y, y: gy.y }; });
+  if (gaps) info.notes.push(gaps + ' missing marker positions were filled by straight lines between their neighbours.');
+  if (!m.heel && A.set.bsp !== 'winter') { /* foot from the ankle */ }
+  // which way the person faces: heel to toe
+  const back = m.heel || m.ankle; const face = mean(Float64Array.from(m.toe.x, (v, i) => v - back.x[i])) >= 0 ? 1 : -1;
+  if (face < 0) { Object.values(m).forEach((p) => { p.x = p.x.map((v) => -v); }); info.notes.push('The participant faces the &minus;' + fwd + ' direction, so everything was mirrored to face forwards.'); }
+  const fsK = KP.fs, tK = Float64Array.from(KP.t, (v) => v - KP.t[0]);
+  // force columns
+  const g = plate.g, cols = FP.cols; info.plate = plate.id;
+  const upC = t.fm.up >= 0 && t.fm.plate !== 'auto' ? t.fm.up : g.fz; if (upC < 0) throw new Error('Choose the vertical force column in Setup');
+  let fz = Float64Array.from(cols[upC].y, (v) => (Number.isFinite(v) ? v : 0));
+  { let s = 0, a = 0; for (const v of fz) { if (Math.abs(v) > a) { a = Math.abs(v); s = Math.sign(v); } } if (s < 0) { fz = fz.map((v) => -v); info.notes.push('Vertical force was negative when loaded, so its sign was flipped.'); } }
+  // forwards force: the horizontal column with the bigger range in contact (or the one chosen)
+  const thr = A.set.thr; let c0 = -1, c1 = -1; for (let i = 0; i < fz.length; i++) if (fz[i] > thr) { if (c0 < 0) c0 = i; c1 = i; }
+  if (c0 < 0) throw new Error('The vertical force never goes above the contact threshold (' + thr + ' N)');
+  info.trunc = c0 <= 1 || c1 >= fz.length - 2;
+  if (info.trunc) info.warn.push('The foot is already on the plate at the start, or still on it at the end, of the force recording, so stance is cut short.');
+  const rng = (j) => { if (j < 0) return -1; let a = Infinity, b = -Infinity; for (let i = c0; i <= c1; i++) { const v = cols[j].y[i]; if (Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } } return b - a; };
+  let fwdC = t.fm.plate === 'auto' ? -1 : t.fm.fwd, copC = t.fm.plate === 'auto' ? -1 : t.fm.cop;
+  if (fwdC < 0) fwdC = rng(g.fx) >= rng(g.fy) ? g.fx : g.fy;
+  if (copC < 0) copC = fwdC === g.fx ? g.ax : fwdC === g.fy ? g.ay : g.ax;
+  if (fwdC < 0) throw new Error('Choose the forwards-backwards force column in Setup');
+  if (copC < 0) throw new Error('Choose the centre of pressure column in Setup');
+  info.fwdC = fwdC; info.copC = copC; info.upC = upC;
+  const fxRaw = Float64Array.from(cols[fwdC].y, (v) => (Number.isFinite(v) ? v : 0)), copRaw = cols[copC].y;
+  // time on the marker clock
+  let off = 0;
+  if (t.sync.mode === 'contact' && t.sync.frame !== '' && Number.isFinite(+t.sync.frame)) off = (+t.sync.frame) / fsK - FP.t[c0];
+  info.offset = off;
+  const tF = Float64Array.from(FP.t, (v) => v + off);
+  if (tF[c0] < tK[0] - 1e-9 || tF[c1] > tK[tK.length - 1] + 1e-9) info.warn.push('Part of the foot contact (' + fx(tF[c0], 3) + '&ndash;' + fx(tF[c1], 3) + ' s) is outside the marker recording (0&ndash;' + fx(tK[tK.length - 1], 3) + ' s). Check the lining up in Setup.');
+  // centre of pressure direction: the one that puts it under the foot at mid-stance (unless chosen)
+  const mid = (tF[c0] + tF[c1]) / 2, iK = Math.max(0, Math.min(tK.length - 1, Math.round(mid * fsK))), iF = Math.round((c0 + c1) / 2);
+  const heelX = (m.heel || m.ankle).x[iK], toeX = m.toe.x[iK];
+  const copAtF = (s, j) => { const v = s * copRaw[j] + (+t.copX || 0); return face < 0 ? -v : v; };
+  const outAt = (x, k) => { const h = (m.heel || m.ankle).x[k], q = m.toe.x[k]; return Math.max(0, Math.min(h, q) - 0.05 - x, x - Math.max(h, q) - 0.05); };
+  // try both directions over the whole stance (10% to 90%): the right one keeps the COP under the foot as it rolls heel to toe
+  const across = (s) => { let sum = 0, n = 0; for (let p = 0.1; p <= 0.9001; p += 0.08) { const j = Math.round(c0 + p * (c1 - c0)), k = Math.round((tF[j]) * fsK); if (k < 0 || k >= tK.length || !Number.isFinite(copRaw[j])) continue; sum += outAt(copAtF(s, j), k); n++; } return n ? sum / n : Infinity; };
+  // and in walking, running, cutting and landing the centre of pressure rolls forwards, from the heel towards the toe
+  const jA = Math.round(c0 + 0.2 * (c1 - c0)), jB = Math.round(c0 + 0.8 * (c1 - c0)), prog = (s) => copAtF(s, jB) - copAtF(s, jA);
+  const e1 = across(1) + Math.max(0, -prog(1)) * 0.5, e2 = across(-1) + Math.max(0, -prog(-1)) * 0.5;
+  const copAt = (s) => copAtF(s, iF), outside = (x) => outAt(x, iK);
+  let sC = t.fm.sC === 'auto' ? (e1 <= e2 ? 1 : -1) : +t.fm.sC;
+  if (t.fm.sC === 'auto' && Math.abs(e1 - e2) < 0.01 && Math.abs(prog(1)) < 0.02) info.notes.push('The centre of pressure&rsquo;s direction could not be told apart from the data (both ways sit under the foot). Play the trial and check the red arrow moves from the heel to the toe; if not, flip it in Setup.');
+  const dOut = Math.min(across(sC), outside(copAt(sC)) + 1);
+  info.sC = sC; info.prog = prog(sC); info.copMid = copAt(sC); info.heelX = heelX; info.toeX = toeX; info.copOut = dOut;
+  // the foot must be on the ground then, and (3D) the plate must be under it side to side too
+  const footUp = Math.min((m.heel || m.ankle).y[iK], m.toe.y[iK]) - (+t.copY || 0); info.footUp = footUp;
+  if (footUp > 0.08) info.warn.push('At mid-stance on the plate the foot is ' + fx(footUp * 100, 0) + ' cm off the ground: this may be the wrong plate (or foot), or the two files are not lined up.');
+  if (KP.dims === 3 && plate.g.ay >= 0) { const ml = ['x', 'y', 'z'].find((a) => a !== fwd && a !== up), mk = t.map.heel ? M[t.map.heel] : M[t.map.ankle]; const copML = cols[plate.g.ay].y[iF], footML = (mk[ml][iK] + M[t.map.toe][ml][iK]) / 2; info.mlOff = Math.abs(copML - footML); }
+  if (dOut > 0.1) info.warn.push('At mid-stance the centre of pressure is ' + fx(dOut * 100, 0) + ' cm outside the foot (heel to toe). Check where the plate is (centre of pressure origin), the plate surface height and the lining up of the two files.');
+  const cop = Float64Array.from(copRaw, (v) => { if (!Number.isFinite(v)) return NaN; const w = sC * v + (+t.copX || 0); return face < 0 ? -w : w; });
+  // forwards force sign: the force on the person, which must agree with the hip's forwards acceleration
+  const fc = A.set.fc, hipA = d2(lowpass(m.hip.x, fc, fsK), 1 / fsK), fxF = lowpass(fxRaw, fc, FP.fs), tq = [], a1 = [], a2 = [];
+  for (let i = c0; i <= c1; i += Math.max(1, Math.round(FP.fs / fsK))) { const k = (tF[i]) * fsK; if (k >= 1 && k < tK.length - 2) { const j = Math.floor(k), f = k - j; a1.push(hipA[j] + (hipA[j + 1] - hipA[j]) * f); a2.push(fxF[i]); } }
+  const corr = (p, q) => { const mp = mean(p), mq = mean(q); let s = 0, sp = 0, sq = 0; for (let i = 0; i < p.length; i++) { s += (p[i] - mp) * (q[i] - mq); sp += (p[i] - mp) ** 2; sq += (q[i] - mq) ** 2; } return s / Math.sqrt(sp * sq); };
+  const r = a1.length > 5 ? corr(a1, a2) : NaN;
+  const sF = t.fm.sF === 'auto' ? (Number.isFinite(r) && r < 0 ? -1 : 1) : +t.fm.sF;
+  info.sF = sF; info.r = Number.isFinite(r) ? r * sF : NaN;
+  if (Number.isFinite(r) && Math.abs(r) < 0.3) info.notes.push('The forwards force and the hip&rsquo;s acceleration only agree weakly (r = ' + fx(Math.abs(r), 2) + '), so check the force direction in Setup.');
+  void tq;
+  return { K: { t: tK, fs: fsK, m }, Fo: { t: tF, fs: FP.fs, fx: Float64Array.from(fxRaw, (v) => v * sF), fz, cop, floor: +t.copY || 0 }, info };
+}
+function process(t) {
+  t.out = null; t.err = ''; t.info = null;
+  if (!t.kin || !t.frc) { t.err = !t.kin ? 'Needs its marker file.' : 'Needs its force file.'; return; }
+  const mass = +A.set.mass;
+  try {
+    const { K, Fo, info } = build(t); t.info = info;
+    if (!(mass > 0)) { t.err = 'Type the body mass in Setup.'; t.pre = { K, Fo }; return; }
+    let bsp = A.set.bsp; if (!K.m.heel && bsp !== 'winter') { bsp = 'winter'; }
+    const R = solve(K, Fo, { mass, bsp, fc: A.set.fc, thr: A.set.thr });
+    let c0 = -1, c1 = -1; for (let i = 0; i < R.n; i++) if (R.on[i]) { if (c0 < 0) c0 = i; c1 = i; }
+    R.c0 = c0; R.c1 = c1; R.bspUsed = bsp; R.K = K; R.Fo = Fo;
+    t.out = R; t.pre = { K, Fo };
+  } catch (e) { t.err = e.message + '.'; }
+}
+const processAll = () => A.trials.forEach(process);
+
+// ---------- discrete results ----------
+const kg = () => (A.set.units === 'kg' ? +A.set.mass : 1);
+function win(R) { return A.set.win === 'all' ? [0, R.n - 1] : [R.c0, R.c1]; }
+function peak(y, i0, i1, sgn) { let b = -1, v = -Infinity; for (let i = i0; i <= i1; i++) { const q = sgn * y[i]; if (Number.isFinite(q) && q > v) { v = q; b = i; } } return b < 0 ? { v: NaN, i: -1 } : { v: sgn * v, i: b }; }
+function results(R) {
+  const [i0, i1] = [R.c0, R.c1], m = R.mass, pct = (i) => (i - i0) / (i1 - i0) * 100, rows = [];
+  const add = (grp, name, val, unit, how, extra) => rows.push(Object.assign({ grp, name, val, unit, how }, extra || {}));
+  const ct = R.tOff - R.tOn;
+  add('Stance', 'Contact time', ct, 's', 'Toe-off &minus; foot contact = ' + fx(R.tOff, 3) + ' &minus; ' + fx(R.tOn, 3) + ' = ' + fx(ct, 3) + ' s (force above ' + A.set.thr + ' N).');
+  const peakGRF = peak(R.grf.y, i0, i1, 1);
+  add('Stance', 'Peak vertical ground reaction force', peakGRF.v / (m * G), '× BW', fx(peakGRF.v, 0) + ' N &divide; (' + m + ' kg &times; 9.81) at ' + fx(pct(peakGRF.i), 0) + '% of stance (filtered at ' + R.fcForce + ' Hz, so lower than the raw peak).');
+  JOINTS.forEach((j) => {
+    const J = R.J[j], N = JN[j];
+    const ext = peak(J.M, i0, i1, 1), flx = peak(J.M, i0, i1, -1);
+    const posN = j === 'ankle' ? 'plantarflexor' : 'extensor', negN = j === 'ankle' ? 'dorsiflexor' : 'flexor';
+    add(N, 'Peak ' + posN + ' moment', ext.v / m, 'N·m/kg', fx(ext.v, 1) + ' N&middot;m &divide; ' + m + ' kg, at ' + fx(pct(ext.i), 0) + '% of stance.', { abs: ext.v, absU: 'N·m', at: pct(ext.i) });
+    add(N, 'Peak ' + negN + ' moment', flx.v < 0 ? -flx.v / m : 0, 'N·m/kg', flx.v < 0 ? fx(-flx.v, 1) + ' N&middot;m &divide; ' + m + ' kg, at ' + fx(pct(flx.i), 0) + '% of stance (shown as a positive number).' : 'The net moment never goes ' + negN + ' in stance.', { abs: -flx.v, absU: 'N·m', at: pct(flx.i) });
+    if (J.Pw) {
+      const gen = peak(J.Pw, i0, i1, 1), abs = peak(J.Pw, i0, i1, -1), W = work(J.Pw, i0, i1, R.dt);
+      add(N, 'Peak power generation', Math.max(0, gen.v) / m, 'W/kg', 'Biggest positive value of moment &times; angular velocity: ' + fx(gen.v, 0) + ' W at ' + fx(pct(gen.i), 0) + '% of stance.', { at: pct(gen.i) });
+      add(N, 'Peak power absorption', Math.max(0, -abs.v) / m, 'W/kg', 'Most negative value: ' + fx(abs.v, 0) + ' W at ' + fx(pct(abs.i), 0) + '% of stance (shown as a positive number).', { at: pct(abs.i) });
+      add(N, 'Positive work (generated)', W.pos / m, 'J/kg', 'Area under the positive parts of the power curve: ' + fx(W.pos, 1) + ' J.');
+      add(N, 'Negative work (absorbed)', -W.neg / m, 'J/kg', 'Area under the negative parts of the power curve: ' + fx(W.neg, 1) + ' J (shown as a positive number).');
+    } else add(N, 'Power and work', NaN, '', 'Needs pelvis (ASIS and PSIS) or shoulder markers, because hip power uses the thigh&rsquo;s angular velocity <em>relative to the pelvis</em>.');
+    if (J.ang) {
+      add(N, (j === 'ankle' ? 'Dorsiflexion' : 'Flexion') + ' at foot contact', J.ang[i0], '°', 'Joint angle at the first frame of stance.');
+      const pk = peak(J.ang, i0, i1, 1);
+      add(N, 'Peak ' + (j === 'ankle' ? 'dorsiflexion' : 'flexion') + ' in stance', pk.v, '°', 'At ' + fx(pct(pk.i), 0) + '% of stance.');
+    }
+  });
+  const sp = peak(R.support, i0, i1, 1);
+  add('Whole leg', 'Peak support moment', sp.v / m, 'N·m/kg', 'Ankle + knee + hip extensor moments (Winter, 1980): ' + fx(sp.v, 1) + ' N&middot;m at ' + fx(pct(sp.i), 0) + '% of stance.');
+  return rows;
+}
+
+// ---------- canvas helper ----------
+function canvasIn(el, h) {
+  el.classList.add('cwrap');
+  let cv = el.querySelector('canvas.cbase'), ov = el.querySelector('canvas.cover');
+  if (!cv) { cv = document.createElement('canvas'); cv.className = 'cbase'; ov = document.createElement('canvas'); ov.className = 'cover'; el.appendChild(cv); el.appendChild(ov); }
+  const w = Math.max(60, Math.floor(el.clientWidth)), dpr = Math.min(3, window.devicePixelRatio || 1);
+  [cv, ov].forEach((c) => { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; });
+  el.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const octx = ov.getContext('2d'); octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, w, h);
+  return { w, h, ctx, octx, ov };
+}
+function series(R, v, j) { // y values of a variable for a joint (or GRF), in display units
+  const s = kg();
+  if (v === 'M') return R.J[j].M.map((x) => x / s);
+  if (v === 'Ms') return R.J[j].Mstatic.map((x) => x / s);
+  if (v === 'P') return R.J[j].Pw ? R.J[j].Pw.map((x) => x / s) : null;
+  if (v === 'ang') return R.J[j].ang;
+  return null;
+}
+const unitOf = (v) => (v === 'M' ? (A.set.units === 'kg' ? 'N·m/kg' : 'N·m') : v === 'P' ? (A.set.units === 'kg' ? 'W/kg' : 'W') : v === 'ang' ? '°' : A.set.units === 'kg' ? '× BW' : 'N');
+const VNAME = { M: 'Net joint moment', P: 'Joint power', ang: 'Joint angle', grf: 'Ground reaction force' };
+const VSUB = { M: 'plantarflexor / extensor +', P: 'generation +, absorption −', ang: 'ankle dorsiflexion, knee and hip flexion +', grf: '' };
+
+// ---------- the main graph ----------
+let mainFr = null;
+function drawMain() {
+  const t = cur(), R = t && t.out; if (!R) return;
+  const el = $('mainChart'), c = canvasIn(el, Math.max(300, Math.min(400, el.clientWidth * 0.5)));
+  const g = canvasG(c.ctx, UI), v = A.set.mainVar, [w0, w1] = A.set.win === 'all' ? [0, R.n - 1] : [Math.max(0, R.c0 - Math.round(0.1 * R.K.fs)), Math.min(R.n - 1, R.c1 + Math.round(0.1 * R.K.fs))];
+  const x = R.t, S = [];
+  if (v === 'grf') { const s = A.set.units === 'kg' ? R.mass * G : 1; S.push({ y: R.grf.y.map((q) => q / s), c: '#1d4ed8', l: 'Vertical' }, { y: R.grf.x.map((q) => q / s), c: '#dc2626', l: 'Forwards (+) / backwards (−)' }); }
+  else JOINTS.forEach((j) => { const y = series(R, v, j); if (y) S.push({ y, c: JC[j], l: JN[j] }); if (v === 'M') S.push({ y: series(R, 'Ms', j), c: JC[j], l: '', dash: [5, 4], thin: true }); });
+  const vis = S.map((s) => ({ y: Array.from(s.y.slice(w0, w1 + 1)) }));
+  const yr = padRange(range(vis, 'y'), 0.08), xr = [x[w0], x[w1]];
+  const L = 64, T = 30, Wd = c.w - L - 14, H = c.h - T - 46;
+  const ax = axes(g, L, T, Wd, H, xr, yr, { grid: true, zero: true, xlab: 'Time (s)', ylab: VNAME[v] + ' (' + unitOf(v) + ')', fs: 12 });
+  g.rect(ax.sx(Math.max(xr[0], R.tOn)), T, ax.sx(Math.min(xr[1], R.tOff)) - ax.sx(Math.max(xr[0], R.tOn)), H, { fill: 'rgba(29,78,216,.06)' });
+  g.clip(L, T, Wd, H);
+  S.forEach((s) => line(g, x, s.y, ax.sx, ax.sy, { stroke: s.c, lw: s.thin ? 1.2 : 2.2, dash: s.dash, alpha: s.thin ? 0.75 : 1 }));
+  g.unclip();
+  let lx = L; S.filter((s) => s.l).forEach((s) => { g.path([lx, 14, lx + 18, 14], { stroke: s.c, lw: 3 }); g.text(s.l, lx + 23, 14, { size: 12, base: 'middle', bold: true, fill: '#1f2a33' }); lx += textW(s.l, 12, UI, true) + 44; });
+  if (v === 'M') { g.path([lx, 14, lx + 18, 14], { stroke: '#64748b', lw: 1.2, dash: [5, 4] }); g.text('GRF × moment arm only', lx + 23, 14, { size: 11.5, base: 'middle', fill: '#5b6770' }); }
+  g.text(VSUB[v], L + Wd, T + 12, { size: 11, anchor: 'end', fill: '#5b6770' });
+  mainFr = { ax, L, T, W: Wd, H, c, w0, w1 };
+  drawCursor();
+}
+function drawCursor() {
+  const t = cur(), R = t && t.out; if (!R || !mainFr) return;
+  const { ax, T, H, c } = mainFr, o = c.octx; o.clearRect(0, 0, c.w, c.h);
+  const i = Math.max(0, Math.min(R.n - 1, A.i)), X = ax.sx(R.t[i]);
+  o.strokeStyle = A.pinned ? '#111827' : '#64748b'; o.setLineDash(A.pinned ? [] : [4, 3]); o.beginPath(); o.moveTo(X, T); o.lineTo(X, T + H); o.stroke(); o.setLineDash([]);
+  drawStick(); readout(); if (A.tab === 'segment') renderSegment();
+  $('scrub').value = String(i);
+}
+function hookMain() {
+  const el = $('mainChart');
+  const at = (e) => { const t = cur(), R = t && t.out; if (!R || !mainFr) return -1; const r = el.getBoundingClientRect(), tt = mainFr.ax.xr[0] + (e.clientX - r.left - mainFr.L) / mainFr.W * (mainFr.ax.xr[1] - mainFr.ax.xr[0]); return Math.max(mainFr.w0, Math.min(mainFr.w1, Math.round(tt * R.K.fs))); };
+  el.addEventListener('mousemove', (e) => { if (A.pinned || A.playing) return; const i = at(e); if (i >= 0) { A.i = i; drawCursor(); } });
+  el.addEventListener('click', (e) => { const i = at(e); if (i < 0) return; A.pinned = !A.pinned || i !== A.i; A.i = i; drawCursor(); });
+  document.addEventListener('keydown', (e) => { if (!A.pinned || /input|select|textarea/i.test(e.target.tagName)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const R = cur() && cur().out; if (!R) return; A.i = Math.max(0, Math.min(R.n - 1, A.i + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1))); drawCursor(); e.preventDefault(); } });
+}
+// ---------- the leg (stick figure, ground reaction force, joint moments as arcs) ----------
+function drawStick() {
+  const t = cur(), R = t && t.out; if (!R) return;
+  const el = $('stick'), c = canvasIn(el, mainFr ? mainFr.c.h : 340), ctx = c.ctx, P = R.P, i = A.i;
+  const [w0, w1] = mainFr ? [mainFr.w0, mainFr.w1] : [R.c0, R.c1];
+  // world window: everything in the shown window, equal scale
+  let x0 = Infinity, x1 = -Infinity, y1 = -Infinity; const fl = R.grf.floor;
+  ['hip', 'knee', 'ankle', 'heel', 'toe', 'asis', 'psis', 'shoulder'].forEach((k) => { const p = P[k]; if (!p) return; for (let q = w0; q <= w1; q++) { x0 = Math.min(x0, p.x[q]); x1 = Math.max(x1, p.x[q]); y1 = Math.max(y1, p.y[q]); } });
+  const y0 = fl - 0.08; y1 += 0.12; x0 -= 0.15; x1 += 0.15;
+  const sc = Math.min((c.w - 16) / (x1 - x0), (c.h - 16) / (y1 - y0)), ox = (c.w - (x1 - x0) * sc) / 2, oy = c.h - 8;
+  const X = (x) => ox + (x - x0) * sc, Y = (y) => oy - (y - y0) * sc;
+  // floor and plate
+  ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, Y(fl), c.w, c.h - Y(fl));
+  const cpAll = []; for (let q = R.c0; q <= R.c1; q++) if (Number.isFinite(R.grf.cop[q])) cpAll.push(R.grf.cop[q]);
+  if (cpAll.length) { const a = Math.min(...cpAll) - 0.1, b = Math.max(...cpAll) + 0.1; ctx.fillStyle = '#94a3b8'; ctx.fillRect(X(a), Y(fl) - 1, (b - a) * sc, 5); }
+  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, Y(fl)); ctx.lineTo(c.w, Y(fl)); ctx.stroke();
+  // ghost trail of the foot
+  ctx.globalAlpha = 0.18; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+  for (let q = w0; q <= w1; q += Math.max(1, Math.round((w1 - w0) / 12))) { ctx.beginPath(); ['hip', 'knee', 'ankle', P.heel ? 'heel' : 'ankle', 'toe', 'ankle'].forEach((k, j) => { const p = P[k]; if (j) ctx.lineTo(X(p.x[q]), Y(p.y[q])); else ctx.moveTo(X(p.x[q]), Y(p.y[q])); }); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // segments
+  const seg = (a, b, col, w) => { if (!P[a] || !P[b]) return; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(P[a].x[i]), Y(P[a].y[i])); ctx.lineTo(X(P[b].x[i]), Y(P[b].y[i])); ctx.stroke(); };
+  seg('hip', 'shoulder', '#94a3b8', 5); seg('asis', 'psis', '#94a3b8', 5);
+  seg('hip', 'knee', '#334155', 7); seg('knee', 'ankle', '#334155', 6);
+  if (P.heel) { seg('ankle', 'heel', '#334155', 5); seg('heel', 'toe', '#334155', 5); } seg('ankle', 'toe', '#334155', 5);
+  // centres of mass
+  Object.values(R.seg).forEach((s) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(s.cm.x[i]), Y(s.cm.y[i]), 4, 0, 7); ctx.fill(); ctx.stroke(); });
+  // joint moments as arcs: size by magnitude, arrow shows the way the moment turns the segment below
+  JOINTS.forEach((j) => {
+    const p = P[j]; const M = R.J[j].M[i]; if (!Number.isFinite(M)) return;
+    const onDist = j === 'knee' ? M : -M; // anticlockwise moment on the segment below the joint
+    const r = Math.max(6, Math.min(60, Math.sqrt(Math.abs(M) / R.mass) * 30)), cx = X(p.x[i]), cy = Y(p.y[i]);
+    ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.5; ctx.beginPath();
+    const a0 = -Math.PI * 0.15, a1 = Math.PI * 1.15; ctx.arc(cx, cy, r, a0, a1, false); ctx.stroke();
+    // arrow head: anticlockwise on screen = increasing angle in canvas is clockwise, so flip
+    const end = onDist > 0 ? a0 : a1, dir = onDist > 0 ? -1 : 1; const ex = cx + r * Math.cos(end), ey = cy + r * Math.sin(end);
+    const tx = -Math.sin(end) * dir, ty = Math.cos(end) * dir; ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.moveTo(ex + tx * 9, ey + ty * 9); ctx.lineTo(ex - ty * 5, ey + tx * 5); ctx.lineTo(ex + ty * 5, ey - tx * 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.fill();
+  });
+  // ground reaction force from the centre of pressure (1 body weight = 0.5 m)
+  if (R.on[i] && Number.isFinite(R.grf.cop[i])) {
+    const bx = X(R.grf.cop[i]), by = Y(fl), k = 0.5 / (R.mass * G) * sc, ex = bx + R.grf.x[i] * k, ey = by - R.grf.y[i] * k;
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
+    const an = Math.atan2(ey - by, ex - bx); ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 11 * Math.cos(an - 0.4), ey - 11 * Math.sin(an - 0.4)); ctx.lineTo(ex - 11 * Math.cos(an + 0.4), ey - 11 * Math.sin(an + 0.4)); ctx.closePath(); ctx.fill();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(220,38,38,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx, by); const L = 3; ctx.lineTo(bx + (ex - bx) * L, by + (ey - by) * L); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#334155'; ctx.font = '600 12px ' + UI; ctx.fillText(fx(R.t[i], 3) + ' s' + (R.on[i] ? ', ' + fx((i - R.c0) / (R.c1 - R.c0) * 100, 0) + '% of stance' : (i < R.c0 ? ', before contact' : ', after toe-off')), 8, 18);
+}
+function readout() {
+  const t = cur(), R = t && t.out; if (!R) { $('readout').innerHTML = ''; return; }
+  const i = A.i, s = kg(), u = unitOf('M'), up = unitOf('P');
+  $('readout').innerHTML = '<span class="muted">' + fx(R.t[i], 3) + ' s</span> &nbsp; ' + JOINTS.map((j) => '<span style="color:' + JC[j] + '">' + JN[j] + '</span> ' + fx(R.J[j].M[i] / s, 2) + ' ' + u + (R.J[j].Pw ? ', ' + fx(R.J[j].Pw[i] / s, 2) + ' ' + up : '') + (R.J[j].ang ? ', ' + fx(R.J[j].ang[i], 0) + '&deg;' : '')).join(' &nbsp;|&nbsp; ')
+    + (R.on[i] ? ' &nbsp;|&nbsp; GRF ' + fx(R.grf.y[i] / (R.mass * G), 2) + ' BW up, ' + fx(R.grf.x[i] / (R.mass * G), 2) + ' BW forwards' : '');
+}
+function keyStats() {
+  const t = cur(), R = t && t.out; if (!R) { $('keyStats').innerHTML = ''; return; }
+  const rows = results(R), pick = (g, n) => rows.find((r) => r.grp === g && r.name === n);
+  const S = [['Ankle', 'Peak plantarflexor moment'], ['Knee', 'Peak extensor moment'], ['Hip', 'Peak extensor moment'], ['Ankle', 'Peak power generation'], ['Knee', 'Peak power absorption'], ['Stance', 'Contact time']];
+  $('keyStats').innerHTML = S.map(([g, n]) => { const r = pick(g, n); return r ? '<div class="stat"><span>' + g + ': ' + n.replace('Peak ', 'peak ') + '</span><strong>' + fx(r.val, r.unit === 's' ? 3 : 2) + '</strong> <small style="display:inline">' + r.unit + '</small></div>' : ''; }).join('');
+}
+
+// ---------- session table and trial bar ----------
+function renderSession() {
+  const T = A.trials;
+  $('sesCount').textContent = T.length ? '(' + T.length + ' trial' + (T.length > 1 ? 's' : '') + ')' : '';
+  if (!T.length) { $('sesTab').innerHTML = '<tbody><tr><td class="muted">No trials yet.</td></tr></tbody>'; return; }
+  let h = '<thead><tr><th>#</th><th>Markers</th><th>Force</th><th>Participant</th><th>Condition</th><th>Trial</th><th>Status</th><th></th></tr></thead><tbody>';
+  T.forEach((t, k) => {
+    h += '<tr' + (k === A.cur ? ' class="cur"' : '') + '><td>' + (k + 1) + '</td><td class="small">' + (t.kin ? esc(t.kin.name) : '<label class="btn small ghost filebtn">Add<input type="file" data-addk="' + k + '" data-kind="kin"></label>') + '</td><td class="small">' + (t.frc ? esc(t.frc.name) : '<label class="btn small ghost filebtn">Add<input type="file" data-addk="' + k + '" data-kind="frc"></label>') + '</td>'
+      + ['athlete', 'condition', 'trial'].map((f) => '<td><input type="text" class="mini" data-k="' + k + '" data-f="' + f + '" value="' + esc(t.labels[f] || '') + '"' + (f === 'trial' ? ' style="width:3.5rem"' : '') + '></td>').join('')
+      + '<td class="small">' + (t.out ? '<span style="color:var(--good)">&#10003; ready</span>' : '<span class="bad">' + esc(t.err || '') + '</span>') + '</td><td><button class="btn small ghost" data-open="' + k + '">Open</button> <button class="btn small ghost" data-del="' + k + '" title="Remove">&times;</button></td></tr>';
+  });
+  $('sesTab').innerHTML = h + '</tbody>';
+  $('sesTab').querySelectorAll('[data-f]').forEach((el) => el.addEventListener('change', function () { T[+this.dataset.k].labels[this.dataset.f] = this.value; renderTrialBar(); if (A.tab === 'compare') renderCompare(); }));
+  $('sesTab').querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { A.cur = +b.dataset.open; A.i = cur().out ? cur().out.c0 : 0; refreshAll(); }));
+  $('sesTab').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { T.splice(+b.dataset.del, 1); A.cur = Math.min(A.cur, T.length - 1); refreshAll(); }));
+  $('sesTab').querySelectorAll('[data-addk]').forEach((inp) => inp.addEventListener('change', async function () { const f = this.files[0]; if (!f) return; const t = T[+this.dataset.addk], txt = await f.text(); try { if (this.dataset.kind === 'kin') { t.kin = { name: f.name, text: txt, P: parseKinematics(txt, f.name) }; t.map = guessRoles(Object.keys(t.kin.P.markers)); } else { const P = parseForce(txt, f.name); t.frc = { name: f.name, text: txt, P }; t.fm.plate = 'auto'; t.fm.up = -1; t.fm.fwd = -1; t.fm.cop = -1; } } catch (e) { status('<span class="bad">' + esc(f.name) + ': ' + esc(e.message) + '</span>'); } process(t); A.cur = +this.dataset.addk; refreshAll(); }));
+}
+function renderTrialBar() {
+  const el = $('trialBar'), T = A.trials; if (T.length < 2) { el.innerHTML = ''; return; }
+  const k = A.cur;
+  el.innerHTML = '<div class="tb-row"><span class="tb-lab">Trial</span><button type="button" class="btn small ghost" id="tbPrev"' + (k > 0 ? '' : ' disabled') + '>&lsaquo;</button><select id="tbSel" class="mini">' + T.map((t, i) => '<option value="' + i + '"' + (i === k ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(trialLabel(t)) + '</option>').join('') + '</select><button type="button" class="btn small ghost" id="tbNext"' + (k < T.length - 1 ? '' : ' disabled') + '>&rsaquo;</button><span class="muted small">' + (k + 1) + ' of ' + T.length + '</span></div>';
+  const go = (j) => { A.cur = j; A.i = cur().out ? cur().out.c0 : 0; refreshAll(); };
+  $('tbSel').addEventListener('change', function () { go(+this.value); });
+  $('tbPrev').addEventListener('click', () => go(k - 1)); $('tbNext').addEventListener('click', () => go(k + 1));
+}
+
+// ---------- setup ----------
+function renderSetup() {
+  const t = cur(), S = A.set;
+  $('mass').value = S.mass; $('bsp').value = S.bsp; $('fc').value = S.fc; $('thr').value = S.thr; $('units').value = S.units; $('mainVar').value = S.mainVar; $('win').value = S.win;
+  const B = BSP[t && t.out ? t.out.bspUsed : S.bsp];
+  $('bspInfo').innerHTML = 'Foot ' + (B.foot.m * 100).toFixed(2) + '%, shank ' + (B.shank.m * 100).toFixed(2) + '%, thigh ' + (B.thigh.m * 100).toFixed(2) + '% of body mass' + (t && t.out ? ' (' + fx(t.out.seg.foot.m, 2) + ', ' + fx(t.out.seg.shank.m, 2) + ' and ' + fx(t.out.seg.thigh.m, 2) + ' kg)' : '') + '.' + (t && t.out && t.out.bspUsed !== S.bsp ? ' <span class="bad">No heel marker, so Dempster (Winter) parameters are used: their foot runs from the ankle to the toe.</span>' : '');
+  if (!t || !t.kin) { $('mapBox').innerHTML = '<p class="muted">Add a marker file.</p>'; $('axBox').innerHTML = ''; }
+  else {
+    const names = Object.keys(t.kin.P.markers);
+    $('mapBox').innerHTML = '<table class="maptab">' + ROLES.map(([k, l]) => '<tr><td>' + l + '</td><td><select class="mini" data-role="' + k + '"><option value="">&ndash; none &ndash;</option>' + names.map((n) => '<option' + (t.map[k] === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></td></tr>').join('') + '</table>'
+      + '<p class="muted small">' + esc(t.kin.P.note || (names.length + ' markers, ' + fx(t.kin.P.fs, 0) + ' Hz')) + (t.kin.P.units !== 'm' ? ', units ' + esc(t.kin.P.units) : '') + '.</p>';
+    $('mapBox').querySelectorAll('[data-role]').forEach((s) => s.addEventListener('change', function () { t.map[this.dataset.role] = this.value; recompute(); }));
+    const I = t.info || {};
+    $('axBox').innerHTML = (t.kin.P.dims === 3 ? '<div class="row"><div><label>Forwards axis</label><select class="mini" id="axF">' + ['auto', 'x', 'y', 'z'].map((a) => '<option value="' + a + '"' + (t.ax.fwd === a ? ' selected' : '') + '>' + (a === 'auto' ? 'From the data' + (I.fwd ? ' (' + I.fwd.toUpperCase() + ')' : '') : a.toUpperCase()) + '</option>').join('') + '</select></div><div><label>Up axis</label><select class="mini" id="axU">' + ['auto', 'x', 'y', 'z'].map((a) => '<option value="' + a + '"' + (t.ax.up === a ? ' selected' : '') + '>' + (a === 'auto' ? 'From the data' + (I.up ? ' (' + I.up.toUpperCase() + ')' : '') : a.toUpperCase()) + '</option>').join('') + '</select></div></div>' : '<p class="muted" style="margin:.2rem 0">2D markers: x forwards, y up.</p>')
+      + (I.notes && I.notes.length ? '<ul class="small">' + I.notes.map((n) => '<li>' + n + '</li>').join('') + '</ul>' : '');
+    if ($('axF')) { $('axF').addEventListener('change', function () { t.ax.fwd = this.value; recompute(); }); $('axU').addEventListener('change', function () { t.ax.up = this.value; recompute(); }); }
+  }
+  if (!t || !t.frc) $('forceBox').innerHTML = '<p class="muted">Add a force file.</p>';
+  else {
+    const C = t.frc.P.cols, I = t.info || {}, opt = (sel) => C.map((c, j) => '<option value="' + j + '"' + (j === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+    const PL = t.frc.P.plates || [];
+    $('forceBox').innerHTML = (PL.length > 1 ? '<div class="row"><div><label>Force plate</label><select class="mini" id="fmPlate"><option value="auto">The one under this foot' + (I.plate !== undefined ? ' (plate ' + esc(I.plate) + ')' : '') + '</option>' + PL.map((q) => '<option value="' + esc(q.id) + '"' + (String(t.fm.plate) === String(q.id) ? ' selected' : '') + '>Plate ' + esc(q.id) + ' (peak ' + Math.round(q.max) + ' N)</option>').join('') + '</select></div></div>' : '') + '<div class="row"><div><label>Vertical force</label><select class="mini" data-fm="up">' + opt(I.upC !== undefined ? I.upC : t.fm.up) + '</select></div><div><label>Forwards&ndash;backwards force</label><select class="mini" data-fm="fwd"><option value="-1">From the data</option>' + opt(t.fm.fwd >= 0 ? t.fm.fwd : -2) + '</select></div><div><label>Its centre of pressure</label><select class="mini" data-fm="cop"><option value="-1">From the data</option>' + opt(t.fm.cop >= 0 ? t.fm.cop : -2) + '</select></div></div>'
+      + '<div class="row"><div><label>Force direction</label><select class="mini" data-fs="sF"><option value="auto">From the hip&rsquo;s acceleration' + (I.sF ? (I.sF > 0 ? ' (as recorded)' : ' (flipped)') : '') + '</option><option value="1">As recorded</option><option value="-1">Flipped</option></select></div><div><label>Centre of pressure direction</label><select class="mini" data-fs="sC"><option value="auto">So it sits under the foot' + (I.sC ? (I.sC > 0 ? ' (as recorded)' : ' (flipped)') : '') + '</option><option value="1">As recorded</option><option value="-1">Flipped</option></select></div></div>'
+      + '<p class="muted small">' + C.length + ' force columns, ' + fx(t.frc.P.fs, 0) + ' Hz' + (t.frc.P.note ? '. ' + esc(t.frc.P.note) : '') + (I.fwdC !== undefined ? '. Using <strong>' + esc(C[I.fwdC].name) + '</strong> (forwards), <strong>' + esc(C[I.upC].name) + '</strong> (vertical) and <strong>' + esc(C[I.copC].name) + '</strong> (centre of pressure).' : '') + '</p>';
+    $('forceBox').querySelector('[data-fs="sF"]').value = String(t.fm.sF); $('forceBox').querySelector('[data-fs="sC"]').value = String(t.fm.sC);
+    $('forceBox').querySelectorAll('[data-fm]').forEach((s) => s.addEventListener('change', function () { if (t.fm.plate === 'auto') t.fm.plate = I.plate; t.fm[this.dataset.fm] = +this.value; recompute(); }));
+    if ($('fmPlate')) $('fmPlate').addEventListener('change', function () { t.fm.plate = this.value; t.fm.up = -1; t.fm.fwd = -1; t.fm.cop = -1; recompute(); });
+    $('forceBox').querySelectorAll('[data-fs]').forEach((s) => s.addEventListener('change', function () { t.fm[this.dataset.fs] = this.value === 'auto' ? 'auto' : +this.value; recompute(); }));
+  }
+  if (t) { $('copX').value = t.copX; $('copY').value = t.copY; $('syncMode').value = t.sync.mode; $('syncFrame').value = t.sync.frame; $('syncFrameWrap').classList.toggle('hide', t.sync.mode !== 'contact'); }
+  renderCheck();
+}
+function renderCheck() {
+  const t = cur(), el = $('checkBox');
+  if (!t || !t.info) { el.innerHTML = '<p class="muted">Shown once both files are in.</p>'; return; }
+  const I = t.info, ok = (b) => (b ? '<span style="color:var(--good)">&#10003;</span>' : '<span class="bad">&#9888;</span>');
+  let h = '<ul class="checks">';
+  h += '<li>' + ok(I.copOut <= 0.1) + ' At mid-stance the centre of pressure is at x = ' + fx(I.copMid, 3) + ' m; the foot runs from ' + fx(Math.min(I.heelX, I.toeX), 3) + ' (heel) to ' + fx(Math.max(I.heelX, I.toeX), 3) + ' m (toe)' + (I.copOut > 0 ? ': ' + fx(I.copOut * 100, 0) + ' cm outside it (more than 5 cm past the heel or toe).' : '. It sits under the foot.') + '</li>';
+  if (Number.isFinite(I.prog)) h += '<li>' + ok(I.prog > -0.02) + ' From 20% to 80% of stance the centre of pressure moves ' + fx(Math.abs(I.prog) * 100, 0) + ' cm ' + (I.prog >= 0 ? 'forwards (heel towards toe, as expected for walking, running and landing).' : 'backwards: unusual, so check its direction.') + '</li>';
+  if (Number.isFinite(I.r)) h += '<li>' + ok(I.r > 0.3) + ' Forwards force against the hip&rsquo;s forwards acceleration: r = ' + fx(I.r, 2) + (I.r > 0.3 ? ' (they agree, so the force acts on the person in the right direction).' : ' (weak or negative: check the force direction).') + '</li>';
+  if (t.sync.mode === 'contact') h += '<li>Force moved by ' + fx(I.offset, 3) + ' s to line up with marker frame ' + esc(t.sync.frame) + '.</li>';
+  (I.warn || []).forEach((w) => { h += '<li><span class="bad">&#9888;</span> ' + w + '</li>'; });
+  h += '</ul><p class="muted small">Then play the trial: the red arrow (the ground reaction force) should start under the heel at foot contact and leave from the toe.</p>';
+  el.innerHTML = h;
+}
+function recompute() { const t = cur(); if (t) process(t); refreshAll(true); }
+$('mass').addEventListener('change', function () { A.set.mass = +this.value || ''; processAll(); refreshAll(true); });
+$('bsp').addEventListener('change', function () { A.set.bsp = this.value; saveSet(); processAll(); refreshAll(true); });
+$('fc').addEventListener('change', function () { A.set.fc = Math.max(1, +this.value || 6); saveSet(); processAll(); refreshAll(true); });
+$('fcPre').addEventListener('change', function () { if (!this.value) return; A.set.fc = +this.value; this.value = ''; saveSet(); processAll(); refreshAll(true); });
+$('thr').addEventListener('change', function () { A.set.thr = Math.max(1, +this.value || 20); saveSet(); processAll(); refreshAll(true); });
+$('copX').addEventListener('change', function () { const t = cur(); if (t) { t.copX = +this.value || 0; recompute(); } });
+$('copY').addEventListener('change', function () { const t = cur(); if (t) { t.copY = +this.value || 0; recompute(); } });
+$('syncMode').addEventListener('change', function () { const t = cur(); if (t) { t.sync.mode = this.value; recompute(); } });
+$('syncFrame').addEventListener('change', function () { const t = cur(); if (t) { t.sync.frame = this.value; recompute(); } });
+$('units').addEventListener('change', function () { A.set.units = this.value; saveSet(); refreshAll(true); });
+$('mainVar').addEventListener('change', function () { A.set.mainVar = this.value; saveSet(); drawMain(); });
+$('win').addEventListener('change', function () { A.set.win = this.value; saveSet(); refreshAll(true); });
+
+// ---------- events ----------
+function renderEvents() {
+  const t = cur(), R = t && t.out;
+  if (!R) { $('evTab').innerHTML = '<tbody><tr><td class="muted">Needs a trial with both files.</td></tr></tbody>'; return; }
+  $('evTab').innerHTML = '<thead><tr><th>Event</th><th>Time (s)</th><th>Marker frame</th><th></th></tr></thead><tbody>'
+    + [['Foot contact', R.tOn, R.c0], ['Toe-off', R.tOff, R.c1]].map(([n, tt, f]) => '<tr><td>' + n + '</td><td class="num">' + fx(tt, 3) + '</td><td class="num">' + f + '</td><td><button class="btn small ghost" data-go="' + f + '">Show</button></td></tr>').join('')
+    + '<tr><td>Stance</td><td class="num">' + fx(R.tOff - R.tOn, 3) + ' s</td><td class="num">' + (R.c1 - R.c0 + 1) + ' frames</td><td></td></tr></tbody>';
+  $('evTab').querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { A.i = +b.dataset.go; A.pinned = true; drawCursor(); }));
+}
+
+// ---------- results ----------
+function renderResults() {
+  const t = cur(), R = t && t.out;
+  if (!R) { $('resTab').innerHTML = '<p class="muted">' + esc(t ? t.err : 'Add a trial.') + '</p>'; $('curveGrid').innerHTML = ''; return; }
+  const rows = results(R); let h = '<table class="restab"><thead><tr><th>Result</th><th class="num">Value</th><th>Units</th><th></th></tr></thead><tbody>', grp = '';
+  rows.forEach((r, k) => {
+    if (r.grp !== grp) { grp = r.grp; h += '<tr class="grp"><td colspan="4"><span class="sw" style="background:' + (JC[grp.toLowerCase()] || '#475569') + '"></span>' + esc(grp) + '</td></tr>'; }
+    h += '<tr><td>' + esc(r.name) + '</td><td class="num"><strong>' + fx(r.val, r.unit === 's' ? 3 : r.unit === '°' ? 1 : 2) + '</strong></td><td>' + esc(r.unit) + '</td><td><button class="btn small ghost" data-how="' + k + '">&#9432; How?</button></td></tr><tr class="how hide" id="how' + k + '"><td colspan="4">' + r.how + '</td></tr>';
+  });
+  $('resTab').innerHTML = h + '</tbody></table>';
+  $('resTab').querySelectorAll('[data-how]').forEach((b) => b.addEventListener('click', () => $('how' + b.dataset.how).classList.toggle('hide')));
+  // curve grid: rows angle, moment, power; columns ankle, knee, hip
+  const el = $('curveGrid'); el.innerHTML = '';
+  ['ang', 'M', 'P'].forEach((v) => JOINTS.forEach((j) => { const d = document.createElement('div'); d.className = 'cbox'; el.appendChild(d); smallCurve(d, R, v, j); }));
+}
+function norm101(R, y) { const out = new Float64Array(101), i0 = R.c0, i1 = R.c1; for (let p = 0; p <= 100; p++) { const q = i0 + (i1 - i0) * p / 100, a = Math.floor(q), f = q - a; out[p] = a + 1 <= i1 ? y[a] + (y[a + 1] - y[a]) * f : y[i1]; } return out; }
+const PCT = Float64Array.from({ length: 101 }, (_, i) => i);
+function smallCurve(el, R, v, j, sets) {
+  const c = canvasIn(el, 200), g = canvasG(c.ctx, UI);
+  const L = 52, T = 24, W = c.w - L - 10, H = c.h - T - 38;
+  let lines = [];
+  if (sets) lines = sets;
+  else { const y = series(R, v, j); if (!y) { g.text(JN[j] + ' ' + (v === 'P' ? 'power' : 'angle') + ': needs pelvis or shoulder markers', 8, 40, { size: 12, fill: '#5b6770' }); return; } lines.push({ y: norm101(R, y), c: JC[j], lw: 2.2 }); if (v === 'M') lines.push({ y: norm101(R, series(R, 'Ms', j)), c: JC[j], lw: 1.2, dash: [5, 4] }); }
+  const yr = padRange(range(lines.map((l) => ({ y: l.y, lo: l.lo, hi: l.hi })), 'y', true), 0.1);
+  const ax = axes(g, L, T, W, H, [0, 100], yr, { grid: true, zero: true, xlab: '% of stance', fs: 11 });
+  lines.forEach((l) => { if (l.lo) band(g, PCT, l.lo, l.hi, ax.sx, ax.sy, { fill: l.c, alpha: 0.15 }); });
+  lines.forEach((l) => line(g, PCT, l.y, ax.sx, ax.sy, { stroke: l.c, lw: l.lw || 2, dash: l.dash }));
+  g.text(JN[j] + ' ' + (v === 'M' ? 'moment' : v === 'P' ? 'power' : 'angle') + ' (' + unitOf(v) + ')', L, 14, { size: 12, bold: true, fill: '#1f2a33' });
+}
+
+// ---------- compare ----------
+function groups() { const G0 = {}; A.trials.forEach((t) => { if (!t.out) return; const k = t.labels.condition || 'No condition'; (G0[k] = G0[k] || []).push(t); }); return G0; }
+function renderCompare() {
+  const ok = A.trials.filter((t) => t.out);
+  $('cmpMsg').innerHTML = ok.length ? ok.length + ' trial' + (ok.length > 1 ? 's' : '') + ' ready. Trials with the same <strong>condition</strong> (in Your files) are averaged together.' : 'Add trials (with both files) to compare them.';
+  $('cmpBody').classList.toggle('hide', !ok.length); if (!ok.length) return;
+  const v = $('cmpVar').value, each = $('cmpShow').value === 'each', G0 = groups(), keys = Object.keys(G0), el = $('cmpGrid'); el.innerHTML = '';
+  JOINTS.forEach((j) => {
+    const d = document.createElement('div'); d.className = 'cbox'; el.appendChild(d);
+    const sets = [];
+    keys.forEach((k, gi) => {
+      const C = G0[k].map((t) => { const y = series(t.out, v, j); return y ? norm101(t.out, y) : null; }).filter(Boolean); if (!C.length) return;
+      if (each) C.forEach((y) => sets.push({ y, c: PAL[gi % PAL.length], lw: 1.4 }));
+      else { const m = new Float64Array(101), lo = new Float64Array(101), hi = new Float64Array(101); for (let p = 0; p <= 100; p++) { const a = C.map((y) => y[p]), mu = a.reduce((s, q) => s + q, 0) / a.length, sd = a.length > 1 ? Math.sqrt(a.reduce((s, q) => s + (q - mu) ** 2, 0) / (a.length - 1)) : 0; m[p] = mu; lo[p] = mu - sd; hi[p] = mu + sd; } sets.push({ y: m, lo, hi, c: PAL[gi % PAL.length], lw: 2.2 }); }
+    });
+    if (sets.length) smallCurve(d, null, v, j, sets);
+  });
+  const key = document.createElement('div'); key.className = 'cmpkey'; key.innerHTML = keys.map((k, gi) => '<span><i style="background:' + PAL[gi % PAL.length] + '"></i>' + esc(k) + ' (' + G0[k].length + ')</span>').join(''); el.appendChild(key);
+  // table
+  const R0 = results(ok[0].out), names = R0.filter((r) => Number.isFinite(r.val) || r.unit).map((r) => r.grp + '|' + r.name);
+  let h = '<table class="restab"><thead><tr><th>Result</th><th>Units</th>' + keys.map((k) => '<th class="num">' + esc(k) + '</th>').join('') + '</tr></thead><tbody>';
+  names.forEach((nm) => {
+    const [grp, n] = nm.split('|'), unit = (R0.find((r) => r.grp === grp && r.name === n) || {}).unit || '';
+    if (!unit) return;
+    h += '<tr><td>' + esc(grp) + ': ' + esc(n.charAt(0).toLowerCase() + n.slice(1)) + '</td><td>' + esc(unit) + '</td>' + keys.map((k) => { const a = G0[k].map((t) => (results(t.out).find((r) => r.grp === grp && r.name === n) || {}).val).filter(Number.isFinite); if (!a.length) return '<td class="num">–</td>'; const mu = a.reduce((s, q) => s + q, 0) / a.length, sd = a.length > 1 ? Math.sqrt(a.reduce((s, q) => s + (q - mu) ** 2, 0) / (a.length - 1)) : NaN, d = unit === 's' ? 3 : unit === '°' ? 1 : 2; return '<td class="num">' + fx(mu, d) + (Number.isFinite(sd) ? ' <span class="muted small">&plusmn; ' + fx(sd, d) + '</span>' : '') + '</td>'; }).join('') + '</tr>';
+  });
+  $('cmpTab').innerHTML = h + '</tbody></table><p class="muted small">Mean &plusmn; SD of the trials in each condition.</p>';
+}
+$('cmpVar').addEventListener('change', renderCompare); $('cmpShow').addEventListener('change', renderCompare);
+$('cmpCsv').addEventListener('click', () => {
+  const ok = A.trials.filter((t) => t.out); if (!ok.length) return;
+  const rows = [['participant', 'condition', 'trial', 'file', 'group', 'result', 'value', 'unit']];
+  ok.forEach((t) => results(t.out).forEach((r) => rows.push([t.labels.athlete, t.labels.condition, t.labels.trial, t.kin.name, r.grp, r.name, Number.isFinite(r.val) ? +r.val.toFixed(4) : '', r.unit])));
+  download('joint_moments_session_results.csv', toCsv(rows));
+});
+$('cmpNorm').addEventListener('click', () => {
+  const ok = A.trials.filter((t) => t.out); if (!ok.length) return;
+  const head = ['percent_stance'], cols = [];
+  ok.forEach((t) => JOINTS.forEach((j) => ['ang', 'M', 'P'].forEach((v) => { const y = series(t.out, v, j); if (!y) return; head.push(safe(trialLabel(t)) + '_' + j + '_' + (v === 'ang' ? 'angle_deg' : v === 'M' ? 'moment_' + safe(unitOf('M')) : 'power_' + safe(unitOf('P')))); cols.push(norm101(t.out, y)); })));
+  const rows = [head]; for (let p = 0; p <= 100; p++) rows.push([p].concat(cols.map((c) => +c[p].toFixed(4))));
+  download('joint_moments_session_curves.csv', toCsv(rows));
+});
+
+// ---------- figure ----------
+function figureDraw(g, Wd, Hd, font, fsz) {
+  const rowsV = $('fgRows').value.split(','), cond = $('fgWhat').value === 'cond', stat = $('fgStatic').value === '1';
+  const t = cur(), R = t && t.out, G0 = groups(), keys = Object.keys(G0);
+  const lp = 70, top = 34 + (cond ? fsz * 1.6 : 0), cw = (Wd - lp - 20) / 3, rh = (Hd - top - 10) / rowsV.length;
+  g.rect(0, 0, Wd, Hd, { fill: '#ffffff' });
+  if (cond) { let x = lp; keys.forEach((k, gi) => { g.path([x, 18, x + 22, 18], { stroke: PAL[gi % PAL.length], lw: 3 }); g.text(k, x + 28, 18, { size: fsz * 0.95, base: 'middle', fill: '#111827' }); x += textW(k, fsz * 0.95, font) + 60; }); }
+  rowsV.forEach((v, ri) => JOINTS.forEach((j, ci) => {
+    const X = lp + ci * cw + (ci ? 18 : 0), Y = top + ri * rh, W = cw - 26, H = rh - fsz * 3.2;
+    let sets = [];
+    if (cond) keys.forEach((k, gi) => { const C = G0[k].map((q) => { const y = series(q.out, v, j); return y ? norm101(q.out, y) : null; }).filter(Boolean); if (!C.length) return; const m = new Float64Array(101), lo = new Float64Array(101), hi = new Float64Array(101); for (let p = 0; p <= 100; p++) { const a = C.map((y) => y[p]), mu = a.reduce((s, q) => s + q, 0) / a.length, sd = a.length > 1 ? Math.sqrt(a.reduce((s, q) => s + (q - mu) ** 2, 0) / (a.length - 1)) : 0; m[p] = mu; lo[p] = mu - sd; hi[p] = mu + sd; } sets.push({ y: m, lo, hi, c: PAL[gi % PAL.length], lw: 2 }); });
+    else if (R) { const y = series(R, v, j); if (y) { sets.push({ y: norm101(R, y), c: '#111827', lw: 2 }); if (stat && v === 'M') sets.push({ y: norm101(R, series(R, 'Ms', j)), c: '#6b7280', lw: 1.3, dash: [6, 4] }); } }
+    if (!sets.length) { g.text('needs pelvis or shoulder markers', X + 8, Y + H / 2, { size: fsz * 0.85, fill: '#6b7280' }); return; }
+    const yr = padRange(range(sets.map((s) => ({ y: s.y, lo: s.lo, hi: s.hi })), 'y', true), 0.08);
+    const ax = axes(g, X, Y + fsz * 1.4, W, H, [0, 100], yr, { zero: true, fs: fsz, xlab: ri === rowsV.length - 1 ? '% of stance' : '', ylab: ci === 0 ? (v === 'M' ? 'Moment' : v === 'P' ? 'Power' : 'Angle') + ' (' + unitOf(v) + ')' : '' });
+    sets.forEach((s) => { if (s.lo) band(g, PCT, s.lo, s.hi, ax.sx, ax.sy, { fill: s.c, alpha: 0.18 }); });
+    sets.forEach((s) => line(g, PCT, s.y, ax.sx, ax.sy, { stroke: s.c, lw: s.lw, dash: s.dash }));
+    if (ri === 0) g.text(JN[j], X + W / 2, Y + fsz * 0.6, { size: fsz * 1.05, bold: true, anchor: 'middle', fill: '#111827' });
+  }));
+}
+function renderFigure() {
+  const el = $('figBox'), w = Math.max(600, el.clientWidth || 900), rowsN = $('fgRows').value.split(',').length, h = 70 + rowsN * 230;
+  el.innerHTML = '<canvas></canvas>'; const cv = el.querySelector('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.width = '100%'; cv.style.maxWidth = w + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); figureDraw(canvasG(ctx, FONTS[$('fgFont').value]), w, h, FONTS[$('fgFont').value], +$('fgSize').value);
+  const cond = $('fgWhat').value === 'cond', t = cur(), R = t && t.out, v = $('fgRows').value;
+  $('fgCap').value = 'Figure X. ' + (v.includes('ang') ? 'Joint angles, net' : 'Net') + ' joint moments' + (v.includes('P') ? ' and powers' : '') + ' at the ankle, knee and hip over stance (0% = foot contact, 100% = toe-off)' + (cond ? ', mean ± SD of the trials in each condition' : R ? ', ' + trialLabel(t) : '') + '. Moments are internal and normalised to body mass' + (A.set.units === 'kg' ? '' : ' (here shown in absolute units)') + '; plantarflexor and extensor moments, and power generation, are positive. Marker and force data were low-pass filtered at ' + A.set.fc + ' Hz (4th order zero-lag Butterworth), with ' + BSP[R ? R.bspUsed : A.set.bsp].name + ' segment parameters.' + ($('fgStatic').value === '1' ? ' Dashed lines: ground reaction force × moment arm only.' : '');
+}
+['fgRows', 'fgWhat', 'fgStatic', 'fgFont', 'fgSize'].forEach((id) => $(id).addEventListener('change', renderFigure));
+$('fgPng').addEventListener('click', () => { const w = 1800, rowsN = $('fgRows').value.split(',').length, h = Math.round((70 + rowsN * 230) * w / 900); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d'); ctx.scale(2, 2); figureDraw(canvasG(ctx, FONTS[$('fgFont').value]), w / 2, h / 2, FONTS[$('fgFont').value], +$('fgSize').value); cv.toBlob((b) => download('joint_moments_figure.png', b)); });
+$('fgSvg').addEventListener('click', () => { const w = 900, rowsN = $('fgRows').value.split(',').length, h = 70 + rowsN * 230, font = FONTS[$('fgFont').value], g = svgG(w, h, font, '#ffffff'); figureDraw(g, w, h, font, +$('fgSize').value); download('joint_moments_figure.svg', g.done(), 'image/svg+xml'); });
+
+// ---------- export ----------
+$('xCont').addEventListener('click', () => {
+  const t = cur(), R = t && t.out; if (!R) return;
+  const head = ['frame', 'time_s', 'percent_stance', 'on_plate', 'GRF_forwards_N', 'GRF_vertical_N', 'COP_forwards_m'];
+  JOINTS.forEach((j) => head.push(j + '_angle_deg', j + '_angular_velocity_deg_s', j + '_moment_Nm', j + '_moment_Nm_per_kg', j + '_moment_GRF_only_Nm', j + '_power_W', j + '_power_W_per_kg'));
+  ['foot', 'shank', 'thigh'].forEach((s) => head.push(s + '_proximal_joint_force_x_N', s + '_proximal_joint_force_y_N'));
+  const rows = [head];
+  for (let i = 0; i < R.n; i++) {
+    const r = [i, +R.t[i].toFixed(5), R.on[i] ? +((i - R.c0) / (R.c1 - R.c0) * 100).toFixed(2) : '', R.on[i] ? 1 : 0, +R.grf.x[i].toFixed(2), +R.grf.y[i].toFixed(2), Number.isFinite(R.grf.cop[i]) ? +R.grf.cop[i].toFixed(4) : ''];
+    JOINTS.forEach((j) => { const J = R.J[j]; r.push(J.ang ? +J.ang[i].toFixed(2) : '', J.w ? +(J.w[i] * 180 / Math.PI).toFixed(2) : '', +J.M[i].toFixed(3), +(J.M[i] / R.mass).toFixed(4), Number.isFinite(J.Mstatic[i]) ? +J.Mstatic[i].toFixed(3) : '', J.Pw ? +J.Pw[i].toFixed(3) : '', J.Pw ? +(J.Pw[i] / R.mass).toFixed(4) : ''); });
+    ['foot', 'shank', 'thigh'].forEach((s) => r.push(+R.R[s].Fx[i].toFixed(2), +R.R[s].Fy[i].toFixed(2)));
+    rows.push(r);
+  }
+  download(safe(trialLabel(t)) + '_joint_moments_continuous.csv', toCsv(rows));
+});
+function resCsv() { const t = cur(), R = t && t.out; if (!R) return; const rows = [['group', 'result', 'value', 'unit']]; results(R).forEach((r) => rows.push([r.grp, r.name, Number.isFinite(r.val) ? +r.val.toFixed(4) : '', r.unit])); download(safe(trialLabel(t)) + '_joint_moments_results.csv', toCsv(rows)); }
+$('xRes').addEventListener('click', resCsv); $('resCsv').addEventListener('click', resCsv);
+$('xProj').addEventListener('click', () => {
+  const P = { app: 'Joint Moment Analysis', version: VERSION, set: A.set, cur: A.cur, trials: A.trials.map((t) => ({ name: t.name, labels: t.labels, map: t.map, ax: t.ax, fm: t.fm, copX: t.copX, copY: t.copY, sync: t.sync, kin: t.kin && { name: t.kin.name, text: t.kin.text }, frc: t.frc && { name: t.frc.name, text: t.frc.text } })) };
+  download('joint_moments_project.json', JSON.stringify(P), 'application/json');
+});
+$('projIn').addEventListener('change', async function () {
+  const f = this.files[0]; this.value = ''; if (!f) return;
+  try {
+    const P = JSON.parse(await f.text()); if (!P.trials) throw new Error('not a Joint Moment Analysis project');
+    A.set = Object.assign({}, DEF, P.set); A.trials = P.trials.map((q) => { const t = Object.assign(newTrial(q.name), { labels: q.labels, ax: q.ax, fm: q.fm, copX: q.copX, copY: q.copY, sync: q.sync }); if (q.kin) t.kin = { name: q.kin.name, text: q.kin.text, P: parseKinematics(q.kin.text, q.kin.name) }; if (q.frc) t.frc = { name: q.frc.name, text: q.frc.text, P: parseForce(q.frc.text, q.frc.name) }; t.map = q.map || (t.kin ? guessRoles(Object.keys(t.kin.P.markers)) : null); return t; });
+    A.cur = Math.min(P.cur || 0, A.trials.length - 1); processAll(); refreshAll(); status('Project opened: ' + A.trials.length + ' trial' + (A.trials.length > 1 ? 's' : '') + '.');
+  } catch (e) { status('<span class="bad">Could not open that project file (' + esc(e.message) + ').</span>'); }
+});
+
+// ---------- go deeper: segment by segment ----------
+function renderSegment() {
+  const t = cur(), R = t && t.out, el = $('segBox'); if (!R) { el.innerHTML = '<p class="muted">Needs a trial with both files.</p>'; return; }
+  const i = A.i, n2 = (v) => fx(v, 2), n1 = (v) => fx(v, 1), sg = (v, d) => (v < 0 ? '&minus;' + fx(-v, d) : fx(v, d));
+  const vec = (x, y, d) => '(' + sg(x, d) + ', ' + sg(y, d) + ')';
+  let h = '<p><strong>Frame ' + i + '</strong>, ' + fx(R.t[i], 3) + ' s' + (R.on[i] ? ', ' + fx((i - R.c0) / (R.c1 - R.c0) * 100, 0) + '% of stance' : ' (foot not on the plate: the ground force is zero)') + '. x forwards, y up, anticlockwise +. Forces in N, distances in m, moments in N&middot;m.</p><div class="segcols">';
+  const order = ['foot', 'shank', 'thigh'], below = { foot: 'the ground (at the centre of pressure)', shank: 'the foot (at the ankle)', thigh: 'the shank (at the knee)' }, joint = { foot: 'ankle', shank: 'knee', thigh: 'hip' };
+  let Fdx = R.on[i] ? R.grf.x[i] : 0, Fdy = R.on[i] ? R.grf.y[i] : 0, rdx = R.on[i] ? R.grf.cop[i] : NaN, rdy = R.grf.floor, Md = 0;
+  order.forEach((s) => {
+    const S = R.seg[s], Rs = R.R[s], cmx = S.cm.x[i], cmy = S.cm.y[i], ax = S.ax[i], ay = S.ay[i], al = S.al[i];
+    const jt = joint[s], J = R.J[jt], dM = Rs.terms.distal[i], pM = Rs.terms.proximal[i], Ia = Rs.terms.inertia[i];
+    h += '<div class="segcard"><h4>' + s.charAt(0).toUpperCase() + s.slice(1) + ' &rarr; ' + jt + '</h4>'
+      + '<p class="small">m = ' + n2(S.m) + ' kg, I = ' + fx(S.I, 4) + ' kg&middot;m&sup2;, centre of mass ' + vec(cmx, cmy, 3) + ', a = ' + vec(ax, ay, 2) + ' m/s&sup2;, &alpha; = ' + n1(al) + ' rad/s&sup2;</p>'
+      + '<p class="small">Force from ' + below[s] + ': F<sub>d</sub> = ' + vec(Fdx, Fdy, 1) + (s === 'foot' ? '' : ', moment M<sub>d</sub> = ' + sg(Md, 1)) + '</p>'
+      + '<div class="eqs"><div>F<sub>p,x</sub> = m a<sub>x</sub> &minus; F<sub>d,x</sub> = ' + n2(S.m) + ' &times; ' + sg(ax, 2) + ' &minus; ' + sg(Fdx, 1) + ' = <b>' + sg(Rs.Fx[i], 1) + '</b></div>'
+      + '<div>F<sub>p,y</sub> = m (a<sub>y</sub> + g) &minus; F<sub>d,y</sub> = ' + n2(S.m) + ' &times; (' + sg(ay, 2) + ' + 9.81) &minus; ' + sg(Fdy, 1) + ' = <b>' + sg(Rs.Fy[i], 1) + '</b></div>'
+      + '<div>M<sub>p</sub> = I&alpha; &minus; (r<sub>d</sub> &minus; r<sub>cm</sub>) &times; F<sub>d</sub> &minus; (r<sub>p</sub> &minus; r<sub>cm</sub>) &times; F<sub>p</sub> &minus; M<sub>d</sub><br>= ' + sg(Ia, 2) + ' &minus; ' + (dM < 0 ? '(' + sg(dM, 1) + ')' : sg(dM, 1)) + ' &minus; ' + (pM < 0 ? '(' + sg(pM, 1) + ')' : sg(pM, 1)) + ' &minus; ' + (Md < 0 ? '(' + sg(Md, 1) + ')' : sg(Md, 1)) + ' = <b>' + sg(Rs.M[i], 1) + '</b></div></div>'
+      + '<p class="small">Anticlockwise on the ' + s + ' = ' + (jt === 'knee' ? '<strong>extensor</strong>' : jt === 'ankle' ? '<strong>dorsiflexor</strong>' : '<strong>flexor</strong>') + ' at the ' + jt + '. So the ' + jt + ' moment is <b>' + sg(J.M[i], 1) + ' N&middot;m</b> (' + (J.M[i] >= 0 ? (jt === 'ankle' ? 'plantarflexor' : 'extensor') : (jt === 'ankle' ? 'dorsiflexor' : 'flexor')) + '), ' + sg(J.M[i] / R.mass, 2) + ' N&middot;m/kg. Inertia term I&alpha; is ' + fx(Math.abs(Ia) / Math.max(1e-9, Math.abs(Rs.M[i])) * 100, 0) + '% of the size of the answer.</p></div>';
+    Fdx = -Rs.Fx[i]; Fdy = -Rs.Fy[i]; rdx = S.prox.x[i]; rdy = S.prox.y[i]; Md = -Rs.M[i];
+  });
+  h += '</div><p class="muted small">Newton&rsquo;s third law links the cards: the force and moment the foot feels at the ankle are equal and opposite to what the shank feels there, and so on up the leg. r<sub>d</sub> is where F<sub>d</sub> acts, r<sub>p</sub> the joint at the top of the segment.</p>';
+  void rdx; void rdy; el.innerHTML = h;
+}
+
+// ---------- go deeper: filtering ----------
+function renderFilter() {
+  const t = cur(), R = t && t.out; if (!R || !t.pre) { $('flNote').innerHTML = '<p class="muted">Needs a trial with both files.</p>'; return; }
+  const fcm = +$('flFc').value || A.set.fc, j = $('flJoint').value; $('flFcOut').textContent = fcm + ' Hz';
+  const mass = R.mass, opts = { mass, bsp: R.bspUsed, thr: A.set.thr };
+  const same = solve(t.pre.K, t.pre.Fo, Object.assign({}, opts, { fc: fcm })), raw = solve(t.pre.K, t.pre.Fo, Object.assign({}, opts, { fc: fcm, fcForce: 0 }));
+  const el = $('flChart'), c = canvasIn(el, 300), g = canvasG(c.ctx, UI), s = kg();
+  const mk = (Q) => norm101(R, Q.J[j].M.map((v) => v / s));
+  const a = mk(same), b = mk(raw);
+  const yr = padRange(range([{ y: a }, { y: b }], 'y'), 0.08), L = 64, T = 30, W = c.w - L - 14, H = c.h - T - 46;
+  const ax = axes(g, L, T, W, H, [0, 100], yr, { grid: true, zero: true, xlab: '% of stance', ylab: JN[j] + ' moment (' + unitOf('M') + ')', fs: 12 });
+  line(g, PCT, b, ax.sx, ax.sy, { stroke: '#dc2626', lw: 1.6 }); line(g, PCT, a, ax.sx, ax.sy, { stroke: '#111827', lw: 2.4 });
+  g.path([L, 14, L + 18, 14], { stroke: '#111827', lw: 3 }); g.text('Markers and force both ' + fcm + ' Hz (matched)', L + 23, 14, { size: 12, base: 'middle', bold: true, fill: '#1f2a33' });
+  const x2 = L + 50 + textW('Markers and force both ' + fcm + ' Hz (matched)', 12, UI, true); g.path([x2, 14, x2 + 18, 14], { stroke: '#dc2626', lw: 3 }); g.text('Markers ' + fcm + ' Hz, force not filtered', x2 + 23, 14, { size: 12, base: 'middle', bold: true, fill: '#1f2a33' });
+  const d = a.map((v, k) => Math.abs(v - b[k])), dmax = Math.max(...d.slice(0, 21)), at = d.indexOf(dmax);
+  $('flNote').innerHTML = '<div class="tip"><p><strong>Look at the first 20% of stance.</strong> With the force unfiltered, the impact as the foot lands is kept in the force but smoothed out of the marker accelerations, so the two no longer describe the same motion. The difference is ' + fx(dmax, 2) + ' ' + unitOf('M') + ' at ' + at + '% of stance here, and it is an artefact, not a real moment. Change the markers&rsquo; cut-off: lower smooths more but rounds off real changes; higher keeps more detail and more noise. Whatever you choose, use the same for the force and report it.</p></div>';
+}
+$('flFc').addEventListener('input', renderFilter); $('flJoint').addEventListener('change', renderFilter);
+
+// ---------- tabs and refresh ----------
+document.querySelectorAll('.tab[data-t]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.t)));
+function showTab(k) {
+  A.tab = k;
+  document.querySelectorAll('.tab[data-t]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === k)));
+  document.querySelectorAll('.pane[data-p]').forEach((p) => p.classList.toggle('hide', p.dataset.p !== k));
+  renderTab();
+}
+function renderTab() {
+  const k = A.tab;
+  if (k === 'setup') renderSetup(); else if (k === 'events') renderEvents(); else if (k === 'results') renderResults(); else if (k === 'compare') renderCompare(); else if (k === 'figure') renderFigure(); else if (k === 'segment') renderSegment();
+  else if (k === 'filter') { if (!$('flFc').value || +$('flFc').dataset.set !== 1) { $('flFc').value = A.set.fc; $('flFc').dataset.set = 1; } renderFilter(); }
+}
+function refreshAll() {
+  const t = cur(), R = t && t.out;
+  renderSession(); renderTrialBar();
+  $('empty').classList.toggle('hide', !!(t));
+  $('viewWrap').classList.toggle('hide', !R);
+  $('trialName').textContent = t ? '(' + trialLabel(t) + ')' : '';
+  $('warnBox').innerHTML = t && t.info && t.info.warn && t.info.warn.length ? '<div class="warn">' + t.info.warn.map((w) => '<p>&#9888; ' + w + '</p>').join('') + '</div>' : '';
+  if (R) { $('scrub').max = String(R.n - 1); if (A.i > R.n - 1 || A.i < 0) A.i = R.c0; drawMain(); keyStats(); }
+  else { $('readout').innerHTML = ''; $('keyStats').innerHTML = ''; if (t && t.err) status('<span class="bad">' + esc(t.err) + '</span>'); }
+  renderTab();
+}
+// play / scrub
+let raf = 0, last = 0;
+$('scrub').addEventListener('input', function () { A.i = +this.value; A.pinned = true; drawCursor(); });
+$('play').addEventListener('click', () => {
+  const R = cur() && cur().out; if (!R) return;
+  if (A.playing) { A.playing = false; cancelAnimationFrame(raf); $('play').innerHTML = '&#9654; Play'; return; }
+  A.playing = true; $('play').innerHTML = '&#10073;&#10073; Pause'; last = performance.now();
+  const [w0, w1] = mainFr ? [mainFr.w0, mainFr.w1] : [R.c0, R.c1]; if (A.i >= w1 || A.i < w0) A.i = w0;
+  let acc = A.i;
+  const step = (now) => { if (!A.playing) return; acc += (now - last) / 1000 * R.K.fs * +$('speed').value; last = now; if (acc > w1) acc = w0; A.i = Math.round(acc); drawCursor(); raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+});
+// cite
+$('citeBtn').addEventListener('click', () => {
+  const v = VERSION.split('.').slice(0, 2).join('.'), url = 'https://tommyebright.github.io/joint-analyser/', today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('citeApa').textContent = 'Bright, T. E. (2026). Joint Moment Analysis (Version ' + v + ') [Computer software]. Plymouth Marjon University. ' + url;
+  $('citeHarvard').textContent = 'Bright, T.E. (2026) Joint Moment Analysis (Version ' + v + ') [Computer program]. Plymouth Marjon University. Available at: ' + url + ' (Accessed: ' + today + ').';
+  $('citeBib').textContent = '@software{bright_joint_moment_analysis_2026,\n  author = {Bright, Thomas E.},\n  title = {Joint Moment Analysis},\n  version = {' + v + '},\n  year = {2026},\n  publisher = {Plymouth Marjon University},\n  url = {' + url + '}\n}';
+  $('citeDlg').showModal();
+});
+$('citeClose').addEventListener('click', () => $('citeDlg').close());
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => { navigator.clipboard.writeText($(b.dataset.copy).textContent).then(() => { b.textContent = 'Copied'; }, () => {}); }));
+window.addEventListener('resize', () => { if (cur() && cur().out) { drawMain(); if (A.tab === 'results') renderResults(); if (A.tab === 'compare') renderCompare(); if (A.tab === 'filter') renderFilter(); } });
+$('ver').textContent = 'v' + VERSION; $('verFoot').textContent = VERSION;
+hookMain(); refreshAll();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__JMA = A;

@@ -123,7 +123,7 @@ function relink(list) {
 }
 
 export function initSession() {
-  $('file').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+  $('file').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
   $('sesNext').addEventListener('click', nextTrial);
   $('sesCmp').addEventListener('click', () => { if (A.fn.renderCompare) A.fn.renderCompare(); });
   $('sesRelink').addEventListener('change', function () { relink(this.files); this.value = ''; });
