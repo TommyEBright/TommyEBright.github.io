@@ -189,7 +189,7 @@ document.addEventListener('click', (e) => { if (e.target && e.target.id === 'new
 // Each player throws 10, partner records where each one lands on a bird's-eye view of the bin. The analyst reads the
 // pattern (bias = which way they miss on average, spread = how scattered), gives one cue, and the thrower goes again.
 // Order: R1 A throws (B analyses), R1 B throws (A analyses), feedback both, R2 A, R2 B.
-const PT_STEPS = ['Set up', 'Round 1', 'Analyse', 'Feedback', 'Round 2', 'Results'];
+const PT_STEPS = ['Set up', 'Round 1', 'Analyse', 'Feedback', 'Round 2', 'Results', 'The biomechanics'];
 const BIN = { x: 300, y: 165, r: 46 }; // svg units: 100 units = 1 m roughly; thrower stands below the picture
 // the turn order through rounds: [round, thrower]
 const TURNS = [[0, 0], [0, 1], [1, 0], [1, 1]];
@@ -222,7 +222,7 @@ const CUES = [
 ];
 
 function renderPt() {
-  const P = S.pt; $('ptSteps').innerHTML = stepsHtml(PT_STEPS, Math.min(P.step, 5));
+  const P = S.pt; $('ptSteps').innerHTML = stepsHtml(PT_STEPS, Math.min(P.step, 6));
   const B = $('ptBody');
   if (P.step === 0) {
     B.innerHTML = '<div class="card"><h2>Paper Toss</h2><div class="grid2"><div><p class="lead">Set up your bin, scrunch up a paper ball, and agree a throwing line about <strong>3 big steps</strong> from the bin. Every throw is from that line.</p>'
@@ -234,7 +234,8 @@ function renderPt() {
   } else if (P.step === 1 || P.step === 4) throwView(P.step === 1 ? 0 : 1);
   else if (P.step === 2) analyseView();
   else if (P.step === 3) feedbackView();
-  else resultsView();
+  else if (P.step === 5) resultsView();
+  else bioView();
 }
 function binSvg(shots, live, pat) {
   let g = '<rect width="600" height="440" fill="#e7e5e4"/>';
@@ -295,50 +296,154 @@ function feedbackView() {
   $('p3').disabled = !(P.cue[0] && P.cue[1]);
   $('p3').onclick = () => { P.step = 4; save(); renderPt(); };
 }
-// ---- the biomechanics: split the release velocity into across and up with trigonometry ----
-const G = 9.81, H0 = 1.8, HB = 0.4, BIN_D = 3.0, BIN_W = 0.3; // release height, bin rim height, distance to bin, bin width (m)
-function flight(v, deg) {
-  const a = deg * Math.PI / 180, vx = v * Math.cos(a), vy = v * Math.sin(a);
+// ---- the biomechanics: why the ball goes where it goes ----
+// Simple projectile model (no air resistance). Paper toss: released 1.8 m up, 3 m from a bin 0.4 m tall and 0.3 m
+// across, paper ball about 8 cm across.
+const G = 9.81, H0 = 1.8, HB = 0.4, BIN_D = 3.0, BIN_W = 0.3, BALL = 0.08;
+const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
+function flight(v, a, d0) {
+  const vx = v * Math.cos(rad(a)), vy = v * Math.sin(rad(a));
   const t = (vy + Math.sqrt(vy * vy + 2 * G * (H0 - HB))) / G; // time to fall to the height of the rim
-  return { vx, vy, t, x: vx * t };
+  return { vx, vy, t, x: vx * t, entry: deg(Math.atan2(G * t - vy, vx)) };
 }
-function trigHtml() {
-  return '<div class="card" id="trig"><h2>The biomechanics: why does it go where it goes?</h2>'
-    + '<p class="lead">Once the ball leaves your hand, nothing you do can change where it lands. It&rsquo;s all decided by <b>how fast</b> and at <b>what angle</b> you let go. Biomechanists use trigonometry to split that one throw into two simple parts.</p>'
-    + '<div class="grid2"><div><svg id="trigSvg" viewBox="0 0 600 330" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:.8rem"></svg>'
-    + '<div class="row" style="margin-top:.5rem"><label style="flex:1;min-width:220px"><b>Release speed:</b> <span id="vOut"></span><input type="range" id="vIn" min="3" max="9" step="0.1" value="5.5" style="width:100%"></label>'
-    + '<label style="flex:1;min-width:220px"><b>Release angle:</b> <span id="aOut"></span><input type="range" id="aIn" min="0" max="80" step="1" value="20" style="width:100%"></label></div></div>'
-    + '<div><div class="tip" style="margin-top:0"><b>The right-angled triangle</b><br>The throw (the long side) splits into:<br>&rarr; <b>across</b> = speed &times; cos(angle) = <span id="vxOut"></span><br>&uarr; <b>up</b> = speed &times; sin(angle) = <span id="vyOut"></span></div>'
-    + '<div class="stats"><div><b id="tOut"></b><span>time in the air</span></div><div><b id="xOut"></b><span>distance (across &times; time)</span></div></div>'
-    + '<p class="verdict" id="inOut"></p>'
-    + '<div class="lesson"><b>Try it:</b> get it in the bin. Now change the speed by just 0.2 m/s. How far does the landing spot move? Then find a <b>different</b> speed and angle that also go in, e.g. a high lob. Many combinations work, which is why every thrower in the room had a different technique, and why a consistent release matters more than copying someone else.</div>'
-    + '<p class="small muted">The ball is released 1.8 m up, 3 m from a bin 0.4 m tall. This simple model ignores air resistance, which slows a real paper ball a lot. Biomechanists measure release speed and angle from video, which is exactly what our students do at Marjon.</p></div></div></div>';
+const arrowDefs = (id, col) => '<defs><marker id="' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + col + '"/></marker></defs>';
+const arrow = (x1, y1, x2, y2, col, w, id) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="' + w + '" marker-end="url(#' + id + ')"/>';
+
+function bioView() {
+  const P = S.pt;
+  // what each thrower's round 1 says about their release
+  const cause = (i) => { const p = pattern(P.r[0][i]), lr = Math.abs(p.mx) > 25, sl = Math.abs(p.my) > 25, spread = p.sp > Math.max(45, p.bias * 1.4);
+    const bits = []; if (sl) bits.push(p.my > 0 ? 'went <b>long</b>: too much <b>speed</b> (or too flat an angle)' : 'fell <b>short</b>: not enough <b>speed</b> (or too flat an angle)'); if (lr) bits.push('drifted <b>' + (p.mx > 0 ? 'right' : 'left') + '</b>: the <b>direction</b> of release'); if (spread) bits.push('were <b>scattered</b>: a <b>different release every throw</b>');
+    return { txt: '<b>' + esc(nm(i)) + '</b>&rsquo;s throws ' + (bits.length ? bits.join('; ') : 'were grouped round the bin: a good, repeatable release') + '.', sl, lr, spread }; };
+  const c = [cause(0), cause(1)], on = { speed: c.some((x) => x.sl), dir: c.some((x) => x.lr), rep: c.some((x) => x.spread) };
+  $('ptBody').innerHTML = '<div class="card hero"><h2>The biomechanics: why does it go where it goes?</h2><p class="lead">Performance analysis told you <b>what</b> happened: where the throws landed. Biomechanics tells you <b>why</b>, and what to change. The moment the ball leaves your hand, its landing spot is already decided by just four things.</p></div>'
+    + '<div class="card"><h3 style="margin-top:0">1. From the result back to the cause</h3><div class="grid2"><div>' + modelSvg(on) + '</div><div><p>Biomechanists work backwards like this: the <b>result</b> depends on the <b>release</b>, and the release depends on <b>technique</b>. Here&rsquo;s what your round 1 data says:</p><ul><li>' + c[0].txt + '</li><li>' + c[1].txt + '</li></ul><p class="small muted">The highlighted boxes are the ones your data points to.</p></div></div></div>'
+    + '<div class="card"><h3 style="margin-top:0">2. Speed and angle: splitting the throw with trigonometry</h3><div class="grid2"><div><svg id="trigSvg" viewBox="0 0 600 330" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:.8rem"></svg>'
+    + '<div class="row" style="margin-top:.5rem"><label style="flex:1;min-width:200px"><b>Release speed:</b> <span id="vOut"></span><input type="range" id="vIn" min="3" max="9" step="0.1" value="5.5" style="width:100%"></label><label style="flex:1;min-width:200px"><b>Release angle:</b> <span id="aOut"></span><input type="range" id="aIn" min="0" max="80" step="1" value="20" style="width:100%"></label></div></div>'
+    + '<div><div class="tip" style="margin-top:0"><b>One throw, two parts.</b> The throw is the long side of a right-angled triangle:<br>&rarr; <b>across</b> = speed &times; cos(angle) = <span id="vxOut"></span><br>&uarr; <b>up</b> = speed &times; sin(angle) = <span id="vyOut"></span><br>Gravity only pulls on the <b>up</b> part, so that decides the time in the air. Distance = across &times; time.</div>'
+    + '<div class="stats"><div><b id="tOut"></b><span>time in the air</span></div><div><b id="xOut"></b><span>distance</span></div></div><p class="verdict" id="inOut"></p>'
+    + '<div class="lesson" id="sensOut"></div></div></div></div>'
+    + '<div class="card"><h3 style="margin-top:0">3. Left and right: how much room do you really have?</h3><div class="grid2"><div><svg id="dirSvg" viewBox="0 0 600 300" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:.8rem"></svg>'
+    + '<div class="row" style="margin-top:.5rem"><label style="flex:1;min-width:200px"><b>Release direction off line:</b> <span id="dOut"></span><input type="range" id="dIn" min="-8" max="8" step="0.5" value="3" style="width:100%"></label><label style="flex:1;min-width:200px"><b>Distance to the bin:</b> <span id="lOut"></span><input type="range" id="lIn" min="2" max="6" step="0.5" value="3" style="width:100%"></label></div></div>'
+    + '<div><div class="tip" style="margin-top:0"><b>More trigonometry.</b> If you release a few degrees off line, the miss at the bin is:<br><b>miss = distance &times; tan(angle)</b><br>The ball goes in if its centre lands within <b>11 cm</b> of the middle (the bin is 30 cm across, the ball 8 cm).</div><div class="stats"><div><b id="mOut"></b><span>sideways miss</span></div><div><b id="gOut"></b><span>room for error, each way</span></div></div><p class="verdict" id="dirOut"></p>'
+    + '<div class="lesson">At 3 m you only have about <b>2&deg;</b> either way. Step back to 5 m and it shrinks to about <b>1&deg;</b>. Small direction errors grow with distance, which is why lining up your shoulders, elbow and hand towards the target matters more the further away you are.</div></div></div></div>'
+    + '<div class="card"><h3 style="margin-top:0">4. Why arcing it works</h3><div class="grid2"><div><svg id="arcSvg" viewBox="0 0 600 300" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:.8rem"></svg>'
+    + '<label style="display:block;margin-top:.5rem"><b>Angle the ball comes down at:</b> <span id="eOut"></span><input type="range" id="eIn" min="10" max="85" step="1" value="25" style="width:100%"></label></div>'
+    + '<div><div class="tip" style="margin-top:0"><b>The target the ball actually sees.</b> Coming down steeply, the ball sees the whole bin opening. Coming in flat, it sees a thin slot and clips the rim. The gap the ball can fit through is:<br><b>gap = bin width &times; sin(entry angle)</b></div><div class="stats"><div><b id="wOut"></b><span>gap the ball sees</span></div><div><b id="spOut"></b><span>spare room for an 8 cm ball</span></div></div>'
+    + '<div class="lesson">A flat throw gives you a slot only just bigger than the ball. A high, dropping throw gives you room to spare. That&rsquo;s why basketball and netball shooters put arc on the ball, and why &ldquo;throw it higher&rdquo; can be a good cue.</div></div></div></div>'
+    + '<div class="card"><h3 style="margin-top:0">5. A real shot, done the same way</h3><div class="grid2"><div><div style="position:relative;border-radius:.7rem;overflow:hidden;background:#000"><video id="ftVid" src="../projectile-analyser/demo/demo-free-throw-100fps.mp4" muted playsinline preload="auto" style="width:100%;display:block"></video><svg id="ftSvg" viewBox="0 0 1920 1080" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg></div>'
+    + '<div class="row" style="margin-top:.5rem"><button class="btn teal" type="button" id="ftRel">&#9654; Play to the release</button><button class="btn ghost" type="button" id="ftHoop" disabled>&#9654; Play to the hoop</button><button class="btn ghost" type="button" id="ftReset">Start again</button></div></div>'
+    + '<div id="ftTxt"><p>A basketball free throw filmed side-on at 100 frames per second, from our Projectile Motion tool. Biomechanists track the ball frame by frame, then work out the release speed and angle.</p><p class="muted">Press <b>Play to the release</b>.</p></div></div></div>'
+    + '<div class="card" style="border:3px solid #0f766e"><h2>Every time you throw at a target</h2><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'
+    + '<div><b>&#127919; Line it up</b><span>Shoulders, elbow and hand towards the target. A 2&deg; error is a miss at 3 m.</span></div>'
+    + '<div><b>&#127752; Use some arc</b><span>A steeper drop makes the target bigger.</span></div>'
+    + '<div><b>&#9878;&#65039; Same speed every time</b><span>Speed errors cause most long and short misses.</span></div>'
+    + '<div><b>&#9995; Same release point</b><span>Same stance, same height, same moment you let go.</span></div></div>'
+    + '<div class="lesson">And to know which one <b>you</b> need, collect the data first. That&rsquo;s performance analysis and biomechanics working together, and it works for darts, free throws, netball shots, cornhole and a long throw-in just the same.</div>'
+    + nextBtn('p6', 'On to Part 2: Code the Match &rarr;') + '</div>';
+  wireBio();
+  $('p6').onclick = () => show('cm');
 }
-function wireTrig() {
-  const draw = () => {
-    const v = +$('vIn').value, deg = +$('aIn').value, f = flight(v, deg), sx = (m) => 40 + m * 120, sy = (m) => 300 - m * 120;
-    let g = '<line x1="0" y1="' + sy(0) + '" x2="600" y2="' + sy(0) + '" stroke="#94a3b8" stroke-width="2"/>';
+function modelSvg(on) {
+  const box = (x, y, w, t, sub, hi) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="54" rx="10" fill="' + (hi ? '#fdf2f8' : '#fff') + '" stroke="' + (hi ? '#be185d' : '#cbd5e1') + '" stroke-width="' + (hi ? 4 : 2) + '"/><text x="' + (x + w / 2) + '" y="' + (y + 24) + '" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">' + t + '</text><text x="' + (x + w / 2) + '" y="' + (y + 43) + '" text-anchor="middle" font-size="12" fill="#5b6770">' + sub + '</text>';
+  const ln = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#94a3b8" stroke-width="2"/>';
+  let g = box(200, 8, 200, 'Where it lands', 'the result', false);
+  const R = [[10, 'Speed', 'how hard', on.speed], [160, 'Angle', 'how high', on.speed], [310, 'Height', 'release point', on.rep], [460, 'Direction', 'left or right', on.dir]];
+  R.forEach(([x, t, sub, hi]) => { g += ln(300, 62, x + 65, 118) + box(x, 118, 130, t, sub, hi); });
+  g += '<text x="300" y="104" text-anchor="middle" font-size="12" fill="#5b6770" font-weight="700">decided at release by</text>';
+  const Tq = [[10, 'Arm swing', on.speed], [160, 'Wrist flick', on.speed], [310, 'Stance', on.rep], [460, 'Alignment', on.dir]];
+  Tq.forEach(([x, t, hi], k) => { g += ln(R[k][0] + 65, 172, x + 65, 222) + box(x, 222, 130, t, 'technique', hi); });
+  g += '<text x="300" y="208" text-anchor="middle" font-size="12" fill="#5b6770" font-weight="700">which come from</text>';
+  return '<svg viewBox="0 0 600 290" style="width:100%;height:auto;display:block">' + g + '</svg>';
+}
+function wireBio() {
+  // 2. speed and angle
+  const drawTrig = () => {
+    const v = +$('vIn').value, a = +$('aIn').value, f = flight(v, a), sx = (m) => 40 + m * 120, sy = (m) => 300 - m * 120;
+    let g = arrowDefs('ta1', '#1d4ed8') + arrowDefs('ta2', '#be185d') + arrowDefs('ta3', '#0f172a') + '<line x1="0" y1="' + sy(0) + '" x2="600" y2="' + sy(0) + '" stroke="#94a3b8" stroke-width="2"/>';
     for (let m = 0; m <= 4; m++) g += '<text x="' + sx(m) + '" y="' + (sy(0) + 20) + '" text-anchor="middle" font-size="12" fill="#5b6770">' + m + ' m</text>';
     g += '<rect x="' + sx(BIN_D - BIN_W / 2) + '" y="' + sy(HB) + '" width="' + BIN_W * 120 + '" height="' + HB * 120 + '" fill="#44403c" rx="3"/>';
-    g += '<g fill="#0f766e"><circle cx="' + sx(0) + '" cy="' + sy(1.62) + '" r="11"/><rect x="' + (sx(0) - 7) + '" y="' + sy(1.5) + '" width="14" height="' + 0.75 * 120 + '" rx="6"/><rect x="' + (sx(0) - 6) + '" y="' + sy(0.78) + '" width="12" height="' + 0.78 * 120 + '" rx="5"/></g>';
+    g += '<g fill="#0f766e"><circle cx="' + sx(0) + '" cy="' + sy(1.62) + '" r="11"/><rect x="' + (sx(0) - 7) + '" y="' + sy(1.5) + '" width="14" height="90" rx="6"/><rect x="' + (sx(0) - 6) + '" y="' + sy(0.78) + '" width="12" height="94" rx="5"/></g>';
     let path = ''; const T = f.t * 1.25;
     for (let i = 0; i <= 60; i++) { const t = T * i / 60, x = f.vx * t, y = H0 + f.vy * t - 0.5 * G * t * t; if (y < 0) break; path += (i ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(y).toFixed(1); }
     g += '<path d="' + path + '" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="7 5"/>';
-    // the velocity triangle at the hand
     const k = 30, ox = sx(0) + 6, oy = sy(H0), ex = ox + f.vx * k, ey = oy - f.vy * k;
-    g += '<defs><marker id="tah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>';
-    g += '<line x1="' + ox + '" y1="' + oy + '" x2="' + ex + '" y2="' + oy + '" stroke="#1d4ed8" stroke-width="4" marker-end="url(#tah)"/><line x1="' + ex + '" y1="' + oy + '" x2="' + ex + '" y2="' + ey + '" stroke="#be185d" stroke-width="4" marker-end="url(#tah)"/><line x1="' + ox + '" y1="' + oy + '" x2="' + ex + '" y2="' + ey + '" stroke="#0f172a" stroke-width="4" marker-end="url(#tah)"/>';
+    g += arrow(ox, oy, ex, oy, '#1d4ed8', 4, 'ta1') + arrow(ex, oy, ex, ey, '#be185d', 4, 'ta2') + arrow(ox, oy, ex, ey, '#0f172a', 4, 'ta3');
     g += '<text x="' + ((ox + ex) / 2) + '" y="' + (oy + 18) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">across</text>' + (f.vy > 0.3 ? '<text x="' + (ex + 8) + '" y="' + ((oy + ey) / 2 + 4) + '" font-size="15" font-weight="800" fill="#be185d">up</text>' : '');
     g += '<circle cx="' + sx(f.x) + '" cy="' + sy(HB) + '" r="7" fill="#f59e0b" stroke="#fff" stroke-width="2"/>';
     $('trigSvg').innerHTML = g;
-    const inBin = Math.abs(f.x - BIN_D) <= BIN_W / 2;
-    $('vOut').textContent = v.toFixed(1) + ' m/s'; $('aOut').textContent = deg + '\u00b0';
-    $('vxOut').innerHTML = '<b>' + f.vx.toFixed(1) + ' m/s</b>'; $('vyOut').innerHTML = '<b>' + f.vy.toFixed(1) + ' m/s</b>';
+    const inBin = Math.abs(f.x - BIN_D) <= BIN_W / 2 - BALL / 2;
+    $('vOut').textContent = v.toFixed(1) + ' m/s'; $('aOut').textContent = a + '°';
+    $('vxOut').innerHTML = '<b>' + f.vx.toFixed(2) + ' m/s</b>'; $('vyOut').innerHTML = '<b>' + f.vy.toFixed(2) + ' m/s</b>';
     $('tOut').textContent = f.t.toFixed(2) + ' s'; $('xOut').textContent = f.x.toFixed(2) + ' m';
     $('inOut').className = 'verdict ' + (inBin ? 'good' : 'bad');
-    $('inOut').textContent = inBin ? 'IN THE BIN!' : f.x < BIN_D ? 'Short by ' + Math.round((BIN_D - BIN_W / 2 - f.x) * 100) + ' cm' : 'Long by ' + Math.round((f.x - BIN_D - BIN_W / 2) * 100) + ' cm';
+    $('inOut').textContent = inBin ? 'IN THE BIN!' : f.x < BIN_D ? 'Short by ' + Math.round((BIN_D - f.x) * 100) + ' cm' : 'Long by ' + Math.round((f.x - BIN_D) * 100) + ' cm';
+    const dv = Math.abs(flight(v * 1.05, a).x - f.x) * 100, da = Math.abs(flight(v, Math.min(85, a + 5)).x - f.x) * 100;
+    $('sensOut').innerHTML = '<b>Which mistake costs more?</b> For this throw, 5% more speed moves the landing spot <b>' + Math.round(dv) + ' cm</b>. Five degrees more angle moves it <b>' + Math.round(da) + ' cm</b>. ' + (dv > da ? 'Getting the <b>same speed</b> every time matters most for long and short misses.' : 'Here the angle matters as much as the speed.') + ' Many speed and angle combinations go in, which is why everyone in the room had a different technique.';
   };
-  $('vIn').addEventListener('input', draw); $('aIn').addEventListener('input', draw); draw();
+  $('vIn').addEventListener('input', drawTrig); $('aIn').addEventListener('input', drawTrig); drawTrig();
+  // 3. direction (bird's-eye view)
+  const drawDir = () => {
+    const a = +$('dIn').value, L = +$('lIn').value, miss = L * Math.tan(rad(a)), room = deg(Math.atan((BIN_W - BALL) / 2 / L)), ok = Math.abs(miss) <= (BIN_W - BALL) / 2;
+    const sx = (m) => 300 + m * 600, sy = (m) => 270 - m * 40; // sideways is stretched so the angle can be seen
+    let g = arrowDefs('da', '#0f172a') + '<line x1="' + sx(0) + '" y1="' + sy(0) + '" x2="' + sx(0) + '" y2="' + sy(L) + '" stroke="#94a3b8" stroke-dasharray="6 6" stroke-width="2"/>';
+    g += '<circle cx="' + sx(0) + '" cy="' + sy(L) + '" r="' + (BIN_W / 2 * 600) + '" fill="#44403c"/><circle cx="' + sx(0) + '" cy="' + sy(L) + '" r="' + ((BIN_W - BALL) / 2 * 600) + '" fill="none" stroke="#a8a29e" stroke-dasharray="4 4"/>';
+    g += arrow(sx(0), sy(0), sx(miss), sy(L) + 4, ok ? '#0f766e' : '#be185d', 4, 'da') + '<circle cx="' + sx(miss) + '" cy="' + sy(L) + '" r="' + (BALL / 2 * 600) + '" fill="#f59e0b" stroke="#fff" stroke-width="2"/>';
+    g += '<g transform="translate(' + sx(0) + ' ' + (sy(0) + 10) + ')"><ellipse rx="26" ry="10" fill="#0f766e"/><circle r="9" fill="#134e4a"/></g>';
+    g += '<text x="' + (sx(0) + 12) + '" y="' + (sy(0) - 18) + '" font-size="14" font-weight="800" fill="#0f172a">' + a + '&deg;</text><text x="12" y="20" font-size="12" fill="#5b6770">Bird&rsquo;s-eye view (sideways stretched so you can see it)</text>';
+    $('dirSvg').innerHTML = g;
+    $('dOut').textContent = (a > 0 ? a + '° right' : a < 0 ? -a + '° left' : 'dead straight'); $('lOut').textContent = L + ' m';
+    $('mOut').textContent = Math.round(Math.abs(miss) * 100) + ' cm'; $('gOut').textContent = room.toFixed(1) + '°';
+    $('dirOut').className = 'verdict ' + (ok ? 'good' : 'bad'); $('dirOut').textContent = ok ? 'In!' : 'Misses ' + (miss > 0 ? 'right' : 'left') + ' by ' + Math.round((Math.abs(miss) - (BIN_W - BALL) / 2) * 100) + ' cm';
+  };
+  $('dIn').addEventListener('input', drawDir); $('lIn').addEventListener('input', drawDir); drawDir();
+  // 4. entry angle and the gap the ball sees
+  const drawArc = () => {
+    const e = +$('eIn').value, gap = BIN_W * Math.sin(rad(e)), spare = gap - BALL, sc = 900, bx = 300, by = 230, half = BIN_W / 2 * sc;
+    let g = arrowDefs('ea', '#f59e0b') + '<rect x="0" y="0" width="600" height="300" fill="none"/><rect x="' + (bx - half - 10) + '" y="' + by + '" width="10" height="60" fill="#44403c"/><rect x="' + (bx + half) + '" y="' + by + '" width="10" height="60" fill="#44403c"/><line x1="' + (bx - half) + '" y1="' + by + '" x2="' + (bx + half) + '" y2="' + by + '" stroke="#44403c" stroke-dasharray="4 4"/>';
+    const ux = Math.cos(rad(e)), uy = Math.sin(rad(e)); // direction of travel: right and down
+    // two rays along the path just skim the rim edges; the gap the ball sees is the distance between them
+    const Lx = bx - half, Rx = bx + half, proj = (Rx - Lx) * ux, fx = Rx - ux * proj, fy = by - uy * proj, S = 330;
+    for (const X of [Lx, Rx]) g += '<line x1="' + (X - ux * S) + '" y1="' + (by - uy * S) + '" x2="' + X + '" y2="' + by + '" stroke="#0f766e" stroke-dasharray="5 5" stroke-width="2"/>';
+    g += '<line x1="' + Lx + '" y1="' + by + '" x2="' + fx + '" y2="' + fy + '" stroke="#0f766e" stroke-width="6" stroke-linecap="round"/>';
+    g += '<text x="' + (fx + 10) + '" y="' + (fy + 4) + '" font-size="15" font-weight="800" fill="#0f766e">gap</text>';
+    const gx = (Lx + fx) / 2, gy = (by + fy) / 2; // middle of the gap, on the ball's path
+    g += arrow(gx - ux * 110, gy - uy * 110, gx - ux * 22, gy - uy * 22, '#f59e0b', 5, 'ea') + '<circle cx="' + (gx - ux * 135) + '" cy="' + (gy - uy * 135) + '" r="' + (BALL / 2 * sc) + '" fill="#f59e0b" stroke="#fff" stroke-width="2"/>';
+    g += '<text x="' + (bx + half + 20) + '" y="' + (by + 20) + '" font-size="14" font-weight="800" fill="#0f172a">' + e + '&deg;</text><text x="12" y="20" font-size="12" fill="#5b6770">Side-on view of the bin opening</text>';
+    $('arcSvg').innerHTML = g;
+    $('eOut').textContent = e + '°'; $('wOut').textContent = Math.round(gap * 100) + ' cm';
+    $('spOut').textContent = spare > 0 ? Math.round(spare * 100) + ' cm' : 'none: it can’t go in'; $('spOut').style.color = spare > 0.06 ? '#047857' : '#b91c1c';
+  };
+  $('eIn').addEventListener('input', drawArc); drawArc();
+  // 5. the free throw: 6.98 m/s at 52 degrees from 2.10 m, 0.35 m ahead of the line; hoop 4.225 m out, 3.05 m up
+  const FT = { v: 6.982, a: 52, h: 2.10, x0: 0.35, hx: 4.225, hy: 3.05, rel: 0.955, px: (m) => 330 + m * 225, py: (m) => 1020 - m * 225 };
+  const vid = $('ftVid'), svg = $('ftSvg'); let raf = null;
+  const vx = FT.v * Math.cos(rad(FT.a)), vy = FT.v * Math.sin(rad(FT.a)), tH = (FT.hx - FT.x0) / vx, vyH = vy - G * tH, ent = deg(Math.atan2(-vyH, vx)), gapH = 0.45 * Math.sin(rad(ent));
+  const playTo = (t, done) => { cancelAnimationFrame(raf); vid.playbackRate = 0.25; vid.play().catch(() => {}); const tick = () => { if (vid.currentTime >= t) { vid.pause(); vid.currentTime = t; done(); } else raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
+  const relDraw = () => {
+    const ox = FT.px(FT.x0), oy = FT.py(FT.h), k = 55;
+    let g = arrowDefs('fa1', '#60a5fa') + arrowDefs('fa2', '#f472b6') + arrowDefs('fa3', '#fde047');
+    g += arrow(ox, oy, ox + vx * k, oy, '#60a5fa', 10, 'fa1') + arrow(ox + vx * k, oy, ox + vx * k, oy - vy * k, '#f472b6', 10, 'fa2') + arrow(ox, oy, ox + vx * k, oy - vy * k, '#fde047', 10, 'fa3');
+    g += '<path d="M' + (ox + 80) + ' ' + oy + ' A80 80 0 0 0 ' + (ox + 80 * Math.cos(rad(FT.a))) + ' ' + (oy - 80 * Math.sin(rad(FT.a))) + '" fill="none" stroke="#fde047" stroke-width="5"/><text x="' + (ox + 92) + '" y="' + (oy - 22) + '" font-size="40" font-weight="800" fill="#fde047">52&deg;</text>';
+    g += '<text x="' + (ox + vx * k / 2) + '" y="' + (oy + 52) + '" text-anchor="middle" font-size="38" font-weight="800" fill="#60a5fa">across ' + vx.toFixed(2) + ' m/s</text><text x="' + (ox + vx * k + 18) + '" y="' + (oy - vy * k / 2) + '" font-size="38" font-weight="800" fill="#f472b6">up ' + vy.toFixed(2) + ' m/s</text><text x="' + (ox + vx * k / 2 - 60) + '" y="' + (oy - vy * k / 2 - 30) + '" text-anchor="end" font-size="38" font-weight="800" fill="#fde047">6.98 m/s</text>';
+    return g;
+  };
+  const hoopDraw = () => {
+    const hx = FT.px(FT.hx), hy = FT.py(FT.hy); let path = '';
+    for (let i = 0; i <= 40; i++) { const t = tH * i / 40; path += (i ? 'L' : 'M') + FT.px(FT.x0 + vx * t).toFixed(0) + ' ' + FT.py(FT.h + vy * t - 0.5 * G * t * t).toFixed(0); }
+    return '<path d="' + path + '" fill="none" stroke="#fde047" stroke-width="6" stroke-dasharray="18 12"/><path d="M' + (hx - 120) + ' ' + hy + ' A120 120 0 0 1 ' + (hx - 120 * Math.cos(rad(ent))) + ' ' + (hy - 120 * Math.sin(rad(ent))) + '" fill="none" stroke="#5eead4" stroke-width="6"/><text x="' + (hx - 300) + '" y="' + (hy - 40) + '" font-size="40" font-weight="800" fill="#5eead4">' + Math.round(ent) + '&deg; down</text>';
+  };
+  $('ftRel').onclick = () => { $('ftRel').disabled = true; playTo(FT.rel, () => {
+    svg.innerHTML = relDraw(); $('ftHoop').disabled = false;
+    $('ftTxt').innerHTML = '<h3 style="margin-top:0">At release</h3><div class="stats"><div><b>6.98 m/s</b><span>release speed</span></div><div><b>52&deg;</b><span>release angle</span></div><div><b>2.10 m</b><span>release height</span></div></div>'
+      + '<div class="tip"><b>The trigonometry</b><br>&rarr; across = 6.98 &times; cos 52&deg; = <b>' + vx.toFixed(2) + ' m/s</b><br>&uarr; up = 6.98 &times; sin 52&deg; = <b>' + vy.toFixed(2) + ' m/s</b><br>Time to reach the hoop = ' + (FT.hx - FT.x0).toFixed(2) + ' m &divide; ' + vx.toFixed(2) + ' m/s = <b>' + tH.toFixed(2) + ' s</b></div><p class="muted">Now press <b>Play to the hoop</b>.</p>'; }); };
+  $('ftHoop').onclick = () => { $('ftHoop').disabled = true; playTo(FT.rel + tH + 0.01, () => {
+    svg.innerHTML = relDraw() + hoopDraw();
+    $('ftTxt').innerHTML = '<h3 style="margin-top:0">At the hoop</h3><div class="stats"><div><b>' + tH.toFixed(2) + ' s</b><span>in the air</span></div><div><b>' + Math.round(ent) + '&deg;</b><span>coming down at</span></div><div><b>' + Math.round(gapH * 100) + ' cm</b><span>gap the ball sees</span></div></div>'
+      + '<div class="tip">The hoop is 45 cm across. Coming down at ' + Math.round(ent) + '&deg;, the ball sees a gap of 45 &times; sin ' + Math.round(ent) + '&deg; = <b>' + Math.round(gapH * 100) + ' cm</b>. A basketball is about 24 cm, so there&rsquo;s only <b>' + Math.round(gapH * 100 - 24) + ' cm</b> to spare. A flatter shot would hit the rim.</div>'
+      + '<div class="lesson">Research on free throws (Tran and Silverberg, 2008) suggests releasing at about <b>52&deg;</b>: steep enough to give the ball room at the hoop, but not so steep that it needs lots of extra speed. The same four things decide every shot: speed, angle, height and direction.</div>'
+      + '<p class="small muted">This free throw is an animation made with realistic release values (our Projectile Motion tool&rsquo;s demo), so the numbers can be checked exactly.</p>'; }); };
+  $('ftReset').onclick = () => { cancelAnimationFrame(raf); vid.pause(); vid.currentTime = 0; svg.innerHTML = ''; $('ftRel').disabled = false; $('ftHoop').disabled = true; $('ftTxt').innerHTML = '<p>A basketball free throw filmed side-on at 100 frames per second. Press <b>Play to the release</b>.</p>'; };
 }
 function resultsView() {
   const P = S.pt;
@@ -349,12 +454,10 @@ function resultsView() {
   const tot = goals(P.r[1][0]) + goals(P.r[1][1]), imp = tot - goals(P.r[0][0]) - goals(P.r[0][1]);
   $('ptBody').innerHTML = '<div class="card"><div class="final"><div class="of">' + esc(nm(0)) + ' &amp; ' + esc(nm(1)) + ', your pair&rsquo;s round 2 total</div><div class="score">' + tot + '</div><div class="of">' + (imp > 0 ? 'up ' + imp + ' on round 1 &#127881;' : imp < 0 ? 'down ' + -imp + ' on round 1' : 'the same as round 1') + '</div></div></div>'
     + '<div class="pairs">' + row(0) + row(1) + '</div>'
-    + trigHtml()
     + '<div class="card"><h3 style="margin-top:0">Think like an analyst</h3><ul><li>Did the cue actually cause the change, or did the thrower just get warmed up? How could you test that properly? (Hint: what if half the class got no feedback at all?)</li><li>Is 10 shots enough to be sure? Would you trust the pattern more with 50?</li><li>How accurate were your taps? If two analysts recorded the same throws, would they agree?</li></ul>'
     + '<div class="lesson">That last question is a big deal in performance analysis. If the data isn&rsquo;t <b>reliable</b>, the feedback isn&rsquo;t either. That&rsquo;s what Part 2 is about.</div>'
-    + nextBtn('p5', 'On to Part 2: Code the Match &rarr;') + '<div class="row" style="margin-top:.5rem"><button class="btn ghost" type="button" id="pAgain">Play Paper Toss again</button></div></div>';
-  wireTrig();
-  $('p5').onclick = () => show('cm');
+    + nextBtn('p5', 'Now the biomechanics: why does it go where it goes? &rarr;', 'teal') + '<div class="row" style="margin-top:.5rem"><button class="btn ghost" type="button" id="pAgain">Play Paper Toss again</button></div></div>';
+  $('p5').onclick = () => { P.step = 6; save(); renderPt(); };
   $('pAgain').onclick = () => { if (confirm('Start Paper Toss again? This pair’s throws will be cleared.')) { S.pt = fresh().pt; save(); renderPt(); } };
 }
 
