@@ -1,9 +1,9 @@
 // Joint Moment Analysis: files, setup, the leg view, results, compare, figure, export, and the "go deeper" panes.
 import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.1.0';
-import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.1.0';
+import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.1.1';
 import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.1.0';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (x, n) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : x.toFixed(n));
@@ -47,7 +47,7 @@ function addFile(text, name) {
   let t = A.trials.find((q) => stem(q.name) === st && !q[kind]) || A.trials.find((q) => !q[kind] && q[kind === 'kin' ? 'frc' : 'kin'] && A.trials.length === 1 && !q.out);
   if (!t) { t = newTrial(name.replace(/\.[^.]+$/, '').replace(/[_\-\s.]*(markers?|kinematics?|coords?|coordinates|force|forces|grf)$/i, '')); A.trials.push(t); }
   try {
-    if (kind === 'kin') { t.kin = { name, text, P: parseKinematics(text, name) }; t.map = guessRoles(Object.keys(t.kin.P.markers)); }
+    if (kind === 'kin') { t.kin = { name, text, P: parseKinematics(text, name) }; t.map = guessRoles(Object.keys(t.kin.P.markers)); if (t.kin.P.syncOffset !== null && t.kin.P.syncOffset !== undefined && t.sync.mode === 'same') t.sync = { mode: 'ka', frame: '', ms: 0 }; }
     else { const P = parseForce(text, name); t.frc = { name, text, P }; t.fm.plate = 'auto'; t.fm.fwd = -1; t.fm.up = -1; t.fm.cop = -1; }
   } catch (e) { t.err = name + ': ' + e.message; status('<span class="bad"><strong>' + esc(name) + ':</strong> ' + esc(e.message) + '.</span>'); }
   return t;
@@ -177,6 +177,7 @@ function buildOne(t, plate) {
   else if (t.sync.mode === 'takeoff' && Number.isFinite(frm) && c1 + 1 < fz.length) off = frm / fsK - FP.t[c1 + 1];
   else if (t.sync.mode === 'landing' && Number.isFinite(frm) && ld > 0) off = frm / fsK - FP.t[ld];
   else if (t.sync.mode === 'shift') off = (+t.sync.ms || 0) / 1000;
+  else if (t.sync.mode === 'ka' && t.kin.P.syncOffset !== null && t.kin.P.syncOffset !== undefined) off = t.kin.P.syncOffset - FP.t[0]; // Kinematic Analysis counts force time from the file's first sample
   info.offset = off;
   const tF = Float64Array.from(FP.t, (v) => v + off);
   if (info.mov === 'stance' && (tF[c0] < tK[0] - 1e-9 || tF[c1] > tK[tK.length - 1] + 1e-9)) info.warn.push('Part of the foot contact (' + fx(tF[c0], 3) + '&ndash;' + fx(tF[c1], 3) + ' s) is outside the marker recording (0&ndash;' + fx(tK[tK.length - 1], 3) + ' s). Check the lining up in Setup.');
@@ -596,7 +597,7 @@ function renderCheck() {
   if (Number.isFinite(I.prog) && I.mov !== 'jump') h += '<li>' + ok(I.prog > -0.02) + ' From 20% to 80% of stance the centre of pressure moves ' + fx(Math.abs(I.prog) * 100, 0) + ' cm ' + (I.prog >= 0 ? 'forwards (heel towards toe, as expected for walking, running and landing).' : 'backwards: unusual, so check its direction.') + '</li>';
   if (I.mov === 'jump') h += '<li>Forwards force direction: ' + (t.frc.P.bioware && t.fm.sF === 'auto' ? 'set from the Kistler BioWare convention (forces on the plate).' : 'in a jump the hips move back while the trunk leans forwards, so the hip&rsquo;s acceleration is a poor guide.') + ' Check it with the energy row at the bottom of 3 &middot; Results: both legs&rsquo; joint work should be close to the energy the body gains (about 90&ndash;110%).</li>';
   else if (Number.isFinite(I.r)) h += '<li>' + ok(I.r > 0.3) + ' Forwards force against the hip&rsquo;s forwards acceleration: r = ' + fx(I.r, 2) + (I.r > 0.3 ? ' (they agree, so the force acts on the person in the right direction).' : ' (weak or negative: check the force direction).') + '</li>';
-  if (t.sync.mode !== 'same') h += '<li>Force moved ' + (I.offset >= 0 ? 'later' : 'earlier') + ' by ' + fx(Math.abs(I.offset) * 1000, 1) + ' ms' + (t.sync.mode === 'shift' ? '' : ' to line up with marker frame ' + esc(t.sync.frame)) + '.</li>';
+  if (t.sync.mode !== 'same') h += '<li>Force moved ' + (I.offset >= 0 ? 'later' : 'earlier') + ' by ' + fx(Math.abs(I.offset) * 1000, 1) + ' ms' + (t.sync.mode === 'shift' ? '' : t.sync.mode === 'ka' ? ', as lined up in Kinematic Analysis' : ' to line up with marker frame ' + esc(t.sync.frame)) + '.</li>';
   if (I.mov === 'jump' && I.nPlates > 1) h += '<li>' + ok(true) + ' Jump: the whole body&rsquo;s force is the ' + I.nPlates + ' plates added up; plate <strong>' + esc(I.plate) + '</strong> is used for this leg. With 2D markers the tool cannot see which plate the filmed foot is on, so check it: play the trial and the red arrow should sit under this foot, moving to the toes before take-off.</li>';
   (I.warn || []).forEach((w) => { h += '<li><span class="bad">&#9888;</span> ' + w + '</li>'; });
   h += '</ul><p class="muted small">' + (I.mov === 'jump' ? 'Then play the trial: the red arrow (the ground reaction force) should stay under the foot, move to the toes just before take-off, and land under the forefoot.' : 'Then play the trial: the red arrow (the ground reaction force) should start under the heel at foot contact and leave from the toe.') + '</p>';

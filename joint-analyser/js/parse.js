@@ -71,7 +71,10 @@ export function parseKinematics(text, name) {
   if (big > 20) { mm = true; Object.values(markers).forEach((p) => { p.x = p.x.map((v) => v / 1000); p.y = p.y.map((v) => v / 1000); if (p.z) p.z = p.z.map((v) => v / 1000); }); }
   const dims = Object.values(markers).some((p) => p.z) ? 3 : 2;
   const t = tj >= 0 ? T.cols[tj] : Float64Array.from({ length: T.n }, (_, i) => i / (fs || 1));
-  return { kind: 'table', fs, t, markers, dims, units: mm ? 'mm (changed to m)' : 'm', note: '' };
+  // Kinematic Analysis writes the lining up it did with a force file into the header: 'video time = force time + 0.01510 s'
+  const sy = text.slice(0, 4000).match(/video time = force time ([+-])\s*([\d.]+)\s*s/);
+  const syncOffset = sy ? (sy[1] === '-' ? -1 : 1) * parseFloat(sy[2]) : null;
+  return { kind: 'table', fs, t, markers, dims, units: mm ? 'mm (changed to m)' : 'm', note: syncOffset !== null ? 'Lined up with the force in Kinematic Analysis' : '', syncOffset };
 }
 function parseTrc(text) {
   const L = text.replace(/\r/g, '').split('\n');

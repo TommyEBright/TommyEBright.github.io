@@ -136,7 +136,7 @@
           </div>
           <p class="muted" style="margin:.25rem 0 0">Where the plate&rsquo;s centre of pressure is measured from, in the markers&rsquo; coordinates. <strong>0 and 0</strong> if the plate and the markers share the same origin (most lab systems), or if you put the origin (0, 0) on the centre of the plate&rsquo;s top surface when calibrating in Kinematic Analysis.</p>
           <div class="row">
-            <div><label for="syncMode">Lining up markers and force</label><select id="syncMode"><option value="same">Same clock (recorded together, start at the same time)</option><option value="contact">Line up at foot contact (enter the frame)</option><option value="takeoff">Line up at take-off (enter the frame)</option><option value="landing">Line up at landing (enter the frame)</option><option value="shift">Move the force by a set time (ms)</option></select></div>
+            <div><label for="syncMode">Lining up markers and force</label><select id="syncMode"><option value="same">Same clock (recorded together, start at the same time)</option><option value="ka">As lined up in Kinematic Analysis (read from the markers file)</option><option value="contact">Line up at foot contact (enter the frame)</option><option value="takeoff">Line up at take-off (enter the frame)</option><option value="landing">Line up at landing (enter the frame)</option><option value="shift">Move the force by a set time (ms)</option></select></div>
             <div id="syncFrameWrap" class="hide"><label for="syncFrame" id="syncFrameLab">Marker frame where the foot first touches the plate</label><input type="number" id="syncFrame" step="1" min="0"></div>
             <div id="syncMsWrap" class="hide"><label for="syncMs">Move the force later by (ms; negative = earlier)</label><input type="number" id="syncMs" step="0.1"></div>
           </div>
@@ -283,7 +283,7 @@
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
 <script src="../suite.js?v=1"></script>
-<script type="module" src="js/app.js?v=1.1.0"></script>
+<script type="module" src="js/app.js?v=1.1.1"></script>
 <script src="../feedback.js" defer></script>
 </body>
 </html>
