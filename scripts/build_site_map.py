@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Generate site-map.html and insert a navigation block into every mapped page.
 
-Edit SECTIONS below, then run:  python3 scripts/build_site_map.py
+Edit GROUPS below, then run:  python3 scripts/build_site_map.py
 Safe to re-run: the injected block is wrapped in markers and replaced each time.
+
+Each page is (path, label) or (path, label, False). The label is the link text in
+the site map. False means the page is listed but gets no footer navigation block
+(used for apps, slide decks and pages with their own navigation).
+A group with hub None has a plain heading; a section titled the same as its group
+is listed without a sub-heading.
 """
 import os, re, html
 from urllib.parse import quote
@@ -12,34 +18,160 @@ START, END = "<!-- SITE-NAV:START -->", "<!-- SITE-NAV:END -->"
 
 # (group, hub page, [(section title, [pages])])
 GROUPS = [
- ("Biomechanics", "pages/biomechanics-hub.html", [
-  ("Level 4 course notes", ["pages/biomechanics-hub.html","pages/biomechanics/index.html"] + [f"pages/biomechanics/{n}.html" for n in
-    ["01-intro","02-qualitative","03-neuromuscular","04-palpation","05-planes","06-linear-kinematics",
-     "07-angular-kinematics","08-assessment1","09-linear-kinetics","10-force-time","11-work-energy","12-assessment2","level4"]]),
-  ("SESC02 · Kinematics", ["planes-axes-levers.html","camera-setup.html","marker-placement.html",
-     "sesc02-qualitative-phase-analysis.html","sesc02-phase-analysis.html","sesc02-linear-kinematics.html",
-     "sesc02-sprint-kinematics.html","sesc02-video-analysis.html","video-analyser/index.html"]),
-  ("SESD52 / SESH52 · Kinetics & kinematics", ["sesd52-kinematics-kinetics.html","kinetics-kinematics-sort.html","mechanism-to-measurement.html"]),
-  ("SESD56 · Force, power & training", ["developing-power.html","imtp-analyser.html","vbt.html","coaching-cards.html",
-     "force-analyser/index.html","CASES_Jump_Lab.html","screening-protocol-builder.html"]),
-  ("Field testing & jump analysis", ["Matt Examples/CMJIMTP.html","Matt Examples/sport-science-reports.html"]),
-  ("Tools & activities", ["tools/biomechanics/projectile.html","tools/projectile.html","paper-ball-challenge.html"]),
+ ('Biomechanics', 'pages/biomechanics-hub.html', [
+  ('Tool pages', [
+    ('lab.html', 'Biomechanics Tools', False),
+  ]),
+  ('Level 4 course notes', [
+    ('pages/biomechanics-hub.html', 'Biomechanics'),
+    ('pages/biomechanics/index.html', 'Biomechanics — Coming Soon'),
+    ('pages/biomechanics/01-intro.html', 'Introduction to Biomechanics'),
+    ('pages/biomechanics/02-qualitative.html', 'Qualitative Phase Analysis'),
+    ('pages/biomechanics/03-neuromuscular.html', 'Neuromuscular System'),
+    ('pages/biomechanics/04-palpation.html', 'Anatomical Palpation'),
+    ('pages/biomechanics/05-planes.html', 'Planes, Axes, Levers & Centre of Mass'),
+    ('pages/biomechanics/06-linear-kinematics.html', 'Linear Kinematics'),
+    ('pages/biomechanics/07-angular-kinematics.html', 'Angular Kinematics'),
+    ('pages/biomechanics/08-assessment1.html', 'Assessment Guide: Kinematic Sprint Analysis'),
+    ('pages/biomechanics/09-linear-kinetics.html', 'Linear Kinetics'),
+    ('pages/biomechanics/10-force-time.html', 'Force-Time Analysis'),
+    ('pages/biomechanics/11-work-energy.html', 'Work, Energy and Power'),
+    ('pages/biomechanics/12-assessment2.html', 'Assessment Guide: Kinetic Lab Report'),
+    ('pages/biomechanics/level4.html', 'Level 4 Biomechanics'),
+  ]),
+  ('SESC02 · Kinematics', [
+    ('planes-axes-levers.html', 'Planes, Axes & Levers'),
+    ('camera-setup.html', '2D Camera Set-up'),
+    ('marker-placement.html', 'Marker Placement Explorer'),
+    ('sesc02-qualitative-phase-analysis.html', 'Qualitative Phase Analysis'),
+    ('sesc02-phase-analysis.html', 'Qualitative Phase Analysis'),
+    ('sesc02-pva-explorer.html', 'Position, Velocity and Acceleration', False),
+    ('sesc02-integration-explorer.html', 'Integration: Acceleration to Velocity to Position', False),
+    ('sesc02-linear-kinematics.html', 'Linear Kinematics of a Sprint'),
+    ('sesc02-sprint-kinematics.html', 'Sprint Linear Kinematic Analysis Tool'),
+    ('sesc02-video-analysis.html', 'Kinematic Video Analyser'),
+    ('video-analyser/index.html', 'Kinematic Analysis', False),
+    ('2d-vs-3d-explorer.html', '2D vs 3D Explorer', False),
+  ]),
+  ('SESD52 / SESH52 · Kinetics & kinematics', [
+    ('sesd52-kinematics-kinetics.html', 'Kinematics and Kinetics'),
+    ('kinetics-kinematics-sort.html', 'SESH52 | Kinetics, kinematics and the depth jump'),
+    ('mechanism-to-measurement.html', 'Mechanism to Measurement'),
+  ]),
+  ('SESD56 · Force, power & training', [
+    ('developing-power.html', 'Developing Power', False),
+    ('imtp-analyser.html', 'Isometric Force–Time Analyser'),
+    ('vbt.html', 'Velocity-Based Training', False),
+    ('coaching-cards.html', 'Coaching Cards'),
+    ('force-analyser/index.html', 'Force Analysis', False),
+    ('force-explainer/index.html', 'Force to Motion', False),
+    ('kinematic-explainer/index.html', 'Position to Motion', False),
+    ('emg-explainer/index.html', 'Signal to Activation', False),
+    ('screening-protocol-builder.html', 'Screening Protocol Builder'),
+  ]),
+  ('Field testing & jump analysis', [
+    ('Matt Examples/CMJIMTP.html', 'CMJ & IMTP Analysis'),
+    ('Matt Examples/sport-science-reports.html', 'Field Based Testing'),
+    ('jump-profiler.html', 'Jump Profiler (RSEH51)', False),
+  ]),
+  ('Force platform and EMG analysis', [
+    ('cop-analyser/index.html', 'COP Analysis', False),
+    ('emg-analyser/index.html', 'EMG Analysis', False),
+  ]),
+  ('Tools & activities', [
+    ('projectile-analyser/index.html', 'Projectile Motion', False),
+    ('tools/biomechanics/projectile.html', 'Projectile Motion Explorer'),
+    ('tools/projectile.html', 'Projectile Motion Explorer'),
+    ('paper-ball-challenge.html', 'Paper Ball Challenge'),
+  ]),
  ]),
- ("Physiology", "teaching.html#physiology", [
-  ("SESH58 · Nutrition Lab", [f"sesh58-nutrition-lab/{n}.html" for n in
-    ["index","fuel-calculator","diet-analyser","feedback-builder","portfolio-checker","quiz","reflection"]]),
-  ("SESH54 · Needs analysis", ["sesh54-needs-analysis/index.html"]),
-  ("Exercise physiology & cardiac", ["Matt Examples/SESH54_endurance_lab.html",
-     "Matt Examples/blood-lactate-analysis.html","Matt Examples/trimp.html"]),
+ ('Physiology', 'teaching.html#physiology', [
+  ('Tool pages', [
+    ('physiology-tools.html', 'Physiology Tools', False),
+  ]),
+  ('SESH58 · Nutrition Lab', [
+    ('sesh58-nutrition-lab/index.html', 'SESH58 Nutrition Lab'),
+    ('sesh58-nutrition-lab/fuel-calculator.html', 'Energy Availability and Fuelling'),
+    ('sesh58-nutrition-lab/diet-analyser.html', 'Diet Recall Analyser'),
+    ('sesh58-nutrition-lab/feedback-builder.html', 'Athlete Feedback Builder'),
+    ('sesh58-nutrition-lab/portfolio-checker.html', 'Portfolio Planner and Checker'),
+    ('sesh58-nutrition-lab/quiz.html', 'Nutrition for Adaptation Quiz'),
+    ('sesh58-nutrition-lab/reflection.html', 'Reflective Writing Scaffold'),
+    ('caffeine-fatigue-practical.html', 'Caffeine and Fatigue Practical', False),
+  ]),
+  ('SESD57 · Nutrition for aerobic performance', [
+    ('sesd57-aerobic-deck/index.html', 'Nutrition for Aerobic Performance (lecture deck)'),
+    ('sesd57-aerobic-deck/fuelling-calculator.html', 'Endurance Fuelling Calculator', False),
+  ]),
+  ('SESD57 · Hydration', [
+    ('sweat-loss-calculator.html', 'Sweat Loss and Fluid Replacement Calculator', False),
+  ]),
+  ('Level 4 lecture decks', [
+    ('energy-systems-deck/index.html', 'Introduction to Energy Systems', False),
+    ('cv-testing-deck/index.html', 'Cardiovascular Function and Testing', False),
+  ]),
+  ('SESH54 · Needs analysis and environmental physiology', [
+    ('sesh54-needs-analysis/index.html', 'Needs Analysis Studio'),
+    ('sesh54-altitude-lab/index.html', 'Altitude Lab', False),
+    ('sesh54-thermal-lab/index.html', 'Thermal Lab', False),
+  ]),
+  ('Exercise physiology & cardiac', [
+    ('pulse-lab/index.html', 'Pulse Lab (phone HRV app)', False),
+    ('Matt Examples/SESH54_endurance_lab.html', 'Endurance Adaptations Lab'),
+    ('Matt Examples/blood-lactate-analysis.html', 'Exercise Thresholds Analysis'),
+    ('Matt Examples/trimp.html', 'Training Load Calculator'),
+    ('Matt Examples/asr-profiler.html', 'Speed Reserve Profiler'),
+    ('Matt Examples/asr-programming.html', 'ASR Programming Guide'),
+    ('sesh54-asr-deck/index.html', 'MAS and the Anaerobic Speed Reserve (slides)', False),
+  ]),
  ]),
- ("Research, statistics & teaching", "research-projects.html", [
-  ("Teaching & research", ["teaching.html","research.html","research-projects.html","project.html","research-philosophy/index.html"]),
-  ("MRes Stats Lab", [f"mres-stats-lab/{n}.html" for n in
-    ["index","p-values","power","ci-dance","bayes-rule","bayes-factor","priors","mcmc","loo","residuals",
-     "equivalence","show-the-data","two-lenses","fix-the-results"]]),
-  ("Statistics & research design (Matt Examples)", ["Matt Examples/vra-lab.html",
-     "Matt Examples/outbreak_lab.html","Matt Examples/stats_escape_room_v2.html","Matt Examples/research design studio.html"]),
-  ("SESD55 · Quantitative deck", ["sesd55-quant-deck/index.html","sesd55-quant-deck/presenter.html"]),
+ ('Research, statistics & teaching', 'research-projects.html', [
+  ('Tool pages', [
+    ('research-skills.html', 'Professional & Research Skills', False),
+  ]),
+  ('Teaching & research', [
+    ('teaching.html', 'Teaching & Learning'),
+    ('research.html', 'Research'),
+    ('research-projects.html', 'Research & Projects — Bright & Ellis · SES'),
+    ('project.html', 'Projects'),
+    ('research-philosophy/index.html', 'Research Philosophy Explorer'),
+    ('critical-writing-check/index.html', 'Critical Writing Check', False),
+  ]),
+  ('MRes Stats Lab', [
+    ('mres-stats-lab/index.html', 'MRes Stats Lab'),
+    ('mres-stats-lab/p-values.html', 'p-value Simulator'),
+    ('mres-stats-lab/power.html', 'Power Planner'),
+    ('mres-stats-lab/ci-dance.html', 'Dance of the CIs'),
+    ('mres-stats-lab/bayes-rule.html', "Bayes' Rule Lab"),
+    ('mres-stats-lab/bayes-factor.html', 'Bayes Factor Explorer'),
+    ('mres-stats-lab/priors.html', 'Prior Lab'),
+    ('mres-stats-lab/mcmc.html', 'MCMC Playground'),
+    ('mres-stats-lab/loo.html', 'LOO Lab'),
+    ('mres-stats-lab/residuals.html', 'Residual Detective'),
+    ('mres-stats-lab/equivalence.html', 'Equivalence Tester'),
+    ('mres-stats-lab/show-the-data.html', 'Show the Data'),
+    ('mres-stats-lab/two-lenses.html', 'Two Lenses'),
+    ('mres-stats-lab/fix-the-results.html', 'Fix the Results'),
+  ]),
+  ('Statistics & research design (Matt Examples)', [
+    ('Matt Examples/vra-lab.html', 'Validity, Reliability and Agreement'),
+    ('Matt Examples/outbreak_lab.html', 'Outbreak Lab: A Statistical Escape'),
+    ('Matt Examples/stats_escape_room_v2.html', 'Statistics Arena - Escape Room Enhanced'),
+    ('Matt Examples/research design studio.html', 'Research Design Studio'),
+  ]),
+  ('SESD55 · Decks', [
+    ('sesd55-quant-deck/index.html', 'Quantitative data analysis'),
+    ('ael-seminar-deck/index.html', 'The AEL Study', False),
+    ('sesd55-quant-deck/presenter.html', 'Presenter view'),
+  ]),
+ ]),
+ ('Outreach · CASES Poster Day', None, [
+  ('Outreach · CASES Poster Day', [
+    ('cases-poster-deck/index.html', 'CASES School Poster Competition 2026-27 (slides)'),
+    ('CASES_Jump_Lab.html', 'CASES Jump Lab (biomechanics)', False),
+    ('CASES_Physiology_Lab.html', 'CASES Physiology Lab', False),
+    ('cases-physiology-deck/index.html', 'CASES Physiology Slides'),
+  ]),
  ]),
 ]
 
@@ -52,16 +184,21 @@ def title(path):
 def rel(src, dst):
     return quote(os.path.relpath(dst.split("#")[0], os.path.dirname(src) or ".")) + ("#" + dst.split("#")[1] if "#" in dst else "")
 
+LABELS = {e[0]: e[1] for _, _, secs in GROUPS for _, entries in secs for e in entries}
+
+def label(path):
+    return LABELS.get(path) or title(path)
+
 def nav_block(page, group, hub, sec, pages):
     i = pages.index(page)
     d = os.path.dirname(page)
     links = [("Home", "index.html"), ("Site map", "site-map.html"), (group, hub)]
     if d and os.path.exists(os.path.join(ROOT, d, "index.html")) and page != d + "/index.html" and "Coming Soon" not in title(d + "/index.html"):
-        links.append((title(d + "/index.html"), d + "/index.html"))
-    if i > 0: links.append(("← " + title(pages[i-1]), pages[i-1]))
-    if i < len(pages) - 1: links.append((title(pages[i+1]) + " →", pages[i+1]))
+        links.append((label(d + "/index.html"), d + "/index.html"))
+    if i > 0: links.append(("← " + label(pages[i-1]), pages[i-1]))
+    if i < len(pages) - 1: links.append((label(pages[i+1]) + " →", pages[i+1]))
     a = " · ".join(f'<a href="{html.escape(rel(page, h))}" style="color:inherit">{html.escape(t)}</a>' for t, h in links)
-    return (f'{START}\n<nav aria-label="Site navigation" style="font:14px/1.6 system-ui,sans-serif;'
+    return (f'{START}\n<nav id="site-nav-block" aria-label="Site navigation" style="font:14px/1.6 system-ui,sans-serif;'
             f'padding:14px 20px;margin-top:32px;border-top:1px solid #8884;text-align:center;opacity:.85">{a}</nav>\n{END}')
 
 def inject(page, block):
@@ -81,18 +218,23 @@ DOWNLOADS = [("Matt Examples/UKSCA_TSA.pdf","UKSCA TSA (PDF)"),("Matt Examples/t
  ("force-analyser/README.md","Force analyser README"),("video-analyser/README.md","Video analyser README"),
  ("mres-stats-lab/README.md","MRes Stats Lab README"),("mres-stats-lab/r/stage7-jasp-to-r.R","Stage 7: JASP to R"),
  ("mres-stats-lab/r/stage8-brms.R","Stage 8: brms"),("sesd55-quant-deck/README.md","SESD55 deck README"),
- ("sesh54-needs-analysis/README.md","SESH54 needs analysis README")]
+ ("sesh54-needs-analysis/README.md","SESH54 needs analysis README"),("pulse-lab/README.md","Pulse Lab README"),
+ ("cases-physiology-deck/README.md","CASES physiology slides README")]
 
 def main():
     DL = "".join(f'<li><a href="{quote(p)}">{html.escape(n)}</a></li>' for p, n in DOWNLOADS)
     seen, out = {}, []
     for group, hub, sections in GROUPS:
-        out.append(f'<section><h2><a href="{quote(hub, safe="/#")}">{html.escape(group)}</a></h2>')
-        for sec, pages in sections:
-            out.append(f"<h3>{html.escape(sec)}</h3><ul>")
-            for pg in pages:
-                out.append(f'<li><a href="{quote(pg)}">{html.escape(title(pg))}</a></li>')
-                if pg != "index.html": inject(pg, nav_block(pg, group, hub, sec, pages)); seen[pg] = 1
+        head = f'<a href="{quote(hub, safe="/#")}">{html.escape(group)}</a>' if hub else html.escape(group)
+        out.append(f"<section><h2>{head}</h2>")
+        for sec, entries in sections:
+            pages = [e[0] for e in entries]
+            out.append("<ul>" if sec == group else f"<h3>{html.escape(sec)}</h3><ul>")
+            for pg, label, *opt in entries:
+                out.append(f'<li><a href="{quote(pg)}">{html.escape(label)}</a></li>')
+                seen[pg] = 1
+                if pg != "index.html" and (not opt or opt[0]):
+                    inject(pg, nav_block(pg, group, hub or "site-map.html", sec, pages))
             out.append("</ul>")
         out.append("</section>")
     page = f"""<!DOCTYPE html>
