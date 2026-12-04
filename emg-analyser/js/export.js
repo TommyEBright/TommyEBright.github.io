@@ -5,7 +5,7 @@ import { moveSignal } from './events.js?v=1.6.2';
 import { canvasToBlob } from './plot.js?v=1.6.2';
 import { snapshot } from './trace.js?v=1.6.2';
 import { resultRows, compute, wfSnapshot } from './results.js?v=1.6.2';
-import { barSnapshot, sessionData } from './compare.js?v=1.6.2';
+import { barSnapshot } from './compare.js?v=1.6.2';
 import { pointLabel, forget } from './emg.js?v=1.6.2';
 
 function need() { if (!A.R || !A.R.ok) { status('Open a file first.'); return false; } return true; }
@@ -87,19 +87,7 @@ export function loadProjectObj(j) {
   persist(); A.fn.openTrial(Math.max(0, Math.min(j.trials.length - 1, j.cur || 0)));
 }
 
-// The class file (../suite.js): for every task file and muscle, the mean of its reps (mean, peak and iEMG).
-// Side comes from the muscle name (or the file), and the muscle is given without it, so left and right pair up.
-function classRows() {
-  const rows = [];
-  sessionData().forEach((d) => Object.keys(d.per).forEach((k) => {
-    const p = d.per[k], m = muscle(k), L = d.t.labels || {}, u = p.normed ? d.unit : 'µV', nm = m.base || m.short;
-    const avg = (a) => { const b = a.filter(Number.isFinite); return b.length ? b.reduce((x, y) => x + y, 0) / b.length : NaN; };
-    [['mean', 'Mean', u], ['peak', 'Peak', u], ['iemg', 'iEMG', u + '·s']].forEach(([key, lab, unit]) => rows.push({ participant: L.athlete, condition: L.condition, side: m.side || L.side || '', trial: L.trial, file: d.t.name, test: d.type === 'reps' ? 'Reps' : 'Whole file', variable: nm + ' ' + lab.toLowerCase(), value: avg(p[key]), unit, n: d.n }));
-  }));
-  return rows;
-}
 export function initExport() {
-  if ($('xClass')) $('xClass').addEventListener('click', () => { const r = classRows(), n = window.Suite ? window.Suite.classFile('EMG Analysis', r) : 0; $('xClassMsg').textContent = n ? 'Saved ' + n + ' results (each the mean of the reps in one file).' : 'No task files yet.'; });
   $('xCont').addEventListener('click', () => { if (need()) { status('Building the file&hellip;'); setTimeout(continuous, 30); } });
   $('xDisc').addEventListener('click', () => { if (need()) csv('discrete', discreteRows(A.R)); });
   $('xDiscAll').addEventListener('click', sessionDiscrete);

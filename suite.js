@@ -1,33 +1,7 @@
 // Shared by every analysis tool in the suite (Force, Kinematic, EMG, COP, Projectile).
-//  1. Suite.classFile(): the same "class file" from every tool, for pooling a class's results in Class Data.
-//  2. Back / Next buttons under the step tabs, stepping through the numbered tabs, so every tool moves the same way.
+//  1. Back / Next buttons under the step tabs, stepping through the numbered tabs, so every tool moves the same way.
+//  2. A Cite button for tools that don't have their own.
 (function () {
-  const HEAD = ['tool', 'participant', 'condition', 'side', 'trial', 'file', 'test', 'variable', 'value', 'unit', 'n'];
-  const q = (s) => { s = s === null || s === undefined ? '' : String(s); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const plain = (s) => String(s === null || s === undefined ? '' : s).replace(/&ndash;/g, '–').replace(/&middot;/g, '·').replace(/&times;/g, '×').replace(/&sup2;/g, '²').replace(/&[a-z]+;/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  const safe = (s) => String(s || '').trim().replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '');
-
-  // rows: [{ participant, condition, side, trial, file, test, variable, value (number), unit, n }]
-  function classCsv(tool, rows) {
-    const out = [HEAD.join(',')];
-    rows.forEach((r) => {
-      if (!Number.isFinite(r.value)) return;
-      out.push([tool, plain(r.participant), plain(r.condition), r.side === 'L' ? 'Left' : r.side === 'R' ? 'Right' : plain(r.side), plain(r.trial), plain(r.file), plain(r.test), plain(r.variable), +r.value.toPrecision(6), plain(r.unit), r.n || 1].map(q).join(','));
-    });
-    return { text: '﻿' + out.join('\r\n'), n: out.length - 1 };
-  }
-  function classFile(tool, rows) {
-    const c = classCsv(tool, rows);
-    if (!c.n) return 0;
-    const who = [...new Set(rows.map((r) => safe(r.participant)).filter(Boolean))];
-    const name = 'class_' + safe(tool.toLowerCase()) + '_' + (who.length === 1 ? who[0] : who.length ? 'session' : 'unlabelled') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([c.text], { type: 'text/csv;charset=utf-8' })); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    return c.n;
-  }
-  const CLASS_HELP = 'One file for the <strong>class dataset</strong>: every result from every trial, with participant, condition and side. Send it to your tutor, who opens everyone&rsquo;s files together in <a href="../class-data/" target="_blank" rel="noopener">Class Data</a>.';
-
   // Back / Next beside the status line for tools that number their tabs ("1 · Setup", "2. Points"...). EMG has its own.
   function stepNav() {
     const list = document.querySelector('.tabs[role=tablist]');
@@ -76,10 +50,10 @@
   }
 
   const css = document.createElement('style');
-  css.textContent = '.suitenavrow{display:flex;justify-content:space-between;gap:.5rem;padding:.45rem .9rem;border-bottom:1px solid #dde3e8;background:#fff}.suitenav.hidden{visibility:hidden}.classbox{border:1px dashed #94a3b8;border-radius:.5rem;padding:.5rem .7rem;margin:.6rem 0;background:#f8fafc}.classbox p{margin:.25rem 0}.suitedlg{max-width:min(680px,94vw);border:1px solid #cbd5e1;border-radius:.7rem;padding:1rem 1.2rem}.suitedlg::backdrop{background:rgba(15,23,42,.45)}.suitedlg pre{white-space:pre-wrap;background:#f4f6f8;padding:.5rem .6rem;border-radius:.4rem;font-size:.85rem}.suitedlg h3{margin:.8rem 0 .3rem;font-size:.95rem}.sd-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}.sd-head h2{margin:0;font-size:1.1rem}';
+  css.textContent = '.suitenavrow{display:flex;justify-content:space-between;gap:.5rem;padding:.45rem .9rem;border-bottom:1px solid #dde3e8;background:#fff}.suitenav.hidden{visibility:hidden}.suitedlg{max-width:min(680px,94vw);border:1px solid #cbd5e1;border-radius:.7rem;padding:1rem 1.2rem}.suitedlg::backdrop{background:rgba(15,23,42,.45)}.suitedlg pre{white-space:pre-wrap;background:#f4f6f8;padding:.5rem .6rem;border-radius:.4rem;font-size:.85rem}.suitedlg h3{margin:.8rem 0 .3rem;font-size:.95rem}.sd-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}.sd-head h2{margin:0;font-size:1.1rem}';
   document.head.appendChild(css);
   const boot = () => { stepNav(); cite(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.Suite = { classCsv, classFile, plain, CLASS_HELP, HEAD };
+  window.Suite = {};
 })();

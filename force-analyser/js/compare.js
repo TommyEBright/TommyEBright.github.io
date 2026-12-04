@@ -241,18 +241,7 @@ function normCsv() {
   return toCsv(rows);
 }
 
-// The class file (suite.js): every result from every trial. Forces, impulses, power and work per kg of body mass,
-// so participants of different sizes can be pooled.
-function classRows() {
-  const rows = [];
-  A.session.trials.forEach((t) => {
-    const a = analyseTrial(t); if (!a.R || !a.R.ok) return;
-    a.V.forEach((v) => { const x = display(v.type, v.value, 'Nkg', a.R); rows.push({ participant: t.labels.athlete, condition: t.labels.condition, side: t.labels.side || '', trial: t.labels.trial, file: t.name, test: nmOf(t), variable: plain(v.name), value: x.num, unit: plain(x.unit) }); });
-  });
-  return rows;
-}
 export function initCompare() {
-  if ($('xClass')) $('xClass').addEventListener('click', () => { const n = window.Suite ? window.Suite.classFile('Force Analysis', classRows()) : 0; $('xClassMsg').textContent = n ? 'Saved ' + n + ' results from ' + A.session.trials.length + ' trial' + (A.session.trials.length > 1 ? 's' : '') + ' (forces per kg of body mass).' : 'No results yet.'; });
   ['cmpVar', 'cmpFrom', 'cmpTo'].forEach((id) => $(id).addEventListener('change', renderCompare));
   ['cmpPre', 'cmpPost'].forEach((id) => $(id).addEventListener('change', drawGraph));
   $('cmpUnits').addEventListener('change', function () { const u = $('units'); u.value = this.value; u.dispatchEvent(new Event('change')); renderCompare(); });
