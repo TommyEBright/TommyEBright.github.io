@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moment to Power</title>
+<meta name="description" content="How joint angles, angular velocity, joint power and work are worked out from joint moments and markers, on a real walking stance.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
+</head>
+<body data-part="2">
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">Moment to Power</h1>
+    <p>Part 2: joint angles, angular velocity, joint power and work, from the moments in Part 1.</p>
+  </div></div>
+  <nav class="jumps" aria-label="Tools">
+    <a class="jbtn" href="./">&larr; Part 1: Segment to Moment</a>
+    <a class="jbtn" href="../joint-analyser/">Analyse your own data &rarr;</a>
+  </nav>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+  <div class="layout">
+    <section class="card graphcard">
+      <div class="graphwrap"><canvas id="cv" aria-label="Picture for this step"></canvas></div>
+      <div class="ctrls" id="ctrls" hidden></div>
+      <div class="scrub" id="scrubRow">
+        <button type="button" class="btn ghost" id="play" style="padding:.25rem .7rem;font-size:.85rem">&#9654; Play</button>
+        <label for="t">Move through the step</label>
+        <input type="range" id="t" min="0" max="1000" value="0">
+      </div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+    </section>
+    <section class="card stepcard">
+      <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="foot muted small">Real walking data: right leg, 150 Hz motion capture and a 450 Hz force plate (BMC repository, Marcos Duarte, CC BY 4.0; 75 kg). Worked out exactly as in Joint Moment Analysis: de Leva (1996) segment parameters, markers and force filtered at 6 Hz, inverse dynamics as in Robertson et al. (2014, ch. 5). Works offline once loaded and nothing is uploaded. When you are ready, analyse your own data in <a href="../joint-analyser/">Joint Moment Analysis</a>. Built by Dr Tommy Bright, Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/app.js?v=1.1.0"></script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>
