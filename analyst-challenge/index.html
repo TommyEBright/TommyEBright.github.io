@@ -81,6 +81,14 @@ input[type=text], input[type=number] { font: inherit; padding: .55rem .75rem; bo
 .cues button { cursor: pointer; text-align: left; border: 2px solid var(--line); background: #fff; border-radius: .7rem; padding: .65rem .8rem; font-weight: 700; }
 .cues button span { display: block; font-weight: 500; font-size: .85rem; color: var(--muted); }
 .cues button.on { border-color: var(--plum); background: #fdf2f8; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .45rem; margin: .4rem 0 .8rem; }
+.choices button { cursor: pointer; border: 2px solid var(--line); background: #fff; border-radius: .7rem; padding: .6rem .5rem; font-weight: 700; }
+.choices button:hover:not(:disabled) { border-color: #93c5fd; }
+.choices button.on { border-color: var(--brand-dark); background: #eff6ff; color: var(--brand-dark); }
+.choices button:disabled { opacity: .5; cursor: not-allowed; }
+.analysis { display: grid; gap: .5rem; }
+.analysis > div { border-radius: .6rem; padding: .6rem .8rem; border: 1px solid var(--line); background: #fff; display: grid; gap: .7rem; align-items: center; }
+#kDive .btn { flex: 1; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem; margin: .5rem 0; }
 .stats div { background: var(--soft); border: 1px solid var(--line); border-radius: .6rem; padding: .45rem .7rem; }
 .stats b { display: block; font-size: 1.5rem; color: var(--navy); line-height: 1.15; }
@@ -129,7 +137,7 @@ td.num input { width: 4.5rem; text-align: right; padding: .3rem .4rem; }
   <nav class="nav" aria-label="Parts">
     <button type="button" data-go="home">Start</button>
     <button type="button" data-go="pt">1 &middot; Paper Toss</button>
-    <button type="button" data-go="cm">2 &middot; Code the Match</button>
+    <button type="button" data-go="cm">2 &middot; The Keeper&rsquo;s Notebook</button>
   </nav>
 </header>
 
@@ -140,7 +148,7 @@ td.num input { width: 4.5rem; text-align: right; padding: .3rem .4rem; }
       <p class="lead">Analysts at professional clubs record what happens, find the patterns, and give coaches and players feedback that changes the next performance. You&rsquo;ll work in pairs and do exactly that.</p>
       <div class="mode">
         <div class="pt"><h3>&#128465;&#65039; Part 1: Paper Toss</h3>Take turns: one of you throws, the other is the analyst. Record where every shot lands, find the pattern, give one piece of feedback, then see if it works.</div>
-        <div class="cm"><h3>&#127909; Part 2: Code the Match</h3>Watch a real match clip and tag every pass, shot and tackle as it happens, like the analysts at a Premier League club. Then find out how reliable your coding really is.</div>
+        <div class="cm"><h3>&#129508; Part 2: The Keeper&rsquo;s Notebook</h3>Code penalties like a club analyst, build a scouting notebook on three penalty takers, then use it to pick your dives in a shootout.</div>
       </div>
     </div>
     <div class="card">
@@ -162,7 +170,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem('ac3-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ac3-' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
 const SHOTS = 10;
-const fresh = () => ({ names: ['', ''], pt: { step: 0, r: [[[], []], [[], []]], cue: [null, null] }, cm: { step: 0, teams: ['Reds', 'Blues'], r: [[], []], expert: {} } });
+const fresh = () => ({ names: ['', ''], pt: { step: 0, r: [[[], []], [[], []]], cue: [null, null] }, kp: null });
 let S = store.get('state', null) || fresh();
 const save = () => store.set('state', S);
 const nm = (i) => S.names[i] || (i ? 'Player B' : 'Player A');
@@ -172,7 +180,7 @@ const nextBtn = (id, label, cls) => '<div class="row" style="margin-top:.7rem"><
 function show(v) {
   ['home', 'pt', 'cm'].forEach((k) => $('v-' + k).classList.toggle('hide', k !== v));
   document.querySelectorAll('.nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === v ? 'true' : 'false'));
-  if (v === 'pt') renderPt(); if (v === 'cm') renderCm();
+  if (v === 'pt') renderPt(); if (v === 'cm') renderKp();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.go)));
@@ -319,7 +327,7 @@ function bioView() {
   $('ptBody').innerHTML = '<div class="card hero"><h2>The biomechanics: why does it go where it goes?</h2><p class="lead">Performance analysis told you <b>what</b> happened: where the throws landed. Biomechanics tells you <b>why</b>, and what to change. The moment the ball leaves your hand, its landing spot is already decided by just four things.</p></div>'
     + '<div class="card"><h3 style="margin-top:0">1. From the result back to the cause</h3><div class="grid2"><div>' + modelSvg(on) + '</div><div><p>Biomechanists work backwards like this: the <b>result</b> depends on the <b>release</b>, and the release depends on <b>technique</b>. Here&rsquo;s what your round 1 data says:</p><ul><li>' + c[0].txt + '</li><li>' + c[1].txt + '</li></ul><p class="small muted">The highlighted boxes are the ones your data points to.</p></div></div></div>'
     + '<div class="card"><h3 style="margin-top:0">2. Speed and angle: splitting the throw with trigonometry</h3><div class="grid2"><div><svg id="trigSvg" viewBox="0 0 600 330" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:.8rem"></svg>'
-    + '<div class="row" style="margin-top:.5rem"><label style="flex:1;min-width:200px"><b>Release speed:</b> <span id="vOut"></span><input type="range" id="vIn" min="3" max="9" step="0.1" value="5.5" style="width:100%"></label><label style="flex:1;min-width:200px"><b>Release angle:</b> <span id="aOut"></span><input type="range" id="aIn" min="0" max="80" step="1" value="20" style="width:100%"></label></div></div>'
+    + '<div class="row" style="margin-top:.5rem"><label style="flex:1;min-width:200px"><b>Release speed:</b> <span id="vOut"></span><input type="range" id="vIn" min="3" max="9" step="0.1" value="5.5" style="width:100%"></label><label style="flex:1;min-width:200px"><b>Release angle:</b> <span id="aOut"></span><input type="range" id="aIn" min="0" max="60" step="1" value="20" style="width:100%"></label></div></div>'
     + '<div><div class="tip" style="margin-top:0"><b>One throw, two parts.</b> The throw is the long side of a right-angled triangle:<br>&rarr; <b>across</b> = speed &times; cos(angle) = <span id="vxOut"></span><br>&uarr; <b>up</b> = speed &times; sin(angle) = <span id="vyOut"></span><br>Gravity only pulls on the <b>up</b> part, so that decides the time in the air. Distance = across &times; time.</div>'
     + '<div class="stats"><div><b id="tOut"></b><span>time in the air</span></div><div><b id="xOut"></b><span>distance</span></div></div><p class="verdict" id="inOut"></p>'
     + '<div class="lesson" id="sensOut"></div></div></div></div>'
@@ -327,11 +335,7 @@ function bioView() {
     + '<div class="row" style="margin-top:.5rem"><label style="flex:1;min-width:200px"><b>Release direction off line:</b> <span id="dOut"></span><input type="range" id="dIn" min="-8" max="8" step="0.5" value="3" style="width:100%"></label><label style="flex:1;min-width:200px"><b>Distance to the bin:</b> <span id="lOut"></span><input type="range" id="lIn" min="2" max="6" step="0.5" value="3" style="width:100%"></label></div></div>'
     + '<div><div class="tip" style="margin-top:0"><b>More trigonometry.</b> If you release a few degrees off line, the miss at the bin is:<br><b>miss = distance &times; tan(angle)</b><br>The ball goes in if its centre lands within <b>11 cm</b> of the middle (the bin is 30 cm across, the ball 8 cm).</div><div class="stats"><div><b id="mOut"></b><span>sideways miss</span></div><div><b id="gOut"></b><span>room for error, each way</span></div></div><p class="verdict" id="dirOut"></p>'
     + '<div class="lesson">At 3 m you only have about <b>2&deg;</b> either way. Step back to 5 m and it shrinks to about <b>1&deg;</b>. Small direction errors grow with distance, which is why lining up your shoulders, elbow and hand towards the target matters more the further away you are.</div></div></div></div>'
-    + '<div class="card"><h3 style="margin-top:0">4. Why arcing it works</h3><div class="grid2"><div><svg id="arcSvg" viewBox="0 0 600 300" style="width:100%;height:auto;display:block;background:#f8fafc;border-radius:.8rem"></svg>'
-    + '<label style="display:block;margin-top:.5rem"><b>Angle the ball comes down at:</b> <span id="eOut"></span><input type="range" id="eIn" min="10" max="85" step="1" value="25" style="width:100%"></label></div>'
-    + '<div><div class="tip" style="margin-top:0"><b>The target the ball actually sees.</b> Coming down steeply, the ball sees the whole bin opening. Coming in flat, it sees a thin slot and clips the rim. The gap the ball can fit through is:<br><b>gap = bin width &times; sin(entry angle)</b></div><div class="stats"><div><b id="wOut"></b><span>gap the ball sees</span></div><div><b id="spOut"></b><span>spare room for an 8 cm ball</span></div></div>'
-    + '<div class="lesson">A flat throw gives you a slot only just bigger than the ball. A high, dropping throw gives you room to spare. That&rsquo;s why basketball and netball shooters put arc on the ball, and why &ldquo;throw it higher&rdquo; can be a good cue.</div></div></div></div>'
-    + '<div class="card"><h3 style="margin-top:0">5. A real shot, done the same way</h3><div class="grid2"><div><div style="position:relative;border-radius:.7rem;overflow:hidden;background:#000"><video id="ftVid" src="../projectile-analyser/demo/demo-free-throw-100fps.mp4" muted playsinline preload="auto" style="width:100%;display:block"></video><svg id="ftSvg" viewBox="0 0 1920 1080" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg></div>'
+    + '<div class="card"><h3 style="margin-top:0">4. A real shot, done the same way</h3><div class="grid2"><div><div style="position:relative;border-radius:.7rem;overflow:hidden;background:#000"><video id="ftVid" src="../projectile-analyser/demo/demo-free-throw-100fps.mp4" muted playsinline preload="auto" style="width:100%;display:block"></video><svg id="ftSvg" viewBox="0 0 1920 1080" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg></div>'
     + '<div class="row" style="margin-top:.5rem"><button class="btn teal" type="button" id="ftRel">&#9654; Play to the release</button><button class="btn ghost" type="button" id="ftHoop" disabled>&#9654; Play to the hoop</button><button class="btn ghost" type="button" id="ftReset">Start again</button></div></div>'
     + '<div id="ftTxt"><p>A basketball free throw filmed side-on at 100 frames per second, from our Projectile Motion tool. Biomechanists track the ball frame by frame, then work out the release speed and angle.</p><p class="muted">Press <b>Play to the release</b>.</p></div></div></div>'
     + '<div class="card" style="border:3px solid #0f766e"><h2>Every time you throw at a target</h2><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'
@@ -340,7 +344,7 @@ function bioView() {
     + '<div><b>&#9878;&#65039; Same speed every time</b><span>Speed errors cause most long and short misses.</span></div>'
     + '<div><b>&#9995; Same release point</b><span>Same stance, same height, same moment you let go.</span></div></div>'
     + '<div class="lesson">And to know which one <b>you</b> need, collect the data first. That&rsquo;s performance analysis and biomechanics working together, and it works for darts, free throws, netball shots, cornhole and a long throw-in just the same.</div>'
-    + nextBtn('p6', 'On to Part 2: Code the Match &rarr;') + '</div>';
+    + nextBtn('p6', 'On to Part 2: The Keeper&rsquo;s Notebook &rarr;') + '</div>';
   wireBio();
   $('p6').onclick = () => show('cm');
 }
@@ -359,15 +363,15 @@ function modelSvg(on) {
 function wireBio() {
   // 2. speed and angle
   const drawTrig = () => {
-    const v = +$('vIn').value, a = +$('aIn').value, f = flight(v, a), sx = (m) => 40 + m * 120, sy = (m) => 300 - m * 120;
+    const v = +$('vIn').value, a = +$('aIn').value, f = flight(v, a), peak = H0 + f.vy * f.vy / (2 * G), xr = Math.max(4.2, f.x + 0.4), yr = Math.max(2.4, peak + 0.4), k0 = Math.min(540 / xr, 270 / yr), sx = (m) => 40 + m * k0, sy = (m) => 300 - m * k0;
     let g = arrowDefs('ta1', '#1d4ed8') + arrowDefs('ta2', '#be185d') + arrowDefs('ta3', '#0f172a') + '<line x1="0" y1="' + sy(0) + '" x2="600" y2="' + sy(0) + '" stroke="#94a3b8" stroke-width="2"/>';
-    for (let m = 0; m <= 4; m++) g += '<text x="' + sx(m) + '" y="' + (sy(0) + 20) + '" text-anchor="middle" font-size="12" fill="#5b6770">' + m + ' m</text>';
-    g += '<rect x="' + sx(BIN_D - BIN_W / 2) + '" y="' + sy(HB) + '" width="' + BIN_W * 120 + '" height="' + HB * 120 + '" fill="#44403c" rx="3"/>';
-    g += '<g fill="#0f766e"><circle cx="' + sx(0) + '" cy="' + sy(1.62) + '" r="11"/><rect x="' + (sx(0) - 7) + '" y="' + sy(1.5) + '" width="14" height="90" rx="6"/><rect x="' + (sx(0) - 6) + '" y="' + sy(0.78) + '" width="12" height="94" rx="5"/></g>';
+    for (let m = 0; m <= Math.floor(xr); m++) g += '<text x="' + sx(m) + '" y="' + (sy(0) + 20) + '" text-anchor="middle" font-size="12" fill="#5b6770">' + m + ' m</text>';
+    g += '<rect x="' + sx(BIN_D - BIN_W / 2) + '" y="' + sy(HB) + '" width="' + BIN_W * k0 + '" height="' + HB * k0 + '" fill="#44403c" rx="3"/>';
+    g += '<g fill="#0f766e"><circle cx="' + sx(0) + '" cy="' + sy(1.62) + '" r="' + 0.1 * k0 + '"/><rect x="' + (sx(0) - 7) + '" y="' + sy(1.5) + '" width="14" height="' + 0.72 * k0 + '" rx="6"/><rect x="' + (sx(0) - 6) + '" y="' + sy(0.78) + '" width="12" height="' + 0.78 * k0 + '" rx="5"/></g>';
     let path = ''; const T = f.t * 1.25;
     for (let i = 0; i <= 60; i++) { const t = T * i / 60, x = f.vx * t, y = H0 + f.vy * t - 0.5 * G * t * t; if (y < 0) break; path += (i ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(y).toFixed(1); }
     g += '<path d="' + path + '" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="7 5"/>';
-    const k = 30, ox = sx(0) + 6, oy = sy(H0), ex = ox + f.vx * k, ey = oy - f.vy * k;
+    const k = k0 / 4, ox = sx(0) + 6, oy = sy(H0), ex = ox + f.vx * k, ey = oy - f.vy * k;
     g += arrow(ox, oy, ex, oy, '#1d4ed8', 4, 'ta1') + arrow(ex, oy, ex, ey, '#be185d', 4, 'ta2') + arrow(ox, oy, ex, ey, '#0f172a', 4, 'ta3');
     g += '<text x="' + ((ox + ex) / 2) + '" y="' + (oy + 18) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">across</text>' + (f.vy > 0.3 ? '<text x="' + (ex + 8) + '" y="' + ((oy + ey) / 2 + 4) + '" font-size="15" font-weight="800" fill="#be185d">up</text>' : '');
     g += '<circle cx="' + sx(f.x) + '" cy="' + sy(HB) + '" r="7" fill="#f59e0b" stroke="#fff" stroke-width="2"/>';
@@ -379,13 +383,13 @@ function wireBio() {
     $('inOut').className = 'verdict ' + (inBin ? 'good' : 'bad');
     $('inOut').textContent = inBin ? 'IN THE BIN!' : f.x < BIN_D ? 'Short by ' + Math.round((BIN_D - f.x) * 100) + ' cm' : 'Long by ' + Math.round((f.x - BIN_D) * 100) + ' cm';
     const dv = Math.abs(flight(v * 1.05, a).x - f.x) * 100, da = Math.abs(flight(v, Math.min(85, a + 5)).x - f.x) * 100;
-    $('sensOut').innerHTML = '<b>Which mistake costs more?</b> For this throw, 5% more speed moves the landing spot <b>' + Math.round(dv) + ' cm</b>. Five degrees more angle moves it <b>' + Math.round(da) + ' cm</b>. ' + (dv > da ? 'Getting the <b>same speed</b> every time matters most for long and short misses.' : 'Here the angle matters as much as the speed.') + ' Many speed and angle combinations go in, which is why everyone in the room had a different technique.';
+    $('sensOut').innerHTML = '<b>Try it:</b> get it in the bin, then add just 5% more speed. It lands <b>' + Math.round(dv) + ' cm</b> further. Small changes in speed make big misses, so <b>the same speed every time</b> matters most.';
   };
   $('vIn').addEventListener('input', drawTrig); $('aIn').addEventListener('input', drawTrig); drawTrig();
   // 3. direction (bird's-eye view)
   const drawDir = () => {
     const a = +$('dIn').value, L = +$('lIn').value, miss = L * Math.tan(rad(a)), room = deg(Math.atan((BIN_W - BALL) / 2 / L)), ok = Math.abs(miss) <= (BIN_W - BALL) / 2;
-    const sx = (m) => 300 + m * 600, sy = (m) => 270 - m * 40; // sideways is stretched so the angle can be seen
+    const sx = (m) => 300 + m * 600, sy = (m) => 270 - m * (170 / L); // sideways is stretched so the angle can be seen
     let g = arrowDefs('da', '#0f172a') + '<line x1="' + sx(0) + '" y1="' + sy(0) + '" x2="' + sx(0) + '" y2="' + sy(L) + '" stroke="#94a3b8" stroke-dasharray="6 6" stroke-width="2"/>';
     g += '<circle cx="' + sx(0) + '" cy="' + sy(L) + '" r="' + (BIN_W / 2 * 600) + '" fill="#44403c"/><circle cx="' + sx(0) + '" cy="' + sy(L) + '" r="' + ((BIN_W - BALL) / 2 * 600) + '" fill="none" stroke="#a8a29e" stroke-dasharray="4 4"/>';
     g += arrow(sx(0), sy(0), sx(miss), sy(L) + 4, ok ? '#0f766e' : '#be185d', 4, 'da') + '<circle cx="' + sx(miss) + '" cy="' + sy(L) + '" r="' + (BALL / 2 * 600) + '" fill="#f59e0b" stroke="#fff" stroke-width="2"/>';
@@ -397,24 +401,6 @@ function wireBio() {
     $('dirOut').className = 'verdict ' + (ok ? 'good' : 'bad'); $('dirOut').textContent = ok ? 'In!' : 'Misses ' + (miss > 0 ? 'right' : 'left') + ' by ' + Math.round((Math.abs(miss) - (BIN_W - BALL) / 2) * 100) + ' cm';
   };
   $('dIn').addEventListener('input', drawDir); $('lIn').addEventListener('input', drawDir); drawDir();
-  // 4. entry angle and the gap the ball sees
-  const drawArc = () => {
-    const e = +$('eIn').value, gap = BIN_W * Math.sin(rad(e)), spare = gap - BALL, sc = 900, bx = 300, by = 230, half = BIN_W / 2 * sc;
-    let g = arrowDefs('ea', '#f59e0b') + '<rect x="0" y="0" width="600" height="300" fill="none"/><rect x="' + (bx - half - 10) + '" y="' + by + '" width="10" height="60" fill="#44403c"/><rect x="' + (bx + half) + '" y="' + by + '" width="10" height="60" fill="#44403c"/><line x1="' + (bx - half) + '" y1="' + by + '" x2="' + (bx + half) + '" y2="' + by + '" stroke="#44403c" stroke-dasharray="4 4"/>';
-    const ux = Math.cos(rad(e)), uy = Math.sin(rad(e)); // direction of travel: right and down
-    // two rays along the path just skim the rim edges; the gap the ball sees is the distance between them
-    const Lx = bx - half, Rx = bx + half, proj = (Rx - Lx) * ux, fx = Rx - ux * proj, fy = by - uy * proj, S = 330;
-    for (const X of [Lx, Rx]) g += '<line x1="' + (X - ux * S) + '" y1="' + (by - uy * S) + '" x2="' + X + '" y2="' + by + '" stroke="#0f766e" stroke-dasharray="5 5" stroke-width="2"/>';
-    g += '<line x1="' + Lx + '" y1="' + by + '" x2="' + fx + '" y2="' + fy + '" stroke="#0f766e" stroke-width="6" stroke-linecap="round"/>';
-    g += '<text x="' + (fx + 10) + '" y="' + (fy + 4) + '" font-size="15" font-weight="800" fill="#0f766e">gap</text>';
-    const gx = (Lx + fx) / 2, gy = (by + fy) / 2; // middle of the gap, on the ball's path
-    g += arrow(gx - ux * 110, gy - uy * 110, gx - ux * 22, gy - uy * 22, '#f59e0b', 5, 'ea') + '<circle cx="' + (gx - ux * 135) + '" cy="' + (gy - uy * 135) + '" r="' + (BALL / 2 * sc) + '" fill="#f59e0b" stroke="#fff" stroke-width="2"/>';
-    g += '<text x="' + (bx + half + 20) + '" y="' + (by + 20) + '" font-size="14" font-weight="800" fill="#0f172a">' + e + '&deg;</text><text x="12" y="20" font-size="12" fill="#5b6770">Side-on view of the bin opening</text>';
-    $('arcSvg').innerHTML = g;
-    $('eOut').textContent = e + '°'; $('wOut').textContent = Math.round(gap * 100) + ' cm';
-    $('spOut').textContent = spare > 0 ? Math.round(spare * 100) + ' cm' : 'none: it can’t go in'; $('spOut').style.color = spare > 0.06 ? '#047857' : '#b91c1c';
-  };
-  $('eIn').addEventListener('input', drawArc); drawArc();
   // 5. the free throw: 6.98 m/s at 52 degrees from 2.10 m, 0.35 m ahead of the line; hoop 4.225 m out, 3.05 m up
   const FT = { v: 6.982, a: 52, h: 2.10, x0: 0.35, hx: 4.225, hy: 3.05, rel: 0.955, px: (m) => 330 + m * 225, py: (m) => 1020 - m * 225 };
   const vid = $('ftVid'), svg = $('ftSvg'); let raf = null;
@@ -455,137 +441,189 @@ function resultsView() {
   $('ptBody').innerHTML = '<div class="card"><div class="final"><div class="of">' + esc(nm(0)) + ' &amp; ' + esc(nm(1)) + ', your pair&rsquo;s round 2 total</div><div class="score">' + tot + '</div><div class="of">' + (imp > 0 ? 'up ' + imp + ' on round 1 &#127881;' : imp < 0 ? 'down ' + -imp + ' on round 1' : 'the same as round 1') + '</div></div></div>'
     + '<div class="pairs">' + row(0) + row(1) + '</div>'
     + '<div class="card"><h3 style="margin-top:0">Think like an analyst</h3><ul><li>Did the cue actually cause the change, or did the thrower just get warmed up? How could you test that properly? (Hint: what if half the class got no feedback at all?)</li><li>Is 10 shots enough to be sure? Would you trust the pattern more with 50?</li><li>How accurate were your taps? If two analysts recorded the same throws, would they agree?</li></ul>'
-    + '<div class="lesson">That last question is a big deal in performance analysis. If the data isn&rsquo;t <b>reliable</b>, the feedback isn&rsquo;t either. That&rsquo;s what Part 2 is about.</div>'
+    + '<div class="lesson">That last question is a big deal in performance analysis. If the data isn&rsquo;t <b>reliable</b>, the feedback isn&rsquo;t either. Part 2 puts that to the test.</div>'
     + nextBtn('p5', 'Now the biomechanics: why does it go where it goes? &rarr;', 'teal') + '<div class="row" style="margin-top:.5rem"><button class="btn ghost" type="button" id="pAgain">Play Paper Toss again</button></div></div>';
   $('p5').onclick = () => { P.step = 6; save(); renderPt(); };
   $('pAgain').onclick = () => { if (confirm('Start Paper Toss again? This pair’s throws will be cleared.')) { S.pt = fresh().pt; save(); renderPt(); } };
 }
 
 // =====================================================================
-// PART 2: CODE THE MATCH
+// PART 2: THE KEEPER'S NOTEBOOK
 // =====================================================================
-// Pairs code the same clip twice: first with their own idea of each event, then with agreed definitions. Counts are
-// compared with the teacher's (expert) coding to show how reliable each round was.
-const CM_STEPS = ['Set up', 'Code it: round 1', 'Compare', 'The rules', 'Code it: round 2', 'How reliable?'];
-const EV = [
-  { k: 'pass', n: 'Pass', key: ['q', 'u'] },
-  { k: 'shot', n: 'Shot', key: ['w', 'i'] },
-  { k: 'tackle', n: 'Tackle won', key: ['e', 'o'] },
-  { k: 'lost', n: 'Lost the ball', key: ['r', 'p'] }
+// Pairs watch animated penalties from the keeper's view and code each one (run-up, stutter, where it went). Each taker
+// has a hidden habit (one has none). Their own coding becomes the scouting notebook, then they face the same takers in
+// a shootout and pick a dive before the ball is struck. Coding accuracy is checked against what really happened.
+// Left and right are always as the keeper sees it.
+const KP_STEPS = ['The brief', 'Code the penalties', 'Your notebook', 'Shootout', 'Results'];
+const ZONES = ['top left', 'top middle', 'top right', 'bottom left', 'bottom middle', 'bottom right'];
+const SIDE = ['left', 'middle', 'right'], zcol = (z) => z % 3;
+const RUNS = ['left', 'straight', 'right']; // where the run-up comes from, as the keeper sees it
+const rnd = Math.random, pickW = (w) => { const t = w.reduce((a, b) => a + b, 0); let r = rnd() * t; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; } return w.length - 1; };
+const TAKERS = [
+  { n: 'Silva', col: '#dc2626',
+    // runs in from one side, then shoots to the other side
+    kick() { const run = rnd() < 0.5 ? 0 : 2, stut = rnd() < 0.2, side = rnd() < 0.8 ? 2 - run : pickW([1, 1, 1]); return { run, stut, z: side + (rnd() < 0.7 ? 3 : 0) }; },
+    habit: 'Shoots to the <b>opposite side</b> to the one he runs in from (8 times out of 10).', tell: 'the run-up' },
+  { n: 'Okafor', col: '#2563eb',
+    // straight run-up; a stutter means low left, no stutter means high right
+    kick() { const stut = rnd() < 0.5; const z = stut ? (rnd() < 0.75 ? 3 : pickW([0, 1, 1, 0, 1, 1])) : (rnd() < 0.7 ? 2 : pickW([1, 1, 0, 1, 1, 1])); return { run: 1, stut, z }; },
+    habit: 'When she <b>stutters</b> in her run-up she goes <b>low left</b>. With no stutter she goes <b>high right</b>.', tell: 'the stutter' },
+  { n: 'Novak', col: '#16a34a',
+    kick() { return { run: Math.floor(rnd() * 3), stut: rnd() < 0.4, z: Math.floor(rnd() * 6) }; },
+    habit: 'Has <b>no pattern at all</b>. Every run-up, stutter and shot was random. Any pattern you found was chance.', tell: 'nothing' }
 ];
-const TCOL = ['#dc2626', '#2563eb'];
-const DEFS = [
-  ['Pass', 'A player deliberately plays the ball to a team-mate with any part of the body. Count it whether or not it reaches them. Throw-ins, free kicks and corners played to a team-mate count. Shots don&rsquo;t.'],
-  ['Shot', 'A deliberate attempt to score: on target, off target or blocked. A cross that drifts in doesn&rsquo;t count unless it was meant as a shot.'],
-  ['Tackle won', 'A player takes the ball off an opponent who had it under control, and their team keeps it. Interceptions of a pass don&rsquo;t count.'],
-  ['Lost the ball', 'A team gives the ball away through a bad pass, a bad touch or being tackled. Credit it to the team that <em>lost</em> it. Don&rsquo;t count it when a shot ends the attack.']
-];
-const params = new URLSearchParams(location.search);
-const clip = params.get('clip'); // a YouTube id or link the teacher can add to the address
-function ytId(s) { if (!s) return null; const m = String(s).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : /^[\w-]{11}$/.test(s) ? s : null; }
-let T = { t0: null, timer: null };
-const counts = (arr) => { const c = [{}, {}]; EV.forEach((e) => { c[0][e.k] = 0; c[1][e.k] = 0; }); arr.forEach((x) => c[x.team][x.ev]++); return c; };
+const CODE_N = 6, SHOOT_N = 3;
+const freshKp = () => {
+  const clips = []; TAKERS.forEach((t, i) => { for (let k = 0; k < CODE_N; k++) clips.push(Object.assign({ t: i }, t.kick())); });
+  for (let i = clips.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [clips[i], clips[j]] = [clips[j], clips[i]]; }
+  const shots = []; for (let k = 0; k < SHOOT_N; k++) TAKERS.forEach((t, i) => shots.push(Object.assign({ t: i }, t.kick())));
+  return { step: 0, clips, codes: [], shots, dives: [] };
+};
 
-function renderCm() {
-  const C = S.cm; $('cmSteps').innerHTML = stepsHtml(CM_STEPS, C.step);
-  clearInterval(T.timer); T.t0 = null;
+// ---- the animation: keeper's view, looking out at the taker ----
+function penSvg() {
+  let net = ''; for (let x = 60; x <= 740; x += 34) net += '<line x1="' + x + '" y1="30" x2="' + x + '" y2="40" stroke="#fff" opacity=".3"/>';
+  return '<svg id="kpSvg" viewBox="0 0 800 450" style="width:100%;height:auto;display:block;border-radius:.8rem;background:linear-gradient(#93c5fd 0 34%,#22c55e 34% 100%)">'
+    + '<rect x="0" y="153" width="800" height="297" fill="#16a34a"/>' + [0, 1, 2, 3, 4].map((i) => '<rect x="0" y="' + (153 + i * 60) + '" width="800" height="30" fill="#15803d" opacity=".5"/>').join('')
+    + '<ellipse cx="400" cy="262" rx="150" ry="10" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/><circle cx="400" cy="262" r="3" fill="#fff"/>'
+    + '<g id="kpTaker"><ellipse cx="0" cy="34" rx="16" ry="5" fill="#000" opacity=".25"/><rect id="kpLegL" x="-9" y="8" width="7" height="26" rx="3" fill="#1e293b"/><rect id="kpLegR" x="2" y="8" width="7" height="26" rx="3" fill="#1e293b"/><rect id="kpBody" x="-12" y="-22" width="24" height="32" rx="8" fill="#dc2626"/><circle cx="0" cy="-32" r="10" fill="#d6a77a"/></g>'
+    + '<circle id="kpBall" cx="400" cy="262" r="6" fill="#fff" stroke="#111" stroke-width="1.5"/>'
+    + '<g id="kpKeeper" style="transition:transform .35s cubic-bezier(.2,.8,.3,1);transform-origin:400px 430px"><rect x="352" y="330" width="96" height="104" rx="26" fill="#f97316"/><rect x="300" y="340" width="56" height="20" rx="10" fill="#f97316"/><rect x="444" y="340" width="56" height="20" rx="10" fill="#f97316"/><circle cx="298" cy="350" r="15" fill="#22c55e"/><circle cx="502" cy="350" r="15" fill="#22c55e"/><circle cx="400" cy="312" r="27" fill="#3f2a1d"/></g>'
+    + '<rect x="40" y="18" width="720" height="12" rx="3" fill="#fff"/><rect x="28" y="18" width="14" height="432" rx="3" fill="#fff"/><rect x="758" y="18" width="14" height="432" rx="3" fill="#fff"/>' + net
+    + '<g id="kpZones" opacity="0">' + ZONES.map((z, i) => '<rect class="kz" data-z="' + i + '" x="' + (40 + (i % 3) * 240) + '" y="' + (i < 3 ? 20 : 205) + '" width="240" height="185" fill="#fde047" fill-opacity=".0" stroke="#fde047" stroke-dasharray="8 6" stroke-width="2" style="cursor:pointer"/>').join('') + '</g>'
+    + '<text id="kpMsg" x="400" y="120" text-anchor="middle" font-size="54" font-weight="900" fill="#fff" stroke="#0f172a" stroke-width="2" opacity="0"></text></svg>';
+}
+const ZXY = (z) => [160 + (z % 3) * 240, z < 3 ? 95 : 300];
+let kpRaf = null;
+// play one penalty. stopAtStrike: freeze just before contact (shootout). Calls back when done.
+function playPen(k, opt, done) {
+  cancelAnimationFrame(kpRaf);
+  const tk = $('kpTaker'), ball = $('kpBall'), keep = $('kpKeeper'), msg = $('kpMsg'), body = $('kpBody');
+  body.setAttribute('fill', TAKERS[k.t].col); keep.style.transform = ''; msg.setAttribute('opacity', 0);
+  ball.setAttribute('cx', 400); ball.setAttribute('cy', 262); ball.setAttribute('r', 6);
+  const sx = [190, 400, 610][k.run], sy = 175, ex = 400 + [-26, -14, 26][k.run], ey = 236, RUN = 1.5, ST = k.stut ? 0.7 : 0, at = 0.62; // stutter pause at 62% of the run
+  const t0 = performance.now();
+  const pos = (u) => [sx + (ex - sx) * u, sy + (ey - sy) * u];
+  const frame = (now) => {
+    const t = (now - t0) / 1000 * (opt.slow ? 0.6 : 1);
+    let u, moving = true;
+    if (t < RUN * at) u = t / RUN; else if (t < RUN * at + ST) { u = at; moving = false; } else u = Math.min(1, (t - ST) / RUN);
+    const [x, y] = pos(u), sc = 0.75 + 0.45 * u, bob = moving ? Math.sin(t * 22) * 5 : 0;
+    tk.setAttribute('transform', 'translate(' + x + ' ' + (y + Math.abs(bob) * 0.3) + ') scale(' + sc + ')');
+    $('kpLegL').setAttribute('transform', 'rotate(' + bob * 3 + ' -5 8)'); $('kpLegR').setAttribute('transform', 'rotate(' + -bob * 3 + ' 5 8)');
+    if (u < 1) { kpRaf = requestAnimationFrame(frame); return; }
+    if (opt.stopAtStrike) { opt.stopAtStrike(() => strike(k, opt, done)); return; }
+    strike(k, opt, done);
+  };
+  kpRaf = requestAnimationFrame(frame);
+}
+function strike(k, opt, done) {
+  const ball = $('kpBall'), keep = $('kpKeeper'), msg = $('kpMsg'), [zx, zy] = ZXY(k.z), t0 = performance.now(), D = 0.45;
+  if (opt.dive != null) keep.style.transform = ['translate(-190px,-60px) rotate(-62deg)', 'translate(0,-40px)', 'translate(190px,-60px) rotate(62deg)'][opt.dive];
+  const fly = (now) => {
+    const u = Math.min(1, (now - t0) / 1000 / D), e = 1 - (1 - u) * (1 - u);
+    ball.setAttribute('cx', 400 + (zx - 400) * e); ball.setAttribute('cy', 262 + (zy - 262) * e - Math.sin(u * Math.PI) * 30); ball.setAttribute('r', 6 + 20 * e);
+    if (u < 1) { kpRaf = requestAnimationFrame(fly); return; }
+    if (opt.result) { msg.textContent = opt.result === 'save' ? 'SAVED!' : 'GOAL'; msg.setAttribute('fill', opt.result === 'save' ? '#93c5fd' : '#fde047'); msg.setAttribute('opacity', 1); }
+    if (done) setTimeout(done, opt.result ? 900 : 250);
+  };
+  kpRaf = requestAnimationFrame(fly);
+}
+
+function renderKp() {
+  if (!S.kp) { S.kp = freshKp(); save(); }
+  const K = S.kp; $('cmSteps').innerHTML = stepsHtml(KP_STEPS, K.step);
   const B = $('cmBody');
-  if (C.step === 0) {
-    const id = ytId(clip);
-    B.innerHTML = '<div class="card"><h2>Code the Match</h2><div class="grid2"><div><p class="lead">At a professional club, analysts code every match live: each time something happens, they tag it. By full time, the coaches have the numbers and the clips for every moment that mattered.</p>'
-      + '<div class="tip"><b>Your job:</b> one of you <b>watches and calls it out</b> (&ldquo;Red pass! Blue shot!&rdquo;), the other <b>taps the buttons</b>. Swap for round 2 if you like.</div>'
-      + '<h3>Which team is which?</h3><div class="names"><div><label for="tA" style="color:#dc2626">Team 1 (red buttons)</label><input type="text" id="tA" maxlength="16" value="' + esc(C.teams[0]) + '"></div><div><label for="tB" style="color:#2563eb">Team 2 (blue buttons)</label><input type="text" id="tB" maxlength="16" value="' + esc(C.teams[1]) + '"></div></div>'
-      + '<p class="small muted">Use the names of the teams in the clip (e.g. by shirt colour).</p></div>'
-      + '<div>' + (id ? '<p class="small muted" style="margin-top:0">The clip will play here on your laptop.</p>' : '<div class="warn"><b>Watch the clip on the big screen.</b> When your teacher presses play, press <b>Start coding</b>.</div>') + '<div class="lesson">Don&rsquo;t ask your teacher what counts as a pass or a tackle. Use your own judgement for round 1. That&rsquo;s the point.</div></div></div>'
-      + nextBtn('c0', 'Ready: go to round 1 &rarr;') + '</div>';
-    $('c0').onclick = () => { C.teams = [$('tA').value.trim() || 'Team 1', $('tB').value.trim() || 'Team 2']; C.step = 1; save(); renderCm(); };
-  } else if (C.step === 1 || C.step === 4) codeView(C.step === 1 ? 0 : 1);
-  else if (C.step === 2) compareView();
-  else if (C.step === 3) rulesView();
-  else reliableView();
+  if (K.step === 0) {
+    B.innerHTML = '<div class="card hero"><h2>The Keeper&rsquo;s Notebook</h2><p class="lead">At the 2006 World Cup, Germany keeper Jens Lehmann went into a penalty shootout with a note in his sock listing where Argentina&rsquo;s takers liked to shoot. Germany won. Today England&rsquo;s keepers write their notes on their water bottles. Behind every note is an analyst who watched hours of penalties and <b>coded</b> every one.</p></div>'
+      + '<div class="card"><div class="grid2"><div><h3 style="margin-top:0">Your job</h3><ol><li><b>Code the penalties.</b> Watch ' + CODE_N * TAKERS.length + ' penalties from three takers. For each one, record the run-up, whether they stuttered, and where it went.</li><li><b>Read your notebook.</b> The tool turns your coding into a scouting report. Find each taker&rsquo;s habit.</li><li><b>Shootout.</b> Face the same takers. Watch the run-up, then pick your dive before they strike it.</li></ol></div>'
+      + '<div><div class="tip"><b>Left and right</b> are always as <b>you, the keeper</b>, see it.</div><div class="warn"><b>Code carefully.</b> Your notebook is built only from what you record. Code it wrong and you&rsquo;ll dive the wrong way.</div>'
+      + '<div class="row">' + TAKERS.map((t) => '<span style="display:inline-flex;align-items:center;gap:.4rem;font-weight:800"><i style="width:18px;height:18px;border-radius:50%;background:' + t.col + ';display:inline-block"></i>' + t.n + '</span>').join('') + '</div></div></div>'
+      + nextBtn('k0', 'Start coding &rarr;') + '</div>';
+    $('k0').onclick = () => { K.step = 1; save(); renderKp(); };
+  } else if (K.step === 1) codeView();
+  else if (K.step === 2) notebookView();
+  else if (K.step === 3) shootView();
+  else kpResults();
 }
-function codeView(r) {
-  const C = S.cm, arr = C.r[r], id = ytId(clip);
-  const c = counts(arr);
-  $('cmBody').innerHTML = (id ? '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0" title="Match clip" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>' : '')
-    + '<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Round ' + (r + 1) + (r === 1 ? ': using the agreed rules' : ': your own judgement') + '</h2><span class="muted small">' + (arr.length ? arr.length + ' events coded' : 'Press Start when the clip starts.') + '</span></div>'
-    + '<div class="row"><span class="clock" id="clk">0:00</span><button class="btn" type="button" id="cStart">' + (arr.length ? 'Restart round' : '&#9654; Start coding') + '</button><button class="btn ghost" type="button" id="cUndo" ' + (arr.length ? '' : 'disabled') + '>Undo</button></div></div></div>'
-    + '<div class="teams">' + [0, 1].map((t) => '<div class="team" style="background:' + TCOL[t] + '"><h3><span>' + esc(C.teams[t]) + '</span></h3><div class="evbtns">' + EV.map((e) => '<button type="button" data-t="' + t + '" data-e="' + e.k + '" disabled><b id="n' + t + e.k + '">' + c[t][e.k] + '</b>' + e.n + '<kbd>key ' + e.key[t].toUpperCase() + '</kbd></button>').join('') + '</div></div>').join('') + '</div>'
-    + '<p class="log" id="clog"></p>'
-    + '<div class="card"><div class="row"><button class="btn big" type="button" id="cDone" ' + (arr.length ? '' : 'disabled') + '>The clip has finished &rarr;</button><span class="small muted">Only press this at the end of the clip.</span></div></div>';
-  const btns = $('cmBody').querySelectorAll('[data-e]');
-  const enable = (on) => btns.forEach((b) => (b.disabled = !on));
-  const tag = (t, ek) => {
-    if (T.t0 == null) return;
-    const s = (performance.now() - T.t0) / 1000; arr.push({ t: +s.toFixed(1), team: t, ev: ek }); save();
-    $('n' + t + ek).textContent = arr.filter((x) => x.team === t && x.ev === ek).length;
-    const b = $('cmBody').querySelector('[data-t="' + t + '"][data-e="' + ek + '"]'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
-    $('clog').innerHTML = 'Last: <b style="color:' + TCOL[t] + '">' + esc(C.teams[t]) + ' ' + EV.find((e) => e.k === ek).n.toLowerCase() + '</b> at ' + mmss(s);
-    $('cUndo').disabled = false; $('cDone').disabled = false;
+function codeView() {
+  const K = S.kp, i = K.codes.length;
+  if (i >= K.clips.length) { K.step = 2; save(); return renderKp(); }
+  const k = K.clips[i], tk = TAKERS[k.t], cur = { run: null, stut: null, z: null }; let watched = false;
+  $('cmBody').innerHTML = '<div class="grid2"><div class="card">' + penSvg() + '<div class="row" style="margin-top:.6rem"><button class="btn" type="button" id="kWatch">&#9654; Watch penalty ' + (i + 1) + '</button><button class="btn ghost" type="button" id="kSlow" disabled>Replay slowly</button></div></div>'
+    + '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Penalty ' + (i + 1) + ' of ' + K.clips.length + '</h3><span style="font-weight:800;color:' + tk.col + '">&#9679; ' + tk.n + '</span></div>'
+    + '<div style="height:8px;background:#e2e8f0;border-radius:99px;margin:.5rem 0 .8rem"><i style="display:block;height:100%;width:' + (i / K.clips.length * 100) + '%;background:#1d4ed8;border-radius:99px"></i></div>'
+    + '<b>1. Where did the run-up come from?</b><div class="choices" id="cRun">' + RUNS.map((r, j) => '<button type="button" data-v="' + j + '" disabled>' + ['&#8600; From the left', '&#8595; Straight', '&#8601; From the right'][j] + '</button>').join('') + '</div>'
+    + '<b>2. Did they stutter (pause) in the run-up?</b><div class="choices" id="cStut"><button type="button" data-v="1" disabled>Yes</button><button type="button" data-v="0" disabled>No</button></div>'
+    + '<b>3. Where did it go?</b> <span class="muted small">Click the spot on the goal.</span><p id="cZ" class="small muted" style="margin:.2rem 0">Not coded yet</p>'
+    + '<button class="btn big" type="button" id="kNext" disabled>Save and next &rarr;</button></div></div>';
+  const ready = () => { $('kNext').disabled = !(cur.run != null && cur.stut != null && cur.z != null); };
+  const unlock = () => { watched = true; $('kSlow').disabled = false; document.querySelectorAll('#cRun button, #cStut button').forEach((b) => (b.disabled = false)); $('kpZones').setAttribute('opacity', 1); };
+  $('kWatch').onclick = () => { $('kWatch').disabled = true; playPen(k, {}, () => { unlock(); $('kWatch').disabled = false; $('kWatch').innerHTML = '&#8635; Watch again'; }); };
+  $('kSlow').onclick = () => playPen(k, { slow: true }, () => {});
+  const grp = (id, key) => document.querySelectorAll('#' + id + ' button').forEach((b) => b.addEventListener('click', () => { cur[key] = +b.dataset.v; document.querySelectorAll('#' + id + ' button').forEach((x) => x.classList.toggle('on', x === b)); ready(); }));
+  grp('cRun', 'run'); grp('cStut', 'stut');
+  document.querySelectorAll('.kz').forEach((r) => r.addEventListener('click', () => { if (!watched) return; cur.z = +r.dataset.z; document.querySelectorAll('.kz').forEach((x) => x.setAttribute('fill-opacity', x === r ? 0.45 : 0)); $('cZ').innerHTML = '<b>' + ZONES[cur.z] + '</b>'; ready(); }));
+  $('kNext').onclick = () => { K.codes.push({ run: cur.run, stut: !!cur.stut, z: cur.z }); save(); codeView(); };
+}
+function heat(list) {
+  const n = [0, 0, 0, 0, 0, 0]; list.forEach((c) => n[c.z]++); const mx = Math.max(1, ...n);
+  return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border:5px solid #fff;outline:2px solid #cbd5e1;border-bottom:0;border-radius:4px;max-width:320px">' + n.map((v, i) => '<div style="background:rgba(220,38,38,' + (0.08 + 0.8 * v / mx) + ');text-align:center;padding:.5rem 0;font-weight:900;font-size:1.2rem;color:#0f172a">' + v + '<div style="font-size:.7rem;font-weight:600;color:#334155">' + ZONES[i] + '</div></div>').join('') + '</div>';
+}
+function splitLine(list, label, f) {
+  const g = list.filter(f); if (!g.length) return '<li>' + label + ': <span class="muted">never happened</span></li>';
+  const s = [0, 0, 0]; g.forEach((c) => s[zcol(c.z)]++);
+  return '<li>' + label + ' (' + g.length + '): ' + SIDE.map((x, i) => (s[i] ? '<b>' + x + ' ' + s[i] + '</b>' : '<span class="muted">' + x + ' 0</span>')).join(', ') + '</li>';
+}
+function notebookView() {
+  const K = S.kp, by = TAKERS.map((_, i) => K.codes.filter((c, j) => K.clips[j].t === i));
+  $('cmBody').innerHTML = '<div class="card"><h2>Your notebook</h2><p class="lead">This is built only from <b>your</b> coding. For each taker: where do they shoot, and does anything give it away?</p><div class="warn small"><b>Analyst&rsquo;s warning:</b> ' + CODE_N + ' penalties each is not many. Is it a real habit, or could it be luck?</div></div>'
+    + TAKERS.map((t, i) => '<div class="card"><h3 style="margin-top:0;color:' + t.col + '">&#9679; ' + t.n + '</h3><div class="grid2"><div>' + heat(by[i]) + '</div><div><b>Where it went (left, middle or right) when&hellip;</b><ul style="margin:.3rem 0">'
+      + splitLine(by[i], 'the run-up came from the left', (c) => c.run === 0) + splitLine(by[i], 'the run-up was straight', (c) => c.run === 1) + splitLine(by[i], 'the run-up came from the right', (c) => c.run === 2)
+      + splitLine(by[i], 'they stuttered', (c) => c.stut) + splitLine(by[i], 'no stutter', (c) => !c.stut) + '</ul></div></div></div>').join('')
+    + '<div class="card"><p>Agree a plan for each taker with your partner. In the shootout you&rsquo;ll see the run-up, then you have to pick your dive.</p>' + nextBtn('k2', 'Bring on the shootout &rarr;') + '</div>';
+  $('k2').onclick = () => { K.step = 3; save(); renderKp(); };
+}
+function shootView() {
+  const K = S.kp, i = K.dives.length;
+  if (i >= K.shots.length) { K.step = 4; save(); return renderKp(); }
+  const k = K.shots[i], tk = TAKERS[k.t], saves = K.dives.filter((d) => d.save).length;
+  const by = K.codes.filter((c, j) => K.clips[j].t === k.t);
+  $('cmBody').innerHTML = '<div class="grid2"><div class="card">' + penSvg() + '<div class="row" style="margin-top:.6rem"><button class="btn big" type="button" id="kGo">&#9654; Penalty ' + (i + 1) + ': ' + tk.n + '</button></div>'
+    + '<div class="row" id="kDive" style="margin-top:.6rem;display:none"><button class="btn big" type="button" data-d="0">&larr; Dive left</button><button class="btn big" type="button" data-d="1">Stay middle</button><button class="btn big" type="button" data-d="2">Dive right &rarr;</button></div></div>'
+    + '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Shootout</h3><span class="bigscore" style="font-size:2rem">' + saves + '<small> saves from ' + i + '</small></span></div>'
+    + '<p style="margin:.5rem 0 .3rem;font-weight:800;color:' + tk.col + '">&#9679; Your notes on ' + tk.n + '</p>' + heat(by)
+    + '<ul class="small" style="margin:.4rem 0">' + splitLine(by, 'from the left', (c) => c.run === 0) + splitLine(by, 'straight', (c) => c.run === 1) + splitLine(by, 'from the right', (c) => c.run === 2) + splitLine(by, 'stutter', (c) => c.stut) + splitLine(by, 'no stutter', (c) => !c.stut) + '</ul>'
+    + '<p class="small muted">The run-up plays, then it freezes. Pick your dive before the strike.</p></div></div>';
+  $('kGo').onclick = () => {
+    $('kGo').disabled = true;
+    playPen(k, { stopAtStrike: (go) => {
+      $('kDive').style.display = 'flex';
+      $('kDive').querySelectorAll('button').forEach((b) => (b.onclick = () => {
+        const d = +b.dataset.d, c = zcol(k.z), save1 = d === c && rnd() < (c === 1 ? 0.9 : k.z < 3 ? 0.55 : 0.85);
+        $('kDive').style.display = 'none';
+        K.dives.push({ d, save: save1 }); save();
+        // run the strike with the dive shown
+        strike(k, { dive: d, result: save1 ? 'save' : 'goal' }, () => setTimeout(shootView, 500));
+      }));
+    } }, null);
   };
-  btns.forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); tag(+b.dataset.t, b.dataset.e); }));
-  $('cStart').onclick = () => {
-    if (arr.length && !confirm('Start this round again? Your coding so far will be cleared.')) return;
-    arr.length = 0; save(); EV.forEach((e) => { $('n0' + e.k).textContent = 0; $('n1' + e.k).textContent = 0; });
-    T.t0 = performance.now(); clearInterval(T.timer); T.timer = setInterval(() => ($('clk').textContent = mmss((performance.now() - T.t0) / 1000)), 250);
-    enable(true); $('cStart').textContent = 'Restart round'; $('clog').textContent = 'Coding... tap a button every time it happens.';
-  };
-  $('cUndo').onclick = () => { const x = arr.pop(); save(); if (x) $('n' + x.team + x.ev).textContent = arr.filter((y) => y.team === x.team && y.ev === x.ev).length; $('cUndo').disabled = !arr.length; };
-  $('cDone').onclick = () => { clearInterval(T.timer); T.t0 = null; C.step = r === 0 ? 2 : 5; save(); renderCm(); };
-  document.onkeydown = (e) => { if (T.t0 == null || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); EV.forEach((ev) => ev.key.forEach((kk, t) => { if (kk === k) tag(t, ev.k); })); };
 }
-const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-function countTable(cs, heads) {
-  return '<table><thead><tr><th>Event</th>' + heads.map((h) => '<th class="num">' + h + '</th>').join('') + '</tr></thead><tbody>'
-    + [0, 1].map((t) => EV.map((e) => '<tr><td><b style="color:' + TCOL[t] + '">' + esc(S.cm.teams[t]) + '</b> ' + e.n.toLowerCase() + '</td>' + cs.map((c) => '<td class="num">' + c[t][e.k] + '</td>').join('') + '</tr>').join('')).join('') + '</tbody></table>';
-}
-function timeline(arr) {
-  if (!arr.length) return '';
-  const end = Math.max(30, ...arr.map((x) => x.t)) + 2, W = 700, x = (t) => 60 + t / end * (W - 80);
-  let g = '<line x1="60" y1="40" x2="' + (W - 20) + '" y2="40" stroke="#cbd5e1"/><line x1="60" y1="100" x2="' + (W - 20) + '" y2="100" stroke="#cbd5e1"/>';
-  g += '<text x="0" y="45" font-size="13" font-weight="800" fill="' + TCOL[0] + '">' + esc(S.cm.teams[0]).slice(0, 8) + '</text><text x="0" y="105" font-size="13" font-weight="800" fill="' + TCOL[1] + '">' + esc(S.cm.teams[1]).slice(0, 8) + '</text>';
-  const sym = { pass: (cx, cy, c) => '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + c + '" opacity=".55"/>', shot: (cx, cy, c) => '<path d="M' + cx + ' ' + (cy - 12) + 'l3.5 8 8.5 .5-6.5 5.5 2 8.5-7.5-4.5-7.5 4.5 2-8.5-6.5-5.5 8.5-.5z" fill="' + c + '" stroke="#fff"/>', tackle: (cx, cy, c) => '<rect x="' + (cx - 5) + '" y="' + (cy + 8) + '" width="10" height="10" fill="' + c + '"/>', lost: (cx, cy, c) => '<path d="M' + (cx - 6) + ' ' + (cy - 18) + 'h12l-6 10z" fill="#0f172a"/>' };
-  arr.forEach((e) => (g += sym[e.ev](x(e.t), e.team ? 100 : 40, TCOL[e.team])));
-  for (let s = 0; s <= end; s += end > 240 ? 60 : 30) g += '<text x="' + x(s) + '" y="135" text-anchor="middle" font-size="12" fill="#5b6770">' + mmss(s) + '</text>';
-  return '<svg class="chart" viewBox="0 0 ' + W + ' 145">' + g + '</svg><p class="small muted" style="margin:0">&#9679; pass &nbsp; &#9733; shot &nbsp; &#9632; tackle won &nbsp; &#9660; lost the ball</p>';
-}
-function compareView() {
-  const C = S.cm, c = counts(C.r[0]);
-  $('cmBody').innerHTML = '<div class="card"><h2>Compare with the pairs next to you</h2><p class="lead">You all watched <strong>exactly the same clip</strong>. Shout out your numbers. Are they the same?</p>'
-    + '<div class="grid2"><div>' + countTable([c], ['Your count']) + '</div><div>' + timeline(C.r[0]) + '<div class="tip"><b>Talk about it:</b> where did you disagree most? Was it the passes (too fast to keep up?), or the tackles (what even counts as a tackle?)</div></div></div>'
-    + nextBtn('c2', 'So how do the pros agree? &rarr;') + '</div>';
-  $('c2').onclick = () => { C.step = 3; save(); renderCm(); };
-}
-function rulesView() {
-  $('cmBody').innerHTML = '<div class="card"><h2>The rules: operational definitions</h2><p class="lead">Data companies like Opta give every analyst a rulebook, so that &ldquo;a tackle&rdquo; means exactly the same thing whoever is coding the match. Here are ours. Read them with your partner.</p>'
-    + '<div class="defs">' + DEFS.map((d) => '<div><b>' + d[0] + ':</b> ' + d[1] + '</div>').join('') + '</div>'
-    + '<div class="warn"><b>Same clip, round 2.</b> Use these rules. Your teacher is coding it too, and at the end you&rsquo;ll see how close you got.</div>'
-    + nextBtn('c3', 'Code it again &rarr;') + '</div>';
-  $('c3').onclick = () => { S.cm.step = 4; save(); renderCm(); };
-}
-function agree(a, b) { if (a === b) return 100; return Math.round(100 * Math.min(a, b) / Math.max(a, b)); }
-function reliableView() {
-  const C = S.cm, c1 = counts(C.r[0]), c2 = counts(C.r[1]), X = C.expert;
-  const ex = [{}, {}]; let have = true; [0, 1].forEach((t) => EV.forEach((e) => { const v = X[t + e.k]; ex[t][e.k] = v === undefined || v === '' ? null : +v; if (ex[t][e.k] == null) have = false; }));
-  const score = (c) => { const xs = []; [0, 1].forEach((t) => EV.forEach((e) => xs.push(agree(c[t][e.k], ex[t][e.k])))); return Math.round(xs.reduce((a, b) => a + b, 0) / xs.length); };
-  let tb = '<table><thead><tr><th>Event</th><th class="num">Round 1</th><th class="num">Round 2</th><th class="num">Teacher</th></tr></thead><tbody>';
-  [0, 1].forEach((t) => EV.forEach((e) => (tb += '<tr><td><b style="color:' + TCOL[t] + '">' + esc(C.teams[t]) + '</b> ' + e.n.toLowerCase() + '</td><td class="num">' + c1[t][e.k] + '</td><td class="num">' + c2[t][e.k] + '</td><td class="num"><input type="number" min="0" max="999" inputmode="numeric" data-x="' + t + e.k + '" value="' + (X[t + e.k] ?? '') + '"></td></tr>')));
-  tb += '</tbody></table>';
-  const s1 = have ? score(c1) : null, s2 = have ? score(c2) : null;
-  const kpi = (c, t) => { const p = c[0].pass + c[1].pass; return p ? Math.round(100 * c[t].pass / p) : 0; };
-  $('cmBody').innerHTML = '<div class="card"><h2>How reliable was your coding?</h2><div class="grid2"><div><p>Your teacher will put their numbers on the big screen. Type them into the <b>Teacher</b> column.</p>' + tb + '</div>'
-    + '<div>' + (have ? '<div class="final"><div class="of">Agreement with the teacher</div><div class="row" style="justify-content:center;gap:2rem"><div><div class="score" style="font-size:3rem;color:#94a3b8">' + s1 + '%</div><div class="of">round 1</div></div><div><div class="score" style="font-size:3.6rem;color:' + (s2 >= s1 ? '#047857' : '#b91c1c') + '">' + s2 + '%</div><div class="of">round 2</div></div></div></div>'
-      + '<div class="lesson">' + (s2 > s1 ? 'Clear rules raised your agreement by <b>' + (s2 - s1) + ' percentage points</b>.' : 'Your agreement didn&rsquo;t go up. Was it the rules, or just too much happening to keep up?') + ' Professional analysts check this before anyone trusts the data, and they aim for very close agreement. Coaches make selection and tactical decisions from these numbers, so they have to be right.</div>'
-      : '<div class="tip">Fill in all eight teacher numbers to see your agreement score.</div>')
-    + '<h3>Your round 2 match report</h3><div class="stats"><div><b>' + kpi(c2, 0) + '% : ' + kpi(c2, 1) + '%</b><span>share of passes (a quick way to estimate possession)</span></div><div><b>' + c2[0].shot + ' : ' + c2[1].shot + '</b><span>shots</span></div><div><b>' + c2[0].lost + ' : ' + c2[1].lost + '</b><span>times they lost the ball</span></div></div>'
-    + timeline(C.r[1]) + '<div class="tip"><b>Coach&rsquo;s question:</b> if you were the ' + esc(C.teams[0]) + ' coach, what one thing would you show your team from this clip?</div></div></div></div>'
-    + '<div class="card"><div class="lesson"><b>That&rsquo;s performance analysis.</b> You collected the data (notation), checked it was reliable, found the patterns, and turned them into feedback. At Marjon, our sport students do this with real teams and athletes, using video, force platforms and motion capture.</div><div class="row" style="margin-top:.8rem"><button class="btn ghost" type="button" id="cAgain">Code another clip</button></div></div>';
-  $('cmBody').querySelectorAll('[data-x]').forEach((inp) => inp.addEventListener('change', () => { X[inp.dataset.x] = inp.value === '' ? '' : Math.max(0, Math.round(+inp.value)); save(); const y = window.scrollY; reliableView(); window.scrollTo(0, y); }));
-  $('cAgain').onclick = () => { if (confirm('Clear your coding and start again with a new clip?')) { S.cm = fresh().cm; save(); renderCm(); } };
+function kpResults() {
+  const K = S.kp, saves = K.dives.filter((d) => d.save).length;
+  let right = 0, total = 0; const errs = [];
+  K.codes.forEach((c, j) => { const t = K.clips[j]; [['run', c.run === t.run], ['stut', c.stut === t.stut], ['z', c.z === t.z]].forEach(([f, ok]) => { total++; if (ok) right++; else errs.push(f); }); });
+  const acc = Math.round(100 * right / total), ce = (f) => errs.filter((x) => x === f).length;
+  $('cmBody').innerHTML = '<div class="card"><div class="final"><div class="of">' + esc(nm(0)) + ' &amp; ' + esc(nm(1)) + ', your shootout</div><div class="score">' + saves + ' / ' + K.shots.length + '</div><div class="of">penalties saved</div></div>'
+    + '<div class="stats"><div><b>' + acc + '%</b><span>of your coding was right</span></div><div><b>' + ce('run') + '</b><span>run-ups coded wrong</span></div><div><b>' + ce('stut') + '</b><span>stutters coded wrong</span></div><div><b>' + ce('z') + '</b><span>shot spots coded wrong</span></div></div></div>'
+    + '<div class="card"><h3 style="margin-top:0">The truth about each taker</h3><div class="analysis">' + TAKERS.map((t) => '<div style="grid-template-columns:auto 1fr"><span style="font-size:1.6rem;color:' + t.col + '">&#9679;</span><div><b>' + t.n + '</b><br>' + t.habit + '</div></div>').join('') + '</div>'
+    + '<div class="lesson" style="margin-top:.8rem"><b>What real analysts take from this:</b> a habit is only useful if your coding is <b>reliable</b> (code it wrong and your notes send the keeper the wrong way), and if it&rsquo;s based on <b>enough</b> penalties (Novak&rsquo;s &ldquo;pattern&rdquo; was pure chance). That&rsquo;s why clubs keep penalty data on takers for years, and why two analysts often code the same footage to check they agree.</div>'
+    + '<div class="row" style="margin-top:.8rem"><button class="btn ghost" type="button" id="kAgain">Play again with new penalties</button></div></div>';
+  $('kAgain').onclick = () => { if (confirm('Start again with a new set of penalties?')) { S.kp = freshKp(); save(); renderKp(); } };
 }
 
 // start where this laptop left off
-if (S.cm.step) show('cm'); else if (S.pt.step) show('pt'); else show('home');
+if (S.kp && S.kp.step) show('cm'); else if (S.pt.step) show('pt'); else show('home');
 window.__AC = { S, pattern, verdict };
 </script>
 <script src="../feedback.js" defer></script>
