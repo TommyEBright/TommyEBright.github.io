@@ -5,7 +5,10 @@
   const QR = '/img/feedback-qr.svg';  // QR code of FORM (remake it if the link changes)
   const COUNTER = 'tommybright'; // GoatCounter code (the "xxx" in xxx.goatcounter.com)
 
-  if (COUNTER) {
+  // Only the biomechanics pages are counted: not the Physiology or Professional & Research Skills pages, or any page
+  // that opts out with <body data-no-count>.
+  const notBiomech = /(physiology|research-skills)/i.test(location.pathname);
+  if (COUNTER && !notBiomech && !(document.body && document.body.hasAttribute('data-no-count'))) {
     const s = document.createElement('script');
     s.async = true; s.src = 'https://gc.zgo.at/count.js';
     s.dataset.goatcounter = 'https://' + COUNTER + '.goatcounter.com/count';
@@ -13,8 +16,8 @@
   }
 
   // The Feedback button belongs to the biomechanics tools only: not on the Physiology or Professional & Research Skills
-  // pages (or any page that opts out with <body data-no-feedback>). The visit counter above still runs.
-  const notMine = /(physiology|research-skills)/i.test(location.pathname) || (document.body && document.body.hasAttribute('data-no-feedback'));
+  // pages (or any page that opts out with <body data-no-feedback>).
+  const notMine = notBiomech || (document.body && document.body.hasAttribute('data-no-feedback'));
   if (!FORM || notMine) return;
   const font = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   const css = document.createElement('style');
