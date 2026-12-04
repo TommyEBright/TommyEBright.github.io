@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physiology Tools</title>
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="force-analyser/icons/icon-192.png" type="image/png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f4; color: #1f2a33; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  header { background: #0f172a; color: #fff; padding: 1rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  header .logo { height: 44px; width: auto; }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  main { max-width: 640px; margin: 2rem auto; padding: 0 1rem; display: grid; gap: 1.6rem; }
+  .pair { display: grid; gap: .5rem; }
+  main a { display: flex; align-items: center; gap: .9rem; background: #fff; border: 1px solid #dde3e8; border-radius: .7rem; padding: 1rem 1.2rem; text-decoration: none; color: #0f172a; font-weight: 700; font-size: 1.15rem; }
+  main a:hover { border-color: #1d4ed8; box-shadow: 0 2px 10px rgba(15,23,42,.08); }
+  main a img { width: 44px; height: 44px; border-radius: 9px; }
+  main a.sub { position: relative; margin-left: 2.6rem; padding: .7rem 1rem; font-size: 1rem; }
+  main a.sub::before { content: ""; position: absolute; left: -1.6rem; top: -.6rem; width: 1.1rem; height: calc(50% + .6rem); border-left: 2px solid #b6c2cf; border-bottom: 2px solid #b6c2cf; border-bottom-left-radius: .5rem; }
+  main a.sub img { width: 36px; height: 36px; }
+  main a.sub small { display: block; font-weight: 600; font-size: .8rem; color: #5b6770; }
+  nav.pages { max-width: 640px; margin: 1.2rem auto 0; padding: 0 1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+  nav.pages a { padding: .35rem .8rem; border: 1px solid #dde3e8; border-radius: 999px; background: #fff; color: #0f172a; text-decoration: none; font-size: .82rem; font-weight: 600; }
+  nav.pages a:hover { border-color: #1d4ed8; color: #1d4ed8; }
+  nav.pages a[aria-current="page"] { background: #0f172a; border-color: #0f172a; color: #fff; }
+  nav.pages a.map { margin-left: auto; }
+  main a .ico { flex: none; width: 44px; height: 44px; border-radius: 9px; background: #0f172a; color: #fff; display: grid; place-items: center; }
+  main a .ico svg { width: 26px; height: 26px; }
+  main a small { display: block; font-weight: 600; font-size: .8rem; color: #5b6770; margin-top: .15rem; }
+  main { margin-top: 1.2rem; }
+  footer { text-align: center; color: #5b6770; font-size: .85rem; margin: 1rem; }
+</style>
+</head>
+<body>
+<header><h1>Physiology Tools</h1><img class="logo" src="img/marjon-logo-white.svg" alt="Plymouth Marjon University"></header>
+<nav class="pages" aria-label="Tool pages">
+  <a href="lab.html">Biomechanics</a>
+  <a href="physiology-tools.html" aria-current="page">Physiology</a>
+  <a href="research-skills.html">Professional &amp; Research Skills</a>
+  <a class="map" href="site-map.html">Site map</a>
+</nav>
+<main>
+  <section class="pair">
+    <a href="Matt%20Examples/asr-profiler.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2 1 4"/><path d="M6 12l3-3 4 1 2 3 3 1"/><path d="M11 15l2-5"/></svg></span><span>Speed Reserve Profiler<small>Maximal aerobic speed, sprint speed and anaerobic speed reserve</small></span></a>
+  </section>
+  <section class="pair">
+    <a href="Matt%20Examples/blood-lactate-analysis.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg></span><span>Exercise Thresholds Analysis<small>Blood lactate profiles and thresholds</small></span></a>
+  </section>
+  <section class="pair">
+    <a href="Matt%20Examples/trimp.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M5 12h3l1.5-2.5 2 5 1.5-2.5H19"/></svg></span><span>Training Load Calculator<small>TRIMPs, time in heart rate zones and sRPE</small></span></a>
+  </section>
+</main>
+<footer>Dr Tommy Bright, Plymouth Marjon University</footer>
+<script src="feedback.js" defer></script>
+</body>
+</html>
