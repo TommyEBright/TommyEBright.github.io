@@ -1,6 +1,6 @@
 // Small SVG line charts. Click a chart to move the video to that moment. While the video plays, a playhead line moves
 // across every time-based chart (and a dot along each trajectory) so you can pause and see where you are in the data.
-import { esc } from './state.js?v=2.6.2';
+import { esc } from './state.js?v=2.6.3';
 
 export function niceStep(range) {
   if (!(range > 0)) return 1;

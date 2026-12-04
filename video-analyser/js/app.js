@@ -1,19 +1,19 @@
 // Start-up: wires the page together. Setup, calibration, the marker and angle builders, demos and the app install.
-import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.2';
-import { tiltAngle } from './maths.js?v=2.6.2';
-import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo } from './video.js?v=2.6.2';
-import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.2';
-import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.2';
-import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.2';
-import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.2';
-import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.2';
-import { initSession, addFiles, renderSession } from './session.js?v=2.6.2';
-import { initCompare, renderCompare } from './compare.js?v=2.6.2';
-import { initBuilder, renderBuilder } from './builder.js?v=2.6.2';
-import { initConvert } from './convert.js?v=2.6.2';
-import { initForce, renderForce, forceKey } from './force.js?v=2.6.2';
-import { initSettings } from './settings.js?v=2.6.2';
-import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.2';
+import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.3';
+import { tiltAngle } from './maths.js?v=2.6.3';
+import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo, fitStage } from './video.js?v=2.6.3';
+import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.3';
+import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.3';
+import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.3';
+import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.3';
+import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.3';
+import { initSession, addFiles, renderSession } from './session.js?v=2.6.3';
+import { initCompare, renderCompare } from './compare.js?v=2.6.3';
+import { initBuilder, renderBuilder } from './builder.js?v=2.6.3';
+import { initConvert } from './convert.js?v=2.6.3';
+import { initForce, renderForce, forceKey } from './force.js?v=2.6.3';
+import { initSettings } from './settings.js?v=2.6.3';
+import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.3';
 
 Object.assign(A.fn, { draw, syncInputs, showCalib, compute, drawResults, clearFlag, renderFlags, live, renderPhotoOpts, renderNorm, renderDigiMode });
 
@@ -282,7 +282,7 @@ function initControls() {
     else if (e.key === 'z' || e.key === 'Z') undo();
     else if (e.key === 'Escape') { A.mode = 'digi'; A.pending = []; document.querySelectorAll('.btn.on').forEach((b) => b.classList.remove('on')); draw(); status('Cancelled.'); }
   });
-  $('zoom').addEventListener('change', function () { $('stage').style.width = (+this.value * 100) + '%'; });
+  $('zoom').addEventListener('change', () => fitStage());
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
     document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('hide', p.getAttribute('data-p') !== t.getAttribute('data-t')));

@@ -1,6 +1,6 @@
 // Video loading, frame rendering (with rotate/flip), seeking and frame-rate detection.
-import { A, $, status, esc, persist, freshState, fpsReal, tReal } from './state.js?v=2.6.2';
-import { parseAvi, decodeFrame } from './avi.js?v=2.6.2';
+import { A, $, status, esc, persist, freshState, fpsReal, tReal } from './state.js?v=2.6.3';
+import { parseAvi, decodeFrame } from './avi.js?v=2.6.3';
 
 const vid = () => $('vid');
 let vctx = null, playing = false;
@@ -29,10 +29,20 @@ function mjShow(f) {
 
 export function viewDims(rot, w, h) { return (rot === 90 || rot === 270) ? [h, w] : [w, h]; }
 
+// At 100% the whole frame fits in the video box (tall phone videos too), so nothing needs scrolling. Zoom scales from there.
+export function fitStage() {
+  const S = A.S, wrap = $('stagewrap'), st = $('stage'); if (!S.vw || !wrap || !st || !wrap.clientWidth) return;
+  const z = +(($('zoom') || {}).value || 1), maxH = parseFloat(getComputedStyle(wrap).maxHeight) || window.innerHeight * 0.72;
+  const w = Math.min(wrap.clientWidth, maxH * S.vw / S.vh);
+  st.style.width = Math.floor(w * z) + 'px';
+}
+window.addEventListener('resize', () => fitStage());
+if (window.ResizeObserver) { let lastW = 0; new ResizeObserver(() => { const w = $('stagewrap') && $('stagewrap').clientWidth; if (w && w !== lastW) { lastW = w; fitStage(); } }).observe(document.documentElement); }
+
 export function render() {
   const S = A.S, v = vid(), cv = $('view');
   if (!S.srcW) return;
-  if (cv.width !== S.vw || cv.height !== S.vh) { cv.width = S.vw; cv.height = S.vh; vctx = null; }
+  if (cv.width !== S.vw || cv.height !== S.vh) { cv.width = S.vw; cv.height = S.vh; vctx = null; fitStage(); }
   if (!vctx) vctx = cv.getContext('2d', { willReadFrequently: true });
   const W = S.vw, H = S.vh;
   vctx.setTransform(1, 0, 0, 1, 0, 0);
