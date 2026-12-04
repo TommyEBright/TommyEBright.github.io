@@ -67,6 +67,7 @@ GROUPS = [
     ('force-explainer/index.html', 'Force to Motion', False),
     ('kinematic-explainer/index.html', 'Position to Motion', False),
     ('emg-explainer/index.html', 'Signal to Activation', False),
+    ('emg-explainer/origin.html', 'Where the Signal Comes From', False),
     ('screening-protocol-builder.html', 'Screening Protocol Builder'),
   ]),
   ('Field testing & jump analysis', [
@@ -76,10 +77,15 @@ GROUPS = [
   ]),
   ('Force platform and EMG analysis', [
     ('cop-analyser/index.html', 'COP Analysis', False),
+    ('cop-explainer/index.html', 'Force to Footprint', False),
     ('emg-analyser/index.html', 'EMG Analysis', False),
+    ('joint-analyser/index.html', 'Joint Moment Analysis', False),
+    ('joint-explainer/index.html', 'Segment to Moment', False),
+    ('joint-explainer/power.html', 'Moment to Power', False),
   ]),
   ('Tools & activities', [
     ('projectile-analyser/index.html', 'Projectile Motion', False),
+    ('projectile-explainer/index.html', 'Release to Landing', False),
     ('tools/biomechanics/projectile.html', 'Projectile Motion Explorer'),
     ('tools/projectile.html', 'Projectile Motion Explorer'),
     ('paper-ball-challenge.html', 'Paper Ball Challenge'),
@@ -101,6 +107,7 @@ GROUPS = [
   ]),
   ('SESD57 · Nutrition for aerobic performance', [
     ('sesd57-aerobic-deck/index.html', 'Nutrition for Aerobic Performance (lecture deck)'),
+    ('sesd57-aerobic-deck/presenter.html', 'Nutrition for Aerobic Performance (presenter view)', False),
     ('sesd57-aerobic-deck/fuelling-calculator.html', 'Endurance Fuelling Calculator', False),
   ]),
   ('SESD57 · Hydration', [
@@ -108,7 +115,11 @@ GROUPS = [
   ]),
   ('Level 4 lecture decks', [
     ('energy-systems-deck/index.html', 'Introduction to Energy Systems', False),
+    ('energy-systems-deck/presenter.html', 'Introduction to Energy Systems (presenter view)', False),
     ('cv-testing-deck/index.html', 'Cardiovascular Function and Testing', False),
+    ('cv-testing-deck/presenter.html', 'Cardiovascular Function and Testing (presenter view)', False),
+    ('resp-deck/index.html', 'Respiratory Function and Testing', False),
+    ('resp-deck/presenter.html', 'Respiratory Function and Testing (presenter view)', False),
   ]),
   ('SESH54 · Needs analysis and environmental physiology', [
     ('sesh54-needs-analysis/index.html', 'Needs Analysis Studio'),
@@ -123,6 +134,7 @@ GROUPS = [
     ('Matt Examples/asr-profiler.html', 'Speed Reserve Profiler'),
     ('Matt Examples/asr-programming.html', 'ASR Programming Guide'),
     ('sesh54-asr-deck/index.html', 'MAS and the Anaerobic Speed Reserve (slides)', False),
+    ('sesh54-asr-deck/presenter.html', 'MAS and the Anaerobic Speed Reserve (presenter view)', False),
   ]),
  ]),
  ('Research, statistics & teaching', 'research-projects.html', [
@@ -162,15 +174,18 @@ GROUPS = [
   ('SESD55 · Decks', [
     ('sesd55-quant-deck/index.html', 'Quantitative data analysis'),
     ('ael-seminar-deck/index.html', 'The AEL Study', False),
+    ('ael-seminar-deck/presenter.html', 'The AEL Study (presenter view)', False),
     ('sesd55-quant-deck/presenter.html', 'Presenter view'),
   ]),
  ]),
  ('Outreach · CASES Poster Day', None, [
   ('Outreach · CASES Poster Day', [
     ('cases-poster-deck/index.html', 'CASES School Poster Competition 2026-27 (slides)'),
+    ('cases-poster-deck/presenter.html', 'CASES School Poster Competition 2026-27 (presenter view)', False),
     ('CASES_Jump_Lab.html', 'CASES Jump Lab (biomechanics)', False),
     ('CASES_Physiology_Lab.html', 'CASES Physiology Lab', False),
     ('cases-physiology-deck/index.html', 'CASES Physiology Slides'),
+    ('cases-physiology-deck/presenter.html', 'CASES Physiology Slides (presenter view)', False),
   ]),
  ]),
 ]
