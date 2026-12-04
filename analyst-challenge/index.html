@@ -394,7 +394,7 @@ function wireBio() {
     g += '<circle cx="' + sx(0) + '" cy="' + sy(L) + '" r="' + (BIN_W / 2 * 600) + '" fill="#44403c"/><circle cx="' + sx(0) + '" cy="' + sy(L) + '" r="' + ((BIN_W - BALL) / 2 * 600) + '" fill="none" stroke="#a8a29e" stroke-dasharray="4 4"/>';
     g += arrow(sx(0), sy(0), sx(miss), sy(L) + 4, ok ? '#0f766e' : '#be185d', 4, 'da') + '<circle cx="' + sx(miss) + '" cy="' + sy(L) + '" r="' + (BALL / 2 * 600) + '" fill="#f59e0b" stroke="#fff" stroke-width="2"/>';
     g += '<g transform="translate(' + sx(0) + ' ' + (sy(0) + 10) + ')"><ellipse rx="26" ry="10" fill="#0f766e"/><circle r="9" fill="#134e4a"/></g>';
-    g += '<text x="' + (sx(0) + 12) + '" y="' + (sy(0) - 18) + '" font-size="14" font-weight="800" fill="#0f172a">' + a + '&deg;</text><text x="12" y="20" font-size="12" fill="#5b6770">Bird&rsquo;s-eye view (sideways stretched so you can see it)</text>';
+    g += '<text x="' + (sx(0) + 12) + '" y="' + (sy(0) - 18) + '" font-size="14" font-weight="800" fill="#0f172a">' + a + '&deg;</text><text x="12" y="292" font-size="12" fill="#5b6770">Bird&rsquo;s-eye view (sideways stretched so you can see it)</text>';
     $('dirSvg').innerHTML = g;
     $('dOut').textContent = (a > 0 ? a + '° right' : a < 0 ? -a + '° left' : 'dead straight'); $('lOut').textContent = L + ' m';
     $('mOut').textContent = Math.round(Math.abs(miss) * 100) + ' cm'; $('gOut').textContent = room.toFixed(1) + '°';
