@@ -1,11 +1,11 @@
 // Saving and exporting: project files, three kinds of CSV, images, graphs and the photo sequence.
-import { A, $, esc, status, persist, migrate, points, tReal, fpsReal, download, baseName, VERSION, APP, currentTrial } from './state.js?v=2.5.4';
-import { toWorld, units, scale } from './maths.js?v=2.5.4';
-import { seekAsync, seek, viewCanvas, clearVideo } from './video.js?v=2.5.4';
-import { draw } from './overlay.js?v=2.5.4';
-import { svgToPng } from './charts.js?v=2.5.4';
-import { summaryRows, xOffset } from './results.js?v=2.5.4';
-import { intervalRows } from './events.js?v=2.5.4';
+import { A, $, esc, status, persist, migrate, points, tReal, fpsReal, download, baseName, VERSION, APP, currentTrial } from './state.js?v=2.6.0';
+import { toWorld, units, scale } from './maths.js?v=2.6.0';
+import { seekAsync, seek, viewCanvas, clearVideo } from './video.js?v=2.6.0';
+import { draw } from './overlay.js?v=2.6.0';
+import { svgToPng } from './charts.js?v=2.6.0';
+import { summaryRows, xOffset } from './results.js?v=2.6.0';
+import { intervalRows } from './events.js?v=2.6.0';
 
 const n = (v, d) => (v === null || v === undefined || Number.isNaN(v) ? '' : (+v).toFixed(d));
 const q = (s) => { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -52,9 +52,14 @@ function analysisCSV() {
 
 // 2. Coordinates of chosen markers: raw pixels, raw metres and filtered, with where each one came from.
 function coordsCSV() {
-  const S = A.S, chosen = [...document.querySelectorAll('#expPts input:checked')].map((c) => c.value);
+  const chosen = [...document.querySelectorAll('#expPts input:checked')].map((c) => c.value);
   if (!chosen.length) { status('Tick at least one marker to export.'); return; }
-  const long = $('expLayout').value === 'long', u = units();
+  const long = $('expLayout').value === 'long', c = coordsLines(chosen, long);
+  download(baseName() + '_coordinates.csv', csvBlob(c.lines));
+  status('Downloaded <strong>' + esc(baseName()) + '_coordinates.csv</strong> (' + chosen.length + ' marker' + (chosen.length > 1 ? 's' : '') + ', ' + c.n + ' frames, ' + (long ? 'one row per marker per frame' : 'one row per frame') + ').');
+}
+function coordsLines(chosen, long) {
+  const S = A.S, u = units();
   if (!A.results) A.fn.compute();
   const R = A.results, fil = {};
   chosen.forEach((m) => { const s = R && R.sers[m]; if (s) fil[m] = new Map(s.F.map((f, i) => [f, [s.x[i], s.y[i], s.filled[i]]])); });
@@ -84,8 +89,36 @@ function coordsCSV() {
       lines.push(r.join(','));
     });
   }
-  download(baseName() + '_coordinates.csv', csvBlob(lines));
-  status('Downloaded <strong>' + esc(baseName()) + '_coordinates.csv</strong> (' + chosen.length + ' marker' + (chosen.length > 1 ? 's' : '') + ', ' + F.length + ' frames, ' + (long ? 'one row per marker per frame' : 'one row per frame') + ').');
+  return { lines, n: F.length };
+}
+
+// Joint Moment Analysis: pass this trial's marker coordinates (in metres) and its force file straight across, through the
+// browser's own storage on this site (nothing is uploaded), and open the tool in a new tab.
+function idbPut(key, val) {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open('marjon-handoff', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('h');
+    rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => { const db = rq.result, tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(val, key); tx.oncomplete = () => { db.close(); res(); }; tx.onerror = () => rej(tx.error); };
+  });
+}
+async function toJMA() {
+  const S = A.S;
+  if (!S.calib) { status('<span class="bad">Calibrate first: Joint Moment Analysis needs positions in metres.</span>'); return; }
+  const have = points().filter((m) => Object.keys(S.frames).some((f) => S.frames[f] && S.frames[f][m]));
+  if (have.length < 3) { status('<span class="bad">Digitise at least the hip, knee and ankle first.</span>'); return; }
+  const kin = coordsLines(have, false).lines.join('\r\n'), base = baseName(), tr = currentTrial();
+  const fr = A.forceRaw && S.force && A.forceRaw.name === S.force.name ? A.forceRaw : null;
+  const synced = !!(S.force && S.force.offset !== null && S.force.offset !== undefined);
+  if (S.force && !fr && !confirm('The force file is not in memory any more (the page was reloaded), so only the markers will be sent; add the force file again in Joint Moment Analysis. Carry on?')) return;
+  if (fr && !synced && !confirm('The force is not lined up with the video yet (Force data, Sync). Send anyway? You can line them up in Joint Moment Analysis instead.')) return;
+  const w = window.open('', '_blank');
+  try {
+    await idbPut('jma', { kinName: base + '_coordinates.csv', kinText: kin, frcName: fr ? base + '_force' + (fr.name.match(/\.[^.]+$/) || ['.txt'])[0] : '', frcText: fr ? fr.text : '', labels: tr ? tr.labels : null, at: Date.now() });
+    const url = '../joint-analyser/?from=kinematic';
+    if (w) w.location.href = url; else location.href = url;
+    status('Sent to Joint Moment Analysis' + (w ? ' (new tab)' : '') + ': ' + have.length + ' markers' + (fr ? ' and the force file' + (synced ? ', lined up' : '') : '') + '.');
+  } catch (e) { if (w) w.close(); status('<span class="bad">Could not pass the data across (' + esc(e.message || String(e)) + '). Download the coordinates instead and add them in Joint Moment Analysis.</span>'); }
 }
 
 // 3. Summary: settings, key numbers, events, intervals and measurements.
@@ -206,6 +239,7 @@ export function renderExportPoints() {
 export function initExport() {
   if ($('csvAnalysis')) $('csvAnalysis').addEventListener('click', analysisCSV);
   $('csvCoords').addEventListener('click', coordsCSV);
+  if ($('toJMA')) $('toJMA').addEventListener('click', toJMA);
   $('csvSummary').addEventListener('click', summaryCSV);
   $('snapBtn').addEventListener('click', snapshot);
   $('pngCharts').addEventListener('click', chartsPNG);

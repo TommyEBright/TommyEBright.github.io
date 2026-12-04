@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.5.4">
+<link rel="stylesheet" href="css/style.css?v=2.6.0">
 </head>
 <body>
 <header class="top">
@@ -367,6 +367,9 @@
           <div><label for="expLayout">Layout</label><select id="expLayout"><option value="wide">One row per frame</option><option value="long">One row per marker per frame (best for R, SPSS or pivot tables)</option></select></div>
         </div>
         <div class="row tight"><button class="btn small" id="csvCoords" type="button">Download coordinates</button></div>
+        <h3>Joint moments</h3>
+        <p class="muted" style="margin:0">Got the hip, knee and ankle (plus heel, toe, shoulder, elbow or wrist if you have them), calibrated, with the force data loaded and lined up? Send them straight to Joint Moment Analysis for net joint moments, powers and work.</p>
+        <div class="row tight"><button class="btn small" id="toJMA" type="button">Open in Joint Moment Analysis &rarr;</button></div>
         <h3>Images</h3>
         <div class="row tight">
           <button class="btn ghost small" id="snapBtn" type="button">This frame (PNG)</button>
@@ -714,8 +717,8 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong loading the tool.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.5.4"></script>
-<script type="module" src="js/dock.js?v=2.5.4"></script>
+<script type="module" src="js/app.js?v=2.6.0"></script>
+<script type="module" src="js/dock.js?v=2.6.0"></script>
 <script src="../suite.js?v=1"></script>
 <script src="../feedback.js" defer></script>
 </body>

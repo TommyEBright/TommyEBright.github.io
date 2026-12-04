@@ -136,7 +136,9 @@ export const ROLES = [
   ['toe', 'Toe (5th or 2nd metatarsal head, or toe tip)', /toe|mt5|mt2|meta|mtp|5th|fifth/i],
   ['asis', 'Pelvis front (ASIS), for the hip angle and power', /asis|ilios/i],
   ['psis', 'Pelvis back (PSIS)', /psis/i],
-  ['shoulder', 'Shoulder (if no pelvis markers)', /should|acrom/i]
+  ['shoulder', 'Shoulder (acromion): the trunk&rsquo;s line, and the top of the arm', /should|acrom/i],
+  ['elbow', 'Elbow (lateral epicondyle of the humerus), optional', /elbow|elb\b|lhe\b/i],
+  ['wrist', 'Wrist (styloid), optional', /wrist|styl|wri\b/i]
 ];
 export function guessRoles(names, side) {
   const out = {}, S = side === 'L' ? /^l[._\s]|left|^l(?=[A-Z])/i : side === 'R' ? /^r[._\s]|right|^r(?=[A-Z])/i : null;

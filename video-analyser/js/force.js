@@ -1,8 +1,8 @@
 // Force platform data: loading a force file, the side-by-side sync view, the sync itself and the check.
 // The sync is one number, the offset: video time = force file time + offset.
-import { A, $, esc, status, persist, tReal, fpsReal, download, baseName } from './state.js?v=2.5.4';
-import { parseText, buildData } from './forceparse.js?v=2.5.4';
-import { seek, viewCanvas } from './video.js?v=2.5.4';
+import { A, $, esc, status, persist, tReal, fpsReal, download, baseName } from './state.js?v=2.6.0';
+import { parseText, buildData } from './forceparse.js?v=2.6.0';
+import { seek, viewCanvas } from './video.js?v=2.6.0';
 
 const F = () => A.S.force;
 const V = { z: 1, cx: 0.5, cy: 0.5 }; // video view in the sync panel: zoom and centre (0-1)
@@ -34,6 +34,7 @@ function loadText(text, name) {
   const D = buildData(P, P.plates, P.fs);
   if (!D.plates.length) { status('<span class="bad">No force columns were found in this file.</span>'); return; }
   if (F() && isSynced() && !confirm('Replace the force data (and its sync) for this trial?')) return;
+  A.forceRaw = { name, text }; // the file as loaded, kept for this visit only, so it can be passed to Joint Moment Analysis
   A.S.force = {
     name, fs: D.fs, n: D.n, bw: D.headerBW || 0, use: D.plates.length > 1 ? 'sum' : '0', offset: null, sync: null, check: null,
     plates: D.plates.map((p) => ({ name: p.name, fz: Array.from(p.fz, (v) => Math.round(v * 100) / 100) }))

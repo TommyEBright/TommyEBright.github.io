@@ -1,17 +1,19 @@
 // Joint Moment Analysis: files, setup, the leg view, results, compare, figure, export, and the "go deeper" panes.
-import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.1.0';
-import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.1.1';
-import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.1.0';
+import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.2.0';
+import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.2.0';
+import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.2.0';
 
-export const VERSION = '1.1.1';
+export const VERSION = '1.2.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (x, n) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : x.toFixed(n));
 const status = (m) => { $('status').innerHTML = m; };
 const UI = FONTS['System UI'];
-const JC = { ankle: '#0f766e', knee: '#1d4ed8', hip: '#b91c1c' }, JN = { ankle: 'Ankle', knee: 'Knee', hip: 'Hip' }, JOINTS = ['ankle', 'knee', 'hip'];
+const JC = { ankle: '#0f766e', knee: '#1d4ed8', hip: '#b91c1c', elbow: '#7c3aed', shoulder: '#d97706' }, JN = { ankle: 'Ankle', knee: 'Knee', hip: 'Hip', elbow: 'Elbow', shoulder: 'Shoulder' }, LEG = ['ankle', 'knee', 'hip'];
+let JOINTS = ['ankle', 'knee', 'hip']; // the joints of the trial on screen (the leg, plus the arm when it was marked)
+const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569'];
-const DEF = { mass: '', bsp: 'deleva_m', fc: 6, thr: 20, win: 'stance', units: 'kg', mainVar: 'M', mov: 'auto' };
+const DEF = { mass: '', bsp: 'deleva_m', fc: 6, thr: 20, win: 'stance', units: 'kg', mainVar: 'M', mov: 'auto', plane: 'sagittal', leg: 'L', view: 'front' };
 const PHC = { unweight: '#3b82f6', brake: '#f59e0b', prop: '#10b981', land: '#a855f7' }; // phase colours, as in Force Analysis
 const A = { trials: [], cur: -1, set: Object.assign({}, DEF), i: 0, pinned: false, playing: false, tab: 'setup' };
 try { const s = JSON.parse(localStorage.getItem('jma-set')); if (s) Object.keys(DEF).forEach((k) => { if (s[k] !== undefined && k !== 'mass') A.set[k] = s[k]; }); } catch (e) { /* ignore */ }
@@ -113,13 +115,18 @@ function build(t) {
 function buildOne(t, plate) {
   const info = { notes: [], warn: [] };
   const KP = t.kin.P, FP = t.frc.P, M = KP.markers;
-  const need = ['hip', 'knee', 'ankle', 'toe'], miss = need.filter((r) => !t.map[r] || !M[t.map[r]]);
-  if (miss.length) throw new Error('Choose the ' + miss.join(', ') + ' marker' + (miss.length > 1 ? 's' : '') + ' in Setup');
-  if (!t.map.heel && A.set.bsp !== 'winter') info.notes.push('No heel marker, so the foot runs from the ankle to the toe (Dempster/Winter foot parameters are used for the foot).');
+  const need = ['hip', 'knee', 'ankle'], miss = need.filter((r) => !t.map[r] || !M[t.map[r]]);
+  if (miss.length) throw new Error('Choose the ' + miss.join(', ') + ' marker' + (miss.length > 1 ? 's' : '') + ' in Setup (hip, knee and ankle are the minimum)');
+  const frontal = A.set.plane === 'frontal'; info.plane = frontal ? 'frontal' : 'sagittal';
+  const has = (r) => !!(t.map[r] && M[t.map[r]]);
+  info.footMode = frontal || !has('toe') ? 'none' : (has('heel') && A.set.bsp !== 'winter' ? 'heel' : 'ankleToe');
+  if (info.footMode === 'none') info.notes.push(frontal ? 'Frontal plane: the foot is treated as massless, so the ankle moment is the ground force about the ankle marker (the foot is about 1.4% of body mass, so this changes little while it is on the ground).' : 'No toe marker, so the foot is treated as massless: the ankle moment is the ground force about the ankle (small error while the foot is on the ground), and there is no ankle angle or ankle power. Add heel and toe markers for those.');
+  else if (info.footMode === 'ankleToe' && A.set.bsp !== 'winter') info.notes.push('No heel marker, so the foot runs from the ankle to the toe (Dempster/Winter foot parameters are used for the foot).');
+  if (has('elbow') && has('wrist') && has('shoulder')) info.notes.push('Shoulder, elbow and wrist markers: the arm&rsquo;s joint moments are found too (upper arm, and forearm with the hand; Dempster in Winter, 2009). No outside force acts on the arm, so these come from its own mass and motion only.');
   // axes
   let fwd = 'x', up = 'y';
   if (KP.dims === 3) {
-    const H = M[t.map.hip], T = M[t.map.toe], Hl = M[t.map.heel] || M[t.map.ankle];
+    const H = M[t.map.hip], T = M[t.map.toe] || M[t.map.knee], Hl = M[t.map.heel] || M[t.map.ankle];
     const ups = ['x', 'y', 'z'].map((a) => [a, mean(H[a]) - mean(Hl[a])]).sort((p, q) => q[1] - p[1]);
     up = t.ax.up !== 'auto' ? t.ax.up : ups[0][0];
     const rest = ['x', 'y', 'z'].filter((a) => a !== up).map((a) => [a, Math.abs(mean(T[a]) - mean(Hl[a]))]).sort((p, q) => q[1] - p[1]);
@@ -128,12 +135,23 @@ function buildOne(t, plate) {
   }
   info.fwd = fwd; info.up = up;
   const m = {}; let gaps = 0;
-  ['hip', 'knee', 'ankle', 'heel', 'toe', 'asis', 'psis', 'shoulder'].forEach((r) => { const p = t.map[r] && M[t.map[r]]; if (!p) return; const gx = fillGaps(p[fwd]), gy = fillGaps(p[up]); gaps += gx.gaps; m[r] = { x: gx.y, y: gy.y }; });
+  ['hip', 'knee', 'ankle', 'heel', 'toe', 'asis', 'psis', 'shoulder', 'elbow', 'wrist'].forEach((r) => { const p = t.map[r] && M[t.map[r]]; if (!p) return; const gx = fillGaps(p[fwd]), gy = fillGaps(p[up]); gaps += gx.gaps; m[r] = { x: gx.y, y: gy.y }; });
   if (gaps) info.notes.push(gaps + ' missing marker positions were filled by straight lines between their neighbours.');
-  if (!m.heel && A.set.bsp !== 'winter') { /* foot from the ankle */ }
-  // which way the person faces: heel to toe
-  const back = m.heel || m.ankle; const face = mean(Float64Array.from(m.toe.x, (v, i) => v - back.x[i])) >= 0 ? 1 : -1;
-  if (face < 0) { Object.values(m).forEach((p) => { p.x = p.x.map((v) => -v); }); info.notes.push('The participant faces the &minus;' + fwd + ' direction, so everything was mirrored to face forwards.'); }
+  if (frontal) { delete m.heel; delete m.toe; delete m.asis; delete m.psis; }
+
+  // which way is +x. Sagittal: the way the person faces, from heel (or ankle) to toe; with no toe marker, the way the knee
+  // points (it sits in front of the hip-to-ankle line whenever the knee is bent). Frontal: lateral for the chosen leg.
+  let face = 1;
+  if (frontal) {
+    face = (A.set.view === 'front') === (A.set.leg === 'L') ? 1 : -1;
+    info.notes.push('Frontal plane, ' + (A.set.leg === 'L' ? 'left' : 'right') + ' leg, filmed from ' + (A.set.view === 'front' ? 'the front' : 'behind') + ': x is ' + (face > 0 ? 'to the right' : 'to the left') + ' of the picture = lateral for this leg (it assumes x was to the right of the picture when digitised). Moments: hip and knee abductor, ankle evertor positive; angles: hip abduction and knee abduction (valgus) positive.');
+  } else if (m.toe) { const back = m.heel || m.ankle; face = mean(Float64Array.from(m.toe.x, (v, i) => v - back.x[i])) >= 0 ? 1 : -1; }
+  else {
+    let sum = 0; for (let i = 0; i < m.knee.x.length; i++) { const hx = m.hip.x[i], hy = m.hip.y[i], ax2 = m.ankle.x[i], ay = m.ankle.y[i], L = Math.hypot(hx - ax2, hy - ay) || 1; sum += ((m.knee.x[i] - hx) * (ay - hy) - (m.knee.y[i] - hy) * (ax2 - hx)) / L; }
+    face = sum <= 0 ? 1 : -1; info.notes.push('No toe marker: the way the participant faces was taken from the way the knee bends (' + (face > 0 ? '+x' : '&minus;x') + ').');
+  }
+  info.face = face;
+  if (face < 0) { Object.values(m).forEach((p) => { p.x = p.x.map((v) => -v); }); if (!frontal) info.notes.push('The participant faces the &minus;' + fwd + ' direction, so everything was mirrored to face forwards.'); }
   const fsK = KP.fs, tK = Float64Array.from(KP.t, (v) => v - KP.t[0]);
   // force columns
   const g = plate.g, cols = FP.cols; info.plate = plate.id;
@@ -165,6 +183,8 @@ function buildOne(t, plate) {
   if (fwdC < 0) {
     const rx = g.ax >= 0 ? rng(g.ax) : -1, ry = g.ay >= 0 ? rng(g.ay) : -1;
     if (rx > 0 && ry > 0 && g.fx >= 0 && g.fy >= 0) fwdC = ry > rx ? g.fy : g.fx; else fwdC = rng(g.fx) >= rng(g.fy) ? g.fx : g.fy;
+    // frontal plane: the other horizontal axis, side to side
+    if (frontal && g.fx >= 0 && g.fy >= 0) fwdC = fwdC === g.fx ? g.fy : g.fx;
   }
   if (copC < 0) copC = fwdC === g.fx ? g.ax : fwdC === g.fy ? g.ay : g.ax;
   if (fwdC < 0) throw new Error('Choose the forwards-backwards force column in Setup');
@@ -183,31 +203,35 @@ function buildOne(t, plate) {
   if (info.mov === 'stance' && (tF[c0] < tK[0] - 1e-9 || tF[c1] > tK[tK.length - 1] + 1e-9)) info.warn.push('Part of the foot contact (' + fx(tF[c0], 3) + '&ndash;' + fx(tF[c1], 3) + ' s) is outside the marker recording (0&ndash;' + fx(tK[tK.length - 1], 3) + ' s). Check the lining up in Setup.');
   // centre of pressure direction: the one that puts it under the foot at mid-stance (unless chosen)
   const mid = (tF[c0] + tF[c1]) / 2, iK = Math.max(0, Math.min(tK.length - 1, Math.round(mid * fsK))), iF = Math.round((c0 + c1) / 2);
-  const heelX = (m.heel || m.ankle).x[iK], toeX = m.toe.x[iK];
+  // the foot's extent along x: heel (or ankle) to toe; with no toe marker, about 7 cm behind to 20 cm in front of the ankle
+  // (sagittal) or 10 cm medial to 3 cm lateral of it (frontal, x lateral)
+  const span = (k) => (m.toe ? [(m.heel || m.ankle).x[k], m.toe.x[k]] : frontal ? [m.ankle.x[k] - 0.10, m.ankle.x[k] + 0.03] : [m.ankle.x[k] - 0.07, m.ankle.x[k] + 0.20]);
+  const heelX = span(iK)[0], toeX = span(iK)[1];
   const copAtF = (s, j) => { const v = s * copRaw[j] + (+t.copX || 0); return face < 0 ? -v : v; };
-  const outAt = (x, k) => { const h = (m.heel || m.ankle).x[k], q = m.toe.x[k]; return Math.max(0, Math.min(h, q) - 0.05 - x, x - Math.max(h, q) - 0.05); };
+  const outAt = (x, k) => { const [h, q] = span(k); return Math.max(0, Math.min(h, q) - 0.05 - x, x - Math.max(h, q) - 0.05); };
   // try both directions over the whole stance (10% to 90%): the right one keeps the COP under the foot as it rolls heel to toe
   const across = (s) => { let sum = 0, n = 0; for (let p = 0.1; p <= 0.9001; p += 0.08) { const j = Math.round(c0 + p * (c1 - c0)), k = Math.round((tF[j]) * fsK); if (k < 0 || k >= tK.length || !Number.isFinite(copRaw[j])) continue; sum += outAt(copAtF(s, j), k); n++; } return n ? sum / n : Infinity; };
   // and in walking, running, cutting and landing the centre of pressure rolls forwards, from the heel towards the toe
   const jA = Math.round(c0 + 0.2 * (c1 - c0)), jB = Math.round(c0 + 0.8 * (c1 - c0)), prog = (s) => copAtF(s, jB) - copAtF(s, jA);
-  const e1 = across(1) + Math.max(0, -prog(1)) * 0.5, e2 = across(-1) + Math.max(0, -prog(-1)) * 0.5;
+  const e1 = across(1) + (frontal ? 0 : Math.max(0, -prog(1)) * 0.5), e2 = across(-1) + (frontal ? 0 : Math.max(0, -prog(-1)) * 0.5);
   const copAt = (s) => copAtF(s, iF), outside = (x) => outAt(x, iK);
   let sC = t.fm.sC === 'auto' ? (e1 <= e2 ? 1 : -1) : +t.fm.sC;
   // a jump from the plate: just before take-off the person is on their toes, so the centre of pressure must be at the
   // front of the foot, at or beyond the toe marker. That tells the two directions apart even when standing still doesn't.
   let jumpDir = false;
-  if (info.mov === 'jump' && t.fm.sC === 'auto') {
+  if (info.mov === 'jump' && t.fm.sC === 'auto' && !frontal) {
+    // the target: 3 cm beyond the toe marker, or (no toe marker) about 14 cm in front of the ankle
     const j = Math.max(c0, c1 - Math.round(0.01 * FP.fs)), k = Math.round(tF[j] * fsK);
-    if (k >= 0 && k < tK.length && Number.isFinite(copRaw[j])) { const tgt = m.toe.x[k] * (face < 0 ? -1 : 1) + 0.03 * (face < 0 ? -1 : 1), d = (q) => Math.abs((face < 0 ? -1 : 1) * copAtF(q, j) - tgt); sC = d(1) <= d(-1) ? 1 : -1; jumpDir = true; info.toeGap = Math.min(d(1), d(-1)); }
+    if (k >= 0 && k < tK.length && Number.isFinite(copRaw[j])) { const tgt = (m.toe ? m.toe.x[k] + 0.03 : m.ankle.x[k] + 0.14) * (face < 0 ? -1 : 1), d = (q) => Math.abs((face < 0 ? -1 : 1) * copAtF(q, j) - tgt); sC = d(1) <= d(-1) ? 1 : -1; jumpDir = true; info.toeGap = Math.min(d(1), d(-1)); }
   }
   if (t.fm.sC === 'auto' && !jumpDir && Math.abs(e1 - e2) < 0.01 && Math.abs(prog(1)) < 0.02) info.notes.push('The centre of pressure&rsquo;s direction could not be told apart from the data (both ways sit under the foot). Play the trial and check the red arrow moves from the heel to the toe; if not, flip it in Setup.');
   const dOut = Math.min(across(sC), outside(copAt(sC)) + 1);
   info.sC = sC; info.prog = prog(sC); info.copMid = copAt(sC); info.heelX = heelX; info.toeX = toeX; info.copOut = dOut;
   // the foot must be on the ground then, and (3D) the plate must be under it side to side too
-  const footUp = Math.min((m.heel || m.ankle).y[iK], m.toe.y[iK]) - (+t.copY || 0); info.footUp = footUp;
+  const footUp = (m.toe ? Math.min((m.heel || m.ankle).y[iK], m.toe.y[iK]) : m.ankle.y[iK] - 0.08) - (+t.copY || 0); info.footUp = footUp;
   if (footUp > 0.08) info.warn.push('At mid-stance on the plate the foot is ' + fx(footUp * 100, 0) + ' cm off the ground: this may be the wrong plate (or foot), or the two files are not lined up.');
-  if (KP.dims === 3 && plate.g.ay >= 0) { const ml = ['x', 'y', 'z'].find((a) => a !== fwd && a !== up), mk = t.map.heel ? M[t.map.heel] : M[t.map.ankle]; const copML = cols[plate.g.ay].y[iF], footML = (mk[ml][iK] + M[t.map.toe][ml][iK]) / 2; info.mlOff = Math.abs(copML - footML); }
-  if (dOut > 0.1) info.warn.push('At mid-stance the centre of pressure is ' + fx(dOut * 100, 0) + ' cm outside the foot (heel to toe). Check where the plate is (centre of pressure origin), the plate surface height and the lining up of the two files.');
+  if (KP.dims === 3 && plate.g.ay >= 0) { const ml = ['x', 'y', 'z'].find((a) => a !== fwd && a !== up), mk = t.map.heel ? M[t.map.heel] : M[t.map.ankle], mt = M[t.map.toe] || mk; const copML = cols[plate.g.ay].y[iF], footML = (mk[ml][iK] + mt[ml][iK]) / 2; info.mlOff = Math.abs(copML - footML); }
+  if (dOut > 0.1) info.warn.push('At mid-stance the centre of pressure is ' + fx(dOut * 100, 0) + ' cm outside the foot (' + (frontal ? 'side to side' : 'heel to toe') + '). Check where the plate is (centre of pressure origin), the plate surface height and the lining up of the two files.');
   const cop = Float64Array.from(copRaw, (v) => { if (!Number.isFinite(v)) return NaN; const w = sC * v + (+t.copX || 0); return face < 0 ? -w : w; });
   // forwards force sign: the force on the person, which must agree with the hip's forwards acceleration
   const fc = A.set.fc, hipA = d2(lowpass(m.hip.x, fc, fsK), 1 / fsK), fxF = lowpass(fxRaw, fc, FP.fs), tq = [], a1 = [], a2 = [];
@@ -233,8 +257,8 @@ function process(t) {
     let mass2 = mass;
     if (!(mass2 > 0) && info.mov === 'jump' && info.nPlates > 1) { const w = weigh(Fo); if (w) { mass2 = +(w.W / G).toFixed(1); info.notes.push('No body mass was typed, so the weighing on the plates (' + fx(mass2, 1) + ' kg, the first ' + fx(w.dur, 1) + ' s, both plates) was used.'); } }
     if (!(mass2 > 0)) { t.err = 'Type the body mass in Setup.'; t.pre = { K, Fo }; return; }
-    let bsp = A.set.bsp; if (!K.m.heel && bsp !== 'winter') { bsp = 'winter'; }
-    const R = solve(K, Fo, { mass: mass2, bsp, fc: A.set.fc, thr: A.set.thr });
+    const bsp = A.set.bsp;
+    const R = solve(K, Fo, { mass: mass2, bsp, fc: A.set.fc, thr: A.set.thr, foot: info.footMode, plane: info.plane });
     if (!R.contacts.length) throw new Error('The foot is never on the plate while the markers are recorded. Check the lining up in Setup');
     R.bspUsed = bsp; R.K = K; R.Fo = Fo; R.mov = info.mov;
     const fr = (tt) => Math.max(0, Math.min(R.n - 1, Math.round(tt * K.fs))); R.fr = fr;
@@ -296,6 +320,12 @@ function jumpEvents(Fo, mass, info) {
 const kg = (R) => (A.set.units === 'kg' ? (R && R.mass) || +A.set.mass : 1);
 function win(R) { return A.set.win === 'all' ? [0, R.n - 1] : [R.c0, R.c1]; }
 function peak(y, i0, i1, sgn) { let b = -1, v = -Infinity; for (let i = i0; i <= i1; i++) { const q = sgn * y[i]; if (Number.isFinite(q) && q > v) { v = q; b = i; } } return b < 0 ? { v: NaN, i: -1 } : { v: sgn * v, i: b }; }
+// why a joint has no power: the angle needs a segment on each side of it
+function noPow(R, j) {
+  if (j === 'ankle') return R.plane === 'frontal' ? 'Not found in the frontal plane: the foot has no markers seen from the front, so its angle is unknown.' : 'Needs heel and toe (or just toe) markers, because ankle power uses the foot&rsquo;s angular velocity.';
+  if (j === 'hip') return 'Needs pelvis (ASIS and PSIS) or shoulder markers, because hip power uses the thigh&rsquo;s angular velocity <em>relative to the pelvis or trunk</em>.';
+  return 'Not available.';
+}
 function results(R) {
   if (R.mov === 'jump') return jumpResults(R);
   const [i0, i1] = [R.c0, R.c1], m = R.mass, pct = (i) => (i - i0) / (i1 - i0) * 100, rows = [];
@@ -304,10 +334,10 @@ function results(R) {
   add('Stance', 'Contact time', ct, 's', 'Toe-off &minus; foot contact = ' + fx(R.tOff, 3) + ' &minus; ' + fx(R.tOn, 3) + ' = ' + fx(ct, 3) + ' s (force above ' + A.set.thr + ' N).');
   const peakGRF = peak(R.grf.y, i0, i1, 1);
   add('Stance', 'Peak vertical ground reaction force', peakGRF.v / (m * G), '× BW', fx(peakGRF.v, 0) + ' N &divide; (' + m + ' kg &times; 9.81) at ' + fx(pct(peakGRF.i), 0) + '% of stance (filtered at ' + R.fcForce + ' Hz, so lower than the raw peak).');
-  JOINTS.forEach((j) => {
+  R.joints.forEach((j) => {
     const J = R.J[j], N = JN[j];
     const ext = peak(J.M, i0, i1, 1), flx = peak(J.M, i0, i1, -1);
-    const posN = j === 'ankle' ? 'plantarflexor' : 'extensor', negN = j === 'ankle' ? 'dorsiflexor' : 'flexor';
+    const posN = J.pos, negN = J.neg;
     add(N, 'Peak ' + posN + ' moment', ext.v / m, 'N·m/kg', fx(ext.v, 1) + ' N&middot;m &divide; ' + m + ' kg, at ' + fx(pct(ext.i), 0) + '% of stance.', { abs: ext.v, absU: 'N·m', at: pct(ext.i) });
     add(N, 'Peak ' + negN + ' moment', flx.v < 0 ? -flx.v / m : 0, 'N·m/kg', flx.v < 0 ? fx(-flx.v, 1) + ' N&middot;m &divide; ' + m + ' kg, at ' + fx(pct(flx.i), 0) + '% of stance (shown as a positive number).' : 'The net moment never goes ' + negN + ' in stance.', { abs: -flx.v, absU: 'N·m', at: pct(flx.i) });
     if (J.Pw) {
@@ -316,15 +346,15 @@ function results(R) {
       add(N, 'Peak power absorption', Math.max(0, -abs.v) / m, 'W/kg', 'Most negative value: ' + fx(abs.v, 0) + ' W at ' + fx(pct(abs.i), 0) + '% of stance (shown as a positive number).', { at: pct(abs.i) });
       add(N, 'Positive work (generated)', W.pos / m, 'J/kg', 'Area under the positive parts of the power curve: ' + fx(W.pos, 1) + ' J.');
       add(N, 'Negative work (absorbed)', -W.neg / m, 'J/kg', 'Area under the negative parts of the power curve: ' + fx(W.neg, 1) + ' J (shown as a positive number).');
-    } else add(N, 'Power and work', NaN, '', 'Needs pelvis (ASIS and PSIS) or shoulder markers, because hip power uses the thigh&rsquo;s angular velocity <em>relative to the pelvis</em>.');
+    } else add(N, 'Power and work', NaN, '', noPow(R, j));
     if (J.ang) {
-      add(N, (j === 'ankle' ? 'Dorsiflexion' : 'Flexion') + ' at foot contact', J.ang[i0], '°', 'Joint angle at the first frame of stance.');
+      add(N, cap(J.angPos) + ' at foot contact', J.ang[i0], '°', 'Joint angle at the first frame of stance (' + J.angPos + ' +, ' + J.angNeg + ' &minus;).');
       const pk = peak(J.ang, i0, i1, 1);
-      add(N, 'Peak ' + (j === 'ankle' ? 'dorsiflexion' : 'flexion') + ' in stance', pk.v, '°', 'At ' + fx(pct(pk.i), 0) + '% of stance.');
+      add(N, 'Peak ' + J.angPos + ' in stance', pk.v, '°', 'At ' + fx(pct(pk.i), 0) + '% of stance.');
     }
   });
-  const sp = peak(R.support, i0, i1, 1);
-  add('Whole leg', 'Peak support moment', sp.v / m, 'N·m/kg', 'Ankle + knee + hip extensor moments (Winter, 1980): ' + fx(sp.v, 1) + ' N&middot;m at ' + fx(pct(sp.i), 0) + '% of stance.');
+  if (R.support) { const sp = peak(R.support, i0, i1, 1);
+    add('Whole leg', 'Peak support moment', sp.v / m, 'N·m/kg', 'Ankle + knee + hip extensor moments (Winter, 1980): ' + fx(sp.v, 1) + ' N&middot;m at ' + fx(pct(sp.i), 0) + '% of stance.'); }
   return rows;
 }
 
@@ -345,10 +375,10 @@ function jumpResults(R) {
     }
   } else add('Jump', 'Jump height', NaN, '', 'Needs both feet on force plates (each on its own) so the whole body&rsquo;s force is known.');
   const W = (Pw, a, b) => (a >= 0 && b > a ? work(Pw, a, b, dt) : { pos: NaN, neg: NaN });
-  const share = {}, tot = { prop: 0, ecc: 0, land: 0 };
-  JOINTS.forEach((j) => { const Pw = R.J[j].Pw; if (!Pw) return; share[j] = { prop: W(Pw, ev.zero, ev.to).pos, ecc: W(Pw, ev.onset, ev.zero).neg, land: W(Pw, ev.td, ev.low2).neg }; tot.prop += share[j].prop; tot.ecc += share[j].ecc; tot.land += share[j].land; });
-  JOINTS.forEach((j) => {
-    const J = R.J[j], N = JN[j], posN = j === 'ankle' ? 'plantarflexor' : 'extensor', angN = j === 'ankle' ? 'Dorsiflexion' : 'Flexion';
+  const share = {}, tot = { prop: 0, ecc: 0, land: 0 }, allLeg = () => LEG.every((q) => share[q]);
+  R.joints.forEach((j) => { const Pw = R.J[j].Pw; if (!Pw) return; share[j] = { prop: W(Pw, ev.zero, ev.to).pos, ecc: W(Pw, ev.onset, ev.zero).neg, land: W(Pw, ev.td, ev.low2).neg }; if (!LEG.includes(j)) return; tot.prop += share[j].prop; tot.ecc += share[j].ecc; tot.land += share[j].land; });
+  R.joints.forEach((j) => {
+    const J = R.J[j], N = JN[j], posN = J.pos, angN = cap(J.angPos), legJ = LEG.includes(j);
     const pk = peak(J.M, ev.onset, ev.to, 1);
     add(N, 'Peak ' + posN + ' moment', pk.v / m, 'N·m/kg', fx(pk.v, 1) + ' N&middot;m &divide; ' + fx(m, 1) + ' kg, at ' + tt(pk.i) + ' (between the start of movement and take-off).', { abs: pk.v, absU: 'N·m' });
     if (J.ang && ev.zero >= 0) add(N, angN + ' at the lowest point', J.ang[ev.zero], '°', 'Joint angle when the centre of mass is lowest (' + tt(ev.zero) + ').');
@@ -359,20 +389,20 @@ function jumpResults(R) {
         add(N, 'Peak power generation (propulsion)', Math.max(0, gen.v) / m, 'W/kg', 'Biggest positive value during propulsion: ' + fx(gen.v, 0) + ' W at ' + tt(gen.i) + '.');
         add(N, 'Negative work, unweighting and braking', -share[j].ecc / m, 'J/kg', 'Area under the negative parts of the power curve from the start of movement to the lowest point: ' + fx(share[j].ecc, 1) + ' J (shown as a positive number). Energy the muscles absorb as the body goes down.');
         add(N, 'Positive work, propulsion', share[j].prop / m, 'J/kg', 'Area under the positive parts of the power curve from the lowest point to take-off: ' + fx(share[j].prop, 1) + ' J.');
-        add(N, 'Share of the positive work in propulsion', share[j].prop / tot.prop * 100, '%', fx(share[j].prop, 1) + ' J of the ' + fx(tot.prop, 1) + ' J done by the ankle, knee and hip together (Hubley and Wells, 1983). Shows which joint drives the jump.');
+        if (legJ && allLeg()) add(N, 'Share of the positive work in propulsion', share[j].prop / tot.prop * 100, '%', fx(share[j].prop, 1) + ' J of the ' + fx(tot.prop, 1) + ' J done by the ankle, knee and hip together (Hubley and Wells, 1983). Shows which joint drives the jump.');
       }
       if (ev.td >= 0 && ev.low2 > ev.td) {
         const pl = peak(J.M, ev.td, ev.low2, 1);
         add(N, 'Peak ' + posN + ' moment, landing', pl.v / m, 'N·m/kg', fx(pl.v, 1) + ' N&middot;m at ' + tt(pl.i) + ' (touchdown to the lowest point).');
         add(N, 'Negative work, landing', -share[j].land / m, 'J/kg', 'Energy absorbed from touchdown to the lowest point: ' + fx(share[j].land, 1) + ' J (shown as a positive number).');
-        add(N, 'Share of the energy absorbed in landing', share[j].land / tot.land * 100, '%', fx(share[j].land, 1) + ' J of the ' + fx(tot.land, 1) + ' J absorbed by the ankle, knee and hip together.');
+        if (legJ && allLeg()) add(N, 'Share of the energy absorbed in landing', share[j].land / tot.land * 100, '%', fx(share[j].land, 1) + ' J of the ' + fx(tot.land, 1) + ' J absorbed by the ankle, knee and hip together.');
       }
-    } else add(N, 'Power and work', NaN, '', 'Needs pelvis (ASIS and PSIS) or shoulder markers, because hip power uses the thigh&rsquo;s angular velocity <em>relative to the pelvis or trunk</em>.');
+    } else add(N, 'Power and work', NaN, '', noPow(R, j));
   });
-  const sp = peak(R.support, ev.onset, ev.to, 1);
-  add('Whole leg', 'Peak support moment', sp.v / m, 'N·m/kg', 'Ankle + knee + hip extensor moments (Winter, 1980): ' + fx(sp.v, 1) + ' N&middot;m at ' + tt(sp.i) + '.');
-  if (ok && Object.keys(share).length === 3) {
-    let net = 0; JOINTS.forEach((j) => { const q = W(R.J[j].Pw, ev.zero, ev.to); net += q.pos + q.neg; });
+  if (R.support) { const sp = peak(R.support, ev.onset, ev.to, 1);
+    add('Whole leg', 'Peak support moment', sp.v / m, 'N·m/kg', 'Ankle + knee + hip extensor moments (Winter, 1980): ' + fx(sp.v, 1) + ' N&middot;m at ' + tt(sp.i) + '.'); }
+  if (ok && R.plane !== 'frontal' && LEG.every((q) => share[q])) {
+    let net = 0; LEG.forEach((j) => { const q = W(R.J[j].Pw, ev.zero, ev.to); net += q.pos + q.neg; });
     add('Whole leg', 'Positive work in propulsion, ankle + knee + hip', tot.prop / m, 'J/kg', 'This leg&rsquo;s three joints together.');
     const dE = 0.5 * E.m * E.vTO ** 2 + E.m * G * (E.s[E.TO] - E.s[E.zero]);
     add('Whole leg', 'Check: energy gained by the body in propulsion', dE / m, 'J/kg', 'Kinetic + potential energy gained by the centre of mass from the lowest point to take-off, from the force: &frac12; m v&sup2; + m g &Delta;h = ' + fx(dE, 0) + ' J. If both legs did the same as this one, their joints did ' + fx(2 * net, 0) + ' J of net work (' + fx(2 * net / dE * 100, 0) + '% of it). Close to 100% means the markers, force, calibration and lining up agree; the rest is the arms, trunk and differences between the legs.', { pct: 2 * net / dE * 100 });
@@ -396,7 +426,7 @@ function canvasIn(el, h) {
 function series(R, v, j) { // y values of a variable for a joint (or GRF), in display units
   const s = kg(R);
   if (v === 'M') return R.J[j].M.map((x) => x / s);
-  if (v === 'Ms') return R.J[j].Mstatic.map((x) => x / s);
+  if (v === 'Ms') return R.J[j].Mstatic ? R.J[j].Mstatic.map((x) => x / s) : null;
   if (v === 'P') return R.J[j].Pw ? R.J[j].Pw.map((x) => x / s) : null;
   if (v === 'ang') return R.J[j].ang;
   return null;
@@ -430,7 +460,7 @@ function drawMain() {
   const g = canvasG(c.ctx, UI), v = A.set.mainVar, [w0, w1] = mainWin(R);
   const x = R.t, S = [];
   if (v === 'grf') { const s = A.set.units === 'kg' ? R.mass * G : 1; S.push({ y: R.grf.y.map((q) => q / s), c: '#1d4ed8', l: 'Vertical' }, { y: R.grf.x.map((q) => q / s), c: '#dc2626', l: 'Forwards (+) / backwards (−)' }); }
-  else JOINTS.forEach((j) => { const y = series(R, v, j); if (y) S.push({ y, c: JC[j], l: JN[j] }); if (v === 'M') S.push({ y: series(R, 'Ms', j), c: JC[j], l: '', dash: [5, 4], thin: true }); });
+  else JOINTS.forEach((j) => { const y = series(R, v, j); if (y) S.push({ y, c: JC[j], l: JN[j] }); const ms = v === 'M' && series(R, 'Ms', j); if (ms) S.push({ y: ms, c: JC[j], l: '', dash: [5, 4], thin: true }); });
   const vis = S.map((s) => ({ y: Array.from(s.y.slice(w0, w1 + 1)) }));
   const yr = padRange(range(vis, 'y'), 0.08), xr = [x[w0], x[w1]];
   const L = 64, T = 30, Wd = c.w - L - 14, H = c.h - T - 46;
@@ -443,7 +473,7 @@ function drawMain() {
   g.unclip();
   let lx = L; S.filter((s) => s.l).forEach((s) => { g.path([lx, 14, lx + 18, 14], { stroke: s.c, lw: 3 }); g.text(s.l, lx + 23, 14, { size: 12, base: 'middle', bold: true, fill: '#1f2a33' }); lx += textW(s.l, 12, UI, true) + 44; });
   if (v === 'M') { g.path([lx, 14, lx + 18, 14], { stroke: '#64748b', lw: 1.2, dash: [5, 4] }); g.text('GRF × moment arm only', lx + 23, 14, { size: 11.5, base: 'middle', fill: '#5b6770' }); }
-  g.text(VSUB[v], L + Wd, T + 12, { size: 11, anchor: 'end', fill: '#5b6770' });
+  g.text(v === 'M' && R.plane === 'frontal' ? 'hip, knee abductor; ankle evertor +' : v === 'ang' && R.plane === 'frontal' ? 'hip abduction, knee abduction (valgus) +' : VSUB[v], L + Wd, T + 12, { size: 11, anchor: 'end', fill: '#5b6770' });
   mainFr = { ax, L, T, W: Wd, H, c, w0, w1 };
   drawCursor();
 }
@@ -480,19 +510,20 @@ function drawStick() {
   ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, Y(fl)); ctx.lineTo(c.w, Y(fl)); ctx.stroke();
   // ghost trail of the foot
   ctx.globalAlpha = 0.18; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
-  for (let q = w0; q <= w1; q += Math.max(1, Math.round((w1 - w0) / 12))) { ctx.beginPath(); ['hip', 'knee', 'ankle', P.heel ? 'heel' : 'ankle', 'toe', 'ankle'].forEach((k, j) => { const p = P[k]; if (j) ctx.lineTo(X(p.x[q]), Y(p.y[q])); else ctx.moveTo(X(p.x[q]), Y(p.y[q])); }); ctx.stroke(); }
+  for (let q = w0; q <= w1; q += Math.max(1, Math.round((w1 - w0) / 12))) { ctx.beginPath(); ['hip', 'knee', 'ankle', P.heel ? 'heel' : 'ankle', P.toe ? 'toe' : 'ankle', 'ankle'].forEach((k, j) => { const p = P[k]; if (j) ctx.lineTo(X(p.x[q]), Y(p.y[q])); else ctx.moveTo(X(p.x[q]), Y(p.y[q])); }); ctx.stroke(); }
   ctx.globalAlpha = 1;
   // segments
   const seg = (a, b, col, w) => { if (!P[a] || !P[b]) return; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(P[a].x[i]), Y(P[a].y[i])); ctx.lineTo(X(P[b].x[i]), Y(P[b].y[i])); ctx.stroke(); };
   seg('hip', 'shoulder', '#94a3b8', 5); seg('asis', 'psis', '#94a3b8', 5);
   seg('hip', 'knee', '#334155', 7); seg('knee', 'ankle', '#334155', 6);
   if (P.heel) { seg('ankle', 'heel', '#334155', 5); seg('heel', 'toe', '#334155', 5); } seg('ankle', 'toe', '#334155', 5);
+  seg('shoulder', 'elbow', '#64748b', 5); seg('elbow', 'wrist', '#64748b', 4);
   // centres of mass
-  Object.values(R.seg).forEach((s) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(s.cm.x[i]), Y(s.cm.y[i]), 4, 0, 7); ctx.fill(); ctx.stroke(); });
+  Object.values(R.seg).filter((s) => s.m > 0).forEach((s) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(s.cm.x[i]), Y(s.cm.y[i]), 4, 0, 7); ctx.fill(); ctx.stroke(); });
   // joint moments as arcs: size by magnitude, arrow shows the way the moment turns the segment below
   JOINTS.forEach((j) => {
     const p = P[j]; const M = R.J[j].M[i]; if (!Number.isFinite(M)) return;
-    const onDist = j === 'knee' ? M : -M; // anticlockwise moment on the segment below the joint
+    const onDist = M * (R.J[j].sgn || 1); // anticlockwise moment on the segment below the joint
     const r = Math.max(6, Math.min(60, Math.sqrt(Math.abs(M) / R.mass) * 30)), cx = X(p.x[i]), cy = Y(p.y[i]);
     ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.5; ctx.beginPath();
     const a0 = -Math.PI * 0.15, a1 = Math.PI * 1.15; ctx.arc(cx, cy, r, a0, a1, false); ctx.stroke();
@@ -521,6 +552,7 @@ function keyStats() {
   const t = cur(), R = t && t.out; if (!R) { $('keyStats').innerHTML = ''; return; }
   const rows = results(R), pick = (g, n) => rows.find((r) => r.grp === g && r.name === n);
   const S = R.mov === 'jump' ? [['Jump', 'Jump height (from take-off velocity)'], ['Ankle', 'Share of the positive work in propulsion'], ['Knee', 'Share of the positive work in propulsion'], ['Hip', 'Share of the positive work in propulsion'], ['Knee', 'Peak extensor moment'], ['Hip', 'Peak extensor moment']]
+    : R.plane === 'frontal' ? [['Hip', 'Peak abductor moment'], ['Knee', 'Peak abductor moment'], ['Knee', 'Peak adductor moment'], ['Ankle', 'Peak evertor moment'], ['Knee', 'Peak abduction (valgus) in stance'], ['Stance', 'Contact time']]
     : [['Ankle', 'Peak plantarflexor moment'], ['Knee', 'Peak extensor moment'], ['Hip', 'Peak extensor moment'], ['Ankle', 'Peak power generation'], ['Knee', 'Peak power absorption'], ['Stance', 'Contact time']];
   $('keyStats').innerHTML = S.map(([g, n]) => { const r = pick(g, n); return r ? '<div class="stat"><span>' + g + ': ' + n.replace('Peak ', 'peak ').replace('Share of the positive work in propulsion', 'share of the push&rsquo;s work').replace(' (from take-off velocity)', '') + '</span><strong>' + fx(r.val, r.unit === 's' || r.unit === 'm' ? 3 : r.unit === '%' ? 0 : 2) + '</strong> <small style="display:inline">' + r.unit + '</small></div>' : ''; }).join('');
 }
@@ -580,7 +612,9 @@ function renderSetup() {
     if ($('fmPlate')) $('fmPlate').addEventListener('change', function () { t.fm.plate = this.value; t.fm.up = -1; t.fm.fwd = -1; t.fm.cop = -1; recompute(); });
     $('forceBox').querySelectorAll('[data-fs]').forEach((s) => s.addEventListener('change', function () { t.fm[this.dataset.fs] = this.value === 'auto' ? 'auto' : +this.value; recompute(); }));
   }
-  $('mov').value = S.mov;
+  $('mov').value = S.mov; $('plane').value = S.plane; $('leg').value = S.leg; $('view').value = S.view;
+  document.querySelectorAll('.fronly').forEach((e) => e.classList.toggle('hide', S.plane !== 'frontal'));
+  $('planeNote').innerHTML = S.plane === 'frontal' ? 'Frontal plane: markers on the front (or back) of the hip, knee and ankle joint centres; shoulder for the hip angle; shoulder, elbow and wrist for the arm. Uses the side-to-side force and centre of pressure. Treat the results with care: the leg also turns out of this plane, and joint centres are hard to see from the front.' : 'Markers needed: hip, knee and ankle. Add heel and toe for the foot (ankle angle and power), shoulder or pelvis for the hip angle and power, and elbow and wrist for the arm.';
   if (t) {
     $('copX').value = t.copX; $('copY').value = t.copY; $('syncMode').value = t.sync.mode; $('syncFrame').value = t.sync.frame; $('syncMs').value = t.sync.ms || 0;
     const fm = { contact: 'Marker frame where the foot first touches the plate', takeoff: 'Marker frame where the foot leaves the plate', landing: 'Marker frame where the foot lands again' };
@@ -615,6 +649,7 @@ $('syncMode').addEventListener('change', function () { const t = cur(); if (t) {
 $('syncFrame').addEventListener('change', function () { const t = cur(); if (t) { t.sync.frame = this.value; recompute(); } });
 $('syncMs').addEventListener('change', function () { const t = cur(); if (t) { t.sync.ms = +this.value || 0; recompute(); } });
 $('mov').addEventListener('change', function () { A.set.mov = this.value; saveSet(); processAll(); refreshAll(true); });
+['plane', 'leg', 'view'].forEach((k) => $(k).addEventListener('change', function () { A.set[k] = this.value; saveSet(); A.trials.forEach((t) => { t.fm.fwd = -1; t.fm.cop = -1; }); processAll(); refreshAll(true); }));
 $('units').addEventListener('change', function () { A.set.units = this.value; saveSet(); refreshAll(true); });
 $('mainVar').addEventListener('change', function () { A.set.mainVar = this.value; saveSet(); drawMain(); });
 $('win').addEventListener('change', function () { A.set.win = this.value; saveSet(); processAll(); refreshAll(true); });
@@ -830,6 +865,7 @@ function renderTab() {
 }
 function refreshAll() {
   const t = cur(), R = t && t.out;
+  JOINTS = R && R.joints ? R.joints : LEG;
   renderSession(); renderTrialBar();
   $('empty').classList.toggle('hide', !!(t));
   $('viewWrap').classList.toggle('hide', !R);
@@ -866,3 +902,25 @@ $('ver').textContent = 'v' + VERSION; $('verFoot').textContent = VERSION;
 hookMain(); refreshAll();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__JMA = A; window.__JMAres = (R) => results(R).map((r) => ({ grp: r.grp, name: r.name, val: r.val, unit: r.unit }));
+// Arriving from Kinematic Analysis ("Open in Joint Moment Analysis"): its marker coordinates and force file are waiting in
+// this site's browser storage. Load them as a new trial, then clear them.
+function idbTake(key) {
+  return new Promise((res) => {
+    let rq; try { rq = indexedDB.open('marjon-handoff', 1); } catch (e) { res(null); return; }
+    rq.onupgradeneeded = () => rq.result.createObjectStore('h');
+    rq.onerror = () => res(null);
+    rq.onsuccess = () => { const db = rq.result, tx = db.transaction('h', 'readwrite'), st = tx.objectStore('h'), g = st.get(key); g.onsuccess = () => { st.delete(key); }; tx.oncomplete = () => { db.close(); res(g.result || null); }; tx.onerror = () => { db.close(); res(null); }; };
+  });
+}
+(async () => {
+  if (new URLSearchParams(location.search).get('from') !== 'kinematic') return;
+  history.replaceState(null, '', location.pathname);
+  const h = await idbTake('jma');
+  if (!h || Date.now() - h.at > 10 * 60 * 1000) { status('<span class="bad">Nothing was waiting from Kinematic Analysis (it is only kept for 10 minutes). Send it again, or add the files here.</span>'); return; }
+  try {
+    const t = addFile(h.kinText, h.kinName); if (h.frcText) addFile(h.frcText, h.frcName);
+    if (h.labels) t.labels = Object.assign({ athlete: '', condition: '', trial: '' }, h.labels);
+    A.cur = A.trials.indexOf(t); processAll(); refreshAll(); showTab('setup');
+    status('From Kinematic Analysis: <strong>' + esc(h.kinName) + '</strong>' + (h.frcText ? ' and its force file' + (t.kin.P.syncOffset !== null && t.kin.P.syncOffset !== undefined ? ', lined up as you did there' : ' (not lined up yet: do it in Setup)') : ' (add the force file with Add files)') + '. Now check Setup: body mass, which plate the filmed foot was on, and where the plate is in the video&rsquo;s coordinates.');
+  } catch (e) { status('<span class="bad">Could not read what Kinematic Analysis sent (' + esc(e.message) + ').</span>'); }
+})();

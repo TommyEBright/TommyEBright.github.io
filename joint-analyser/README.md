@@ -8,6 +8,11 @@ Net joint moments and powers at the ankle, knee and hip from marker positions an
 - Files with the same name start are paired (`Run1_markers.csv` + `Run1_force.txt`).
 - BioWare exports with several plates are split by their `Device:` row (columns become e.g. `Fz (FP3)`); BioWare's horizontal forces act on the plate, so they are reversed for the person.
 
+## Markers and views (v1.2)
+- **Minimum**: hip, knee and ankle. Heel and toe add the foot (ankle angle and power); toe alone gives Dempster's ankle-to-toe foot; with neither, the foot is massless (ankle moment = ground force about the ankle). Shoulder (or ASIS/PSIS) gives the hip angle and power. Shoulder, elbow and wrist add the arm (upper arm, and forearm with hand; Dempster in Winter, 2009): elbow and shoulder moments from the arm's own motion.
+- **Sagittal** (side view, as before) or **frontal** (front or back view: choose the leg and where the camera was). Frontal uses the side-to-side force and centre of pressure, x lateral for that leg; internal hip and knee abductor and ankle evertor moments positive (knee abductor = the external knee adduction moment), hip abduction and knee abduction (valgus) positive.
+- **From Kinematic Analysis**: Export → "Open in Joint Moment Analysis" passes the trial's coordinates and force file across through the browser's storage on this site (nothing is uploaded) and reads the lining up done there.
+
 ## Movements
 - **Stance** (walking, running, cutting): foot contact to toe-off.
 - **Jump from the plate** (v1.1, found automatically when the foot is on the plate at the start and then leaves it): every plate's vertical force is added up for the whole body, and the start of movement (bodyweight ± 5 SD − 30 ms; Owen et al., 2014), unweighting, braking, propulsion, take-off, landing and the lowest point after landing are found as in Force Analysis. Results: jump height (take-off velocity), phase durations, countermovement depth; each joint's peak moments, angle at the lowest point, peak power in braking and propulsion, negative work (unweighting and braking; landing), positive work in propulsion and each joint's share of it (Hubley and Wells, 1983); and a work–energy check (both legs' net joint work in propulsion against the energy the centre of mass gains).

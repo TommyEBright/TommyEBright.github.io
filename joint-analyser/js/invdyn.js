@@ -6,6 +6,10 @@
 // Sign convention: x forwards (the way the person faces), y up, angles anticlockwise (+) seen with x to the right.
 // Joint moments are reported the way most papers do: plantarflexor, knee extensor and hip extensor positive.
 export const G = 9.81;
+// Arm segments (Dempster, in Winter, 2009): used with any choice for the leg. The forearm and hand are one segment.
+export const ARM = { upper: { m: 0.028, cm: 0.436, k: 0.322, ends: 'shoulder to elbow' }, fore: { m: 0.022, cm: 0.682, k: 0.468, ends: 'elbow to wrist (with the hand)' } };
+// The foot without a heel marker: Dempster's foot, ankle to toe (Winter, 2009)
+export const FOOT_AT = { m: 0.0145, cm: 0.5, k: 0.475, ends: 'ankle to toe' };
 
 // ---------- segment parameters ----------
 // mass fraction of body mass, centre of mass as a fraction of the length from the first end point, radius of gyration
@@ -95,15 +99,20 @@ export function solve(K, Fo, O) {
   // the separate contacts, as marker frames [first, last]
   const contacts = []; for (let i = 0; i < n; i++) if (on[i] && (i === 0 || !on[i - 1])) { let j = i; while (j + 1 < n && on[j + 1]) j++; contacts.push([i, j]); i = j; }
   const floor = Fo.floor || 0;
-  // 3. segments: centre of mass, angle, mass, moment of inertia
-  const footByHeel = B.foot.ends === 'heel to toe';
-  const fA = footByHeel ? P.heel : P.ankle, fB = P.toe;
+  // 3. segments: centre of mass, angle, mass, moment of inertia. The foot can be heel to toe (as the tables define it),
+  //    ankle to toe (no heel marker: Dempster's foot) or left out (no foot markers, or the frontal plane): a massless
+  //    foot, so the ankle moment is just the ground force about the ankle (the foot is about 1.4% of body mass).
+  const footMode = O.foot || (P.toe ? (P.heel && B.foot.ends === 'heel to toe' ? 'heel' : 'ankleToe') : 'none');
+  const FB = footMode === 'heel' ? B.foot : FOOT_AT;
+  const zero = new Float64Array(n);
   const seg = {
-    foot: { prox: P.ankle, cm: lerpPt(fA, fB, B.foot.cm), th: angle(fA, fB), m: B.foot.m * mass, L: meanLen(fA, fB), k: B.foot.k },
+    foot: footMode === 'none' ? { prox: P.ankle, cm: { x: P.ankle.x, y: P.ankle.y }, th: null, m: 0, L: 0, k: 0, none: true }
+      : { prox: P.ankle, cm: lerpPt(footMode === 'heel' ? P.heel : P.ankle, P.toe, FB.cm), th: angle(footMode === 'heel' ? P.heel : P.ankle, P.toe), m: FB.m * mass, L: meanLen(footMode === 'heel' ? P.heel : P.ankle, P.toe), k: FB.k },
     shank: { prox: P.knee, cm: lerpPt(P.knee, P.ankle, B.shank.cm), th: angle(P.ankle, P.knee), m: B.shank.m * mass, L: meanLen(P.knee, P.ankle), k: B.shank.k },
     thigh: { prox: P.hip, cm: lerpPt(P.hip, P.knee, B.thigh.cm), th: angle(P.knee, P.hip), m: B.thigh.m * mass, L: meanLen(P.hip, P.knee), k: B.thigh.k }
   };
-  Object.values(seg).forEach((s) => { s.I = s.m * (s.k * s.L) ** 2; s.ax = d2(s.cm.x, dt); s.ay = d2(s.cm.y, dt); s.w = d1(s.th, dt); s.al = d2(s.th, dt); });
+  seg.foot.params = footMode === 'none' ? null : FB; seg.foot.mode = footMode;
+  Object.values(seg).forEach((s) => { s.I = s.m * (s.k * s.L) ** 2; s.ax = s.m ? d2(s.cm.x, dt) : zero; s.ay = s.m ? d2(s.cm.y, dt) : zero; s.w = s.th ? d1(s.th, dt) : null; s.al = s.th ? d2(s.th, dt) : zero; });
   // 4. Newton-Euler, one segment at a time from the ground up (Robertson et al., 2014, eqs 5.x):
   //    F_p = m a - m g - F_d          M_p = I alpha - (r_d - r_cm) x F_d - (r_p - r_cm) x F_p - M_d
   //    F_d, M_d: the force and moment on the segment's distal end (the ground for the foot, then minus the
@@ -126,21 +135,65 @@ export function solve(K, Fo, O) {
   });
   // 5. angles, angular velocities and powers. Joint moment on the distal segment x (omega distal - omega proximal).
   let ref = null; // pelvis or trunk, for the hip angle and hip power
-  if (P.asis && P.psis) { const a = angle(P.psis, P.asis); ref = { th: Float64Array.from(a, (v) => v + Math.PI / 2), by: 'pelvis (PSIS to ASIS)' }; }
+  if (P.asis && P.psis && O.plane !== 'frontal') { const a = angle(P.psis, P.asis); ref = { th: Float64Array.from(a, (v) => v + Math.PI / 2), by: 'pelvis (PSIS to ASIS)' }; }
   else if (P.shoulder) ref = { th: angle(P.hip, P.shoulder), by: 'trunk (hip to shoulder)' };
   if (ref) ref.w = d1(ref.th, dt);
-  const deg = 180 / Math.PI, J = {};
-  J.ankle = { M: Float64Array.from(R.foot.M, (v) => -v), ang: Float64Array.from(seg.foot.th, (v, i) => (Math.PI / 2 - (seg.shank.th[i] - v)) * deg), angName: 'Dorsiflexion (+)', momName: 'Plantarflexor (+)',
-    w: Float64Array.from(seg.foot.w, (v, i) => v - seg.shank.w[i]), Pw: Float64Array.from(R.foot.M, (v, i) => v * (seg.foot.w[i] - seg.shank.w[i])) };
-  J.knee = { M: Float64Array.from(R.shank.M), ang: Float64Array.from(seg.thigh.th, (v, i) => (v - seg.shank.th[i]) * deg), angName: 'Flexion (+)', momName: 'Extensor (+)',
-    w: Float64Array.from(seg.shank.w, (v, i) => v - seg.thigh.w[i]), Pw: Float64Array.from(R.shank.M, (v, i) => v * (seg.shank.w[i] - seg.thigh.w[i])) };
-  J.hip = { M: Float64Array.from(R.thigh.M, (v) => -v), ang: ref ? Float64Array.from(seg.thigh.th, (v, i) => (v - ref.th[i]) * deg) : null, angName: 'Flexion (+)', momName: 'Extensor (+)',
-    w: ref ? Float64Array.from(seg.thigh.w, (v, i) => v - ref.w[i]) : null, Pw: ref ? Float64Array.from(R.thigh.M, (v, i) => v * (seg.thigh.w[i] - ref.w[i])) : null, ref: ref ? ref.by : null };
+  const deg = 180 / Math.PI, J = {}, fr = O.plane === 'frontal';
+  const pw = (Mon, wd, wp) => (wd && wp ? Float64Array.from(Mon, (v, i) => v * (wd[i] - wp[i])) : null);
+  const rel = (wd, wp) => (wd && wp ? Float64Array.from(wd, (v, i) => v - wp[i]) : null);
+  // Sagittal: plantarflexor, knee extensor and hip extensor positive (moments on the distal segment: -, +, -).
+  // Frontal (x = lateral for this leg, y up): internal hip abductor, knee abductor (it resists the knee being pushed into
+  // varus, i.e. the same size as the external knee adduction moment) and ankle evertor moments positive; all are the moment
+  // on the distal segment as found (+).
+  const sA = fr ? 1 : -1, sK = 1, sH = fr ? 1 : -1;
+  J.ankle = { M: Float64Array.from(R.foot.M, (v) => sA * v), pos: fr ? 'evertor' : 'plantarflexor', neg: fr ? 'invertor' : 'dorsiflexor',
+    ang: !fr && seg.foot.th ? Float64Array.from(seg.foot.th, (v, i) => (Math.PI / 2 - (seg.shank.th[i] - v)) * deg) : null, angPos: 'dorsiflexion', angNeg: 'plantarflexion',
+    w: rel(seg.foot.w, seg.shank.w), Pw: pw(R.foot.M, seg.foot.w, seg.shank.w) };
+  J.knee = { M: Float64Array.from(R.shank.M, (v) => sK * v), pos: fr ? 'abductor' : 'extensor', neg: fr ? 'adductor' : 'flexor',
+    // frontal: shank (knee to ankle) turned laterally from the thigh's line = abduction (valgus)
+    ang: fr ? Float64Array.from(seg.thigh.th, (v, i) => (seg.shank.th[i] - v) * deg) : Float64Array.from(seg.thigh.th, (v, i) => (v - seg.shank.th[i]) * deg), angPos: fr ? 'abduction (valgus)' : 'flexion', angNeg: fr ? 'adduction (varus)' : 'extension',
+    w: rel(seg.shank.w, seg.thigh.w), Pw: pw(R.shank.M, seg.shank.w, seg.thigh.w) };
+  J.hip = { M: Float64Array.from(R.thigh.M, (v) => sH * v), pos: fr ? 'abductor' : 'extensor', neg: fr ? 'adductor' : 'flexor',
+    ang: ref ? Float64Array.from(seg.thigh.th, (v, i) => (v - ref.th[i]) * deg) : null, angPos: fr ? 'abduction' : 'flexion', angNeg: fr ? 'adduction' : 'extension',
+    w: ref ? rel(seg.thigh.w, ref.w) : null, Pw: ref ? pw(R.thigh.M, seg.thigh.w, ref.w) : null, ref: ref ? ref.by : null };
+  // frontal hip angle: the thigh's line (knee to hip) against the trunk's (hip to shoulder), as in the sagittal plane;
+  // with x lateral, the knee swung out (abduction) tips the thigh's line medially, so the difference is positive.
   // the quick estimate students often use: the ground reaction force x its moment arm (segments' own mass and motion ignored)
   const stat = (Q, sgn) => Float64Array.from(K.t, (_, i) => (on[i] ? sgn * ((cp[i] - Q.x[i]) * gz[i] - (floor - Q.y[i]) * gx[i]) : NaN));
-  J.ankle.Mstatic = stat(P.ankle, 1); J.knee.Mstatic = stat(P.knee, -1); J.hip.Mstatic = stat(P.hip, 1);
-  const support = Float64Array.from(J.ankle.M, (v, i) => v + J.knee.M[i] + J.hip.M[i]);
-  return { n, t: K.t, dt, P, seg, R, J, on, contacts, grf: { x: gx, y: gz, cop: cp, floor }, tOn, tOff, support, ref, mass, B, fc: O.fc, fcForce: fcF };
+  // moment of the ground force about a joint, on the distal side, then in the reported convention
+  J.ankle.Mstatic = stat(P.ankle, -sA); J.knee.Mstatic = stat(P.knee, -sK); J.hip.Mstatic = stat(P.hip, -sH);
+  const support = fr ? null : Float64Array.from(J.ankle.M, (v, i) => v + J.knee.M[i] + J.hip.M[i]);
+  // 6. the arm (shoulder, elbow, wrist): no outside force acts on it, so from the hand up: forearm and hand, then upper arm
+  if (P.shoulder && P.elbow && P.wrist) {
+    const sg = (pp, dd, A0) => ({ prox: pp, cm: lerpPt(pp, dd, A0.cm), th: angle(pp, dd), m: A0.m * mass, L: meanLen(pp, dd), k: A0.k });
+    const arm = { fore: sg(P.elbow, P.wrist, ARM.fore), upper: sg(P.shoulder, P.elbow, ARM.upper) };
+    Object.values(arm).forEach((s) => { s.I = s.m * (s.k * s.L) ** 2; s.ax = d2(s.cm.x, dt); s.ay = d2(s.cm.y, dt); s.w = d1(s.th, dt); s.al = d2(s.th, dt); });
+    let fdx = new Float64Array(n), fdy = new Float64Array(n), rx = P.wrist.x, ry = P.wrist.y, md = new Float64Array(n);
+    ['fore', 'upper'].forEach((name) => {
+      const s = arm[name], Fpx = new Float64Array(n), Fpy = new Float64Array(n), Mp = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        Fpx[i] = s.m * s.ax[i] - fdx[i]; Fpy[i] = s.m * (s.ay[i] + G) - fdy[i];
+        const dM = (rx[i] - s.cm.x[i]) * fdy[i] - (ry[i] - s.cm.y[i]) * fdx[i], pM = (s.prox.x[i] - s.cm.x[i]) * Fpy[i] - (s.prox.y[i] - s.cm.y[i]) * Fpx[i];
+        Mp[i] = s.I * s.al[i] - dM - pM - md[i];
+      }
+      R[name] = { Fx: Fpx, Fy: Fpy, M: Mp };
+      fdx = Float64Array.from(Fpx, (v) => -v); fdy = Float64Array.from(Fpy, (v) => -v); rx = s.prox.x; ry = s.prox.y; md = Float64Array.from(Mp, (v) => -v);
+    });
+    // trunk pointing down (shoulder to hip), for the shoulder angle
+    const tdn = angle(P.shoulder, P.hip), tw = d1(tdn, dt);
+    if (fr) { // frontal: x lateral. Arm turned out from the trunk = abduction; moment on the distal segment, + = abductor
+      J.elbow = null;
+      J.shoulder = { M: Float64Array.from(R.upper.M), pos: 'abductor', neg: 'adductor', ang: Float64Array.from(arm.upper.th, (v, i) => (v - tdn[i]) * deg), angPos: 'abduction', angNeg: 'adduction', w: rel(arm.upper.w, tw), Pw: pw(R.upper.M, arm.upper.w, tw), arm: true };
+    } else {   // sagittal, x forwards: forearm turned forwards and up from the upper arm = elbow flexion; + = flexor
+      J.elbow = { M: Float64Array.from(R.fore.M), pos: 'flexor', neg: 'extensor', ang: Float64Array.from(arm.fore.th, (v, i) => (v - arm.upper.th[i]) * deg), angPos: 'flexion', angNeg: 'extension', w: rel(arm.fore.w, arm.upper.w), Pw: pw(R.fore.M, arm.fore.w, arm.upper.w), arm: true };
+      J.shoulder = { M: Float64Array.from(R.upper.M), pos: 'flexor', neg: 'extensor', ang: Float64Array.from(arm.upper.th, (v, i) => (v - tdn[i]) * deg), angPos: 'flexion', angNeg: 'extension', w: rel(arm.upper.w, tw), Pw: pw(R.upper.M, arm.upper.w, tw), arm: true };
+    }
+    if (!J.elbow) delete J.elbow;
+    Object.assign(seg, { forearm: arm.fore, upperarm: arm.upper });
+  }
+  J.ankle.sgn = sA; J.knee.sgn = sK; J.hip.sgn = sH; if (J.elbow) J.elbow.sgn = 1; if (J.shoulder) J.shoulder.sgn = 1;
+  const joints = Object.keys(J);
+  return { n, t: K.t, dt, P, seg, R, J, joints, on, contacts, grf: { x: gx, y: gz, cop: cp, floor }, tOn, tOff, support, ref, mass, B, fc: O.fc, fcForce: fcF, plane: fr ? 'frontal' : 'sagittal', footMode };
 }
 // Positive and negative work (J) of a power curve between frames i0 and i1 (trapezium rule).
 export function work(Pw, i0, i1, dt) { let pos = 0, neg = 0; for (let i = i0; i < i1; i++) { const a = (Pw[i] + Pw[i + 1]) / 2 * dt; if (a > 0) pos += a; else neg += a; } return { pos, neg }; }
