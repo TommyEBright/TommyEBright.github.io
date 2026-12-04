@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyst Challenge</title>
+<meta name="description" content="A performance analysis challenge for pairs: scout penalty takers and keepers, then build a 3x3 basketball team on a budget and play the class.">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root {
+  --ink: #1f2a33; --muted: #5b6770; --line: #dde3e8; --soft: #f4f6f8; --bg: #eef1f4; --card: #fff;
+  --navy: #0f172a; --brand: #1d4ed8; --brand-dark: #1e3a8a; --good: #047857; --bad: #b91c1c; --gold: #f59e0b;
+  --pitch: #166534; --court: #c2410c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; font-size: 16px; }
+button { font: inherit; }
+.top { background: var(--navy); color: #fff; padding: .7rem 1.2rem; display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 1rem; }
+.brand .mlogo { height: 44px; width: auto; }
+.top h1 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: .5rem; }
+.top h1 img { width: 28px; height: 28px; border-radius: 6px; }
+.top p { margin: 0; color: #cbd5e1; font-size: .9rem; }
+.nav { display: flex; flex-wrap: wrap; gap: .35rem; }
+.nav button { font-weight: 600; font-size: .92rem; cursor: pointer; border: 1px solid #475569; color: #e2e8f0; background: transparent; padding: .4rem .95rem; border-radius: 999px; }
+.nav button[aria-current=true] { background: #fff; color: var(--navy); border-color: #fff; }
+.nav .pairtag { align-self: center; color: #fde68a; font-weight: 700; font-size: .92rem; margin-left: .3rem; }
+main { max-width: 1250px; margin: 0 auto; padding: 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+h2 { margin: .1rem 0 .5rem; font-size: 1.45rem; color: var(--navy); }
+h3 { margin: .8rem 0 .4rem; font-size: 1.1rem; color: var(--navy); }
+.lead { font-size: 1.08rem; margin: .2rem 0 .8rem; }
+.muted { color: var(--muted); } .small { font-size: .86rem; }
+.btn { font-weight: 700; cursor: pointer; border: 0; background: var(--brand); color: #fff; padding: .65rem 1.3rem; border-radius: .6rem; font-size: 1.02rem; }
+.btn:hover { background: var(--brand-dark); }
+.btn:disabled { background: #94a3b8; cursor: not-allowed; }
+.btn.ghost { background: #fff; color: var(--brand-dark); border: 1px solid #b6c2cf; }
+.btn.big { font-size: 1.2rem; padding: .85rem 1.8rem; }
+.btn.gold { background: var(--gold); color: #1f2937; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+input[type=text], select, textarea { font: inherit; padding: .5rem .7rem; border: 1px solid #b6c2cf; border-radius: .5rem; background: #fff; }
+textarea { width: 100%; min-height: 3.2rem; }
+.hide { display: none !important; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.steps { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .8rem; }
+.steps span { font-size: .85rem; font-weight: 600; border: 1px solid #b6c2cf; background: #fff; padding: .25rem .75rem; border-radius: 999px; color: var(--muted); }
+.steps span.done { background: #e0e7ff; border-color: #c7d2fe; color: var(--brand-dark); }
+.steps span.cur { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.tip { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: .6rem; padding: .6rem .85rem; margin: .6rem 0; }
+.warn { background: #fffbeb; border: 1px solid #fde68a; border-radius: .6rem; padding: .6rem .85rem; margin: .6rem 0; }
+.score { display: flex; gap: .6rem; flex-wrap: wrap; }
+.score div { background: var(--soft); border: 1px solid var(--line); border-radius: .6rem; padding: .45rem .8rem; min-width: 7.5rem; }
+.score b { display: block; font-size: 1.6rem; color: var(--navy); line-height: 1.1; }
+.score span { font-size: .8rem; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { border-bottom: 1px solid var(--line); padding: .35rem .5rem; text-align: left; }
+th { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.foot { text-align: center; color: var(--muted); font-size: .85rem; padding: .5rem 1rem 2rem; }
+/* ---------- penalties ---------- */
+.pitchwrap { background: linear-gradient(#1e293b 0 45%, #14532d 45% 100%); border-radius: .8rem; padding: .6rem; position: relative; }
+#goal { width: 100%; height: auto; display: block; }
+#goal .zone { fill: rgba(255,255,255,0); cursor: pointer; transition: fill .15s; }
+#goal .zone:hover { fill: rgba(253,230,138,.35); }
+#goal.keeping .zone { cursor: default; }
+#goal.keeping .zone:hover { fill: rgba(255,255,255,0); }
+#goal .third { fill: rgba(255,255,255,0); cursor: pointer; }
+#goal .third:hover { fill: rgba(147,197,253,.3); }
+.banner { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.6); font-size: 3.2rem; font-weight: 900; letter-spacing: .04em; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.6); opacity: 0; transition: all .25s; pointer-events: none; }
+.banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.banner.goal { color: #fde047; } .banner.save { color: #93c5fd; } .banner.miss { color: #fca5a5; }
+.vs { display: flex; align-items: center; gap: .8rem; margin-bottom: .5rem; }
+.avatar { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 1.2rem; flex: none; }
+.kbtns { display: flex; gap: .5rem; margin-top: .6rem; }
+.kbtns .btn { flex: 1; }
+.strip { display: flex; flex-wrap: wrap; gap: .25rem; margin: .3rem 0; }
+.strip i { font-style: normal; font-size: .75rem; font-weight: 700; width: 2.1rem; text-align: center; padding: .15rem 0; border-radius: .3rem; color: #fff; }
+.strip i.g { background: #16a34a; } .strip i.s { background: #2563eb; } .strip i.m { background: #dc2626; } .strip i.p { background: #e2e8f0; color: #94a3b8; }
+.oppcard { border: 1px solid var(--line); border-radius: .7rem; padding: .8rem 1rem; margin-bottom: .9rem; background: #fff; }
+.oppcard h3 { margin-top: 0; display: flex; align-items: center; gap: .6rem; }
+.heat { display: grid; gap: 4px; margin: .4rem 0; max-width: 360px; }
+.heat div { border-radius: .35rem; padding: .45rem .2rem; text-align: center; font-weight: 800; font-size: 1.05rem; color: #0f172a; }
+.heat div small { display: block; font-weight: 600; font-size: .72rem; color: #334155; }
+.seq { font-size: .84rem; background: var(--soft); border-radius: .4rem; padding: .35rem .55rem; display: flex; flex-wrap: wrap; gap: .25rem .7rem; }
+.seq span { white-space: nowrap; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .4rem; }
+.split > div { background: var(--soft); border-radius: .5rem; padding: .4rem .6rem; font-size: .88rem; }
+.readsel { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0; }
+.readsel button { cursor: pointer; border: 1px solid #b6c2cf; background: #fff; padding: .35rem .8rem; border-radius: 999px; font-weight: 600; font-size: .9rem; }
+.readsel button.on { background: var(--brand-dark); color: #fff; border-color: var(--brand-dark); }
+.codebox { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 2.4rem; font-weight: 800; letter-spacing: .25em; background: var(--navy); color: #fde68a; border-radius: .7rem; padding: .5rem 1rem; display: inline-block; }
+.truth { display: grid; gap: .6rem; }
+.truth > div { border-radius: .6rem; padding: .6rem .8rem; border: 1px solid var(--line); background: #fff; }
+.tick { color: var(--good); font-weight: 800; } .cross { color: var(--bad); font-weight: 800; }
+/* ---------- moneyball ---------- */
+.budget { font-size: 1.1rem; font-weight: 700; }
+.budget b { font-size: 1.5rem; }
+.bar { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: .3rem 0 .6rem; }
+.bar i { display: block; height: 100%; background: var(--good); transition: width .2s; }
+.bar.over i { background: var(--bad); }
+.players { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: .6rem; }
+.pc { border: 2px solid var(--line); border-radius: .7rem; padding: .55rem .7rem; background: #fff; cursor: pointer; transition: transform .1s, border-color .1s; position: relative; }
+.pc:hover { transform: translateY(-2px); border-color: #93c5fd; }
+.pc.sel { border-color: var(--court); background: #fff7ed; }
+.pc.cant { opacity: .45; }
+.pc .nm { font-weight: 800; font-size: 1rem; }
+.pc .pr { position: absolute; right: .6rem; top: .5rem; font-weight: 800; color: var(--court); }
+.pc table { font-size: .82rem; margin-top: .25rem; }
+.pc td { padding: .1rem .2rem; border: 0; }
+.pc td.num { font-weight: 700; }
+.sortrow { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin: .3rem 0 .6rem; font-size: .88rem; }
+.sortrow button { cursor: pointer; border: 1px solid #b6c2cf; background: #fff; padding: .2rem .6rem; border-radius: 999px; font-size: .82rem; font-weight: 600; }
+.sortrow button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.squad { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .4rem 0; }
+.squad div { border: 2px dashed #cbd5e1; border-radius: .6rem; min-height: 4.2rem; padding: .35rem .45rem; font-size: .85rem; }
+.squad div.f { border-style: solid; border-color: var(--court); background: #fff7ed; }
+.squad b { display: block; font-size: .92rem; }
+.tactics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .45rem; margin: .4rem 0; }
+.tactics button { cursor: pointer; text-align: left; border: 2px solid var(--line); background: #fff; border-radius: .6rem; padding: .5rem .65rem; }
+.tactics button b { display: block; }
+.tactics button span { font-size: .83rem; color: var(--muted); }
+.tactics button.on { border-color: var(--brand-dark); background: #eff6ff; }
+.scoreboard { background: #111827; color: #fff; border-radius: .9rem; padding: .8rem 1rem; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .6rem; }
+.scoreboard .tn { font-weight: 800; font-size: 1.15rem; }
+.scoreboard .tn.r { text-align: right; }
+.scoreboard .pts { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 3rem; font-weight: 900; color: #fde047; text-align: center; min-width: 7.5rem; }
+.scoreboard .clock { grid-column: 1 / -1; text-align: center; font-size: .85rem; color: #9ca3af; }
+.feed { height: 210px; overflow-y: auto; background: var(--soft); border-radius: .6rem; padding: .4rem .7rem; font-size: .92rem; margin-top: .6rem; }
+.feed p { margin: .15rem 0; }
+.feed .h { color: #c2410c; font-weight: 700; } .feed .a { color: #1d4ed8; font-weight: 700; }
+.bracket { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: .4rem; }
+.bracket .rd { min-width: 190px; display: flex; flex-direction: column; justify-content: space-around; gap: .5rem; }
+.bracket .rd h4 { margin: 0; font-size: .8rem; color: var(--muted); text-transform: uppercase; }
+.bracket .m { border: 1px solid var(--line); border-radius: .5rem; background: #fff; font-size: .88rem; }
+.bracket .m div { display: flex; justify-content: space-between; padding: .25rem .5rem; }
+.bracket .m div + div { border-top: 1px solid var(--line); }
+.bracket .m .w { font-weight: 800; background: #ecfdf5; }
+.bracket .m.now { outline: 3px solid var(--gold); }
+.champ { text-align: center; font-size: 2rem; font-weight: 900; color: var(--navy); padding: 1rem; }
+.champ small { display: block; font-size: 1rem; color: var(--muted); font-weight: 600; }
+.lb td:first-child { font-weight: 800; width: 2.5rem; }
+.lb tr.top1 td { background: #fef9c3; }
+.teacherbar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: end; }
+.teacherbar label { font-size: .82rem; font-weight: 700; color: var(--muted); display: block; }
+.big-input { font-size: 1.2rem !important; text-transform: uppercase; letter-spacing: .15em; width: 9rem; }
+</style>
+</head>
+<body data-no-feedback>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icon-192.png" alt="">Analyst Challenge</h1>
+    <p>Performance analysis in action: find the patterns, make the call, beat the class.</p>
+  </div></div>
+  <nav class="nav" aria-label="Parts">
+    <button type="button" data-go="home">Start</button>
+    <button type="button" data-go="pen">1 &middot; Penalty Scout</button>
+    <button type="button" data-go="mb">2 &middot; Moneyball 3x3</button>
+    <button type="button" data-go="teach">Teacher screen</button>
+    <span class="pairtag" id="pairTag"></span>
+  </nav>
+</header>
+
+<main>
+  <!-- ======================= START ======================= -->
+  <section id="v-home">
+    <div class="card">
+      <h2>Welcome, analysts</h2>
+      <p class="lead">Coaches don&rsquo;t pay performance analysts to watch games. They pay them to spot what everyone else misses, and turn it into a decision that wins. Today you work in pairs, and you&rsquo;ll compete against the rest of the room twice.</p>
+      <div class="grid2">
+        <div>
+          <h3>&#9917; Part 1: Penalty Scout</h3>
+          <p>Take penalties against three keepers and takers, each with hidden habits. Scout the data, find their patterns, then beat them in round 2. The pair whose analysis earns the most points wins.</p>
+          <h3>&#127936; Part 2: Moneyball 3x3</h3>
+          <p>Build a 3x3 basketball team on a budget from a squad of players and their stats. Test it, improve it, then enter the class tournament. Spending the most won&rsquo;t win it. Spending the smartest will.</p>
+        </div>
+        <div class="card" style="margin:0;background:var(--soft)">
+          <h3 style="margin-top:0">Your team name</h3>
+          <p class="small muted">Both your first names, or something your teacher will be happy to read out.</p>
+          <input type="text" id="pairName" maxlength="28" placeholder="e.g. Ava & Josh" style="width:100%;font-size:1.15rem">
+          <div class="row" style="margin-top:.8rem">
+            <button class="btn big" type="button" id="startBtn">Start Part 1 &rarr;</button>
+            <button class="btn ghost" type="button" id="skipMb">Go to Part 2</button>
+          </div>
+          <p class="small muted" id="resumeNote"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= PENALTIES ======================= -->
+  <section id="v-pen" class="hide">
+    <div class="steps" id="penSteps"></div>
+    <div id="penBody"></div>
+  </section>
+
+  <!-- ======================= MONEYBALL ======================= -->
+  <section id="v-mb" class="hide">
+    <div class="steps" id="mbSteps"></div>
+    <div id="mbBody"></div>
+  </section>
+
+  <!-- ======================= TEACHER ======================= -->
+  <section id="v-teach" class="hide">
+    <div class="card">
+      <h2>Teacher screen</h2>
+      <p class="muted">Put this on the big screen. Each pair reads out (or writes down) their team name and code; type them in here. Everything stays on this computer.</p>
+      <div class="row"><button class="btn ghost" type="button" data-tt="pl">Penalty Scout leaderboard</button><button class="btn ghost" type="button" data-tt="tour">Moneyball tournament</button></div>
+    </div>
+    <div id="t-pl" class="card">
+      <h3 style="margin-top:0">&#9917; Penalty Scout leaderboard</h3>
+      <div class="teacherbar">
+        <div><label for="plName">Team name</label><input type="text" id="plName" maxlength="28"></div>
+        <div><label for="plCode">Code</label><input type="text" id="plCode" class="big-input" maxlength="4"></div>
+        <button class="btn" type="button" id="plAdd">Add</button>
+        <span id="plMsg" class="small"></span>
+      </div>
+      <div id="plTable" style="margin-top:.8rem"></div>
+      <p class="small muted">Analyst score = round 2 score + 3 points for every opponent read correctly. Ties go to the bigger improvement from round 1.</p>
+      <button class="btn ghost" type="button" id="plClear">Clear the leaderboard</button>
+    </div>
+    <div id="t-tour" class="card hide">
+      <h3 style="margin-top:0">&#127936; Moneyball 3x3 tournament</h3>
+      <div class="teacherbar">
+        <div><label for="tName">Team name</label><input type="text" id="tName" maxlength="28"></div>
+        <div><label for="tCode">Code</label><input type="text" id="tCode" class="big-input" maxlength="6"></div>
+        <button class="btn" type="button" id="tAdd">Enter team</button>
+        <span id="tMsg" class="small"></span>
+      </div>
+      <div id="tTeams" style="margin-top:.6rem"></div>
+      <div class="row" style="margin-top:.6rem">
+        <button class="btn gold big" type="button" id="tStart">Start the tournament</button>
+        <button class="btn ghost" type="button" id="tClear">Clear teams</button>
+      </div>
+      <div id="tArena"></div>
+    </div>
+  </section>
+</main>
+<p class="foot">Developed by Dr Tommy Bright, Senior Lecturer in Sports Biomechanics, Plymouth Marjon University. Runs in your browser: nothing is uploaded. Players, keepers and takers are made up.</p>
+
+<script>
+'use strict';
+// ====================================================================
+// Analyst Challenge. Dr Tommy Bright, Plymouth Marjon University.
+// Part 1, Penalty Scout: computer keepers and takers with habits (one has none). Pairs play blind, scout the data,
+// then play again. Part 2, Moneyball 3x3: pick four players on a budget; a possession-by-possession simulator plays
+// the matches. Pairs pass results to the teacher screen as short codes, so no network is needed.
+// ====================================================================
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = Math.random, pick = (w) => { const t = w.reduce((a, b) => a + b, 0); let r = rnd() * t; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; } return w.length - 1; };
+const store = { get(k, d) { try { const v = localStorage.getItem('ac-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ac-' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
+const hash = (s) => { let h = 7; for (const c of String(s).trim().toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 1000003; return h; };
+const B36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+let S = store.get('state', null) || { name: '', pen: null, mb: null };
+const save = () => store.set('state', S);
+
+// ---------------------------- navigation ----------------------------
+function show(v) {
+  ['home', 'pen', 'mb', 'teach'].forEach((k) => $('v-' + k).classList.toggle('hide', k !== v));
+  document.querySelectorAll('.nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === v ? 'true' : 'false'));
+  if (v === 'pen') renderPen(); if (v === 'mb') renderMb(); if (v === 'teach') renderTeach();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.nav button').forEach((b) => b.addEventListener('click', () => {
+  if ((b.dataset.go === 'pen' || b.dataset.go === 'mb') && !S.name) { show('home'); $('pairName').focus(); return; }
+  show(b.dataset.go);
+}));
+function setName() { const n = $('pairName').value.trim(); if (!n) { $('pairName').focus(); $('pairName').style.borderColor = '#b91c1c'; return false; } S.name = n; save(); $('pairTag').textContent = n; return true; }
+$('startBtn').addEventListener('click', () => { if (setName()) show('pen'); });
+$('skipMb').addEventListener('click', () => { if (setName()) show('mb'); });
+$('pairName').value = S.name; $('pairTag').textContent = S.name;
+if (S.name && (S.pen || S.mb)) $('resumeNote').innerHTML = 'Welcome back, <strong>' + esc(S.name) + '</strong>: your progress is saved on this computer. <a href="#" id="newPair">New pair? Start afresh</a>';
+document.addEventListener('click', (e) => { if (e.target && e.target.id === 'newPair') { e.preventDefault(); if (confirm('Clear this computer for a new pair?')) { S = { name: '', pen: null, mb: null }; save(); location.reload(); } } });
+
+// =====================================================================
+// PART 1: PENALTY SCOUT
+// =====================================================================
+// Zones as you look at the goal: 0 top left, 1 top middle, 2 top right, 3 bottom left, 4 bottom middle, 5 bottom right.
+// Columns: 0 left, 1 middle, 2 right. Keeper picks a column.
+const ZN = ['top left', 'top middle', 'top right', 'bottom left', 'bottom middle', 'bottom right'];
+const COL = ['left', 'middle', 'right'], col = (z) => z % 3, isTop = (z) => z < 3;
+// a shot can miss the target (more likely aiming high and wide), and a keeper in the right column doesn't save everything
+const MISS = [0.16, 0.08, 0.16, 0.05, 0.02, 0.05];
+const SAVE = (z) => (isTop(z) ? 0.55 : 0.82);
+const OPP = [
+  { id: 'kow', role: 'keeper', name: 'Kowalski', club: 'Keeper', colr: '#7c3aed', you: 'shoot',
+    // dives to the right most of the time; after letting a goal in he dives the same way again (stubborn)
+    move() { return pick([17, 8, 75]); },
+    truth: 'right', habit: 'Dives to the <strong>right</strong> (as you look) three times out of four.',
+    beat: 'Shoot to the left. He almost never goes there.' },
+  { id: 'sil', role: 'taker', name: 'Silva', club: 'Penalty taker', colr: '#0f766e', you: 'save',
+    // shoots to the left most of the time; after you save one she switches to the right
+    move(h) { const last = h[h.length - 1]; if (last && last.res === 'save' && rnd() < 0.75) return [2, 5][pick([35, 65])]; return pick([18, 4, 8, 52, 4, 14]); },
+    truth: 'left', habit: 'Shoots to the <strong>left</strong> (as you look) about 70% of the time, low more than high. After you save one, she <strong>switches to the right</strong>.',
+    beat: 'Dive left, but straight after a save, dive right.' },
+  { id: 'mor', role: 'keeper', name: 'Moreno', club: 'Keeper', colr: '#b45309', you: 'shoot',
+    move() { return Math.floor(rnd() * 3); },
+    truth: 'none', habit: 'Has <strong>no pattern at all</strong>: every dive was random (one in three each way). Any pattern you found in 8 kicks was chance.',
+    beat: 'Nothing to exploit, so pick the safest zones: bottom corners rarely miss.' }
+];
+const KICKS = 8;
+const freshPen = () => ({ step: 0, rounds: [OPP.map(() => []), OPP.map(() => [])], reads: {}, plans: {}, oi: 0 });
+const PSTEPS = ['How it works', 'Round 1: play blind', 'Scout the data', 'Round 2: use it', 'Results'];
+
+function penTotals(r) { const R = S.pen.rounds[r]; let n = 0; OPP.forEach((o, i) => R[i].forEach((k) => { if ((o.you === 'shoot' && k.res === 'goal') || (o.you === 'save' && k.res !== 'goal')) n++; })); return n; }
+// misses count for the keeper: a taker missing the target is a "save" for your score
+function renderPen() {
+  if (!S.pen) { S.pen = freshPen(); save(); }
+  const P = S.pen;
+  $('penSteps').innerHTML = PSTEPS.map((s, i) => '<span class="' + (i < P.step ? 'done' : i === P.step ? 'cur' : '') + '">' + s + '</span>').join('');
+  const body = $('penBody');
+  if (P.step === 0) {
+    body.innerHTML = '<div class="card"><h2>Penalty Scout</h2>'
+      + '<p class="lead">Three opponents. Each one has habits, just like real players &mdash; or do they?</p>'
+      + '<div class="grid2"><div>' + OPP.map((o) => '<div class="vs"><div class="avatar" style="background:' + o.colr + '">' + o.name[0] + '</div><div><b>' + o.name + '</b> &middot; ' + o.club + '<br><span class="muted small">' + (o.you === 'shoot' ? 'You take ' + KICKS + ' penalties against them' : 'You are the keeper: save ' + KICKS + ' of their penalties') + '</span></div></div>').join('')
+      + '</div><div><div class="tip"><b>How you score</b><br>1 point for every goal you score and every penalty you stop (a miss counts as a stop).<br><b>+3 points</b> for every opponent you read correctly in the scouting.</div>'
+      + '<div class="tip"><b>The plan</b><ol style="margin:.3rem 0 0;padding-left:1.2rem"><li>Round 1: you know nothing, so just play.</li><li>Scout: we show you what they did. Find the pattern.</li><li>Round 2: same opponents. Use what you found.</li></ol></div>'
+      + '<p class="small muted">Left and right are always <strong>as you look at the goal</strong> on the screen.</p></div></div>'
+      + '<div class="row" style="margin-top:.6rem"><button class="btn big" type="button" id="pGo">Start round 1 &rarr;</button></div></div>';
+    $('pGo').onclick = () => { P.step = 1; P.oi = 0; save(); renderPen(); };
+  } else if (P.step === 1 || P.step === 3) playView(P.step === 1 ? 0 : 1);
+  else if (P.step === 2) scoutView();
+  else resultsView();
+}
+
+function goalSvg() {
+  // 600 x 330: goal 60..540 by 40..260, ground at 260
+  let z = '';
+  for (let i = 0; i < 6; i++) { const x = 60 + (i % 3) * 160, y = i < 3 ? 40 : 150; z += '<rect class="zone" data-z="' + i + '" x="' + x + '" y="' + y + '" width="160" height="110"><title>' + ZN[i] + '</title></rect>'; }
+  let t = ''; for (let i = 0; i < 3; i++) t += '<rect class="third hide" data-c="' + i + '" x="' + (60 + i * 160) + '" y="40" width="160" height="220"></rect>';
+  let net = ''; for (let x = 76; x < 540; x += 16) net += '<line x1="' + x + '" y1="40" x2="' + x + '" y2="260" stroke="rgba(255,255,255,.12)"/>'; for (let y = 56; y < 260; y += 16) net += '<line x1="60" y1="' + y + '" x2="540" y2="' + y + '" stroke="rgba(255,255,255,.12)"/>';
+  return '<svg id="goal" viewBox="0 0 600 330" role="img" aria-label="Goal">'
+    + '<rect x="0" y="260" width="600" height="70" fill="#15803d"/><line x1="0" y1="262" x2="600" y2="262" stroke="#fff" stroke-width="3"/>' + net
+    + '<line x1="220" y1="40" x2="220" y2="260" stroke="rgba(255,255,255,.25)" stroke-dasharray="6 6"/><line x1="380" y1="40" x2="380" y2="260" stroke="rgba(255,255,255,.25)" stroke-dasharray="6 6"/><line x1="60" y1="150" x2="540" y2="150" stroke="rgba(255,255,255,.25)" stroke-dasharray="6 6"/>'
+    + '<path d="M60 262 V40 H540 V262" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>'
+    + '<g id="keeper" style="transition:transform .45s cubic-bezier(.2,.8,.3,1);transform-origin:300px 240px"><circle cx="300" cy="150" r="17" fill="#fcd34d"/><rect x="278" y="168" width="44" height="58" rx="10" fill="#f97316"/><rect x="246" y="172" width="32" height="13" rx="6" fill="#f97316"/><rect x="322" y="172" width="32" height="13" rx="6" fill="#f97316"/><circle cx="244" cy="178" r="9" fill="#22c55e"/><circle cx="356" cy="178" r="9" fill="#22c55e"/><rect x="282" y="224" width="14" height="36" rx="6" fill="#1e293b"/><rect x="304" y="224" width="14" height="36" rx="6" fill="#1e293b"/></g>'
+    + '<circle id="ball" cx="300" cy="312" r="13" fill="#fff" stroke="#111" stroke-width="2" style="transition:all .45s cubic-bezier(.25,.7,.3,1)"/>'
+    + z + t + '</svg>';
+}
+function playView(r) {
+  const P = S.pen, R = P.rounds[r];
+  let oi = R.findIndex((k) => k.length < KICKS); if (oi < 0) oi = OPP.length;
+  if (oi >= OPP.length) { // round over
+    const tot = penTotals(r);
+    $('penBody').innerHTML = '<div class="card"><h2>Round ' + (r + 1) + ' done</h2><div class="score"><div><b>' + tot + '</b><span>points out of ' + OPP.length * KICKS + '</span></div>' + (r === 1 ? '<div><b>' + (tot - penTotals(0) >= 0 ? '+' : '') + (tot - penTotals(0)) + '</b><span>vs round 1</span></div>' : '') + '</div>'
+      + '<p class="lead">' + (r === 0 ? 'That was guesswork. Now look at what your opponents actually did.' : 'Now let&rsquo;s see if your scouting was right.') + '</p>'
+      + '<button class="btn big" type="button" id="pNext">' + (r === 0 ? 'Scout the data &rarr;' : 'See the results &rarr;') + '</button></div>';
+    $('pNext').onclick = () => { P.step = r === 0 ? 2 : 4; save(); renderPen(); };
+    return;
+  }
+  const o = OPP[oi], H = R[oi], plan = P.plans[o.id];
+  $('penBody').innerHTML = '<div class="grid2"><div class="card"><div class="vs"><div class="avatar" style="background:' + o.colr + '">' + o.name[0] + '</div><div><b style="font-size:1.15rem">Round ' + (r + 1) + ': ' + (o.you === 'shoot' ? 'you shoot against ' : 'you keep against ') + o.name + '</b><br><span class="muted">' + (o.you === 'shoot' ? 'Click where you want to put it.' : 'Choose where to dive before they shoot.') + '</span></div></div>'
+    + '<div class="pitchwrap">' + goalSvg() + '<div class="banner" id="banner"></div></div>'
+    + (o.you === 'save' ? '<div class="kbtns"><button class="btn" data-d="0">&larr; Dive left</button><button class="btn" data-d="1">Stay in the middle</button><button class="btn" data-d="2">Dive right &rarr;</button></div>' : '')
+    + '</div><div class="card"><h3 style="margin-top:0">' + o.name + ': kick ' + Math.min(H.length + 1, KICKS) + ' of ' + KICKS + '</h3>'
+    + '<div class="strip">' + Array.from({ length: KICKS }, (_, i) => { const k = H[i]; return k ? '<i class="' + (k.res === 'goal' ? 'g' : k.res === 'save' ? 's' : 'm') + '">' + (k.res === 'goal' ? 'GOAL' : k.res === 'save' ? 'SAVE' : 'MISS') + '</i>' : '<i class="p">' + (i + 1) + '</i>'; }).join('') + '</div>'
+    + '<div class="score" style="margin-top:.6rem"><div><b>' + penTotals(r) + '</b><span>points this round</span></div>' + (r === 1 ? '<div><b>' + penTotals(0) + '</b><span>round 1 total</span></div>' : '') + '</div>'
+    + (r === 1 && plan ? '<div class="tip"><b>Your plan for ' + o.name + ':</b><br>' + esc(plan) + '</div>' : '')
+    + (r === 0 ? '<p class="small muted">Watch closely. Everything they do is being recorded for the scouting.</p>' : '')
+    + '</div></div>';
+  const svg = $('goal');
+  let busy = false;
+  const take = (z, d) => {
+    if (busy) return; busy = true;
+    // the opponent decides without seeing your choice (based only on what has happened so far)
+    let shot, dive;
+    if (o.you === 'shoot') { shot = z; dive = o.move(H); } else { dive = d; shot = o.move(H); }
+    let res; if (rnd() < MISS[shot]) res = 'miss'; else if (col(shot) === dive && rnd() < SAVE(shot)) res = 'save'; else res = 'goal';
+    animate(shot, dive, res, () => {
+      H.push({ you: o.you === 'shoot' ? shot : dive, opp: o.you === 'shoot' ? dive : shot, res, z: shot, d: dive }); save();
+      setTimeout(() => renderPen(), 650);
+    });
+  };
+  if (o.you === 'shoot') svg.querySelectorAll('.zone').forEach((e) => e.addEventListener('click', () => take(+e.dataset.z)));
+  else { svg.classList.add('keeping'); svg.querySelectorAll('.third').forEach((e) => { e.classList.remove('hide'); e.addEventListener('click', () => take(null, +e.dataset.c)); }); $('penBody').querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => take(null, +b.dataset.d))); }
+}
+function animate(shot, dive, res, done) {
+  const kp = $('keeper'), b = $('ball'), ban = $('banner');
+  const cx = [140, 300, 460][col(shot)] + (res === 'miss' ? (col(shot) === 0 ? -95 : col(shot) === 2 ? 95 : 0) : 0), cy = isTop(shot) ? (res === 'miss' ? 10 : 85) : 215;
+  const tf = ['translate(-150px,15px) rotate(-68deg)', 'translate(0,-12px)', 'translate(150px,15px) rotate(68deg)'][dive];
+  kp.style.transform = tf;
+  b.setAttribute('cx', res === 'save' ? (cx + [-30, 0, 30][col(shot)]) : cx); b.setAttribute('cy', res === 'save' ? cy + 18 : cy); b.setAttribute('r', 9);
+  setTimeout(() => { ban.textContent = res === 'goal' ? 'GOAL!' : res === 'save' ? 'SAVED!' : 'MISSED!'; ban.className = 'banner show ' + res; }, 420);
+  setTimeout(done, 900);
+}
+
+function scoutData(oi) { return S.pen.rounds[0][oi]; }
+function heatKeeper(H) {
+  const n = [0, 0, 0]; H.forEach((k) => n[k.d]++); const mx = Math.max(...n, 1);
+  return '<div class="heat" style="grid-template-columns:repeat(3,1fr)">' + n.map((v, i) => '<div style="background:rgba(124,58,237,' + (0.12 + 0.75 * v / mx) + ')">' + v + '<small>dived ' + COL[i] + '</small></div>').join('') + '</div>';
+}
+function heatTaker(H) {
+  const n = [0, 0, 0, 0, 0, 0]; H.forEach((k) => n[k.z]++); const mx = Math.max(...n, 1);
+  return '<div class="heat" style="grid-template-columns:repeat(3,1fr)">' + n.map((v, i) => '<div style="background:rgba(15,118,110,' + (0.12 + 0.75 * v / mx) + ')">' + v + '<small>' + ZN[i] + '</small></div>').join('') + '</div>';
+}
+function afterSplit(H, o) {
+  // what they did straight after a goal, and straight after a stop
+  const g = [0, 0, 0], s = [0, 0, 0];
+  for (let i = 1; i < H.length; i++) { const c = o.role === 'keeper' ? H[i].d : col(H[i].z); (H[i - 1].res === 'goal' ? g : s)[c]++; }
+  const f = (a) => a[0] + a[1] + a[2] ? COL.map((c, i) => c + ' ' + a[i]).join(', ') : 'no cases yet';
+  return '<div class="split"><div><b>Straight after a goal</b><br>' + (o.role === 'keeper' ? 'next dive: ' : 'next shot: ') + f(g) + '</div><div><b>Straight after a stop</b><br>' + (o.role === 'keeper' ? 'next dive: ' : 'next shot: ') + f(s) + '</div></div>';
+}
+function scoutView() {
+  const P = S.pen;
+  const readOpts = (o) => o.role === 'keeper' ? [['left', 'Dives left most'], ['middle', 'Stays in the middle most'], ['right', 'Dives right most'], ['none', 'No real pattern']] : [['left', 'Shoots left most'], ['middle', 'Shoots down the middle most'], ['right', 'Shoots right most'], ['none', 'No real pattern']];
+  $('penBody').innerHTML = '<div class="card"><h2>Scout the data</h2><p class="lead">This is everything each opponent did in round 1. Talk it through with your partner: what do they do most? Does anything change after a goal or a save? For each one, make your call and write a one-line plan.</p>'
+    + '<div class="warn small"><b>Analyst&rsquo;s warning:</b> 8 kicks is not many. Is it a real habit, or could it just be luck?</div></div>'
+    + OPP.map((o, i) => { const H = scoutData(i); return '<div class="oppcard"><h3><span class="avatar" style="background:' + o.colr + ';width:40px;height:40px;font-size:1rem">' + o.name[0] + '</span>' + o.name + ' <span class="muted small" style="font-weight:600">' + o.club + ' &middot; ' + (o.you === 'shoot' ? 'you shot against them' : 'you kept against them') + '</span></h3>'
+      + '<div class="grid2"><div>' + (o.role === 'keeper' ? heatKeeper(H) : heatTaker(H))
+      + '<div class="seq">' + H.map((k, j) => '<span><b>' + (j + 1) + '</b> ' + (o.role === 'keeper' ? 'dived ' + COL[k.d] : ZN[k.z]) + ' &rarr; ' + k.res + '</span>').join('') + '</div>' + afterSplit(H, o) + '</div>'
+      + '<div><b>Your call</b><div class="readsel" data-o="' + o.id + '">' + readOpts(o).map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (P.reads[o.id] === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'
+      + '<b>Your plan for round 2</b><textarea data-plan="' + o.id + '" placeholder="e.g. Shoot left, because...">' + esc(P.plans[o.id] || '') + '</textarea></div></div></div>'; }).join('')
+    + '<div class="card"><button class="btn big" type="button" id="pR2">Lock in our calls and play round 2 &rarr;</button> <span id="pR2msg" class="small muted"></span></div>';
+  $('penBody').querySelectorAll('.readsel').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { P.reads[g.dataset.o] = b.dataset.v; g.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); save(); })));
+  $('penBody').querySelectorAll('[data-plan]').forEach((t) => t.addEventListener('input', () => { P.plans[t.dataset.plan] = t.value; save(); }));
+  $('pR2').onclick = () => { const miss = OPP.filter((o) => !P.reads[o.id]); if (miss.length) { $('pR2msg').innerHTML = '<span style="color:#b91c1c">Make a call for ' + miss.map((o) => o.name).join(' and ') + ' first.</span>'; return; } P.step = 3; save(); renderPen(); };
+}
+const penCode = (name, r1, r2, reads) => { const n = (r1 * 25 + r2) * 4 + reads, c = (n * 7 + hash(name)) % 36; return B36[Math.floor(n / 1296)] + B36[Math.floor(n / 36) % 36] + B36[n % 36] + B36[c]; };
+function penDecode(name, code) { code = String(code).trim().toUpperCase(); if (!/^[0-9A-Z]{4}$/.test(code)) return null; const n = B36.indexOf(code[0]) * 1296 + B36.indexOf(code[1]) * 36 + B36.indexOf(code[2]); if ((n * 7 + hash(name)) % 36 !== B36.indexOf(code[3])) return null; const reads = n % 4, r2 = Math.floor(n / 4) % 25, r1 = Math.floor(n / 100); if (r1 > 24) return null; return { r1, r2, reads }; }
+function resultsView() {
+  const P = S.pen, r1 = penTotals(0), r2 = penTotals(1);
+  const right = OPP.filter((o) => P.reads[o.id] === o.truth).length, total = r2 + 3 * right;
+  $('penBody').innerHTML = '<div class="card"><h2>The reveal</h2><div class="score"><div><b>' + r1 + '</b><span>round 1</span></div><div><b>' + r2 + '</b><span>round 2</span></div><div><b>' + (r2 - r1 >= 0 ? '+' : '') + (r2 - r1) + '</b><span>improvement</span></div><div><b>' + right + ' / 3</b><span>opponents read right</span></div><div style="background:#fef9c3;border-color:#fde68a"><b>' + total + '</b><span>analyst score</span></div></div>'
+    + '<h3>Their real habits</h3><div class="truth">' + OPP.map((o) => { const ok = P.reads[o.id] === o.truth; return '<div><b>' + o.name + '</b> &nbsp;' + (ok ? '<span class="tick">&#10003; you read it</span>' : '<span class="cross">&#10007; you said &ldquo;' + esc(P.reads[o.id] || '?') + '&rdquo;</span>') + '<br>' + o.habit + '<br><span class="muted small">How to beat them: ' + o.beat + '</span></div>'; }).join('') + '</div>'
+    + '<div class="tip" style="margin-top:.8rem"><b>The Moreno lesson.</b> Plenty of analysts find a &ldquo;pattern&rdquo; in Moreno. In 8 random dives, one side often comes up 4 or 5 times just by chance. Real analysts ask: how many kicks is that based on, and would it still be there with 50? That&rsquo;s why clubs keep penalty data on keepers for years, not games.</div>'
+    + '<h3>Your code for the leaderboard</h3><p>Give your teacher your team name, <strong>' + esc(S.name) + '</strong>, and this code:</p><div class="codebox">' + penCode(S.name, r1, r2, right) + '</div>'
+    + '<div class="row" style="margin-top:1rem"><button class="btn big" type="button" id="pToMb">On to Part 2: Moneyball 3x3 &rarr;</button><button class="btn ghost" type="button" id="pAgain">Play Penalty Scout again</button></div></div>';
+  $('pToMb').onclick = () => show('mb');
+  $('pAgain').onclick = () => { if (confirm('Start Penalty Scout again? Your scores so far will be wiped.')) { S.pen = freshPen(); save(); renderPen(); } };
+}
+
+// =====================================================================
+// PART 2: MONEYBALL 3x3
+// =====================================================================
+// FIBA 3x3: one basket, inside the arc = 1 point, outside = 2 points, first to 21 wins (or the higher score when time
+// runs out). Price follows points per game (the flashy number). Winning follows efficiency: shooting %, turnovers and
+// rebounds. Stats: ppg points per game, ins inside %, out outside %, or share of shots from outside, reb rebounds, stl
+// steals, tov turnovers per game.
+const PL = [
+  ['Jordan Reyes', 9.8, 62, 41, .35, 5.1, 1.2, 1.4, 34], ['Ama Owusu', 9.1, 64, 36, .25, 6.0, 1.0, 1.6, 32],
+  ['Tyler Brooks', 10.4, 46, 28, .55, 2.1, .6, 3.4, 35], ['Leon Vance', 9.6, 48, 30, .50, 2.8, .5, 3.0, 31],
+  ['Kai Morgan', 8.9, 50, 29, .45, 3.0, .7, 2.8, 28], ['Sam Okafor', 4.2, 66, 38, .20, 6.8, 1.3, .8, 12],
+  ['Priya Shah', 3.9, 60, 44, .45, 3.2, 1.8, .7, 11], ['Ben Carter', 4.8, 63, 35, .25, 7.2, .8, 1.0, 13],
+  ['Lucas Silva', 7.0, 55, 35, .40, 4.0, 1.0, 2.0, 22], ['Mia Novak', 6.5, 57, 37, .35, 3.8, 1.1, 1.7, 20],
+  ['Jamal Hughes', 7.5, 52, 33, .45, 3.5, .9, 2.3, 24], ['Ella Fraser', 5.8, 58, 34, .30, 4.6, 1.2, 1.5, 17],
+  ['Noah Kim', 6.1, 54, 39, .50, 2.9, 1.4, 1.6, 18], ['Ruby Adeyemi', 5.2, 59, 30, .15, 6.1, .9, 1.4, 15],
+  ['Oscar Lund', 8.0, 51, 36, .50, 3.1, .8, 2.5, 26], ['Zara Ali', 4.5, 56, 40, .50, 2.6, 1.6, 1.0, 13],
+  ["Finn O'Neill", 6.8, 53, 32, .35, 5.0, .7, 2.1, 21], ['Isla Grant', 3.5, 61, 33, .20, 5.5, 1.1, .9, 9],
+  ['Theo Martin', 7.8, 50, 37, .55, 2.4, 1.0, 2.6, 25], ['Hana Sato', 5.5, 55, 42, .55, 2.2, 1.5, 1.2, 16],
+  ['Marcus Bell', 3.0, 52, 28, .20, 4.8, 1.0, 1.3, 8], ['Chloe Evans', 2.8, 48, 31, .30, 3.0, .8, 1.5, 7],
+  ['Dev Patel', 6.0, 49, 34, .40, 3.4, .6, 2.4, 19], ['Lily Moore', 4.0, 57, 36, .35, 4.2, 1.0, 1.1, 10]
+].map((a, i) => ({ id: i, n: a[0], ppg: a[1], ins: a[2], out: a[3], or: a[4], reb: a[5], stl: a[6], tov: a[7], price: a[8] }));
+const BUDGET = 80, SQUAD = 4;
+const TAC = [
+  { k: 'bal', n: 'Balanced', d: 'No tricks: take the shots that come.' },
+  { k: 'deep', n: 'Shoot from deep', d: 'More 2-pointers from outside the arc. High risk, high reward.' },
+  { k: 'inside', n: 'Attack the basket', d: 'Drive inside for safer 1-pointers.' },
+  { k: 'press', n: 'Lock-down defence', d: 'Harder to score against, more steals, but players tire faster.' }
+];
+const freshMb = () => ({ step: 0, sel: [], tac: 0, friendlies: 0, sort: 'price', last: null });
+const MSTEPS = ['The brief', 'Build your squad', 'Friendly', 'Your entry code'];
+const cost = (ids) => ids.reduce((a, i) => a + PL[i].price, 0);
+const pts = (p) => p.ins / 100 * (1 - p.or) + 2 * p.out / 100 * p.or; // points per shot
+
+function renderMb() {
+  if (!S.mb) { S.mb = freshMb(); save(); }
+  const M = S.mb;
+  $('mbSteps').innerHTML = MSTEPS.map((s, i) => '<span class="' + (i < M.step ? 'done' : i === M.step ? 'cur' : '') + '">' + s + '</span>').join('');
+  const body = $('mbBody');
+  if (M.step === 0) {
+    body.innerHTML = '<div class="card"><h2>Moneyball 3x3</h2><p class="lead">You&rsquo;re the analysts for a new 3x3 basketball team. The owner gives you <strong>&pound;' + BUDGET + 'k</strong> to sign <strong>' + SQUAD + ' players</strong> (3 on court and 1 sub). Then every team in the room plays in a knockout tournament.</p>'
+      + '<div class="grid2"><div><h3>3x3 rules in 20 seconds</h3><ul><li>One basket, 3 against 3.</li><li>A basket from inside the arc = <b>1 point</b>, from outside = <b>2 points</b>.</li><li>First to <b>21</b> wins (or the higher score when time runs out).</li></ul>'
+      + '<h3>The stats on each player card</h3><ul class="small"><li><b>Points</b>: points per game last season.</li><li><b>Inside %</b> and <b>Outside %</b>: how often their shots go in.</li><li><b>Rebounds</b>: missed shots they grab back.</li><li><b>Steals</b>: times they win the ball.</li><li><b>Turnovers</b>: times they lose the ball (low is good).</li></ul></div>'
+      + '<div><div class="tip"><b>The Moneyball idea.</b> In 2002 the Oakland A&rsquo;s baseball team had one of the smallest budgets, so their analysts hunted for players other clubs undervalued. They won 20 games in a row. Prices follow the flashy stats. Do the flashy stats actually win games?</div>'
+      + '<div class="warn"><b>Your job:</b> find value. Which stats really matter, and which players are cheap for what they give you?</div></div></div>'
+      + '<button class="btn big" type="button" id="mGo">Build our squad &rarr;</button></div>';
+    $('mGo').onclick = () => { M.step = 1; save(); renderMb(); };
+  } else if (M.step === 1 || M.step === 2) buildView();
+  else entryView();
+}
+function buildView() {
+  const M = S.mb, spent = cost(M.sel), left = BUDGET - spent;
+  const sorts = [['price', 'Price'], ['ppg', 'Points'], ['ins', 'Inside %'], ['out', 'Outside %'], ['reb', 'Rebounds'], ['stl', 'Steals'], ['tov', 'Turnovers (fewest)'], ['val', 'Points per shot']];
+  const list = PL.slice().sort((a, b) => M.sort === 'tov' ? a.tov - b.tov : M.sort === 'val' ? pts(b) - pts(a) : b[M.sort] - a[M.sort]);
+  const full = M.sel.length >= SQUAD;
+  $('mbBody').innerHTML = '<div class="grid2"><div class="card"><h2 style="margin-bottom:.2rem">Sign your players</h2><p class="muted small" style="margin-top:0">Click a card to sign or release a player. Sort the cards to compare them.</p>'
+    + '<div class="sortrow">Sort by: ' + sorts.map(([k, l]) => '<button type="button" data-s="' + k + '" class="' + (M.sort === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'
+    + '<div class="players">' + list.map((p) => { const on = M.sel.includes(p.id), cant = !on && (full || p.price > left); return '<div class="pc ' + (on ? 'sel' : '') + (cant ? ' cant' : '') + '" data-p="' + p.id + '"><span class="pr">&pound;' + p.price + 'k</span><div class="nm">' + esc(p.n) + '</div><table><tr><td>Points</td><td class="num">' + p.ppg.toFixed(1) + '</td><td>Rebounds</td><td class="num">' + p.reb.toFixed(1) + '</td></tr><tr><td>Inside %</td><td class="num">' + p.ins + '</td><td>Steals</td><td class="num">' + p.stl.toFixed(1) + '</td></tr><tr><td>Outside %</td><td class="num">' + p.out + '</td><td>Turnovers</td><td class="num">' + p.tov.toFixed(1) + '</td></tr></table>' + (M.sort === 'val' ? '<div class="small muted">' + pts(p).toFixed(2) + ' points per shot</div>' : '') + '</div>'; }).join('') + '</div></div>'
+    + '<div class="card" style="position:sticky;top:.5rem;max-height:calc(100vh - 1rem);overflow-y:auto"><div class="budget">Budget left: <b style="color:' + (left < 0 ? '#b91c1c' : '#047857') + '">&pound;' + left + 'k</b> <span class="muted small">of &pound;' + BUDGET + 'k</span></div><div class="bar' + (left < 0 ? ' over' : '') + '"><i style="width:' + Math.min(100, spent / BUDGET * 100) + '%"></i></div>'
+    + '<div class="squad">' + Array.from({ length: SQUAD }, (_, i) => { const p = PL[M.sel[i]]; return p ? '<div class="f"><b>' + esc(p.n) + '</b>&pound;' + p.price + 'k' + (i === 3 ? '<br><span class="muted small">sub</span>' : '') + '</div>' : '<div><span class="muted">' + (i === 3 ? 'Sub' : 'Player ' + (i + 1)) + '</span></div>'; }).join('') + '</div>'
+    + '<h3>Game plan</h3><div class="tactics">' + TAC.map((t, i) => '<button type="button" data-t="' + i + '" class="' + (M.tac === i ? 'on' : '') + '"><b>' + t.n + '</b><span>' + t.d + '</span></button>').join('') + '</div>'
+    + '<div class="row" style="margin-top:.7rem"><button class="btn" type="button" id="mFr" ' + (full ? '' : 'disabled') + '>Play a friendly &#127936;</button><button class="btn gold" type="button" id="mLock" ' + (full ? '' : 'disabled') + '>Lock in our team</button></div>'
+    + '<p class="small muted">' + (full ? 'Test your team in friendlies as often as you like. Change players and try again, then lock in.' : 'Sign ' + (SQUAD - M.sel.length) + ' more player' + (SQUAD - M.sel.length > 1 ? 's' : '') + '.') + '</p>'
+    + '<div id="frArea">' + (M.last ? lastFriendly(M.last) : '') + '</div></div></div>';
+  $('mbBody').querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { M.sort = b.dataset.s; save(); buildView(); }));
+  $('mbBody').querySelectorAll('[data-p]').forEach((c) => c.addEventListener('click', () => {
+    const id = +c.dataset.p, at = M.sel.indexOf(id);
+    if (at >= 0) M.sel.splice(at, 1); else if (M.sel.length < SQUAD && PL[id].price <= BUDGET - cost(M.sel)) M.sel.push(id); else return;
+    M.last = null; save(); buildView();
+  }));
+  $('mbBody').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { M.tac = +b.dataset.t; save(); buildView(); }));
+  $('mFr').onclick = () => friendly();
+  $('mLock').onclick = () => { if (!confirm('Lock in this team? You can still come back and change it before the tournament, but you will need a new code.')) return; M.step = 3; save(); renderMb(); };
+}
+const RESERVES = { name: 'Marjon Reserves', ids: [9, 11, 13, 23], tac: 0 };
+function friendly() {
+  const M = S.mb, me = { name: S.name || 'You', ids: M.sel.slice(), tac: M.tac };
+  const g = simGame(me, RESERVES);
+  M.friendlies++; M.step = 2;
+  const area = $('frArea');
+  area.innerHTML = '<div class="scoreboard" style="margin-top:.6rem"><div class="tn">' + esc(me.name) + '</div><div class="pts" id="frPts">0 : 0</div><div class="tn r">' + RESERVES.name + '</div><div class="clock" id="frClock">Tip-off</div></div><div class="feed" id="frFeed"></div>';
+  playOut(g, $('frPts'), $('frClock'), $('frFeed'), 22, () => { M.last = { a: me.name, b: RESERVES.name, sa: g.sa, sb: g.sb, box: g.box[0], won: g.sa > g.sb }; save(); area.insertAdjacentHTML('beforeend', boxHtml(g, 0)); });
+}
+function lastFriendly(L) { return '<div class="tip" style="margin-top:.6rem"><b>Last friendly:</b> ' + esc(L.a) + ' ' + L.sa + ' &ndash; ' + L.sb + ' ' + esc(L.b) + (L.won ? ' &#127881;' : '') + '</div>'; }
+function boxHtml(g, side) {
+  const bx = g.box[side];
+  const rows = Object.keys(bx).map((id) => { const b = bx[id], p = PL[id]; return '<tr><td>' + esc(p.n) + '</td><td class="num">' + b.pts + '</td><td class="num">' + b.made + '/' + b.att + '</td><td class="num">' + (b.att ? Math.round(b.made / b.att * 100) + '%' : '&ndash;') + '</td><td class="num">' + b.reb + '</td><td class="num">' + b.to + '</td></tr>'; }).join('');
+  return '<h3>Who did what</h3><table><thead><tr><th>Player</th><th class="num">Pts</th><th class="num">Made</th><th class="num">%</th><th class="num">Reb</th><th class="num">TO</th></tr></thead><tbody>' + rows + '</tbody></table><p class="small muted">Analyst question: who scored a lot but missed a lot, or kept giving the ball away? Is anyone worth swapping?</p>';
+}
+// team code: 4 player letters + game plan + check letter, tied to the team name
+const mbCode = (name, ids, tac) => { const s = ids.map((i) => B36[i]).join('') + B36[tac]; let c = hash(name); for (const ch of s) c = (c * 37 + B36.indexOf(ch)) % 36; return s + B36[c]; };
+function mbDecode(name, code) {
+  code = String(code).trim().toUpperCase(); if (!/^[0-9A-Z]{6}$/.test(code)) return null;
+  const s = code.slice(0, 5); let c = hash(name); for (const ch of s) c = (c * 37 + B36.indexOf(ch)) % 36; if (B36[c] !== code[5]) return null;
+  const ids = s.slice(0, 4).split('').map((ch) => B36.indexOf(ch)), tac = B36.indexOf(s[4]);
+  if (ids.some((i) => i < 0 || i >= PL.length) || new Set(ids).size !== 4 || tac < 0 || tac >= TAC.length || cost(ids) > BUDGET) return null;
+  return { ids, tac };
+}
+function entryView() {
+  const M = S.mb;
+  $('mbBody').innerHTML = '<div class="card"><h2>Your team is in</h2><p class="lead"><strong>' + esc(S.name) + '</strong>: ' + M.sel.map((i) => esc(PL[i].n)).join(', ') + ' &middot; game plan: <strong>' + TAC[M.tac].n + '</strong> &middot; spent &pound;' + cost(M.sel) + 'k of &pound;' + BUDGET + 'k.</p>'
+    + '<p>Give your teacher your team name and this code:</p><div class="codebox">' + mbCode(S.name, M.sel, M.tac) + '</div>'
+    + '<div class="tip" style="margin-top:1rem"><b>While you wait:</b> in one sentence, why did you pick these four? Be ready to say it if your team wins.</div>'
+    + '<button class="btn ghost" type="button" id="mBack">Change our team</button></div>';
+  $('mBack').onclick = () => { M.step = 1; save(); renderMb(); };
+}
+
+// ---------------------------- the match simulator ----------------------------
+// Possession by possession. Turnover chance from the team's turnovers and the opponent's steals; the shooter is picked
+// in proportion to points per game (scorers shoot more); inside or outside from their habit and the game plan; the
+// shot goes in at their inside or outside % (less against a good defence, and when tired); misses can be rebounded.
+function simGame(A, B) {
+  const T = [A, B].map((t) => ({ t, on: t.ids.slice(0, 3), bench: t.ids[3], fit: Object.fromEntries(t.ids.map((i) => [i, 100])), tac: TAC[t.tac].k }));
+  const box = [{}, {}]; T.forEach((x, s) => x.t.ids.forEach((i) => (box[s][i] = { pts: 0, made: 0, att: 0, reb: 0, to: 0 })));
+  const sc = [0, 0], ev = []; let pos = 0, side = rnd() < 0.5 ? 0 : 1, poss = 0; const MAXP = 72;
+  const mean = (arr, f) => arr.reduce((a, i) => a + f(PL[i]), 0) / arr.length;
+  while (sc[0] < 21 && sc[1] < 21 && (poss < MAXP || sc[0] === sc[1])) {
+    const o = T[side], d = T[1 - side]; poss++;
+    // tiredness and the sub
+    o.on.forEach((i) => (o.fit[i] -= o.tac === 'press' ? 2.4 : 1.6)); d.on.forEach((i) => (d.fit[i] -= d.tac === 'press' ? 2.8 : 1.6));
+    [o, d].forEach((x) => { x.fit[x.bench] = Math.min(100, x.fit[x.bench] + 3); const tired = x.on.reduce((a, i) => (x.fit[i] < x.fit[a] ? i : a), x.on[0]); if (x.fit[tired] < 55 && x.fit[x.bench] > 80) { const out = tired; x.on[x.on.indexOf(out)] = x.bench; x.bench = out; ev.push({ s: x === T[0] ? 0 : 1, txt: PL[out].n + ' comes off for a rest', sc: sc.slice(), sub: true }); } });
+    const tired = (i, x) => (x.fit[i] < 50 ? 0.06 : 0);
+    let alive = true, reb = 0;
+    const toP = 0.025 + 0.042 * mean(o.on, (p) => p.tov) + 0.018 * mean(d.on, (p) => p.stl) + (d.tac === 'press' ? 0.018 : 0);
+    if (rnd() < toP) { const who = o.on[pick(o.on.map((i) => PL[i].tov))]; box[side][who].to++; const thief = d.on[pick(d.on.map((i) => PL[i].stl))]; ev.push({ s: side, txt: (rnd() < 0.5 ? PL[thief].n + ' steals it from ' + PL[who].n : 'Turnover: ' + PL[who].n + ' loses the ball'), sc: sc.slice() }); side = 1 - side; continue; }
+    while (alive) {
+      const sh = o.on[pick(o.on.map((i) => Math.pow(PL[i].ppg, 1.25)))], p = PL[sh];
+      let outP = p.or + (o.tac === 'deep' ? 0.18 : o.tac === 'inside' ? -0.18 : 0); outP = Math.max(0.04, Math.min(0.85, outP));
+      const outside = rnd() < outP;
+      let mk = (outside ? p.out : p.ins) / 100 - 0.04 * (mean(d.on, (q) => q.stl) - 1) - (d.tac === 'press' ? 0.02 : 0) - tired(sh, o) + (o.tac === 'inside' && !outside ? 0.03 : 0);
+      box[side][sh].att++;
+      if (rnd() < mk) { const v = outside ? 2 : 1; sc[side] += v; box[side][sh].pts += v; box[side][sh].made++; ev.push({ s: side, txt: p.n + (outside ? ' hits from deep! +2' : ' scores inside, +1'), sc: sc.slice(), score: true, v }); alive = false; }
+      else {
+        const offR = mean(o.on, (q) => q.reb), defR = mean(d.on, (q) => q.reb), oreb = 0.32 * offR / (offR + defR) * 2;
+        if (rnd() < oreb && reb < 2) { reb++; const rb = o.on[pick(o.on.map((i) => PL[i].reb))]; box[side][rb].reb++; ev.push({ s: side, txt: p.n + ' misses' + (outside ? ' from deep' : '') + '... ' + PL[rb].n + ' grabs the offensive rebound!', sc: sc.slice() }); }
+        else { const rb = d.on[pick(d.on.map((i) => PL[i].reb))]; box[1 - side][rb].reb++; ev.push({ s: side, txt: p.n + ' misses' + (outside ? ' from deep' : '') + ', ' + PL[rb].n + ' rebounds', sc: sc.slice() }); alive = false; }
+      }
+    }
+    side = 1 - side;
+  }
+  return { sa: sc[0], sb: sc[1], ev, box, poss, A, B };
+}
+function playOut(g, ptsEl, clockEl, feedEl, ms, done) {
+  let i = 0; const names = [g.A.name, g.B.name];
+  const step = () => {
+    if (i >= g.ev.length) { clockEl.innerHTML = '<b style="color:#fde047">FULL TIME: ' + esc(g.sa > g.sb ? names[0] : names[1]) + ' win' + (Math.max(g.sa, g.sb) >= 21 ? ' (first to 21)' : ' on time') + '</b>'; if (done) done(); return; }
+    const e = g.ev[i++]; ptsEl.textContent = e.sc[0] + ' : ' + e.sc[1];
+    clockEl.textContent = 'Possession ' + Math.min(i, g.poss) + (e.score ? '' : '');
+    if (e.score || !e.sub) { feedEl.insertAdjacentHTML('afterbegin', '<p><span class="' + (e.s === 0 ? 'h' : 'a') + '">' + esc(names[e.s]) + ':</span> ' + esc(e.txt) + '</p>'); }
+    setTimeout(step, e.score ? ms * 2.4 : ms);
+  };
+  step();
+}
+
+// =====================================================================
+// TEACHER SCREEN
+// =====================================================================
+let T = store.get('teacher', { pl: [], teams: [] });
+const saveT = () => store.set('teacher', T);
+let ttab = 'pl';
+function renderTeach() {
+  $('t-pl').classList.toggle('hide', ttab !== 'pl'); $('t-tour').classList.toggle('hide', ttab !== 'tour');
+  const rows = T.pl.map((r) => Object.assign({ score: r.r2 + 3 * r.reads, imp: r.r2 - r.r1 }, r)).sort((a, b) => b.score - a.score || b.imp - a.imp);
+  $('plTable').innerHTML = rows.length ? '<table class="lb"><thead><tr><th>#</th><th>Team</th><th class="num">Round 1</th><th class="num">Round 2</th><th class="num">Improvement</th><th class="num">Reads</th><th class="num">Analyst score</th><th></th></tr></thead><tbody>'
+    + rows.map((r, i) => '<tr class="' + (i === 0 ? 'top1' : '') + '"><td>' + (i === 0 ? '&#127942;' : i + 1) + '</td><td>' + esc(r.name) + '</td><td class="num">' + r.r1 + '</td><td class="num">' + r.r2 + '</td><td class="num">' + (r.imp >= 0 ? '+' : '') + r.imp + '</td><td class="num">' + r.reads + '/3</td><td class="num"><b>' + r.score + '</b></td><td><button class="btn ghost" style="padding:.1rem .5rem" data-rm="' + esc(r.name) + '">&times;</button></td></tr>').join('') + '</tbody></table>' : '<p class="muted">No teams yet.</p>';
+  $('plTable').querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => { T.pl = T.pl.filter((r) => r.name !== b.dataset.rm); saveT(); renderTeach(); }));
+  $('tTeams').innerHTML = T.teams.length ? '<table><thead><tr><th>Team</th><th>Players</th><th>Game plan</th><th class="num">Spent</th><th></th></tr></thead><tbody>' + T.teams.map((t, i) => '<tr><td><b>' + esc(t.name) + '</b></td><td>' + t.ids.map((j) => esc(PL[j].n)).join(', ') + '</td><td>' + TAC[t.tac].n + '</td><td class="num">&pound;' + cost(t.ids) + 'k</td><td><button class="btn ghost" style="padding:.1rem .5rem" data-tr="' + i + '">&times;</button></td></tr>').join('') + '</tbody></table>' : '<p class="muted">No teams entered yet.</p>';
+  $('tTeams').querySelectorAll('[data-tr]').forEach((b) => b.addEventListener('click', () => { T.teams.splice(+b.dataset.tr, 1); saveT(); renderTeach(); }));
+}
+document.querySelectorAll('[data-tt]').forEach((b) => b.addEventListener('click', () => { ttab = b.dataset.tt; renderTeach(); }));
+$('plAdd').onclick = () => {
+  const n = $('plName').value.trim(), d = penDecode(n, $('plCode').value);
+  if (!n || !d) { $('plMsg').innerHTML = '<span style="color:#b91c1c">That code doesn&rsquo;t match that team name. Check both (the name must be typed exactly as on their screen).</span>'; return; }
+  T.pl = T.pl.filter((r) => r.name.toLowerCase() !== n.toLowerCase()); T.pl.push(Object.assign({ name: n }, d)); saveT();
+  $('plName').value = ''; $('plCode').value = ''; $('plMsg').textContent = 'Added ' + n + '.'; $('plName').focus(); renderTeach();
+};
+$('plCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('plAdd').click(); });
+$('plClear').onclick = () => { if (confirm('Clear the Penalty Scout leaderboard?')) { T.pl = []; saveT(); renderTeach(); } };
+$('tAdd').onclick = () => {
+  const n = $('tName').value.trim(), d = mbDecode(n, $('tCode').value);
+  if (!n || !d) { $('tMsg').innerHTML = '<span style="color:#b91c1c">That code doesn&rsquo;t match that team name. Check both.</span>'; return; }
+  T.teams = T.teams.filter((t) => t.name.toLowerCase() !== n.toLowerCase()); T.teams.push(Object.assign({ name: n }, d)); saveT();
+  $('tName').value = ''; $('tCode').value = ''; $('tMsg').textContent = 'Entered ' + n + '.'; $('tName').focus(); renderTeach();
+};
+$('tCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tAdd').click(); });
+$('tClear').onclick = () => { if (confirm('Clear all Moneyball teams?')) { T.teams = []; saveT(); $('tArena').innerHTML = ''; renderTeach(); } };
+
+// knockout: random draw, byes to fill up to a power of 2
+let TR = null;
+$('tStart').onclick = () => {
+  if (T.teams.length < 2) { $('tMsg').innerHTML = '<span style="color:#b91c1c">Enter at least two teams.</span>'; return; }
+  const teams = T.teams.map((t) => Object.assign({ stats: { w: 0, l: 0, pf: 0, pa: 0, made: 0, att: 0, to: 0, g: 0 } }, t)).sort(() => rnd() - 0.5);
+  let n = 1; while (n < teams.length) n *= 2;
+  const slots = teams.concat(Array(n - teams.length).fill(null));
+  // spread the byes so no two byes meet
+  const first = []; for (let i = 0; i < n / 2; i++) first.push([slots[i], slots[n - 1 - i]]);
+  TR = { teams, rounds: [first.map(([a, b]) => ({ a, b, w: null, sa: null, sb: null }))], r: 0, m: 0 };
+  drawArena();
+};
+function roundName(r, nr) { const left = nr - r; return left === 1 ? 'Final' : left === 2 ? 'Semi-finals' : left === 3 ? 'Quarter-finals' : 'Round ' + (r + 1); }
+function drawArena(live) {
+  const nr = Math.log2(TR.rounds[0].length * 2);
+  const br = '<div class="bracket">' + Array.from({ length: nr }, (_, r) => { const R = TR.rounds[r] || []; return '<div class="rd"><h4>' + roundName(r, nr) + '</h4>' + (R.length ? R : Array(TR.rounds[0].length / Math.pow(2, r)).fill(null)).map((m, k) => !m ? '<div class="m"><div>&nbsp;</div><div>&nbsp;</div></div>' : '<div class="m' + (r === TR.r && k === TR.m && !TR.done ? ' now' : '') + '"><div class="' + (m.w && m.w === m.a ? 'w' : '') + '"><span>' + (m.a ? esc(m.a.name) : '<i class="muted">bye</i>') + '</span><span>' + (m.sa ?? '') + '</span></div><div class="' + (m.w && m.w === m.b ? 'w' : '') + '"><span>' + (m.b ? esc(m.b.name) : '<i class="muted">bye</i>') + '</span><span>' + (m.sb ?? '') + '</span></div></div>').join('') + '</div>'; }).join('') + '</div>';
+  $('tArena').innerHTML = '<h3>The tournament</h3>' + br + (TR.done ? champHtml() : '<div class="row" style="margin:.6rem 0"><button class="btn big" type="button" id="tPlay">Play the next match &#127936;</button><button class="btn ghost" type="button" id="tFast">Play the rest quickly</button></div><div id="tLive"></div>');
+  if (!TR.done) { $('tPlay').onclick = () => nextMatch(false); $('tFast').onclick = () => { while (!TR.done) nextMatch(true); drawArena(); }; }
+}
+function nextMatch(fast) {
+  const R = TR.rounds[TR.r]; let m = R[TR.m];
+  while (m && (!m.a || !m.b)) { m.w = m.a || m.b; advance(); if (TR.done) { if (!fast) drawArena(); return; } m = TR.rounds[TR.r][TR.m]; }
+  const g = simGame(m.a, m.b);
+  const fin = () => { m.sa = g.sa; m.sb = g.sb; m.w = g.sa > g.sb ? m.a : m.b; record(m.a, g, 0); record(m.b, g, 1); advance(); if (!fast) drawArena(); };
+  if (fast) { fin(); return; }
+  drawArena();
+  $('tLive').innerHTML = '<div class="scoreboard"><div class="tn">' + esc(m.a.name) + '</div><div class="pts" id="lvPts">0 : 0</div><div class="tn r">' + esc(m.b.name) + '</div><div class="clock" id="lvClock">' + roundName(TR.r, Math.log2(TR.rounds[0].length * 2)) + ': tip-off</div></div><div class="feed" id="lvFeed"></div>';
+  $('tPlay').disabled = true; $('tFast').disabled = true;
+  playOut(g, $('lvPts'), $('lvClock'), $('lvFeed'), 140, () => setTimeout(fin, 1800));
+}
+function record(t, g, s) { const st = t.stats; st.g++; const mine = s === 0 ? g.sa : g.sb, theirs = s === 0 ? g.sb : g.sa; st.pf += mine; st.pa += theirs; if (mine > theirs) st.w++; else st.l++; Object.values(g.box[s]).forEach((b) => { st.made += b.made; st.att += b.att; st.to += b.to; }); Object.entries(g.box[s]).forEach(([id, b]) => { const P = (TR.pp = TR.pp || {}); P[id] = P[id] || { pts: 0, made: 0, att: 0 }; P[id].pts += b.pts; P[id].made += b.made; P[id].att += b.att; }); }
+function advance() {
+  TR.m++;
+  if (TR.m >= TR.rounds[TR.r].length) {
+    const W = TR.rounds[TR.r].map((m) => m.w);
+    if (W.length === 1) { TR.done = true; TR.champ = W[0]; return; }
+    const nx = []; for (let i = 0; i < W.length; i += 2) nx.push({ a: W[i], b: W[i + 1], w: null, sa: null, sb: null });
+    TR.rounds.push(nx); TR.r++; TR.m = 0;
+  }
+}
+function champHtml() {
+  const c = TR.champ, ts = TR.teams.slice();
+  const sp = ts.slice().sort((a, b) => cost(b.ids) - cost(a.ids)), eff = ts.slice().sort((a, b) => (b.stats.att ? b.stats.made / b.stats.att : 0) - (a.stats.att ? a.stats.made / a.stats.att : 0));
+  const half = Math.max(1, Math.floor(ts.length / 2)), wr = (arr) => { const g = arr.reduce((a, t) => a + t.stats.g, 0), w = arr.reduce((a, t) => a + t.stats.w, 0); return g ? Math.round(w / g * 100) : 0; };
+  const pp = TR.pp || {}, used = Object.keys(pp).map((id) => ({ p: PL[id], ...pp[id] }));
+  const bargain = used.filter((u) => u.att > 3).sort((a, b) => b.pts / b.p.price - a.pts / a.p.price)[0];
+  const flop = used.filter((u) => u.att > 3 && u.p.price >= 25).sort((a, b) => a.made / a.att - b.made / b.att)[0];
+  return '<div class="champ">&#127942; ' + esc(c.name) + '<small>Moneyball 3x3 champions &middot; ' + c.ids.map((j) => esc(PL[j].n)).join(', ') + ' &middot; ' + TAC[c.tac].n + ' &middot; &pound;' + cost(c.ids) + 'k</small></div>'
+    + '<h3>What actually won?</h3><table><thead><tr><th>Team</th><th class="num">Spent</th><th class="num">Team points per game (on paper)</th><th class="num">Shooting % (in the tournament)</th><th class="num">Turnovers per game</th><th class="num">Won</th></tr></thead><tbody>'
+    + ts.slice().sort((a, b) => b.stats.w - a.stats.w || (b.stats.pf - b.stats.pa) - (a.stats.pf - a.stats.pa)).map((t) => '<tr><td>' + esc(t.name) + '</td><td class="num">&pound;' + cost(t.ids) + 'k</td><td class="num">' + t.ids.slice(0, 3).reduce((a, j) => a + PL[j].ppg, 0).toFixed(1) + '</td><td class="num">' + (t.stats.att ? Math.round(t.stats.made / t.stats.att * 100) : 0) + '%</td><td class="num">' + (t.stats.g ? (t.stats.to / t.stats.g).toFixed(1) : '&ndash;') + '</td><td class="num">' + t.stats.w + '/' + t.stats.g + '</td></tr>').join('') + '</tbody></table>'
+    + '<div class="truth" style="margin-top:.8rem"><div>&#128176; The <b>' + half + ' biggest spenders</b> won <b>' + wr(sp.slice(0, half)) + '%</b> of their games. The <b>' + half + ' best-shooting teams</b> won <b>' + wr(eff.slice(0, half)) + '%</b>.</div>'
+    + (bargain ? '<div>&#11088; <b>Bargain of the tournament:</b> ' + esc(bargain.p.n) + ' (&pound;' + bargain.p.price + 'k): ' + bargain.pts + ' points from ' + bargain.made + '/' + bargain.att + ' shots.</div>' : '')
+    + (flop ? '<div>&#128184; <b>Big money, big misses:</b> ' + esc(flop.p.n) + ' (&pound;' + flop.p.price + 'k) made only ' + flop.made + ' of ' + flop.att + ' shots (' + Math.round(flop.made / flop.att * 100) + '%).</div>' : '')
+    + '<div class="tip">Prices followed <b>points per game</b>, the number everyone notices. Matches were decided by <b>how often shots went in, how rarely the ball was lost, and who won the rebounds</b>. That&rsquo;s the whole of Moneyball: find what actually wins, then find who is underpriced for it.</div></div>'
+    + '<div class="row" style="margin-top:.6rem"><button class="btn ghost" type="button" onclick="document.getElementById(\'tStart\').click()">Run the tournament again</button></div>';
+}
+
+// start where this computer left off
+if (!S.name) show('home'); else if (S.mb && S.mb.step) show('mb'); else if (S.pen && S.pen.step) show('pen'); else show('home');
+window.__AC = { S, PL, simGame, OPP, penCode, penDecode, mbCode, mbDecode, cost };
+</script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>
