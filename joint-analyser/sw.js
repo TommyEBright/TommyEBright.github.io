@@ -1,5 +1,5 @@
 // Service worker: keeps the app working offline. Bump VERSION when you change any file.
-const VERSION = 'jma-1.2.0';
+const VERSION = 'jma-1.3.0';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/app.js', 'js/invdyn.js', 'js/parse.js', 'js/draw.js',

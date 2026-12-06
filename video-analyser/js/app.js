@@ -1,19 +1,19 @@
 // Start-up: wires the page together. Setup, calibration, the marker and angle builders, demos and the app install.
-import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.3';
-import { tiltAngle } from './maths.js?v=2.6.3';
-import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo, fitStage } from './video.js?v=2.6.3';
-import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.3';
-import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.3';
-import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.3';
-import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.3';
-import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.3';
-import { initSession, addFiles, renderSession } from './session.js?v=2.6.3';
-import { initCompare, renderCompare } from './compare.js?v=2.6.3';
-import { initBuilder, renderBuilder } from './builder.js?v=2.6.3';
-import { initConvert } from './convert.js?v=2.6.3';
-import { initForce, renderForce, forceKey } from './force.js?v=2.6.3';
-import { initSettings } from './settings.js?v=2.6.3';
-import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.3';
+import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.4';
+import { tiltAngle } from './maths.js?v=2.6.4';
+import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo, fitStage } from './video.js?v=2.6.4';
+import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.4';
+import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.4';
+import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.4';
+import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.4';
+import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.4';
+import { initSession, addFiles, renderSession } from './session.js?v=2.6.4';
+import { initCompare, renderCompare } from './compare.js?v=2.6.4';
+import { initBuilder, renderBuilder } from './builder.js?v=2.6.4';
+import { initConvert } from './convert.js?v=2.6.4';
+import { initForce, renderForce, forceKey } from './force.js?v=2.6.4';
+import { initSettings } from './settings.js?v=2.6.4';
+import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.4';
 
 Object.assign(A.fn, { draw, syncInputs, showCalib, compute, drawResults, clearFlag, renderFlags, live, renderPhotoOpts, renderNorm, renderDigiMode });
 
@@ -184,18 +184,27 @@ function saveSet() {
   download(nm + '.json', new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' }));
   status('Marker set saved. Load it at the start of any analysis to skip setting the markers up again.');
 }
+function applySet(j) {
+  const S = A.S, had = Object.keys(S.frames).length;
+  if (had && !confirm('Replace this video\u2019s markers with this set? Markers that are not in the set will be removed with their positions.')) return;
+  points().filter((m) => !j.markers.includes(m)).forEach(removeEverywhere);
+  S.template = { points: j.markers.slice(), links: (j.segments || []).filter((l) => j.markers.includes(l[0]) && j.markers.includes(l[1])), objects: (j.objects || []).filter((m) => j.markers.includes(m)) };
+  S.angles = (j.angles || []).filter((d) => [d.a, d.b, d.c].filter(Boolean).every((m) => j.markers.includes(m)));
+  if (j.foot) S.footMarker = j.foot; if (j.hip) S.hipMarker = j.hip;
+  if (j.dir) { S.dir = j.dir; if ($('dir')) $('dir').value = j.dir; }
+  afterTemplateChange(); status('Marker set loaded: ' + esc(j.markers.join(', ')) + '.' + (j.msg ? ' ' + j.msg : ''));
+}
+// Ready-made marker sets, named so Joint Moment Analysis recognises them
+const QUICK = {
+  side: { markers: ['Shoulder', 'Hip', 'Knee', 'Ankle', 'Heel', 'Toe'], segments: [['Shoulder', 'Hip'], ['Hip', 'Knee'], ['Knee', 'Ankle'], ['Ankle', 'Heel'], ['Heel', 'Toe'], ['Ankle', 'Toe']], angles: [{ name: 'Knee', type: 'joint', a: 'Hip', b: 'Knee', c: 'Ankle', on: true, video: true, flex: true }, { name: 'Hip', type: 'joint', a: 'Shoulder', b: 'Hip', c: 'Knee', on: true, video: false, flex: true }], msg: 'Side view of one leg: shoulder (acromion), hip (greater trochanter), knee (lateral epicondyle), ankle (lateral malleolus), heel, toe (5th metatarsal head).' },
+  front: { markers: ['R Hip', 'R Knee', 'R Ankle', 'L Hip', 'L Knee', 'L Ankle'], segments: [['R Hip', 'R Knee'], ['R Knee', 'R Ankle'], ['L Hip', 'L Knee'], ['L Knee', 'L Ankle'], ['R Hip', 'L Hip']], angles: [], dir: 'none', msg: 'Front view of both legs: hip (front of the thigh, just below the hip crease), knee (middle of the kneecap), ankle (front of the ankle, between the malleoli). Direction set to No fixed direction, so + x is to the right of the screen. Their right leg is on the left of the picture.' }
+};
 function loadSet(file) {
   const rd = new FileReader();
   rd.onload = () => {
     try {
       const j = JSON.parse(rd.result); if (!Array.isArray(j.markers)) throw new Error('bad');
-      const S = A.S, had = Object.keys(S.frames).length;
-      if (had && !confirm('Replace this video\u2019s markers with the saved set? Markers that are not in the set will be removed with their positions.')) return;
-      points().filter((m) => !j.markers.includes(m)).forEach(removeEverywhere);
-      S.template = { points: j.markers.slice(), links: (j.segments || []).filter((l) => j.markers.includes(l[0]) && j.markers.includes(l[1])), objects: (j.objects || []).filter((m) => j.markers.includes(m)) };
-      S.angles = (j.angles || []).filter((d) => [d.a, d.b, d.c].filter(Boolean).every((m) => j.markers.includes(m)));
-      if (j.foot) S.footMarker = j.foot; if (j.hip) S.hipMarker = j.hip;
-      afterTemplateChange(); status('Marker set loaded: ' + esc(j.markers.join(', ')) + '.');
+      applySet(j);
     } catch (e) { status('That file is not a marker set.'); }
   };
   rd.readAsText(file);
@@ -203,6 +212,7 @@ function loadSet(file) {
 function initTemplates() {
   $('setSave').addEventListener('click', saveSet);
   $('setLoad').addEventListener('change', function () { const f = this.files[0]; if (f) loadSet(f); this.value = ''; });
+  document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => applySet(QUICK[b.dataset.quick])));
   $('ptAdd').addEventListener('click', () => {
     const n = $('ptNew').value.trim(); if (!n) return;
     if (points().includes(n)) { status('There is already a marker called ' + esc(n) + '.'); return; }
