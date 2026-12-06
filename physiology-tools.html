@@ -30,6 +30,19 @@
   main a .ico svg { width: 26px; height: 26px; }
   main a small { display: block; font-weight: 600; font-size: .8rem; color: #5b6770; margin-top: .15rem; }
   main { margin-top: 1.2rem; }
+  @media (min-width: 900px) {
+    main, nav.pages { max-width: 1180px; }
+    main { grid-template-columns: repeat(3, 1fr); gap: 1.2rem; align-items: stretch; }
+    .pair { background: #fff; border: 1px solid #dde3e8; border-radius: .9rem; padding: .5rem; align-content: start; gap: .35rem; }
+    .pair:hover { border-color: #b6c2cf; }
+    .pair a { border-color: transparent; }
+    .pair a:not(.sub) { flex-direction: column; align-items: flex-start; gap: .7rem; padding: 1.1rem 1.1rem .9rem; font-size: 1.25rem; }
+    .pair a:not(.sub) img, .pair a:not(.sub) .ico { width: 52px; height: 52px; border-radius: 11px; }
+    .pair a:not(.sub) .ico svg { width: 30px; height: 30px; }
+    .pair a:not(.sub) small { font-size: .88rem; font-weight: 500; line-height: 1.4; margin-top: .35rem; color: #4b5763; }
+    main a.sub { margin-left: 0; background: #f5f7fa; border-color: #eef1f4; }
+    main a.sub::before { display: none; }
+  }
   footer { text-align: center; color: #5b6770; font-size: .85rem; margin: 1rem; }
 </style>
 </head>
