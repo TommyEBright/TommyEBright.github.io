@@ -1,8 +1,8 @@
 // Page shell: files, session, the main graph, Setup, Points, Results, Compare, Export, Centre of pressure, dialogs.
-import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.2';
-import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.2';
-import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.2';
-import { renderFigure, openFigure } from './figure.js?v=1.3.2';
+import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.3';
+import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.3';
+import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.3';
+import { renderFigure, openFigure } from './figure.js?v=1.3.3';
 
 const UI = FONTS['System UI'];
 A.set = loadSettings();
@@ -42,7 +42,7 @@ async function demo(k) {
   status('Loading the demo&hellip;');
   try {
     let last = null;
-    for (const kk of keys) { const [file, kick] = DEMOS[kk]; const r = await fetch('demo/' + file); if (!r.ok) throw new Error(r.status); last = addText(await r.text(), file, { athlete: 'Demo', kick, trial: '1' }) || last; }
+    for (const kk of keys) { const [file, kick] = DEMOS[kk]; const have = A.trials.find((t) => t.name === file); if (have) { last = have; continue; } const r = await fetch('demo/' + file); if (!r.ok) throw new Error(r.status); last = addText(await r.text(), file, { athlete: 'Demo', kick, trial: '1' }) || last; }
     A.cur = A.trials.indexOf(last); A.view = null; A.cursor = -1; refreshAll();
     status('Demo loaded: one kick of each type by the same player, standing (support) foot on one Kistler plate at 1000 Hz. Each kick type is a condition. Ball contact was not filmed, so the whole stance is analysed.');
   } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }

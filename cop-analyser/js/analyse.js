@@ -1,5 +1,5 @@
 // Reading BioWare files, filtering, finding stance and working out every result.
-import { A, fx } from './state.js?v=1.3.2';
+import { A, fx } from './state.js?v=1.3.3';
 
 // ---------- reading ----------
 export function parseFile(text, name) {

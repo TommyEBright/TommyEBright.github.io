@@ -1,19 +1,19 @@
 // Start-up: wires the page together. Setup, calibration, the marker and angle builders, demos and the app install.
-import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.4';
-import { tiltAngle } from './maths.js?v=2.6.4';
-import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo, fitStage } from './video.js?v=2.6.4';
-import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.4';
-import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.4';
-import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.4';
-import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.4';
-import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.4';
-import { initSession, addFiles, renderSession } from './session.js?v=2.6.4';
-import { initCompare, renderCompare } from './compare.js?v=2.6.4';
-import { initBuilder, renderBuilder } from './builder.js?v=2.6.4';
-import { initConvert } from './convert.js?v=2.6.4';
-import { initForce, renderForce, forceKey } from './force.js?v=2.6.4';
-import { initSettings } from './settings.js?v=2.6.4';
-import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.4';
+import { A, $, esc, clone, status, persist, points, colourOf, angleDefs, eventTypes, VERSION, APP, download, fwd, ACTIVITY_OPTS, EVENT_DEFAULTS, isObject } from './state.js?v=2.6.5';
+import { tiltAngle } from './maths.js?v=2.6.5';
+import { initVideo, seek, recount, render, viewDims, play, pause, isPlaying, detectFps, hasVideo, fitStage } from './video.js?v=2.6.5';
+import { initOverlay, draw, renderChips, updateDigiCount, renderMeasures, renderRefs, undo } from './overlay.js?v=2.6.5';
+import { initTracking, clearFlag, renderFlags } from './tracking.js?v=2.6.5';
+import { initEvents, renderEventBtns, renderEvents } from './events.js?v=2.6.5';
+import { initResults, compute, drawResults, live, renderNorm } from './results.js?v=2.6.5';
+import { initExport, renderExportPoints, renderPhotoOpts } from './export.js?v=2.6.5';
+import { initSession, addFiles, renderSession } from './session.js?v=2.6.5';
+import { initCompare, renderCompare } from './compare.js?v=2.6.5';
+import { initBuilder, renderBuilder } from './builder.js?v=2.6.5';
+import { initConvert } from './convert.js?v=2.6.5';
+import { initForce, renderForce, forceKey } from './force.js?v=2.6.5';
+import { initSettings } from './settings.js?v=2.6.5';
+import { renderFigBuilder, clearFigCache } from './figbuild.js?v=2.6.5';
 
 Object.assign(A.fn, { draw, syncInputs, showCalib, compute, drawResults, clearFlag, renderFlags, live, renderPhotoOpts, renderNorm, renderDigiMode });
 

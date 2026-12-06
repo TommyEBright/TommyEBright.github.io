@@ -1,10 +1,10 @@
 // Analyse: a real flight, from video (calibrate and digitise here) or from position data (e.g. a marker exported
 // from Kinematic Analysis), to release speed, angle and height, what they predict, and what-ifs.
 // Coordinates: metres, y up, x in the direction of travel (the tool mirrors the data if the flight goes right to left).
-import { G, rad, deg, fitFlight, polar, pos, tAtHeight, peakRise, fromPolar, range, optimumAngle, minSpeedToTarget, speedForTarget, DEMOS, VIDEO_DEMO, FORCE_DEMO } from './maths.js?v=1.8.1';
-import { findBall, trackBall } from './ball.js?v=1.8.1';
-import { parseForce, analyseSLJ } from './forceplate.js?v=1.8.1';
-import { panel, line, dots, arrow, label, lim, rightMark, fmt, sgn, COL } from './plot.js?v=1.8.1';
+import { G, rad, deg, fitFlight, polar, pos, tAtHeight, peakRise, fromPolar, range, optimumAngle, minSpeedToTarget, speedForTarget, DEMOS, VIDEO_DEMO, FORCE_DEMO } from './maths.js?v=1.8.2';
+import { findBall, trackBall } from './ball.js?v=1.8.2';
+import { parseForce, analyseSLJ } from './forceplate.js?v=1.8.2';
+import { panel, line, dots, arrow, label, lim, rightMark, fmt, sgn, COL } from './plot.js?v=1.8.2';
 
 // Targets: a basketball rim is 45.7 cm across (size 7 ball about 23.8 cm); a netball ring is 38 cm across inside
 // (size 5 ball about 22.4 cm) with no backboard. A line-out has a catch point instead of a ring.

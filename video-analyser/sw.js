@@ -1,5 +1,5 @@
 // Service worker: keeps the app working offline. Bump VERSION when you change any file.
-const VERSION = 'kva-2.6.4';
+const VERSION = 'kva-2.6.5';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/app.js', 'js/dock.js', 'js/state.js', 'js/maths.js', 'js/video.js', 'js/avi.js', 'js/overlay.js', 'js/tracking.js',

@@ -3,8 +3,8 @@
 //  - a plain line saying what 100% means here, with a check that the reference reads 100%
 //  - checks that say what to do (a missed foot strike, too few reps, a cadence that missed its target)
 //  - a plain-English summary of the results, revealed on request, with a fixed caution
-import { A, $, esc, persist, status, uid, muscle, SET, W, isCyclic, trialLabel } from './state.js?v=1.6.2';
-import { repWindows, trialFs, refPeaks } from './emg.js?v=1.6.2';
+import { A, $, esc, persist, status, uid, muscle, SET, W, isCyclic, trialLabel } from './state.js?v=1.6.3';
+import { repWindows, trialFs, refPeaks } from './emg.js?v=1.6.3';
 
 const f = (v, n) => (Number.isFinite(v) ? v.toFixed(n) : '–');
 const mean = (a) => { const b = a.filter(Number.isFinite); return b.length ? b.reduce((s, v) => s + v, 0) / b.length : NaN; };
@@ -144,11 +144,11 @@ export function openIntro(k) {
   ov.innerHTML = '<div class="introbox" role="dialog" aria-modal="true" aria-labelledby="introT"><div class="introdots">' + SLIDES.map((x, j) => '<span class="' + (j === k ? 'on' : '') + '"></span>').join('') + '</div>'
     + '<h2 id="introT">' + (k + 1) + '. ' + s.t + '</h2>' + (s.svg ? '<div class="introsvg">' + s.svg + '</div>' : '') + '<div class="introp">' + s.p + '</div>'
     + '<div class="row tight" style="justify-content:space-between;margin-top:.8rem"><button type="button" class="btn ghost small" id="introSkip">' + (k === SLIDES.length - 1 ? 'Close' : 'Skip') + '</button><span class="row tight">'
-    + (k ? '<button type="button" class="btn ghost small" id="introBack">Back</button>' : '') + '<button type="button" class="btn accent" id="introNext">' + (k === SLIDES.length - 1 ? 'Got it: let&rsquo;s start' : 'Next') + '</button></span></div></div>';
+    + (k ? '<button type="button" class="btn ghost small" id="introBack">Back</button>' : '') + '<button type="button" class="btn accent" id="introNext">' + (k === SLIDES.length - 1 ? '&#9654; Try the demo' : 'Next') + '</button></span></div></div>';
   ov.classList.remove('hide');
   const close = () => { ov.classList.add('hide'); try { localStorage.setItem('emg-intro-seen', '1'); } catch (e) { /* ignore */ } };
   $('introSkip').onclick = close;
-  $('introNext').onclick = () => (k === SLIDES.length - 1 ? close() : openIntro(k + 1));
+  $('introNext').onclick = () => { if (k < SLIDES.length - 1) return openIntro(k + 1); close(); const g = $('demoGo'); if (g) g.click(); };
   if ($('introBack')) $('introBack').onclick = () => openIntro(k - 1);
   ov.onclick = (e) => { if (e.target === ov) close(); };
   $('introNext').focus();

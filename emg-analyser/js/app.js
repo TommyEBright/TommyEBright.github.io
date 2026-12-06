@@ -1,18 +1,18 @@
 // Start-up: wires the page together.
-import { openIntro, maybeIntro } from './guide.js?v=1.6.2';
-import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel, muscle, defaultSet, W, SET } from './state.js?v=1.6.2';
-import { findSet, moveSignal } from './events.js?v=1.6.2';
-import { renderFigure, figureViewChanged } from './figure.js?v=1.6.2';
-import { analyse, references, forget } from './emg.js?v=1.6.2';
-import { initTrace, redraw, wholeRange } from './trace.js?v=1.6.2';
-import { renderTrialBar } from './trialbar.js?v=1.6.2';
-import { renderPoints } from './points.js?v=1.6.2';
-import { renderResults } from './results.js?v=1.6.2';
-import { renderSetup, colourMuscles } from './setup.js?v=1.6.2';
-import { initSession, renderSession, addText } from './session.js?v=1.6.2';
-import { renderCompare } from './compare.js?v=1.6.2';
-import { initExport } from './export.js?v=1.6.2';
-import { renderSteps, stepsView, renderFatigue, renderRor, renderOnOff } from './deeper.js?v=1.6.2';
+import { openIntro, maybeIntro } from './guide.js?v=1.6.3';
+import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel, muscle, defaultSet, W, SET } from './state.js?v=1.6.3';
+import { findSet, moveSignal } from './events.js?v=1.6.3';
+import { renderFigure, figureViewChanged } from './figure.js?v=1.6.3';
+import { analyse, references, forget } from './emg.js?v=1.6.3';
+import { initTrace, redraw, wholeRange } from './trace.js?v=1.6.3';
+import { renderTrialBar } from './trialbar.js?v=1.6.3';
+import { renderPoints } from './points.js?v=1.6.3';
+import { renderResults } from './results.js?v=1.6.3';
+import { renderSetup, colourMuscles } from './setup.js?v=1.6.3';
+import { initSession, renderSession, addText } from './session.js?v=1.6.3';
+import { renderCompare } from './compare.js?v=1.6.3';
+import { initExport } from './export.js?v=1.6.3';
+import { renderSteps, stepsView, renderFatigue, renderRor, renderOnOff } from './deeper.js?v=1.6.3';
 
 const curTab = () => { const b = $('stepbar').querySelector('.tab[data-t][aria-selected=true]'); return b ? b.getAttribute('data-t') : 'setup'; };
 const STEPS = ['setup', 'events', 'results', 'compare', 'figure', 'files'];

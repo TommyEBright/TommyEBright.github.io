@@ -9,13 +9,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2.6.4">
+<link rel="stylesheet" href="css/style.css?v=2.6.5">
 </head>
 <body>
 <header class="top">
   <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
     <h1><img src="icons/icon-192.png" alt="">Kinematic Analysis <span class="muted" id="ver" style="color:#94a3b8;font-weight:400"></span></h1>
-    <p>Linear and angular kinematics from your own video files. Everything runs in your browser and nothing is uploaded.</p>
+    <p>Measure how things move from your own video: positions, speeds, angles and accelerations.</p>
+    <button class="btn demo-go" id="demoGo" type="button">&#9654; New here? Try the demo <span>Our lab countermovement jump, with force</span></button>
   </div></div>
   <div class="actions">
     <label class="btn light filebtn">Add files<input type="file" id="file" accept="video/*,.avi" multiple aria-label="Add videos"></label>
@@ -720,9 +721,10 @@
   </div>
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong loading the tool.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=2.6.4"></script>
-<script type="module" src="js/dock.js?v=2.6.4"></script>
+<script type="module" src="js/app.js?v=2.6.5"></script>
+<script type="module" src="js/dock.js?v=2.6.5"></script>
 <script src="../suite.js?v=1"></script>
 <script src="../feedback.js" defer></script>
+<script>document.getElementById('demoGo').addEventListener('click', function () { var s = document.getElementById('demoSel'); s.value = 'demoLab'; s.dispatchEvent(new Event('change')); });</script>
 </body>
 </html>

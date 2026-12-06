@@ -10,13 +10,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.6.2">
+<link rel="stylesheet" href="css/style.css?v=1.6.3">
 </head>
 <body>
 <header class="top">
   <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
     <h1><img src="icons/icon-192.png" alt="">EMG Analysis <span class="muted" id="ver" style="color:#94a3b8;font-weight:400"></span></h1>
-    <p>Surface EMG from your own files (Delsys EMGworks or any text file), for any movement: finds the reps and phases, normalises, times each muscle, and makes your figures and data files. Everything runs in your browser and nothing is uploaded.</p>
+    <p>See which muscles switch on, when, and how hard, from surface EMG.</p>
+    <button class="btn demo-go" id="demoGo" type="button">&#9654; New here? Try the demo <span>A real hamstring session, left vs right</span></button>
   </div></div>
   <div class="actions">
     <label class="btn light filebtn">Add files<input type="file" id="file" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple aria-label="Add EMG files"></label>
@@ -213,8 +214,9 @@
   <footer>EMG Analysis <span id="verFoot"></span>. Created by Dr Tommy Bright, Senior Lecturer in Sports Biomechanics, Plymouth Marjon University. Works offline once loaded; nothing is uploaded. <button class="linkbtn" type="button" onclick="document.getElementById('citeBtn').click()">How to cite</button></footer>
 </main>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
-<script type="module" src="js/app.js?v=1.6.2"></script>
+<script type="module" src="js/app.js?v=1.6.3"></script>
 <script src="../suite.js?v=1"></script>
 <script src="../feedback.js" defer></script>
+<script>document.getElementById('demoGo').addEventListener('click', function () { var s = document.getElementById('demoSel'); s.value = 'lr'; s.dispatchEvent(new Event('change')); });</script>
 </body>
 </html>

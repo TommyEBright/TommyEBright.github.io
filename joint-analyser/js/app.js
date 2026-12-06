@@ -1,9 +1,9 @@
 // Joint Moment Analysis: files, setup, the leg view, results, compare, figure, export, and the "go deeper" panes.
-import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.3.0';
-import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.3.0';
-import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.3.0';
+import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.3.1';
+import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.3.1';
+import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.3.1';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (x, n) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : x.toFixed(n));

@@ -9,13 +9,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1.3.0">
+<link rel="stylesheet" href="css/style.css?v=1.3.1">
 </head>
 <body>
 <header class="top">
   <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
     <h1><img src="icons/icon-192.png" alt="">Joint Moment Analysis <span class="muted" id="ver" style="color:#94a3b8;font-weight:400"></span></h1>
-    <p>Net joint moments and powers at the ankle, knee and hip, from marker positions and a force platform (2D inverse dynamics). Everything runs in your browser and nothing is uploaded.</p>
+    <p>Find the moments and power at the ankle, knee and hip from video and a force plate.</p>
+    <button class="btn demo-go" id="demoGo" type="button">&#9654; New here? Try the demo <span>Our lab countermovement jumps, from video</span></button>
   </div></div>
   <div class="actions">
     <label class="btn light filebtn">Add files<input type="file" id="file" accept=".csv,.txt,.tsv,.trc,.forces,.dat,text/plain,text/csv" multiple aria-label="Add marker and force files"></label>
@@ -289,7 +290,8 @@
 </dialog>
 <script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.innerHTML='<span class="bad"><strong>Something went wrong.</strong> Try a hard refresh (Ctrl + Shift + R, or Cmd + Shift + R on a Mac). If it keeps happening, tell your tutor: '+(e.message||'')+'</span>';});</script>
 <script src="../suite.js?v=1"></script>
-<script type="module" src="js/app.js?v=1.3.0"></script>
+<script type="module" src="js/app.js?v=1.3.1"></script>
 <script src="../feedback.js" defer></script>
+<script>document.getElementById('demoGo').addEventListener('click', function () { var s = document.getElementById('demoSel'); s.value = 'cmj'; s.dispatchEvent(new Event('change')); });</script>
 </body>
 </html>

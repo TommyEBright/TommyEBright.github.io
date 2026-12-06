@@ -10,13 +10,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png?v=2">
-<link rel="stylesheet" href="css/style.css?v=1.8.1">
+<link rel="stylesheet" href="css/style.css?v=1.8.2">
 </head>
 <body>
 <header class="top">
   <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
     <h1><img src="icons/icon-192.png?v=2" alt="">Projectile Motion <span class="ver" id="ver"></span></h1>
-    <p>Release speed, angle and height from your own video, motion data or force platform jumps. Film it right, then analyse it step by step. Everything runs in your browser and nothing is uploaded.</p>
+    <p>Work out the release speed, angle and height of anything thrown, kicked or jumped.</p>
+    <button class="btn demo-go" id="demoGo" type="button">&#9654; New here? Try the demo <span>A free throw, filmed at 100 fps</span></button>
   </div></div>
   <div class="modes" role="tablist" aria-label="Choose a part">
     <button type="button" class="jbtn" data-mode="collect" role="tab">1 &middot; Collect</button>
@@ -55,8 +56,9 @@
 
   <footer class="foot muted small">Projectile Motion. New to projectile motion? Start with <a href="../projectile-explainer/">Release to Landing</a>, which shows how it works step by step. A companion to <a href="../video-analyser/">Kinematic Analysis</a> and <a href="../force-analyser/">Force Analysis</a>: a marker exported from Kinematic Analysis (marker coordinates CSV) can be loaded here. Works offline once loaded; nothing is uploaded. Created by Dr Tommy Bright, Senior Lecturer in Sports Biomechanics, Plymouth Marjon University.</footer>
 </main>
-<script type="module" src="js/app.js?v=1.8.1"></script>
+<script type="module" src="js/app.js?v=1.8.2"></script>
 <script src="../feedback.js" defer></script>
 <script src="../suite.js?v=1"></script>
+<script>document.getElementById('demoGo').addEventListener('click', function () { var a = document.querySelector('[data-mode="analyse"]'); if (a) a.click(); setTimeout(function () { var b = document.querySelector('[data-demo="video"]'); if (b) b.click(); else { location.hash = '#analyse-1'; location.reload(); } }, 60); });</script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 // Saving and exporting: project files, three kinds of CSV, images, graphs and the photo sequence.
-import { A, $, esc, status, persist, migrate, points, tReal, fpsReal, download, baseName, VERSION, APP, currentTrial } from './state.js?v=2.6.4';
-import { toWorld, units, scale } from './maths.js?v=2.6.4';
-import { seekAsync, seek, viewCanvas, clearVideo } from './video.js?v=2.6.4';
-import { draw } from './overlay.js?v=2.6.4';
-import { svgToPng } from './charts.js?v=2.6.4';
-import { summaryRows, xOffset } from './results.js?v=2.6.4';
-import { intervalRows } from './events.js?v=2.6.4';
+import { A, $, esc, status, persist, migrate, points, tReal, fpsReal, download, baseName, VERSION, APP, currentTrial } from './state.js?v=2.6.5';
+import { toWorld, units, scale } from './maths.js?v=2.6.5';
+import { seekAsync, seek, viewCanvas, clearVideo } from './video.js?v=2.6.5';
+import { draw } from './overlay.js?v=2.6.5';
+import { svgToPng } from './charts.js?v=2.6.5';
+import { summaryRows, xOffset } from './results.js?v=2.6.5';
+import { intervalRows } from './events.js?v=2.6.5';
 
 const n = (v, d) => (v === null || v === undefined || Number.isNaN(v) ? '' : (+v).toFixed(d));
 const q = (s) => { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };

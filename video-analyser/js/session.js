@@ -1,6 +1,6 @@
 // Sessions: several videos (trials) worked through one after another, then compared.
-import { A, $, esc, status, persist, freshState, clone, SHARED, restoreSession, forgetSession, currentTrial } from './state.js?v=2.6.4';
-import { loadVideoFile, viewDims, hasVideo, clearVideo } from './video.js?v=2.6.4';
+import { A, $, esc, status, persist, freshState, clone, SHARED, restoreSession, forgetSession, currentTrial } from './state.js?v=2.6.5';
+import { loadVideoFile, viewDims, hasVideo, clearVideo } from './video.js?v=2.6.5';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -24,6 +24,8 @@ function lastSetUp() {
 export function addFiles(list, preset) {
   const files = [...list].filter((f) => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|avi|mkv)$/i.test(f.name));
   if (!files.length) return;
+  // a demo that is already in the session is opened again, not added twice
+  if (preset && files.length === 1) { const have = A.session.trials.findIndex((t) => t.preset && t.name === files[0].name); if (have >= 0) { openTrial(have); return; } }
   const first = A.session.trials.length;
   files.forEach((f) => {
     const t = newTrial(f.name, lastSetUp());

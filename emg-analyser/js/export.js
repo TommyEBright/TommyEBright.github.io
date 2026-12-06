@@ -1,12 +1,12 @@
 // Export: data for this trial (CSV), images (PNG) and the project file (the whole session).
-import { A, $, esc, status, muscle, toCsv, download, baseName, persist, SET } from './state.js?v=1.6.2';
-import { analyse } from './emg.js?v=1.6.2';
-import { moveSignal } from './events.js?v=1.6.2';
-import { canvasToBlob } from './plot.js?v=1.6.2';
-import { snapshot } from './trace.js?v=1.6.2';
-import { resultRows, compute, wfSnapshot } from './results.js?v=1.6.2';
-import { barSnapshot } from './compare.js?v=1.6.2';
-import { pointLabel, forget } from './emg.js?v=1.6.2';
+import { A, $, esc, status, muscle, toCsv, download, baseName, persist, SET } from './state.js?v=1.6.3';
+import { analyse } from './emg.js?v=1.6.3';
+import { moveSignal } from './events.js?v=1.6.3';
+import { canvasToBlob } from './plot.js?v=1.6.3';
+import { snapshot } from './trace.js?v=1.6.3';
+import { resultRows, compute, wfSnapshot } from './results.js?v=1.6.3';
+import { barSnapshot } from './compare.js?v=1.6.3';
+import { pointLabel, forget } from './emg.js?v=1.6.3';
 
 function need() { if (!A.R || !A.R.ok) { status('Open a file first.'); return false; } return true; }
 const csv = (name, rows) => download(baseName() + '_' + name + '.csv', new Blob([toCsv(rows)], { type: 'text/csv' }));

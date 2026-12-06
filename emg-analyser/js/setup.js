@@ -1,6 +1,6 @@
 // Tab 1: what the file is (an MVIC or a task trial), the muscles, normalisation and the processing settings.
-import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_PAIRS, W, sideOf, baseOf } from './state.js?v=1.6.2';
-import { references, refPeaks, forget, trialFs } from './emg.js?v=1.6.2';
+import { A, $, esc, persist, status, muscle, muscleKeys, SET, defaultSet, MUSCLE_PAIRS, W, sideOf, baseOf } from './state.js?v=1.6.3';
+import { references, refPeaks, forget, trialFs } from './emg.js?v=1.6.3';
 
 export function renderSetup() {
   const el = $('setupBox'); const t = A.S;
