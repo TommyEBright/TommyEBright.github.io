@@ -30,6 +30,24 @@
   main a .ico svg { width: 26px; height: 26px; }
   main a small { display: block; font-weight: 600; font-size: .8rem; color: #5b6770; margin-top: .15rem; }
   main { margin-top: 1.2rem; }
+  @media (min-width: 900px) {
+    main, nav.pages { max-width: 1180px; }
+    main { grid-template-columns: repeat(3, 1fr); gap: 1.2rem; align-items: stretch; }
+    .pair { background: #fff; border: 1px solid #dde3e8; border-radius: .9rem; padding: .5rem; align-content: start; gap: .35rem; }
+    .pair:hover { border-color: #b6c2cf; }
+    .pair a { border-color: transparent; }
+    .pair a:not(.sub) { flex-direction: column; align-items: flex-start; gap: .7rem; padding: 1.1rem 1.1rem .9rem; font-size: 1.25rem; min-height: 11.4rem; }
+    .pair.start a { min-height: 0; }
+    .pair a:not(.sub) img { width: 52px; height: 52px; border-radius: 11px; }
+    .pair a:not(.sub) small { font-size: .88rem; font-weight: 500; line-height: 1.4; margin-top: .35rem; color: #4b5763; }
+    main a.sub { margin-left: 0; background: #f5f7fa; border-color: #eef1f4; }
+    main a.sub::before { display: none; }
+    .pair.start { grid-column: 1 / -1; background: #0f172a; border-color: #0f172a; padding: .3rem; }
+    .pair.start a { background: transparent; color: #fff; flex-direction: row; align-items: center; padding: 1.1rem 1.3rem; }
+    .pair.start a small { color: #cbd5e1; }
+    .pair.start a:hover { box-shadow: none; border-color: transparent; }
+    .pair.start:hover { border-color: #1d4ed8; }
+  }
   footer { text-align: center; color: #5b6770; font-size: .85rem; margin: 1rem; }
 </style>
 </head>
@@ -42,32 +60,32 @@
   <a class="map" href="site-map.html">Site map</a>
 </nav>
 <main>
-  <section class="pair">
+  <section class="pair start">
     <a href="signal-explainer/"><img src="signal-explainer/icons/icon-192.png" alt=""><span>Sampling and Filtering<small>Start here: how fast to record, and how to filter, for every tool below</small></span></a>
   </section>
   <section class="pair">
-    <a href="force-analyser/"><img src="force-analyser/icons/icon-192.png" alt="">Force Analysis</a>
+    <a href="force-analyser/"><img src="force-analyser/icons/icon-192.png" alt=""><span>Force Analysis<small>Turn force platform data into jump height, forces, impulse and timings.</small></span></a>
     <a class="sub" href="force-explainer/"><img src="force-explainer/icons/icon-192.png?v=2" alt=""><span>Force to Motion<small>How it works</small></span></a>
   </section>
   <section class="pair">
-    <a href="video-analyser/"><img src="video-analyser/icons/icon-192.png" alt="">Kinematic Analysis</a>
+    <a href="video-analyser/"><img src="video-analyser/icons/icon-192.png" alt=""><span>Kinematic Analysis<small>Measure how things move from your own video: positions, speeds, angles and accelerations.</small></span></a>
     <a class="sub" href="kinematic-explainer/"><img src="kinematic-explainer/icons/icon-192.png" alt=""><span>Position to Motion<small>How it works</small></span></a>
   </section>
   <section class="pair">
-    <a href="emg-analyser/"><img src="emg-analyser/icons/icon-192.png" alt="">EMG Analysis</a>
+    <a href="emg-analyser/"><img src="emg-analyser/icons/icon-192.png" alt=""><span>EMG Analysis<small>See which muscles switch on, when, and how hard, from surface EMG.</small></span></a>
     <a class="sub" href="emg-explainer/"><img src="emg-explainer/icons/icon-192.png" alt=""><span>Signal to Activation<small>How it works</small></span></a>
   </section>
   <section class="pair">
-    <a href="cop-analyser/"><img src="cop-analyser/icons/icon-192.png" alt="">COP Analysis</a>
+    <a href="cop-analyser/"><img src="cop-analyser/icons/icon-192.png" alt=""><span>COP Analysis<small>See where the force acts under one foot, and how it moves: kicks, plants, landings and balance.</small></span></a>
     <a class="sub" href="cop-explainer/"><img src="cop-explainer/icons/icon-192.png" alt=""><span>Force to Footprint<small>How it works</small></span></a>
   </section>
   <section class="pair">
-    <a href="joint-analyser/"><img src="joint-analyser/icons/icon-192.png" alt="">Joint Moment Analysis</a>
+    <a href="joint-analyser/"><img src="joint-analyser/icons/icon-192.png" alt=""><span>Joint Moment Analysis<small>Find the moments and power at the ankle, knee and hip from video and a force plate.</small></span></a>
     <a class="sub" href="joint-explainer/"><img src="joint-explainer/icons/icon-192.png" alt=""><span>Segment to Moment<small>How it works, part 1: joint moments</small></span></a>
     <a class="sub" href="joint-explainer/power.html"><img src="joint-explainer/icons/icon-192.png" alt=""><span>Moment to Power<small>How it works, part 2: angles, power and work</small></span></a>
   </section>
   <section class="pair">
-    <a href="projectile-analyser/"><img src="projectile-analyser/icons/icon-192.png?v=2" alt="">Projectile Motion</a>
+    <a href="projectile-analyser/"><img src="projectile-analyser/icons/icon-192.png?v=2" alt=""><span>Projectile Motion<small>Work out the release speed, angle and height of anything thrown, kicked or jumped.</small></span></a>
     <a class="sub" href="projectile-explainer/"><img src="projectile-explainer/icons/icon-192.png" alt=""><span>Release to Landing<small>How it works</small></span></a>
   </section>
 </main>
