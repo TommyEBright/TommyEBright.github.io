@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sampling and Filtering</title>
+<meta name="description" content="How fast to sample a movement (Nyquist, aliasing, real sampling rates) and how to filter it (Butterworth filters, residual analysis, padding, matched cut-offs), step by step with our own lab data.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">Sampling and Filtering</h1>
+    <p>Get the signal in properly, then keep the movement and lose the noise.</p>
+  </div></div>
+  <div class="jumps" role="tablist" aria-label="Choose a part">
+    <button type="button" class="jbtn" data-j="sample" role="tab">1. Sampling</button>
+    <button type="button" class="jbtn" data-j="filter" role="tab">2. Filtering</button>
+  </div>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+
+  <div class="layout">
+    <section class="card graphcard">
+      <div class="graphwrap" id="gw">
+        <canvas id="cv" aria-label="Graph for this step"></canvas>
+      </div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+    </section>
+
+    <section class="card stepcard">
+      <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
+        <div id="ctrl"></div>
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot muted small">Data: a countermovement jump from our lab (hip marker filmed at 200 Hz; two Kistler plates at 1000 Hz), a drop jump landing (1000 Hz) and the semitendinosus during a Nordic hamstring exercise (Delsys, 1926 Hz). Methods: Winter (2009) <em>Biomechanics and Motor Control of Human Movement</em>, 4th ed.; Robertson et al. (2014) <em>Research Methods in Biomechanics</em>, 2nd ed.; Robertson &amp; Dowling (2003) <em>J Electromyogr Kinesiol</em> 13, 569&ndash;573; Bisseling &amp; Hof (2006) <em>J Biomech</em> 39, 2438&ndash;2444; Kristianslund et al. (2012) <em>J Biomech</em> 45, 666&ndash;671; De Luca et al. (2010) <em>J Biomech</em> 43, 1573&ndash;1579. Works offline once loaded. Built by Dr Tommy Bright, Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/app.js?v=1.0.0"></script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>
