@@ -2,10 +2,10 @@
 //  Shown first: 1 amplitude (peak and mean), 2 onset, offset and burst duration, 3 average waveform.
 //  In 'More results': 4 order of activation, 5 co-contraction, 6 ratios between muscles, 7 integrated EMG.
 //  Above them, a strip of the processing steps; below, a methods paragraph for the lab report.
-import { A, $, esc, persist, muscle, SET, toCsv, download, baseName, trialLabel, W, VERSION, isCyclic as isCyc } from './state.js?v=1.6.3';
-import { Chart, frame, axes, line, band } from './plot.js?v=1.6.3';
-import { orderOf, coContraction, overlap, waveforms, quality, curveBursts, burstTxt } from './emg.js?v=1.6.3';
-import { hundredLine, checksHtml, wireChecks, summaryHtml, wireSummary } from './guide.js?v=1.6.3';
+import { A, $, esc, persist, muscle, SET, toCsv, download, baseName, trialLabel, W, VERSION, isCyclic as isCyc } from './state.js?v=1.6.4';
+import { Chart, frame, axes, line, band } from './plot.js?v=1.6.4';
+import { orderOf, coContraction, overlap, waveforms, quality, curveBursts, burstTxt } from './emg.js?v=1.6.4';
+import { hundredLine, checksHtml, wireChecks, summaryHtml, wireSummary } from './guide.js?v=1.6.4';
 
 let wfChart = null, ampChart = null;
 const f = (v, n) => (Number.isFinite(v) ? v.toFixed(n) : '&ndash;');

@@ -1,8 +1,8 @@
 // Sessions: adding files, labelling trials, moving between them, carrying settings over.
-import { A, $, esc, persist, status, newTrial, currentTrial, SHARED, clone, forgetSession } from './state.js?v=2.9.7';
-import { parseText, buildData } from './parse.js?v=2.9.7';
-import { guessJump, JUMP_SHORT, analyse, defaultSettings } from './analyse.js?v=2.9.7';
-import { guessType, guessAxes, GAIT, TYPE_SHORT, defaultG } from './generic.js?v=2.9.7';
+import { A, $, esc, persist, status, newTrial, currentTrial, SHARED, clone, forgetSession } from './state.js?v=2.9.8';
+import { parseText, buildData } from './parse.js?v=2.9.8';
+import { guessJump, JUMP_SHORT, analyse, defaultSettings } from './analyse.js?v=2.9.8';
+import { guessType, guessAxes, GAIT, TYPE_SHORT, defaultG } from './generic.js?v=2.9.8';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 
@@ -133,6 +133,5 @@ export function initSession() {
     A.session = { trials: [], cur: -1 }; forgetSession(); A.fn.openTrial(-1);
   });
   // drag and drop anywhere on the page
-  document.addEventListener('dragover', (e) => { e.preventDefault(); });
-  document.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+  // drag and drop: ../drop.js sends dropped files through the Add files box
 }

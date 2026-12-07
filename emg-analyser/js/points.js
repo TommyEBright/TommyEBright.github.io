@@ -1,12 +1,12 @@
-import { checksHtml, wireChecks } from './guide.js?v=1.6.3';
+import { checksHtml, wireChecks } from './guide.js?v=1.6.4';
 // Tab 2: reps and phases. First, in plain words, how the reps and phases in this file are defined. Then the
 // two ways to make them: found automatically from a movement signal (events.js), or marked by hand. Then each
 // muscle's onset and offset, a rest period, markers, and your own windows between any two points.
-import { A, $, esc, persist, status, uid, muscle, POINT_COL, SET, W, ptName, PHASE_COLS, isCyclic } from './state.js?v=1.6.3';
-import { setView, cursorChanged } from './trace.js?v=1.6.3';
-import { pointLabel } from './emg.js?v=1.6.3';
-import { findSet, signalOptions, resolve, runFinder, finderLevel, describeFind, MODES, PRESETS } from './events.js?v=1.6.3';
-import { findIn } from './session.js?v=1.6.3';
+import { A, $, esc, persist, status, uid, muscle, POINT_COL, SET, W, ptName, PHASE_COLS, isCyclic } from './state.js?v=1.6.4';
+import { setView, cursorChanged } from './trace.js?v=1.6.4';
+import { pointLabel } from './emg.js?v=1.6.4';
+import { findSet, signalOptions, resolve, runFinder, finderLevel, describeFind, MODES, PRESETS } from './events.js?v=1.6.4';
+import { findIn } from './session.js?v=1.6.4';
 
 const HELP = {
   rep0: 'the moment the rep (or cycle) begins, e.g. the start of the lowering',

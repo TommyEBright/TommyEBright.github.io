@@ -1,9 +1,9 @@
 // The session: adding files, saying which are MVICs, labelling trials and moving between them.
-import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.6.3';
-import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.6.3';
-import { parseText } from './parse.js?v=1.6.3';
-import { registerMuscles, guessMvicFor, sideOfFile, colourMuscles } from './setup.js?v=1.6.3';
-import { forget, proc, repWindows } from './emg.js?v=1.6.3';
+import { A, $, esc, persist, status, uid, muscle, muscleKeys, forgetSession, defaultSet, SET, W, isCyclic } from './state.js?v=1.6.4';
+import { findSet, runFinder, activityChanged, presetPhaseNames } from './events.js?v=1.6.4';
+import { parseText } from './parse.js?v=1.6.4';
+import { registerMuscles, guessMvicFor, sideOfFile, colourMuscles } from './setup.js?v=1.6.4';
+import { forget, proc, repWindows } from './emg.js?v=1.6.4';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 
@@ -229,6 +229,5 @@ export function initSession() {
     if (A.session.trials.length && !confirm('Start a new session? The files in this session will be cleared from the browser (save a project file first if you want to keep them).')) return;
     A.session = { trials: [], cur: -1, muscles: {}, set: defaultSet() }; forget(); forgetSession(); A.fn.openTrial(-1);
   });
-  document.addEventListener('dragover', (e) => { e.preventDefault(); });
-  document.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+  // drag and drop: ../drop.js sends dropped files through the Add files box
 }
