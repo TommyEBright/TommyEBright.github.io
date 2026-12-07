@@ -1,8 +1,8 @@
 // Page shell: files, session, the main graph, Setup, Points, Results, Compare, Export, Centre of pressure, dialogs.
-import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.4.0';
-import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.4.0';
-import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.4.0';
-import { renderFigure, openFigure } from './figure.js?v=1.4.0';
+import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.4.1';
+import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.4.1';
+import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.4.1';
+import { renderFigure, openFigure } from './figure.js?v=1.4.1';
 
 const UI = FONTS['System UI'];
 A.set = loadSettings();
@@ -36,14 +36,15 @@ async function addFiles(list) {
 }
 $('file').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
 $('file2').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
-const DEMOS = { instep: ['demo-instep.txt', 'Instep'], laces: ['demo-laces.txt', 'Laces'], curler: ['demo-curler.txt', 'Curler'], outside: ['demo-outside-boot.txt', 'Outside boot'] };
+const DEMOS = { instep: ['demo-instep.txt', 'Instep'], laces: ['demo-laces.txt', 'Laces'], curler: ['demo-curler.txt', 'Curler'], outside: ['demo-outside-boot.txt', 'Outside boot'], steady: ['demo-landing-steady.txt', 'Steady landing', 'Simulated'], wobbly: ['demo-landing-wobbly.txt', 'Wobbly landing', 'Simulated'] };
 async function demo(k) {
-  const keys = k === 'all' ? ['instep', 'laces', 'curler', 'outside'] : [k];
+  const keys = k === 'all' ? ['instep', 'laces', 'curler', 'outside'] : k === 'landings' ? ['steady', 'wobbly'] : [k];
   status('Loading the demo&hellip;');
   try {
     let last = null;
-    for (const kk of keys) { const [file, kick] = DEMOS[kk]; const have = A.trials.find((t) => t.name === file); if (have) { last = have; continue; } const r = await fetch('demo/' + file); if (!r.ok) throw new Error(r.status); last = addText(await r.text(), file, { athlete: 'Demo', kick, trial: '1' }) || last; }
+    for (const kk of keys) { const [file, kick, who] = DEMOS[kk]; const have = A.trials.find((t) => t.name === file); if (have) { last = have; continue; } const r = await fetch('demo/' + file); if (!r.ok) throw new Error(r.status); last = addText(await r.text(), file, { athlete: who || 'Demo', kick, trial: '1' }) || last; }
     A.cur = A.trials.indexOf(last); A.view = null; A.cursor = -1; refreshAll();
+    if (keys[0] === 'steady' || keys[0] === 'wobbly') { status('Demo loaded: two <strong>simulated</strong> single-leg drop landings from a 30 cm box (80 kg, 1000 Hz), one steady and one wobbly, for trying the time to stabilisation rules in Settings. They are modelled, not recorded: swap in your own landings for real results.'); return; }
     status('Demo loaded: one kick of each type by the same player, standing (support) foot on one Kistler plate at 1000 Hz. Each kick type is a condition. Ball contact was not filmed, so the whole stance is analysed.');
   } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }
 }
