@@ -1,5 +1,5 @@
 // Service worker: keeps the app working offline. Bump VERSION when you change any file.
-const VERSION = 'cop-1.3.3';
+const VERSION = 'cop-1.4.0';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/app.js', 'js/state.js', 'js/analyse.js', 'js/draw.js', 'js/figure.js',

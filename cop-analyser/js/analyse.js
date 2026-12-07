@@ -1,5 +1,5 @@
 // Reading BioWare files, filtering, finding stance and working out every result.
-import { A, fx } from './state.js?v=1.3.3';
+import { A, fx } from './state.js?v=1.4.0';
 
 // ---------- reading ----------
 export function parseFile(text, name) {
@@ -137,6 +137,15 @@ export const VARS = [
   { g: 'Vertical force (Fz)', k: 'vImp', l: 'Vertical impulse', u: 'I', on: 0,
     def: 'Area under the vertical force over time (force × time). It is the total vertical push, and with body weight it sets the change in vertical velocity.',
     ex: 'A longer stance with the same forces gives a bigger impulse.' },
+  { g: 'Landing', k: 'tts', l: 'Time to stabilisation', u: 'ms', on: 1,
+    def: 'How long after foot contact the force settles and stays settled until the end of the trial. Shorter = the leg controlled the landing more quickly. Which force and which rule are set in Settings (4. Time to stabilisation).',
+    ex: '1100 ms means the landing took just over a second to settle; healthy single-leg landings are often around 1 to 2 s, depending on the method, so only compare times worked out the same way.' },
+  { g: 'Landing', k: 'ttsV', l: 'Time to stabilisation: vertical', u: 'ms', on: 0,
+    def: 'Time to stabilisation of the vertical force alone, with the rule chosen in Settings.', ex: '' },
+  { g: 'Landing', k: 'ttsAP', l: 'Time to stabilisation: front–back', u: 'ms', on: 0,
+    def: 'Time to stabilisation of the front–back force alone, with the rule chosen in Settings.', ex: '' },
+  { g: 'Landing', k: 'ttsML', l: 'Time to stabilisation: side-to-side', u: 'ms', on: 0,
+    def: 'Time to stabilisation of the side-to-side force alone, with the rule chosen in Settings.', ex: '' },
   { g: 'Front–back force', k: 'pkBrk', l: 'Peak braking force', u: 'F', on: 1,
     def: 'The largest backward horizontal force from the ground on the foot. The plant leg uses it to slow the body down.',
     ex: '459 N on an instep kick compared with 256 N on a laces kick: the instep plant stopped the run-up much harder.' },
@@ -209,6 +218,54 @@ export const VARS = [
 export const unitOf = (v) => (F(v.u) ? (A.units === 'BW' ? 'BW' : 'N') : I(v.u) ? (A.units === 'BW' ? 'BW·s' : 'N·s') : v.u);
 export function valOf(v, r, tr) { let x = r[v.k]; if (x === null || x === undefined) return NaN; if (A.units === 'BW' && (F(v.u) || I(v.u))) x /= tr.p.bw; return x; }
 
+// ---------- time to stabilisation ----------
+// From foot contact to the end of stance. Each rule gives the first moment after the peak force from which the signal
+// stays settled for the rest of the trial (the polynomial rule: where its fitted curve first settles).
+const TTSN = { bw: '% of body weight band', sd: 'mean ± SD of the final quiet stance', seq: 'sequential averaging (Colby et al., 1999)', poly: 'third-order polynomial fit (Ross & Guskiewicz, 2003)' };
+export function ttsOne(P, fs, key) {
+  const S = A.set, x = key === 'Fz' ? P.Fz : P[key]; if (!x) return { ms: NaN, why: 'This file has no ' + key + ' column.' };
+  const s = P.s, e = P.e, n = e - s + 1, R = Math.round(S.ttsR * fs), bw = P.bw;
+  if (s < 2) return { ms: NaN, why: 'The foot was already on the plate when recording started, so there is no landing to time.' };
+  if (n < R + fs) return { ms: NaN, why: 'Stance is under ' + fx(S.ttsR + 1, 1) + ' s. Record at least 3 s of standing still after the landing.' };
+  let pk = s; for (let i = s; i <= Math.min(e, s + fs); i++) if (Math.abs(x[i] - (key === 'Fz' ? bw : 0)) > Math.abs(x[pk] - (key === 'Fz' ? bw : 0))) pk = i;
+  const ref = (() => { let m = 0; for (let i = e - R + 1; i <= e; i++) m += x[i]; m /= R; let v = 0; for (let i = e - R + 1; i <= e; i++) v += (x[i] - m) ** 2; return { m, sd: Math.sqrt(v / (R - 1)) }; })();
+  const stays = (ok, from) => { let last = -1; for (let i = e; i >= from; i--) if (!ok(i)) { last = i; break; } return last < 0 ? from : last + 1; };
+  const nm = key === 'Fz' ? 'vertical' : key === 'AP' ? 'front–back' : 'side-to-side';
+  let i0 = null, how = '', band = null;
+  if (S.ttsM === 'bw') {
+    const c = key === 'Fz' ? bw : 0, w = S.ttsP / 100 * bw; band = [c - w, c + w];
+    i0 = stays((i) => x[i] >= band[0] && x[i] <= band[1], pk);
+    how = 'The ' + nm + ' force stays within ' + (key === 'Fz' ? 'body weight' : 'zero') + ' ± ' + S.ttsP + '% of body weight (' + fx(band[0], 0) + ' to ' + fx(band[1], 0) + ' N) from here to the end of stance.';
+  } else if (S.ttsM === 'sd') {
+    band = [ref.m - S.ttsK * ref.sd, ref.m + S.ttsK * ref.sd];
+    i0 = stays((i) => x[i] >= band[0] && x[i] <= band[1], pk);
+    how = 'The ' + nm + ' force stays within the mean ± ' + S.ttsK + ' SD of the last ' + S.ttsR + ' s of stance (' + fx(ref.m, 0) + ' ± ' + fx(S.ttsK * ref.sd, 0) + ' N) from here to the end.';
+  } else if (S.ttsM === 'seq') {
+    let m = 0; for (let i = s; i <= e; i++) m += x[i]; m /= n; let v = 0; for (let i = s; i <= e; i++) v += (x[i] - m) ** 2; const sd = Math.sqrt(v / (n - 1));
+    const cm = new Float64Array(n); let c = 0; for (let i = s; i <= e; i++) { c += x[i]; cm[i - s] = c / (i - s + 1); }
+    band = null; i0 = stays((i) => Math.abs(cm[i - s] - m) <= S.ttsQ * sd, pk);
+    how = 'The running (sequential) average of the ' + nm + ' force from foot contact stays within ' + S.ttsQ + ' SD of the whole-stance mean (' + fx(m, 0) + ' ± ' + fx(S.ttsQ * sd, 1) + ' N) from here on.';
+  } else {
+    const y = [], T = []; for (let i = pk; i <= e; i++) { y.push(Math.abs(x[i] - ref.m)); T.push((i - pk) / (e - pk)); }
+    const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], b = [0, 0, 0, 0];
+    T.forEach((t, j) => { const p = [1, t, t * t, t * t * t]; for (let r = 0; r < 4; r++) { b[r] += p[r] * y[j]; for (let q = 0; q < 4; q++) M[r][q] += p[r] * p[q]; } });
+    for (let r = 0; r < 4; r++) { let mx = r; for (let q = r + 1; q < 4; q++) if (Math.abs(M[q][r]) > Math.abs(M[mx][r])) mx = q; [M[r], M[mx]] = [M[mx], M[r]]; [b[r], b[mx]] = [b[mx], b[r]]; for (let q = r + 1; q < 4; q++) { const f = M[q][r] / M[r][r]; for (let k = r; k < 4; k++) M[q][k] -= f * M[r][k]; b[q] -= f * b[r]; } }
+    const co = [0, 0, 0, 0]; for (let r = 3; r >= 0; r--) { let v = b[r]; for (let k = r + 1; k < 4; k++) v -= M[r][k] * co[k]; co[r] = v / M[r][r]; }
+    let thr = 0; for (let i = e - R + 1; i <= e; i++) thr += Math.abs(x[i] - ref.m); thr /= R;
+    const fit = (t) => co[0] + co[1] * t + co[2] * t * t + co[3] * t * t * t;
+    const j = T.findIndex((t) => fit(t) <= thr); i0 = j < 0 ? e + 1 : pk + j;
+    how = 'A third-order polynomial fitted to the rectified ' + nm + ' force (its distance from the final quiet-stance mean) first drops to the average distance during the last ' + S.ttsR + ' s (' + fx(thr, 1) + ' N).';
+  }
+  if (i0 > e - R) return { ms: NaN, why: 'The ' + nm + ' force did not settle before the final ' + S.ttsR + ' s of the trial. Record longer, or check the rule in Settings.', band };
+  return { ms: (i0 - s) / fs * 1000, i: i0, how, band, nm };
+}
+export function ttsAll(P, fs) {
+  const o = { Fz: ttsOne(P, fs, 'Fz'), AP: ttsOne(P, fs, 'AP'), ML: ttsOne(P, fs, 'ML') };
+  let main = o.Fz;
+  if (A.set.ttsSig === 'all') { const ok = [o.Fz, o.AP, o.ML].filter((q) => Number.isFinite(q.ms)); main = ok.length === 3 ? ok.reduce((a, q) => (q.ms > a.ms ? q : a)) : { ms: NaN, why: [o.Fz, o.AP, o.ML].find((q) => !Number.isFinite(q.ms)).why }; }
+  return { o, main };
+}
+
 export function results(tr) {
   const P = tr.p, fs = tr.fs, dt = 1 / fs, bw = P.bw, s = P.s;
   const useBall = A.set.win === 'ball' && P.b != null;
@@ -240,6 +297,10 @@ export function results(tr) {
     r.pkMLp = mx; r.pkMLn = -mn;
     H.pkMLp = 'Largest side-to-side force (' + P.mlKey + ') towards ' + P.mlName + '.'; H.pkMLn = 'Largest side-to-side force the other way, given as a positive number.';
   }
+  const TS = ttsAll(P, fs); r.tts = TS.main.ms; r.ttsV = TS.o.Fz.ms; r.ttsAP = TS.o.AP.ms; r.ttsML = TS.o.ML.ms; r.ttsI = TS.main.i;
+  const tn = 'Rule: ' + TTSN[A.set.ttsM] + '. ';
+  H.tts = tn + (Number.isFinite(r.tts) ? (A.set.ttsSig === 'all' ? 'The longest of the vertical, front–back and side-to-side times (the ' + TS.main.nm + ' force was last to settle). ' : '') + TS.main.how : TS.main.why);
+  H.ttsV = tn + (TS.o.Fz.how || TS.o.Fz.why); H.ttsAP = tn + (TS.o.AP.how || TS.o.AP.why); H.ttsML = tn + (TS.o.ML.how || TS.o.ML.why);
   const a = Math.max(s, P.cs), z = Math.min(e, P.ce);
   if (P.cs >= 0 && z - a > 5) {
     let amn = 1e9, amx = -1e9, mmn = 1e9, mmx = -1e9, pl = 0, pa = 0, pm = 0, tz = 0, sa = 0, sm = 0, pv = 0;

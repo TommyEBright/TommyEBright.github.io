@@ -1,8 +1,8 @@
 // Page shell: files, session, the main graph, Setup, Points, Results, Compare, Export, Centre of pressure, dialogs.
-import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.3.3';
-import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.3.3';
-import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.3.3';
-import { renderFigure, openFigure } from './figure.js?v=1.3.3';
+import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.4.0';
+import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.4.0';
+import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.4.0';
+import { renderFigure, openFigure } from './figure.js?v=1.4.0';
 
 const UI = FONTS['System UI'];
 A.set = loadSettings();
@@ -119,7 +119,9 @@ function drawMain() {
     g.rect(ax.sx(0), Y, ax.sx((P.e - P.s) / fs * 1000) - ax.sx(0), Hh, { fill: 'rgba(29,78,216,.06)' });
     if (P.cs >= 0) g.rect(ax.sx((P.cs - P.s) / fs * 1000), Y + Hh - 4, ax.sx((P.ce - P.s) / fs * 1000) - ax.sx((P.cs - P.s) / fs * 1000), 4, { fill: '#0f766e', alpha: 0.5 });
     if (P.b != null) { const bx = ax.sx((P.b - P.s) / fs * 1000); g.path([bx, Y, bx, Y + Hh], { stroke: '#111827', lw: 1.5, dash: [5, 4] }); }
+    if (tI != null) { const sx = ax.sx((tI - P.s) / fs * 1000); g.path([sx, Y, sx, Y + Hh], { stroke: '#16a34a', lw: 2, dash: [6, 4] }); }
   };
+  const tI = (() => { const r = results(t); return Number.isFinite(r.tts) ? r.ttsI : null; })();
   const boxes = [];
   groups.forEach((gr, i) => {
     const Y = 10 + i * (ph + gap), last = i === groups.length - 1;
@@ -129,6 +131,7 @@ function drawMain() {
     boxes.push({ Y, h: ph, ax });
   });
   if (P.b != null) g.text('Key event', boxes[0].ax.sx((P.b - P.s) / fs * 1000) + 4, 14, { size: 11, base: 'top', fill: '#111827', bold: true });
+  if (tI != null) g.text('Stable', boxes[0].ax.sx((tI - P.s) / fs * 1000) + 4, 28, { size: 11, base: 'top', fill: '#16a34a', bold: true });
   frame = { c, ax1: boxes[0].ax, boxes, v, L, R };
   overlay();
   drawCopBox();
@@ -202,9 +205,9 @@ function drawCopBox() {
 
 function keyStats() {
   const t = cur(); if (!t) { $('keyStats').innerHTML = ''; $('warnBox').innerHTML = ''; return; }
-  const r = results(t), show = ['stance', 'pkFz', 'pkBrk', 'apEx', 'mlEx', 'spd'];
+  const r = results(t), land = t.p.s >= 2 && r.stance >= 1500, show = land ? ['stance', 'pkFz', 'lr', 'tts', 'spd', 'ell'] : ['stance', 'pkFz', 'pkBrk', 'apEx', 'mlEx', 'spd'];
   $('keyStats').innerHTML = show.map((k) => { const v = VARS.find((q) => q.k === k), val = valOf(v, r, t); return '<div class="stat' + (k === 'stance' ? ' hl' : '') + '"><span>' + v.l + '</span><strong>' + fx(val, v.u === 'F' && A.units === 'BW' ? 2 : v.u === 'ms' || v.u === 'F' ? 0 : 1) + '</strong> ' + unitOf(v) + '</div>'; }).join('');
-  $('warnBox').innerHTML = t.p.notes.map((n) => '<div class="warn"><p>' + esc(n) + '</p></div>').join('');
+  $('warnBox').innerHTML = t.p.notes.concat(land && !Number.isFinite(r.tts) ? ['Time to stabilisation: ' + r.how.tts] : []).map((n) => '<div class="warn"><p>' + esc(n) + '</p></div>').join('');
   $('phaseKey').innerHTML = '<span><i style="background:rgba(29,78,216,.18)"></i>Stance</span><span><i style="background:#0f766e;opacity:.6"></i>COP valid</span>' + (t.p.b != null ? '<span><i style="background:#111827;height:2px"></i>Key event</span>' : '');
 }
 
@@ -435,13 +438,19 @@ A.fn.refreshAll = refreshAll;
 let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cur()) drawMain(); if (tab === 'compare') drawCmp(); if (tab === 'cop') renderCop(); }, 120); });
 
 // ---------- settings dialog ----------
-const dlg = $('setDlg'), SK = ['ffc', 'cfc', 'thr', 'cthr', 'orig'];
-function syncSet() { SK.forEach((k) => { $('s_' + k).value = A.set[k]; }); }
+const dlg = $('setDlg'), SK = ['ffc', 'cfc', 'thr', 'cthr', 'orig', 'ttsM', 'ttsSig', 'ttsP', 'ttsK', 'ttsQ', 'ttsR'], TXT = ['orig', 'ttsM', 'ttsSig'];
+const TTSH = {
+  bw: 'Stable once the force stays within body weight &plusmn; this % (vertical), or within zero &plusmn; this % of body weight (front&ndash;back and side-to-side), for the rest of the trial. The simplest rule; 5% is common.',
+  sd: 'Stable once the force stays within the mean &plusmn; this many SDs of the quiet single-leg stance at the end of the trial. It adapts to each person&rsquo;s own steadiness.',
+  seq: 'Stable once the running average of the force (from foot contact) stays within this many SDs of the mean of the whole trial; 0.25 SD is the original value. Longer recordings give longer times, so keep the recording length the same.',
+  poly: 'A smooth curve (third-order polynomial) is fitted to how far the force is from its quiet-stance level; stable is where the curve drops to the normal quiet-stance wobble. Less affected by one late wobble than the band rules.' };
+function ttsUI() { document.querySelectorAll('[data-tts]').forEach((el) => el.classList.toggle('hide', !el.dataset.tts.split(' ').includes(A.set.ttsM))); $('ttsHelp').innerHTML = TTSH[A.set.ttsM]; }
+function syncSet() { SK.forEach((k) => { $('s_' + k).value = A.set[k]; }); ttsUI(); }
 $('setBtn').addEventListener('click', () => { syncSet(); dlg.showModal(); });
 $('setOpen2').addEventListener('click', () => { syncSet(); dlg.showModal(); });
 $('setClose').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-SK.forEach((k) => $('s_' + k).addEventListener('change', function () { A.set[k] = k === 'orig' ? this.value : (+this.value || defaultSettings()[k]); saveSettings(); refreshAll(); }));
+SK.forEach((k) => $('s_' + k).addEventListener('change', function () { A.set[k] = TXT.includes(k) ? this.value : (+this.value || defaultSettings()[k]); saveSettings(); ttsUI(); refreshAll(); }));
 $('setReset').addEventListener('click', () => { const d = defaultSettings(); SK.forEach((k) => { A.set[k] = d[k]; }); saveSettings(); syncSet(); refreshAll(); status('Recommended settings restored.'); });
 
 // ---------- citation ----------
@@ -477,7 +486,7 @@ refreshAll();
   const intro = '<p>Force and centre of pressure (COP) go together. The plate measures the force the ground puts on the foot (three directions, plus a twist) and <strong>where</strong> that force acts: the COP. Force tells you <em>how hard</em>; COP tells you <em>where under the foot</em> and how that changes. The same measures work for kicking, landing, cutting, single-leg balance or any task with one foot on the plate.</p>'
     + '<div class="tip"><p><strong>Which ones to report?</strong> Pick the few that answer your question, and use the same window for every trial.<br>'
     + '<strong>Balance or standing tasks:</strong> mean COP speed, path length, 95% ellipse area and the front–back and side-to-side SD (or excursion).<br>'
-    + '<strong>Landings and plants:</strong> peak vertical force, time to peak, loading rate, peak braking force and braking impulse.<br>'
+    + '<strong>Landings and plants:</strong> peak vertical force, time to peak, loading rate, peak braking force, braking impulse and, for single-leg landings held for a few seconds, time to stabilisation.<br>'
     + '<strong>Kicks, cuts and turns:</strong> front–back and side-to-side COP excursion, COP direction, COP at the moment that matters (e.g. ball contact), and peak free moment.</p></div>';
   let lg = '', h = intro;
   VARS.forEach((v) => {

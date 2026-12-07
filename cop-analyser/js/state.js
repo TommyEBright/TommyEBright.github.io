@@ -1,5 +1,5 @@
 // Shared state and small helpers.
-export const VERSION = '1.3.3';
+export const VERSION = '1.4.0';
 export const APP = 'COP Analysis';
 export const COL = { fz: '#1d4ed8', ap: '#dc2626', ml: '#7c3aed', cap: '#0f766e', cml: '#d97706', tz: '#475569', stance: 'rgba(29,78,216,.06)', ball: '#111827', ev: '#334155' };
 export const OKABE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999'];
@@ -40,7 +40,7 @@ export function kickColour(k, cb) {
 }
 
 export function defaultSettings() {
-  return { ffc: 50, cfc: 15, thr: 20, cthr: 20, orig: 'plant', win: 'stance', ap: 'auto', bwMode: 'header', mass: '', foot: 'unk', side: 'unk' };
+  return { ffc: 50, cfc: 15, thr: 20, cthr: 20, orig: 'plant', win: 'stance', ap: 'auto', bwMode: 'header', mass: '', foot: 'unk', side: 'unk', ttsM: 'bw', ttsP: 5, ttsK: 5, ttsQ: 0.25, ttsR: 1, ttsSig: 'Fz' };
 }
 export function loadSettings() {
   const d = defaultSettings();
