@@ -1,8 +1,8 @@
 // Page shell: files, session, the main graph, Setup, Points, Results, Compare, Export, Centre of pressure, dialogs.
-import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.4.1';
-import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.4.1';
-import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.4.1';
-import { renderFigure, openFigure } from './figure.js?v=1.4.1';
+import { A, $, esc, fx, status, cur, trialLabel, download, safe, kickColour, VERSION, loadSettings, saveSettings, defaultSettings } from './state.js?v=1.4.2';
+import { parseFile, guessLabels, process, results, VARS, unitOf, valOf, SIG, sigLabel, signal } from './analyse.js?v=1.4.2';
+import { canvasG, axes, range, padRange, line, band, FONTS } from './draw.js?v=1.4.2';
+import { renderFigure, openFigure } from './figure.js?v=1.4.2';
 
 const UI = FONTS['System UI'];
 A.set = loadSettings();
@@ -36,14 +36,15 @@ async function addFiles(list) {
 }
 $('file').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
 $('file2').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
-const DEMOS = { instep: ['demo-instep.txt', 'Instep'], laces: ['demo-laces.txt', 'Laces'], curler: ['demo-curler.txt', 'Curler'], outside: ['demo-outside-boot.txt', 'Outside boot'], steady: ['demo-landing-steady.txt', 'Steady landing', 'Simulated'], wobbly: ['demo-landing-wobbly.txt', 'Wobbly landing', 'Simulated'] };
+const DEMOS = { instep: ['demo-instep.txt', 'Instep'], laces: ['demo-laces.txt', 'Laces'], curler: ['demo-curler.txt', 'Curler'], outside: ['demo-outside-boot.txt', 'Outside boot'], steady: ['demo-landing-steady.txt', 'Steady landing', 'Simulated'], wobbly: ['demo-landing-wobbly.txt', 'Wobbly landing', 'Simulated'], eo: ['demo-balance-eyes-open.txt', 'Eyes open', 'Simulated'], ec: ['demo-balance-eyes-closed.txt', 'Eyes closed', 'Simulated'] };
 async function demo(k) {
-  const keys = k === 'all' ? ['instep', 'laces', 'curler', 'outside'] : k === 'landings' ? ['steady', 'wobbly'] : [k];
+  const keys = k === 'all' ? ['instep', 'laces', 'curler', 'outside'] : k === 'landings' ? ['steady', 'wobbly'] : k === 'balance' ? ['eo', 'ec'] : [k];
   status('Loading the demo&hellip;');
   try {
     let last = null;
     for (const kk of keys) { const [file, kick, who] = DEMOS[kk]; const have = A.trials.find((t) => t.name === file); if (have) { last = have; continue; } const r = await fetch('demo/' + file); if (!r.ok) throw new Error(r.status); last = addText(await r.text(), file, { athlete: who || 'Demo', kick, trial: '1' }) || last; }
     A.cur = A.trials.indexOf(last); A.view = null; A.cursor = -1; refreshAll();
+    if (keys[0] === 'eo' || keys[0] === 'ec') { status('Demo loaded: two <strong>simulated</strong> 20 s single-leg balance trials (80 kg, 1000 Hz), eyes open and eyes closed. Compare them on COP speed, path length and 95% ellipse area. They are modelled, not recorded: swap in your own trials for real results.'); return; }
     if (keys[0] === 'steady' || keys[0] === 'wobbly') { status('Demo loaded: two <strong>simulated</strong> single-leg drop landings from a 30 cm box (80 kg, 1000 Hz), one steady and one wobbly, for trying the time to stabilisation rules in Settings. They are modelled, not recorded: swap in your own landings for real results.'); return; }
     status('Demo loaded: one kick of each type by the same player, standing (support) foot on one Kistler plate at 1000 Hz. Each kick type is a condition. Ball contact was not filmed, so the whole stance is analysed.');
   } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }
@@ -206,7 +207,7 @@ function drawCopBox() {
 
 function keyStats() {
   const t = cur(); if (!t) { $('keyStats').innerHTML = ''; $('warnBox').innerHTML = ''; return; }
-  const r = results(t), land = t.p.s >= 2 && r.stance >= 1500, show = land ? ['stance', 'pkFz', 'lr', 'tts', 'spd', 'ell'] : ['stance', 'pkFz', 'pkBrk', 'apEx', 'mlEx', 'spd'];
+  const r = results(t), land = t.p.s >= 2 && r.stance >= 1500, show = land ? ['stance', 'pkFz', 'lr', 'tts', 'spd', 'ell'] : t.p.s < 2 && r.stance >= 5000 ? ['stance', 'spd', 'path', 'ell', 'apEx', 'mlEx'] : ['stance', 'pkFz', 'pkBrk', 'apEx', 'mlEx', 'spd'];
   $('keyStats').innerHTML = show.map((k) => { const v = VARS.find((q) => q.k === k), val = valOf(v, r, t); return '<div class="stat' + (k === 'stance' ? ' hl' : '') + '"><span>' + v.l + '</span><strong>' + fx(val, v.u === 'F' && A.units === 'BW' ? 2 : v.u === 'ms' || v.u === 'F' ? 0 : 1) + '</strong> ' + unitOf(v) + '</div>'; }).join('');
   $('warnBox').innerHTML = t.p.notes.concat(land && !Number.isFinite(r.tts) ? ['Time to stabilisation: ' + r.how.tts] : []).map((n) => '<div class="warn"><p>' + esc(n) + '</p></div>').join('');
   $('phaseKey').innerHTML = '<span><i style="background:rgba(29,78,216,.18)"></i>Stance</span><span><i style="background:#0f766e;opacity:.6"></i>COP valid</span>' + (t.p.b != null ? '<span><i style="background:#111827;height:2px"></i>Key event</span>' : '');
