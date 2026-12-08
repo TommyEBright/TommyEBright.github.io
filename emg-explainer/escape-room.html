@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockdown at the Neuro Lab</title>
+<meta name="description" content="A top-down escape room for Part 1, The Nervous System. Walk room to room, solve the puzzles and escape before the lockdown completes.">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<style>
+:root { --bg: #0b1020; --panel: #141b33; --line: #2a3558; --ink: #e2e8f0; --muted: #94a3b8; --accent: #facc15; --good: #22c55e; --bad: #ef4444; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: #93c5fd; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; justify-content: space-between; padding: .8rem 1.2rem; border-bottom: 1px solid var(--line); }
+header.top .brand { display: flex; align-items: center; gap: 1rem; }
+header.top img.mlogo { height: 34px; }
+header.top h1 { margin: 0; font-size: 1.25rem; letter-spacing: .02em; }
+header.top p { margin: 0; color: var(--muted); font-size: .9rem; }
+.jbtn { font: inherit; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--ink); border: 1px solid #475569; border-radius: 999px; padding: .35rem .9rem; background: transparent; cursor: pointer; }
+main { max-width: 1180px; margin: 0 auto; padding: 1rem; }
+.hud { display: grid; grid-template-columns: 1.3fr 1.2fr auto; gap: .6rem; margin-bottom: .6rem; }
+.hbox { background: var(--panel); border: 1px solid var(--line); border-radius: .7rem; padding: .5rem .8rem; }
+.hlabel { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.hval { font-weight: 800; font-size: 1.05rem; }
+.dots { display: flex; gap: .3rem; margin-top: .25rem; } .dots span { width: 1.6rem; height: .45rem; border-radius: 999px; background: #334155; } .dots span.done { background: var(--good); } .dots span.cur { background: var(--accent); }
+.note { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .2rem; font-weight: 800; font-size: 1.1rem; }
+.note span { background: #0b1020; border: 1px solid var(--line); border-radius: .45rem; padding: .05rem .5rem; min-width: 3.2rem; text-align: center; }
+.note span.got { border-color: var(--good); color: #bbf7d0; }
+.stats { display: flex; gap: 1rem; align-items: center; }
+.timer { font-variant-numeric: tabular-nums; font-size: 1.6rem; font-weight: 900; color: var(--accent); }
+.timer.low { color: var(--bad); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .45; } }
+.stage { position: relative; background: #000; border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; aspect-ratio: 16 / 10; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+.toast { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); max-width: 82%; background: rgba(11,16,32,.92); border: 1px solid var(--accent); border-radius: .7rem; padding: .55rem 1rem; text-align: center; pointer-events: none; transition: opacity .5s; }
+.toast b { display: block; color: var(--accent); font-size: 1.05rem; }
+.toast[hidden] { display: block; opacity: 0; }
+.pen { position: absolute; right: 1rem; top: 1rem; font-size: 1.6rem; font-weight: 900; color: var(--bad); pointer-events: none; opacity: 0; transition: opacity .3s, transform 1.2s; }
+.pen.show { opacity: 1; transform: translateY(-14px); }
+.help { color: var(--muted); font-size: .88rem; margin: .5rem 0 0; }
+kbd { border: 1px solid #475569; border-bottom-width: 2px; border-radius: .3rem; padding: 0 .3rem; font-size: .85em; background: #1e293b; color: var(--ink); }
+/* overlays */
+.overlay { position: fixed; inset: 0; background: rgba(3,6,15,.78); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 1rem; overflow-y: auto; z-index: 20; }
+.overlay[hidden] { display: none; }
+.mbox { background: #f8fafc; color: #0f172a; border-radius: 1rem; width: min(760px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow: hidden; }
+.mhead { display: flex; align-items: center; gap: .7rem; padding: .8rem 1.1rem; background: #0f172a; color: #fff; }
+.mhead .ic { font-size: 1.8rem; }
+.mhead h2 { margin: 0; font-size: 1.15rem; flex: 1; }
+.mhead .sym { font-weight: 900; color: var(--accent); font-size: 1.2rem; }
+.mbody { padding: 1rem 1.2rem 1.2rem; }
+.mbody .q { font-weight: 700; font-size: 1.05rem; margin: 0 0 .7rem; }
+.btn { font: inherit; font-weight: 700; border-radius: .6rem; border: 1px solid #0f172a; background: #0f172a; color: #fff; padding: .45rem 1rem; cursor: pointer; }
+.btn.ghost { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+.opts { display: grid; gap: .45rem; }
+.opts button { text-align: left; font: inherit; padding: .6rem .8rem; border-radius: .6rem; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+.opts button:hover { border-color: #0f172a; }
+.opts button.picked { border-color: #2563eb; background: #eff6ff; }
+table.pz { width: 100%; border-collapse: collapse; }
+table.pz td { padding: .35rem .3rem; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+table.pz td:first-child { font-weight: 600; width: 46%; }
+.seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: .55rem; overflow: hidden; }
+.seg button { font: inherit; font-size: .9rem; border: 0; background: #fff; padding: .35rem .7rem; cursor: pointer; }
+.seg button + button { border-left: 1px solid #cbd5e1; }
+.seg button.on { background: #0f172a; color: #fff; }
+select { font: inherit; width: 100%; padding: .4rem; border-radius: .5rem; border: 1px solid #cbd5e1; background: #fff; }
+.pool { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pool button { font: inherit; font-size: .92rem; text-align: left; padding: .45rem .7rem; border-radius: .55rem; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+.pool button:hover { border-color: #0f172a; }
+ol.seq { margin: .6rem 0 0; padding-left: 1.5rem; min-height: 1.5rem; } ol.seq li { padding: .3rem .5rem; margin: .25rem 0; background: #eef2ff; border-radius: .45rem; }
+ol.seq:empty::before { content: "Click the cards above in order"; color: #94a3b8; font-size: .9rem; }
+input.num { font: inherit; font-size: 1.2rem; width: 8rem; padding: .35rem .5rem; border-radius: .5rem; border: 1px solid #cbd5e1; }
+.fb { margin: .8rem 0 0; padding: .6rem .8rem; border-radius: .6rem; }
+.fb.bad { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+.fb.hint { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+.fb.good { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; }
+.digit { display: inline-block; font-size: 1.6rem; font-weight: 900; background: #0f172a; color: var(--accent); border-radius: .5rem; padding: .1rem .7rem; margin: .2rem 0; }
+.info p { margin: .4rem 0; } .info ul { margin: .3rem 0; padding-left: 1.2rem; }
+/* keypad */
+.kp { display: grid; grid-template-columns: repeat(3, 4.2rem); gap: .45rem; justify-content: center; margin-top: .8rem; }
+.kp button { font: inherit; font-size: 1.3rem; font-weight: 800; height: 3.4rem; border-radius: .6rem; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+.kp button:hover { border-color: #0f172a; }
+.slots { display: flex; justify-content: center; gap: .6rem; margin-top: .4rem; }
+.slots div { width: 3.6rem; text-align: center; }
+.slots .s { font-size: 1.3rem; font-weight: 900; color: #475569; }
+.slots .d { font-size: 1.8rem; font-weight: 900; height: 3.2rem; line-height: 3.2rem; border-radius: .6rem; background: #0f172a; color: var(--accent); }
+.shake { animation: shake .35s; } @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+/* title and end */
+.screen { background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; padding: 1.4rem 1.6rem; max-width: 860px; margin: 1rem auto; }
+.screen h2 { margin: .2rem 0 .6rem; font-size: 2rem; letter-spacing: .02em; }
+.screen .tag { color: var(--accent); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; }
+.screen .story p { margin: .6rem 0; }
+.screen .alert { color: #fca5a5; font-weight: 800; }
+.screen input[type=text] { font: inherit; padding: .45rem .7rem; border-radius: .55rem; border: 1px solid var(--line); background: #0b1020; color: var(--ink); width: min(320px, 100%); }
+.big { font: inherit; font-size: 1.1rem; font-weight: 900; letter-spacing: .05em; padding: .7rem 1.6rem; border-radius: .7rem; border: 0; background: var(--accent); color: #0f172a; cursor: pointer; }
+details.notes { margin-top: 1.2rem; border: 1px solid var(--line); border-radius: .7rem; padding: .5rem .9rem; }
+details.notes summary { cursor: pointer; font-weight: 700; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .5rem; margin: .8rem 0; }
+.rooms div { background: #0b1020; border: 1px solid var(--line); border-radius: .6rem; padding: .5rem .7rem; font-size: .9rem; }
+.rooms b { display: block; }
+.estats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; margin: 1rem 0; }
+.estats div { background: #0b1020; border: 1px solid var(--line); border-radius: .7rem; padding: .6rem; text-align: center; }
+.estats b { display: block; font-size: 1.5rem; color: var(--accent); }
+.debrief details { border-top: 1px solid var(--line); padding: .45rem 0; }
+.debrief summary { cursor: pointer; font-weight: 700; }
+.debrief ul { margin: .3rem 0; padding-left: 1.2rem; }
+footer { color: var(--muted); font-size: .85rem; text-align: center; padding: 1rem; }
+@media (max-width: 760px) { .hud { grid-template-columns: 1fr 1fr; } .hud .hbox:last-child { grid-column: span 2; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1>Lockdown at the Neuro Lab</h1>
+    <p>An escape room for Part 1, The Nervous System</p>
+  </div></div>
+  <nav><a class="jbtn" href="nervous-system.html">Back to Part 1</a></nav>
+</header>
+
+<main>
+  <section class="screen" id="title">
+    <div class="tag">Incoming message from CORTEX security</div>
+    <h2>Lockdown at the Neuro Lab</h2>
+    <div class="story">
+      <p>It is late at the Marjon Neuro Lab. You stayed behind to finish your EMG write-up, and the building&rsquo;s security system, <strong>CORTEX</strong>, has started a full lockdown.</p>
+      <p>Every door is sealed with a keypad. CORTEX will only open a door for someone who understands the nervous system. Inspect the objects in each room, solve the puzzles to reveal the code digits, then unlock the door and move on.</p>
+      <p><span class="alert">Seven rooms. Thirty minutes. Every wrong answer costs you 30 seconds.</span></p>
+    </div>
+    <div class="rooms">
+      <div><b>1. The Map Room</b>Organisation and functions</div>
+      <div><b>2. The Brain Room</b>Brain and spinal cord</div>
+      <div><b>3. The Neuron Lab</b>Parts of a neuron</div>
+      <div><b>4. The Voltage Vault</b>Action potentials and speed</div>
+      <div><b>5. The Synapse Bridge</b>Crossing the synapse</div>
+      <div><b>6. The Reflex Gym</b>Spindles, GTOs and reflexes</div>
+      <div><b>7. The Control Room</b>Autonomic and training</div>
+    </div>
+    <p><label for="team"><strong>Team name</strong> (optional)</label><br><input type="text" id="team" maxlength="30" placeholder="e.g. The Myelin Sheaths"></p>
+    <p class="help" style="color:#cbd5e1">Move with the <kbd>arrow keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or click (tap) where you want to go. Walk into an object, press <kbd>E</kbd> or <kbd>Space</kbd> beside it, or click it to inspect it. You have three hints for the whole game.</p>
+    <p style="margin-top:1rem"><button class="big" id="start">Begin the escape</button></p>
+    <details class="notes"><summary>Lecturer notes: running this in a session</summary>
+      <p>Use it after Part 1 as a team challenge. Put students in teams of three or four with one laptop each, and give them 30 minutes. Each team writes the code digits down as they find them.</p>
+      <p>The door codes are randomised every game, so teams cannot share codes, only understanding. Wrong answers cost 30 seconds and the puzzles tell students how many items they have right, so they can correct themselves.</p>
+      <p>The finishing screen shows the team name, time, mistakes and hints used, so teams can call out their results for a leaderboard. Finish by going through the debrief on the end screen, which lists the key points from each room. A team that runs out of time can keep playing untimed.</p>
+      <p>There are 24 puzzles across seven rooms, covering every step of Part 1.</p>
+    </details>
+  </section>
+
+  <section id="game" hidden>
+    <div class="hud">
+      <div class="hbox"><div class="hlabel">Room</div><div class="hval" id="hRoom"></div><div class="dots" id="hDots"></div></div>
+      <div class="hbox"><div class="hlabel">Code digits found in this room</div><div class="note" id="hNote"></div></div>
+      <div class="hbox stats">
+        <div><div class="hlabel">Lockdown</div><div class="timer" id="hTime">30:00</div></div>
+        <div><div class="hlabel">Hints</div><div class="hval" id="hHints">3</div></div>
+        <div><div class="hlabel">Mistakes</div><div class="hval" id="hMis">0</div></div>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="Top-down view of the current room"></canvas>
+      <div class="toast" id="toast" hidden></div>
+      <div class="pen" id="pen">&minus;30 s</div>
+    </div>
+    <p class="help">Move: <kbd>arrow keys</kbd> or <kbd>WASD</kbd>, or click where you want to go. Inspect: walk into an object, press <kbd>E</kbd>, or click it. Glowing objects still hide a code digit. The keypad door is on the wall.</p>
+  </section>
+
+  <section class="screen" id="end" hidden></section>
+</main>
+
+<div class="overlay" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="mbox">
+    <div class="mhead"><span class="ic" id="mIcon"></span><h2 id="mTitle"></h2><span class="sym" id="mSym"></span><button class="btn ghost" id="mClose" type="button">Close</button></div>
+    <div class="mbody" id="mBody"></div>
+  </div>
+</div>
+
+<footer>Part of Signal to Activation. Built by Dr Tommy Bright, Plymouth Marjon University. Content from <a href="nervous-system.html">Part 1, The Nervous System</a>.</footer>
+
+<script>
+'use strict';
+// Lockdown at the Neuro Lab: a top-down escape room for Part 1 (The Nervous System).
+// Each room is a 16 x 10 tile map. Map key:
+//   #  wall          .  floor        S  start          x  bench or desk (solid)   p  plant (solid)
+//   w  synaptic cleft (solid)       =  bridge (floor)  <  door back   >  keypad door forward   X  final exit
+//   a b c d  puzzle objects         i  information poster (no digit)
+// To edit a puzzle, change its text in ROOMS below. Puzzle types: mc, sort, match, order, num.
+const TS = 50, VW = 800, VH = 500, LIMIT = 30 * 60, PENALTY = 30;
+const SYM = { a: '▲', b: '●', c: '■', d: '◆' };
+const $ = (id) => document.getElementById(id);
+const ROOMS = [
+  {
+    name: 'The Map Room', floor: ['#e0e7ff', '#d5dcfb'], desk: '#a5b4fc', intro: 'Organisation and functions. Find three digits, then use the keypad door on the right.',
+    map: ['################', '#..............#', '#..a...xx...b..#', '#......xx......#', '#..............>', '#..............#', '#.i.........c..#', '#..............#', '#S......p......#', '################'],
+    obj: {
+      a: { n: 'Whiteboard', ic: '📋', p: { t: 'sort', q: 'Someone has started sorting these. Put each one in the central (CNS) or peripheral (PNS) nervous system.', cats: ['CNS', 'PNS'], items: [['Brain', 0], ['Sciatic nerve', 1], ['Spinal cord', 0], ['Sensory neuron from the skin', 1], ['Cerebellum', 0], ['Motor nerve to the quadriceps', 1]], why: 'The CNS is only the brain and spinal cord (the cerebellum is part of the brain). Every nerve outside them belongs to the PNS.', hint: 'The CNS is just two things: the brain and the spinal cord.' } },
+      b: { n: 'Computer', ic: '💻', p: { t: 'mc', q: 'CORTEX asks: a signal travels from a stretch receptor in the hamstring to the spinal cord. Which kind of pathway is this?', o: ['Afferent (sensory)', 'Efferent (motor)', 'Autonomic'], a: 0, why: 'It is arriving at the CNS from a receptor, so it is afferent. Afferent arrives, efferent exits.', hint: 'Afferent Arrives, Efferent Exits.' } },
+      c: { n: 'Filing cabinet', ic: '🗄️', p: { t: 'match', q: 'A file on a cricketer ducking a bouncer. Match each event to the function of the nervous system.', pairs: [['The eyes detect the ball', 'Sensory input'], ['The brain judges the line and decides to duck', 'Integration'], ['Neck and trunk muscles move the head away', 'Motor output']], why: 'Sense (input), decide (integration), respond (output). Reaction time includes all three, so it is never zero.', hint: 'Sense, decide, respond.' } },
+      i: { n: 'Poster', ic: '🖼️', info: '<p><strong>Three jobs of the nervous system</strong></p><ul><li>Sensory input: receptors detect a change</li><li>Integration: the brain and spinal cord decide</li><li>Motor output: muscles or glands respond</li></ul><p><strong>CNS</strong> = brain + spinal cord. <strong>PNS</strong> = every nerve outside them.</p>' }
+    },
+    take: ['The nervous system senses (input), decides (integration) and responds (output).', 'CNS = brain and spinal cord. PNS = all nerves outside them.', 'Afferent (sensory) arrives at the CNS. Efferent (motor) exits it.']
+  },
+  {
+    name: 'The Brain Room', floor: ['#fce7f3', '#f9daeb'], desk: '#f9a8d4', intro: 'Brain and spinal cord. Which part does which job?',
+    map: ['################', '#..............#', '#.xx..a....b...#', '#..............#', '<..............#', '#.....xxxx.....#', '#..i.......c...>', '#..............#', '#p............p#', '################'],
+    obj: {
+      a: { n: 'Brain model', ic: '🧠', p: { t: 'match', q: 'The labels have fallen off the brain model. Match each region to its main job.', pairs: [['Frontal lobe', 'Plans and starts voluntary movement'], ['Parietal lobe', 'Touch and body position'], ['Temporal lobe', 'Hearing'], ['Occipital lobe', 'Vision'], ['Cerebellum', 'Coordination, balance and timing'], ['Brain stem', 'Heart rate and breathing']], why: 'The motor cortex is in the frontal lobe and the sensory cortex in the parietal lobe. The cerebellum fine-tunes movement and the brain stem (medulla) runs heart rate and breathing.', hint: 'The cerebellum is the coordinator. The brain stem keeps you alive automatically.' } },
+      b: { n: 'Spinal cord model', ic: '🦴', p: { t: 'mc', q: 'On the spinal cord model, sensory signals from the leg enter the cord through the…', o: ['Dorsal root (at the back)', 'Ventral root (at the front)', 'Grey matter at the front'], a: 0, why: 'Sensory in at the back (dorsal root), motor out at the front (ventral root).', hint: 'Think of a dolphin&rsquo;s dorsal fin: it is on the back.' } },
+      c: { n: 'Patient file', ic: '📁', p: { t: 'mc', q: 'A spinal cord is cut across. Which description is correct?', o: ['Grey matter (cell bodies) forms an H in the middle, with white matter (axons) around it', 'White matter forms an H in the middle, with grey matter around it', 'It is all grey matter'], a: 0, why: 'In the brain the grey matter is on the outside (the cortex), but in the spinal cord it is the H-shaped core. White matter looks white because of fatty myelin.', hint: 'In the spinal cord it is the opposite of the brain.' } },
+      i: { n: 'Anatomy chart', ic: '🗺️', info: '<p>The <strong>motor cortex</strong> is a strip at the back of the frontal lobe. The <strong>sensory cortex</strong> sits just behind it in the parietal lobe.</p><p>The <strong>cerebellum</strong> compares what you meant to do with what happened, and corrects it. That is why skills get smoother with practice.</p>' }
+    },
+    take: ['Frontal lobe (motor cortex) starts movement; parietal lobe (sensory cortex) feels touch and body position.', 'The cerebellum coordinates balance and timing; the brain stem controls heart rate and breathing.', 'Spinal cord: grey matter is the H in the middle; sensory in at the dorsal root, motor out at the ventral root.']
+  },
+  {
+    name: 'The Neuron Lab', floor: ['#fef3c7', '#fcebb6'], desk: '#fcd34d', intro: 'Parts of a neuron. Follow the signal through one cell.',
+    map: ['################', '#.....xx.......#', '#..a..xx...b...#', '#..............#', '#..............#', '#.......xx.....#', '<...i...xx..c..>', '#..............#', '#..............#', '################'],
+    obj: {
+      a: { n: 'Microscope', ic: '🔬', p: { t: 'match', q: 'Under the microscope is a neuron. Match each part to its job.', pairs: [['Dendrites', 'Receive signals from other neurons'], ['Cell body', 'Adds up all the inputs'], ['Axon hillock', 'Where the action potential starts'], ['Myelin sheath', 'Fatty insulation that speeds the signal'], ['Nodes of Ranvier', 'Gaps where the signal jumps'], ['Axon terminals', 'Release neurotransmitter']], why: 'Dendrites receive, the cell body adds up, the hillock decides, the axon carries (jumping node to node through the myelin) and the terminals pass it on.', hint: 'The hillock is where the cell body meets the axon: the decision point.' } },
+      b: { n: 'Lab bench', ic: '🧪', p: { t: 'order', q: 'Put the route of a signal through one neuron in order.', items: ['Dendrites', 'Cell body', 'Axon hillock', 'Axon, jumping node to node', 'Axon terminals'], why: 'In at the dendrites, summed in the cell body, triggered at the hillock, carried along the axon, out at the terminals.', hint: 'Start where signals arrive. Finish where the neuron passes the message on.' } },
+      c: { n: 'Specimen jar', ic: '🧫', p: { t: 'mc', q: 'The jar is labelled &ldquo;sciatic nerve&rdquo;. What is the difference between a nerve and a neuron?', o: ['A neuron is one cell; a nerve is a bundle of axons from many neurons', 'They are the same thing', 'A nerve is one very long neuron'], a: 0, why: 'A neuron is a single cell. A nerve is like a cable holding the axons of many neurons together.', hint: 'Think of a cable full of wires.' } },
+      i: { n: 'Poster', ic: '📜', info: '<p><strong>Three types of neuron</strong></p><ul><li><strong>Sensory</strong>: carry signals in from receptors</li><li><strong>Motor</strong>: carry commands out to muscles</li><li><strong>Interneurons</strong>: link neurons inside the CNS</li></ul><p>Some motor neurons run from your spine to your toes, about a metre long.</p>' }
+    },
+    take: ['Dendrites receive, the cell body sums, the axon hillock triggers, the axon conducts and the terminals release transmitter.', 'Myelin insulates the axon; the signal jumps between the nodes of Ranvier.', 'A nerve is a bundle of axons from many neurons.']
+  },
+  {
+    name: 'The Voltage Vault', floor: ['#dbeafe', '#cfe2fc'], desk: '#93c5fd', intro: 'Action potentials and conduction speed. Four digits in this room.',
+    map: ['################', '#..a.....b.....#', '#..............#', '#.xxx......xxx.#', '#..............>', '<..............#', '#...c....d.....#', '#..............#', '#.i..........p.#', '################'],
+    obj: {
+      a: { n: 'Oscilloscope', ic: '📈', p: { t: 'order', q: 'The oscilloscope trace is scrambled. Put the stages of an action potential in order.', items: ['Resting at about −70 mV', 'A stimulus brings it up to threshold (−55 mV)', 'Na⁺ gates open and Na⁺ rushes in (depolarisation)', 'Na⁺ gates shut, K⁺ flows out (repolarisation)', 'A brief dip below rest (hyperpolarisation)', 'Settles back at −70 mV'], why: 'Rest, threshold, depolarisation (Na⁺ in), repolarisation (K⁺ out), hyperpolarisation, back to rest.', hint: 'Sodium in comes before potassium out.' } },
+      b: { n: 'Ion tank', ic: '⚗️', p: { t: 'match', q: 'Match each moment to what the ions are doing.', pairs: [['At rest', 'Na⁺ mostly outside, K⁺ mostly inside'], ['Depolarisation', 'Na⁺ gates open, Na⁺ flows in'], ['Repolarisation', 'K⁺ gates open, K⁺ flows out'], ['Sodium-potassium pump', 'Moves 3 Na⁺ out and 2 K⁺ in, all the time']], why: 'Repolarisation is K⁺ flowing out through gates. The pump does not cause repolarisation; it works slowly in the background to keep the gradients.', hint: 'The pump is the slow background worker, not the fast event.' } },
+      c: { n: 'Speed track', ic: '🏃', p: { t: 'num', q: 'A signal travels 0.8 m along an alpha motor neuron at 80 m/s. How many milliseconds does it take?', a: 10, tol: 0.01, unit: 'ms', why: 'time = distance ÷ speed = 0.8 ÷ 80 = 0.01 s, which is 10 ms.', hint: 'time = distance ÷ speed, then multiply seconds by 1000 to get milliseconds.' } },
+      d: { n: 'Generator', ic: '⚡', p: { t: 'mc', q: 'A stimulus only raises the voltage from −70 mV to −62 mV. What happens?', o: ['No action potential: it is below threshold', 'A small action potential', 'A full action potential, but slower'], a: 0, why: 'All-or-nothing: below threshold (−55 mV) nothing fires. A stronger stimulus gives more action potentials per second, not bigger ones.', hint: 'Where is threshold?' } },
+      i: { n: 'Poster', ic: '📜', info: '<p><strong>Faster signals</strong> travel in <strong>wider</strong> axons and in <strong>myelinated</strong> axons, where the signal jumps node to node (saltatory conduction).</p><p>Alpha motor neurons: about 100 m/s. Thin unmyelinated fibres: about 1 m/s.</p><p class="eq"><strong>time = distance ÷ speed</strong></p>' }
+    },
+    take: ['Rest −70 mV, threshold −55 mV, Na⁺ in (depolarisation), K⁺ out (repolarisation), dip, back to rest.', 'All-or-nothing: it fires fully or not at all.', 'Myelin and a wider axon make conduction faster; time = distance ÷ speed.']
+  },
+  {
+    name: 'The Synapse Bridge', floor: ['#dcfce7', '#cff7dc'], desk: '#86efac', intro: 'Crossing the synapse. Cross the bridge over the gap to reach the door.',
+    map: ['################', '#.a....ww......#', '#......ww...b..#', '#......ww......#', '<......==......#', '#......ww......#', '#..i...ww..c...>', '#......ww......#', '#p.....ww......#', '################'],
+    obj: {
+      a: { n: 'Control panel', ic: '🎛️', p: { t: 'order', q: 'Restart the bridge. Put the events at a synapse in order.', items: ['The action potential reaches the axon terminal', 'Calcium gates open and Ca²⁺ flows in', 'Vesicles fuse and release neurotransmitter', 'Neurotransmitter diffuses across the gap', 'It binds to receptors on the next neuron', 'Ion channels open on the next neuron'], why: 'Electrical, then chemical, then electrical again. Calcium is the trigger for release.', hint: 'Calcium comes before the vesicles.' } },
+      b: { n: 'Chemical shelf', ic: '🧴', p: { t: 'sort', q: 'Sort the shelf. Does each belong with an excitatory or an inhibitory synapse?', cats: ['Excitatory', 'Inhibitory'], items: [['Glutamate', 0], ['GABA', 1], ['Na⁺ flows in', 0], ['Cl⁻ flows in', 1], ['Moves the next neuron towards threshold', 0], ['Moves the next neuron further from threshold', 1]], why: 'Excitatory (glutamate): Na⁺ in, towards threshold. Inhibitory (GABA): Cl⁻ in, away from threshold. The next neuron adds them all up (summation).', hint: 'Positive ions in make it easier to fire. Negative ions in make it harder.' } },
+      c: { n: 'Coffee machine', ic: '☕', p: { t: 'mc', q: 'Caffeine blocks receptors for adenosine, which normally makes neurons less excitable. What is the likely effect?', o: ['Neurons fire more easily, so you feel more alert', 'Neurons stop firing', 'Myelin gets thicker'], a: 0, why: 'Blocking an inhibitory signal removes some of the brake, so neurons fire more easily. That is one reason athletes use caffeine.', hint: 'If you block a brake, what happens?' } },
+      i: { n: 'Notice', ic: '📜', info: '<p>Neurons do not touch. The neurotransmitter has to <strong>diffuse</strong> across the gap, so every synapse adds a small delay (about half a millisecond).</p><p>Where a motor neuron meets a muscle fibre (the neuromuscular junction) the transmitter is always <strong>acetylcholine</strong>. That is where Part 2 begins.</p>' }
+    },
+    take: ['Action potential arrives, Ca²⁺ flows in, vesicles release transmitter, it crosses the gap and binds to receptors.', 'Excitatory (glutamate, Na⁺ in) moves towards threshold; inhibitory (GABA, Cl⁻ in) moves away.', 'Each synapse adds a small delay because the transmitter has to diffuse.']
+  },
+  {
+    name: 'The Reflex Gym', floor: ['#ffedd5', '#fde3c4'], desk: '#fdba74', intro: 'Spindles, Golgi tendon organs and reflexes. Four digits in this room.',
+    map: ['################', '#..a......b....#', '#..............#', '#....xxxxxx....#', '<..............#', '#..............#', '#..c...p...d...#', '#..............>', '#.i............#', '################'],
+    obj: {
+      a: { n: 'Muscle model', ic: '🧶', p: { t: 'sort', q: 'Sort the cards. Do they describe the muscle spindle or the Golgi tendon organ (GTO)?', cats: ['Spindle', 'GTO'], items: [['Inside the muscle belly', 0], ['At the muscle-tendon junction', 1], ['Senses length and speed of stretch', 0], ['Senses tension', 1], ['Makes the stretched muscle contract', 0], ['Makes the muscle relax', 1]], why: 'Spindle = stretch sensor, triggers contraction (stretch reflex). GTO = tension sensor in the tendon, triggers relaxation.', hint: 'Spindle: stretch and contract. GTO: tension and relax.' } },
+      b: { n: 'Reflex hammer', ic: '🔨', p: { t: 'order', q: 'Put the five parts of a reflex arc in order.', items: ['Receptor detects the stimulus', 'Sensory neuron carries it in', 'Integration centre in the spinal cord', 'Motor neuron carries the response out', 'Effector (the muscle) responds'], why: 'Receptor, sensory neuron, spinal cord, motor neuron, muscle. The brain is told afterwards.', hint: 'In, through the cord, then out.' } },
+      c: { n: 'Stretching mat', ic: '🧘', p: { t: 'mc', q: 'Why are slow, held stretches used in a cool-down rather than fast, bouncing ones?', o: ['Fast stretches make the spindles fire hard and trigger the stretch reflex, so the muscle contracts', 'Slow stretches switch on the stretch reflex more', 'Fast stretches switch off the Golgi tendon organs'], a: 0, why: 'Spindles respond most to fast stretch. A slow stretch keeps their firing low, so the muscle stays relaxed and can lengthen.', hint: 'What does the spindle respond to most?' } },
+      d: { n: 'Knee model', ic: '🦵', p: { t: 'mc', q: 'Why is the knee jerk faster than pulling your foot off a stud?', o: ['It has only one synapse (monosynaptic)', 'It goes through the brain', 'It uses thinner neurons'], a: 0, why: 'Each synapse adds a small delay. The knee jerk has one; the withdrawal reflex passes through interneurons (polysynaptic).', hint: 'Count the synapses.' } },
+      i: { n: 'Poster', ic: '📜', info: '<p><strong>Reciprocal inhibition</strong>: when the quadriceps contract in the knee jerk, the hamstrings are told to relax.</p><p><strong>Crossed extensor</strong>: when one foot lifts off a stud, the other leg straightens to take your weight.</p><p><strong>PNF stretching</strong> uses the GTO: stretch, push isometrically, relax, stretch further.</p>' }
+    },
+    take: ['Spindles sense stretch and trigger contraction; GTOs sense tension and trigger relaxation.', 'Reflex arc: receptor, sensory neuron, spinal cord, motor neuron, muscle.', 'Monosynaptic reflexes (knee jerk) are faster than polysynaptic ones (withdrawal).']
+  },
+  {
+    name: 'The Control Room', floor: ['#fee2e2', '#fcd6d6'], desk: '#fca5a5', intro: 'Autonomic control and training. Restore power to all three consoles, then use the EXIT.',
+    map: ['################', '#..a....b....c.#', '#..............#', '#..............#', '#.....xxxx.....X', '<.....xxxx.....#', '#..............#', '#.i............#', '#p............p#', '################'],
+    obj: {
+      a: { n: 'Heart monitor', ic: '❤️', p: { t: 'sort', q: 'Sort the readings. Is each one caused mainly by the sympathetic or the parasympathetic branch?', cats: ['Sympathetic', 'Parasympathetic'], items: [['Heart rate rises on the start line', 0], ['Airways widen', 0], ['Digestion slows', 0], ['Heart rate falls after the race', 1], ['More blood to the gut', 1], ['Pupils narrow', 1]], why: 'Sympathetic = fight or flight. Parasympathetic = rest and digest (mainly the vagus nerve). Both are always active; the balance shifts.', hint: 'Fight or flight versus rest and digest.' } },
+      b: { n: 'Training log', ic: '📒', p: { t: 'mc', q: 'A novice&rsquo;s squat goes up 20% in four weeks, but their thigh measurement has not changed. What is the most likely main reason?', o: ['Nervous system adaptations', 'Much bigger muscles', 'Stronger bones'], a: 0, why: 'Muscle growth takes weeks to show. Early gains come mainly from the nervous system using the muscle better (Moritani and deVries, 1979; Sale, 1988).', hint: 'The muscle has not grown yet.' } },
+      c: { n: 'Whiteboard', ic: '📋', p: { t: 'match', q: 'Match each change to the name of the neural adaptation.', pairs: [['More motor units used', 'Recruitment'], ['Motor units fire faster', 'Rate coding'], ['Motor units fire more together', 'Synchronisation'], ['The opposite muscle relaxes more', 'Less co-activation']], why: 'Recruiting more motor units, firing them faster and more together, and less resistance from the opposite muscle all raise strength without bigger muscles.', hint: 'Rate is about speed of firing.' } },
+      i: { n: 'Poster', ic: '📜', info: '<p><strong>How do we know?</strong> Every time a motor unit fires, its muscle fibres make a tiny electrical signal that a sensor on the skin can pick up: <strong>electromyography (EMG)</strong>.</p><p>Part 2 shows where that signal comes from.</p>' }
+    },
+    exit: { t: 'order', q: 'Final lock. CORTEX asks you to follow one signal from the starting gun to the first push out of the blocks.', items: ['Receptors in the ear detect the gun', 'A sensory neuron carries the signal to the brain', 'The brain recognises the gun and decides to go', 'The motor cortex sends the command down the spinal cord', 'An alpha motor neuron fires; the impulse jumps node to node', 'Neurotransmitter crosses the gap at the muscle', 'The muscle fibres contract and the sprinter drives out'], why: 'Input (1 to 2), integration (3), output (4 to 7). You have followed one signal through the whole nervous system.', hint: 'Input, then integration, then output.' },
+    take: ['Sympathetic = fight or flight; parasympathetic = rest and digest. The balance shifts with exercise.', 'Early strength gains are mainly neural: recruitment, rate coding, synchronisation, less co-activation.', 'EMG lets us measure motor unit activity from the skin (Part 2).']
+  }
+];
+
+// ---------- state ----------
+const S = { room: 0, px: 1, py: 8, fx: 1, fy: 8, mt: 1, dir: [1, 0], solved: {}, digits: {}, order: [], open: [], seen: {}, hintSeen: {}, time: LIMIT, untimed: false, hints: 3, hintsUsed: 0, mistakes: 0, started: false, ended: false, modal: false, path: [], pend: null, team: '', elapsed: 0, fade: 0, now: 0 };
+const held = new Set();
+const keysOf = (R) => Object.keys(R.obj).filter((k) => R.obj[k].p);
+const tile = (x, y) => (y < 0 || y >= 10 || x < 0 || x >= 16 ? '#' : ROOMS[S.room].map[y][x]);
+const walk = (c) => c === '.' || c === 'S' || c === '=';
+const isAct = (c) => /[abcdi<>X]/.test(c);
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function find(ch) { const m = ROOMS[S.room].map; for (let y = 0; y < 10; y++) { const x = m[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; }
+
+function newGame() {
+  Object.assign(S, { room: 0, solved: {}, digits: {}, order: [], open: [], seen: {}, hintSeen: {}, time: LIMIT, untimed: false, timedOut: false, hints: 3, hintsUsed: 0, mistakes: 0, started: true, ended: false, modal: false, path: [], pend: null, elapsed: 0 });
+  ROOMS.forEach((R, r) => { const ks = keysOf(R); ks.forEach((k) => (S.digits[r + k] = 1 + Math.floor(Math.random() * 9))); S.order[r] = shuffle(ks); });
+  enter(0, 'start');
+}
+function enter(r, how) {
+  S.room = r; const p = how === 'start' ? find('S') : how === 'fwd' ? find('<') : find('>');
+  const x = how === 'start' ? p[0] : how === 'fwd' ? p[0] + 1 : p[0] - 1;
+  S.px = S.fx = x; S.py = S.fy = p[1]; S.mt = 1; S.path = []; S.pend = null; S.fade = 1; S.dir = how === 'back' ? [-1, 0] : [1, 0];
+  if (!S.seen[r]) { S.seen[r] = 1; toast('Room ' + (r + 1) + ' of 7: ' + ROOMS[r].name, ROOMS[r].intro); }
+  hud();
+}
+let toastT = null;
+function toast(h, s) { const t = $('toast'); t.innerHTML = '<b>' + h + '</b>' + (s || ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 5200); }
+
+// ---------- HUD ----------
+const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function hud() {
+  const R = ROOMS[S.room];
+  $('hRoom').textContent = (S.room + 1) + '. ' + R.name;
+  $('hDots').innerHTML = ROOMS.map((_, i) => '<span class="' + (i === S.room ? 'cur' : S.open[i] ? 'done' : '') + '"></span>').join('');
+  $('hNote').innerHTML = keysOf(R).map((k) => { const g = S.solved[S.room + k]; return '<span class="' + (g ? 'got' : '') + '">' + SYM[k] + ' ' + (g ? S.digits[S.room + k] : '?') + '</span>'; }).join('');
+  $('hHints').textContent = S.hints; $('hMis').textContent = S.mistakes;
+}
+function penalty() {
+  S.mistakes++; if (!S.untimed) S.time = Math.max(0, S.time - PENALTY);
+  const p = $('pen'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 1300);
+  hud();
+}
+
+// ---------- movement ----------
+function startMove(x, y) { S.fx = S.px; S.fy = S.py; S.px = x; S.py = y; S.mt = 0; }
+function tryStep(dx, dy) { S.dir = [dx, dy]; const nx = S.px + dx, ny = S.py + dy, c = tile(nx, ny); if (walk(c)) startMove(nx, ny); else if (isAct(c)) act(nx, ny); }
+function act(x, y) {
+  const c = tile(x, y), R = ROOMS[S.room]; held.clear();
+  if (R.obj[c]) openObj(c); else if (c === '>') openDoor(); else if (c === '<') enter(S.room - 1, 'back'); else if (c === 'X') openExit();
+}
+function bfs(goal) {
+  const key = (x, y) => x + ',' + y, prev = {}, q = [[S.px, S.py]]; prev[key(S.px, S.py)] = null;
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (goal(x, y)) { const path = []; let k = key(x, y); while (prev[k] !== null) { path.unshift(k.split(',').map(Number)); k = prev[k]; } return path; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k2 = key(nx, ny); if (k2 in prev || !walk(tile(nx, ny))) continue; prev[k2] = key(x, y); q.push([nx, ny]); }
+  }
+  return null;
+}
+function clickTile(tx, ty) {
+  if (S.modal || S.ended) return;
+  const c = tile(tx, ty);
+  if (walk(c)) { const p = bfs((x, y) => x === tx && y === ty); if (p) { S.path = p; S.pend = null; } }
+  else if (isAct(c)) { const p = bfs((x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1); if (p) { S.path = p; S.pend = [tx, ty]; } }
+}
+function nearby() {
+  const [dx, dy] = S.dir, cand = [[S.px + dx, S.py + dy], [S.px + 1, S.py], [S.px - 1, S.py], [S.px, S.py + 1], [S.px, S.py - 1]];
+  return cand.find(([x, y]) => isAct(tile(x, y))) || null;
+}
+function heldDir() { for (const k of [...held].reverse()) { const d = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] }[k]; if (d) return d; } return null; }
+
+// ---------- modal ----------
+function openModal(ic, title, sym, html) { S.modal = true; held.clear(); $('mIcon').textContent = ic; $('mTitle').textContent = title; $('mSym').textContent = sym || ''; $('mBody').innerHTML = html; $('modal').hidden = false; setTimeout(() => { const f = $('mBody').querySelector('button, input, select'); if (f) f.focus(); }, 30); }
+function closeModal() { $('modal').hidden = true; S.modal = false; hud(); }
+$('mClose').onclick = closeModal;
+$('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
+
+function openObj(k) {
+  const R = ROOMS[S.room], o = R.obj[k], id = S.room + k;
+  if (o.info) return openModal(o.ic, o.n, '', '<div class="info">' + o.info + '</div><div class="row"><button class="btn" type="button" onclick="closeModal()">Back to the room</button></div>');
+  if (S.solved[id]) return openModal(o.ic, o.n, SYM[k], '<div class="fb good"><strong>Already solved.</strong> ' + o.p.why + '</div><p>The display reads <span class="digit">' + SYM[k] + ' = ' + S.digits[id] + '</span></p><div class="row"><button class="btn" type="button" onclick="closeModal()">Back to the room</button></div>');
+  puzzle(o.ic, o.n, SYM[k], o.p, id, () => { S.solved[id] = 1; hud(); return '<p>A digit lights up: <span class="digit">' + SYM[k] + ' = ' + S.digits[id] + '</span><br>Write it down. You will need it for the door.</p>'; });
+}
+function hintBtn(id, p) {
+  return '<button class="btn ghost" type="button" id="hb"' + (S.hints <= 0 && !S.hintSeen[id] ? ' disabled' : '') + '>' + (S.hintSeen[id] ? 'Show the hint' : 'Use a hint (' + S.hints + ' left)') + '</button>';
+}
+function puzzle(ic, title, sym, p, id, onWin) {
+  let body = '<p class="q">' + p.q + '</p>', state = {};
+  if (p.t === 'mc') body += '<div class="opts">' + shuffle(p.o.map((t, i) => [t, i])).map(([t, i]) => '<button type="button" data-i="' + i + '">' + t + '</button>').join('') + '</div>';
+  if (p.t === 'sort') { state.pick = {}; body += '<table class="pz">' + shuffle(p.items.map((it, i) => [it, i])).map(([it, i]) => '<tr><td>' + it[0] + '</td><td><div class="seg" data-r="' + i + '">' + p.cats.map((c, j) => '<button type="button" data-c="' + j + '">' + c + '</button>').join('') + '</div></td></tr>').join('') + '</table>'; }
+  if (p.t === 'match') { const rights = shuffle(p.pairs.map((x) => x[1])); body += '<table class="pz">' + shuffle(p.pairs.map((x, i) => [x, i])).map(([x, i]) => '<tr><td>' + x[0] + '</td><td><select data-r="' + i + '"><option value="">Choose…</option>' + rights.map((r) => '<option>' + r + '</option>').join('') + '</select></td></tr>').join('') + '</table>'; }
+  if (p.t === 'order') { state.seq = []; state.pool = shuffle(p.items.map((_, i) => i)); body += '<div class="pool" id="pool"></div><ol class="seq" id="seq"></ol>'; }
+  if (p.t === 'num') body += '<p><input class="num" type="number" step="any" id="numIn" inputmode="decimal"> ' + (p.unit || '') + '</p>';
+  body += '<div class="row">' + (p.t === 'mc' ? '' : '<button class="btn" type="button" id="chk">Check</button>') + (p.t === 'order' ? '<button class="btn ghost" type="button" id="undo">Undo</button><button class="btn ghost" type="button" id="clr">Clear</button>' : '') + hintBtn(id, p) + '</div><div id="fbx"></div>';
+  openModal(ic, title, sym, body);
+  const B = $('mBody'), fb = (cls, h) => ($('fbx').innerHTML = '<div class="fb ' + cls + '">' + h + '</div>');
+  const win = () => { B.innerHTML = '<p class="q">' + p.q + '</p><div class="fb good"><strong>Correct.</strong> ' + p.why + '</div>' + onWin() + '<div class="row"><button class="btn" type="button" id="done">Back to the room</button></div>'; $('done').onclick = closeModal; $('done').focus(); };
+  const wrong = (h) => { penalty(); fb('bad', (h ? h + ' ' : '') + 'Not quite. CORTEX takes 30 seconds off the clock. Try again.'); const m = document.querySelector('.mbox'); m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); };
+  $('hb').onclick = () => { if (!S.hintSeen[id]) { if (S.hints <= 0) return; S.hints--; S.hintsUsed++; S.hintSeen[id] = 1; hud(); } $('hb').textContent = 'Show the hint'; fb('hint', '<strong>Hint.</strong> ' + p.hint); };
+  if (p.t === 'mc') B.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { if (+b.dataset.i === p.a) win(); else { b.classList.add('picked'); wrong(); } }));
+  if (p.t === 'sort') {
+    B.querySelectorAll('.seg').forEach((sg) => sg.querySelectorAll('button').forEach((b) => (b.onclick = () => { state.pick[sg.dataset.r] = +b.dataset.c; sg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); })));
+    $('chk').onclick = () => { const n = p.items.length, set = Object.keys(state.pick).length; if (set < n) return fb('hint', 'Sort all ' + n + ' items first (' + set + ' done).'); const ok = p.items.filter((it, i) => state.pick[i] === it[1]).length; ok === n ? win() : wrong(ok + ' of ' + n + ' are in the right place.'); };
+  }
+  if (p.t === 'match') $('chk').onclick = () => { const sel = [...B.querySelectorAll('select')], n = sel.length; if (sel.some((s) => !s.value)) return fb('hint', 'Choose a match for every row first.'); const ok = sel.filter((s) => s.value === p.pairs[+s.dataset.r][1]).length; ok === n ? win() : wrong(ok + ' of ' + n + ' matches are right.'); };
+  if (p.t === 'order') {
+    const draw = () => { $('pool').innerHTML = state.pool.filter((i) => !state.seq.includes(i)).map((i) => '<button type="button" data-o="' + i + '">' + p.items[i] + '</button>').join(''); $('seq').innerHTML = state.seq.map((i) => '<li>' + p.items[i] + '</li>').join(''); $('pool').querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { state.seq.push(+b.dataset.o); draw(); })); };
+    draw();
+    $('undo').onclick = () => { state.seq.pop(); draw(); }; $('clr').onclick = () => { state.seq = []; draw(); };
+    $('chk').onclick = () => { const n = p.items.length; if (state.seq.length < n) return fb('hint', 'Place all ' + n + ' cards first.'); let ok = 0; while (ok < n && state.seq[ok] === ok) ok++; ok === n ? win() : wrong(ok === 0 ? 'The very first card is not right yet.' : 'The first ' + (ok === 1 ? 'card is' : ok + ' cards are') + ' in the right order.'); };
+  }
+  if (p.t === 'num') { const go = () => { const v = parseFloat($('numIn').value); if (isNaN(v)) return fb('hint', 'Type a number first.'); Math.abs(v - p.a) <= (p.tol || 0) ? win() : wrong(); }; $('chk').onclick = go; $('numIn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; }
+}
+
+function openDoor() {
+  const r = S.room, R = ROOMS[r];
+  if (S.open[r]) return enter(r + 1, 'fwd');
+  const ord = S.order[r], found = ord.filter((k) => S.solved[r + k]).length;
+  let code = '';
+  const html = '<p class="q">The door is sealed. Enter the code in this order.</p><div class="slots">' + ord.map((k, i) => '<div><div class="s">' + SYM[k] + '</div><div class="d" id="sl' + i + '"></div></div>').join('') + '</div>'
+    + '<p style="text-align:center;margin:.6rem 0 0" class="small">You have found ' + found + ' of ' + ord.length + ' digits in this room.' + (found < ord.length ? ' Look for the glowing objects.' : '') + '</p>'
+    + '<div class="kp">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') + '<button type="button" id="kdel">Del</button><button type="button" data-n="0">0</button><button type="button" id="kok" style="background:#0f172a;color:#fff">Enter</button></div><div id="fbx"></div>';
+  openModal('🔐', 'Keypad door', '', html);
+  const show = () => ord.forEach((_, i) => ($('sl' + i).textContent = code[i] || ''));
+  const press = (n) => { if (code.length < ord.length) { code += n; show(); } };
+  const enterCode = () => {
+    if (code.length < ord.length) return;
+    if (code === ord.map((k) => S.digits[r + k]).join('')) { S.open[r] = true; hud(); $('mBody').innerHTML = '<div class="fb good"><strong>Access granted.</strong> The door to room ' + (r + 2) + ' slides open.</div><div class="row"><button class="btn" type="button" id="thru">Go through</button><button class="btn ghost" type="button" id="stay">Stay in this room</button></div>'; $('thru').onclick = () => { closeModal(); enter(r + 1, 'fwd'); }; $('stay').onclick = closeModal; $('thru').focus(); }
+    else { penalty(); code = ''; show(); $('fbx').innerHTML = '<div class="fb bad">Access denied. CORTEX takes 30 seconds off the clock.</div>'; const m = document.querySelector('.mbox'); m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
+  };
+  $('mBody').querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => press(b.dataset.n)));
+  $('kdel').onclick = () => { code = code.slice(0, -1); show(); }; $('kok').onclick = enterCode;
+  S.keypad = { press, del: () => { code = code.slice(0, -1); show(); }, enter: enterCode };
+}
+function openExit() {
+  const r = S.room, R = ROOMS[r], left = keysOf(R).filter((k) => !S.solved[r + k]).length;
+  if (left) return openModal('🚪', 'Exit', '', '<p class="q">The EXIT console is dark.</p><p>Restore power by solving the ' + left + ' glowing console' + (left > 1 ? 's' : '') + ' still left in this room. Then come back here.</p><div class="row"><button class="btn" type="button" onclick="closeModal()">Back to the room</button></div>');
+  puzzle('🚪', 'Exit', '', R.exit, 'exit', () => { setTimeout(() => { closeModal(); win(); }, 1800); return '<p><strong>The lock clicks open. Daylight floods in…</strong></p>'; });
+}
+
+// ---------- end ----------
+function rank() { const m = S.mistakes, h = S.hintsUsed; return m <= 2 && h <= 1 ? ['Gold', 'Neural network master'] : m <= 6 && h <= 2 ? ['Silver', 'Fast-twitch thinker'] : ['Bronze', 'Escaped, with some reflexes still to train']; }
+function debrief() { return '<div class="debrief"><h3>Debrief: the key points from each room</h3>' + ROOMS.map((R, i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + (i + 1) + '. ' + R.name + '</summary><ul>' + R.take.map((t) => '<li>' + t + '</li>').join('') + '</ul></details>').join('') + '</div>'; }
+function endScreen(title, tag, extra) {
+  S.ended = true; $('game').hidden = true; const e = $('end'); e.hidden = false;
+  const solved = Object.keys(S.solved).length, total = ROOMS.reduce((n, R) => n + keysOf(R).length, 0);
+  e.innerHTML = '<div class="tag">' + tag + '</div><h2>' + title + '</h2>' + (S.team ? '<p style="font-size:1.2rem"><strong>' + S.team.replace(/[<>&]/g, '') + '</strong></p>' : '') + extra
+    + '<div class="estats"><div><b>' + mmss(S.elapsed) + '</b>time taken</div><div><b>' + S.mistakes + '</b>mistakes</div><div><b>' + S.hintsUsed + '</b>hints used</div><div><b>' + solved + ' / ' + total + '</b>puzzles solved</div></div>'
+    + debrief() + '<p class="row" style="margin-top:1.2rem"><button class="big" type="button" id="again">Play again</button> <a class="jbtn" href="nervous-system.html">Back to Part 1</a> <a class="jbtn" href="origin.html">On to Part 2</a></p>';
+  $('again').onclick = () => { e.hidden = true; $('title').hidden = false; window.scrollTo(0, 0); };
+  window.scrollTo(0, 0);
+}
+function win() { const [m, t] = rank(); endScreen('You escaped!', 'Lockdown lifted', '<p style="font-size:1.15rem">Rank: <strong style="color:var(--accent)">' + m + '</strong>, ' + t + '. ' + (S.untimed ? '(Finished after the lockdown timer ran out.)' : 'You had <strong>' + mmss(S.time) + '</strong> to spare.') + '</p>'); }
+function timeUp() {
+  if (S.modal) closeModal();
+  S.modal = true;
+  openModal('⏰', 'Lockdown complete', '', '<p class="q">The timer has run out and CORTEX has sealed the building.</p><p>You reached room ' + (S.room + 1) + ' of 7. You can keep going without the timer to finish the rooms, or see the debrief now.</p><div class="row"><button class="btn" type="button" id="keep">Keep playing untimed</button><button class="btn ghost" type="button" id="stop">See the debrief</button></div>');
+  $('keep').onclick = () => { S.untimed = true; closeModal(); };
+  $('stop').onclick = () => { closeModal(); endScreen('Lockdown complete', 'Time ran out', '<p>You reached room ' + (S.room + 1) + ' of 7. Use the debrief below to see what each room was testing.</p>'); };
+}
+
+// ---------- drawing ----------
+const cv = $('cv');
+function view() { const W = cv.clientWidth, H = cv.clientHeight, s = Math.min(W / VW, H / VH); return { W, H, s, ox: (W - VW * s) / 2, oy: (H - VH * s) / 2 }; }
+function rr(x, X, Y, w, h, r, fill, stroke, lw) { x.beginPath(); x.roundRect(X, Y, w, h, r); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw || 1.5; x.stroke(); } }
+function txt(x, s, X, Y, size, col, w, al) { x.font = (w || 600) + ' ' + size + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; x.fillStyle = col; x.textAlign = al || 'center'; x.textBaseline = 'middle'; x.fillText(s, X, Y); }
+function emoji(x, e, X, Y, size) { x.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, X, Y + 1); }
+function draw(x) {
+  const R = ROOMS[S.room], t = S.now;
+  for (let y = 0; y < 10; y++) for (let X = 0; X < 16; X++) {
+    const c = R.map[y][X], px = X * TS, py = y * TS;
+    if (c === '#' || c === '<' || c === '>' || c === 'X') { x.fillStyle = '#1e293b'; x.fillRect(px, py, TS, TS); x.fillStyle = '#334155'; x.fillRect(px, py, TS, 6); continue; }
+    x.fillStyle = R.floor[(X + y) % 2]; x.fillRect(px, py, TS, TS);
+    if (c === 'w') { x.fillStyle = '#134e4a'; x.fillRect(px, py, TS, TS); for (let k = 0; k < 3; k++) { const yy = (py + ((t * 30 + k * 17 + X * 11) % TS)); x.beginPath(); x.arc(px + 12 + k * 13, yy, 3, 0, 7); x.fillStyle = 'rgba(134,239,172,.7)'; x.fill(); } }
+    if (c === '=') { x.fillStyle = '#134e4a'; x.fillRect(px, py, TS, TS); for (let k = 0; k < 5; k++) rr(x, px + 1, py + 3 + k * 9.4, TS - 2, 7, 2, '#a16207', '#713f12', 1); }
+  }
+  // benches: join neighbouring x tiles into one block
+  for (let y = 0; y < 10; y++) for (let X = 0; X < 16; X++) if (R.map[y][X] === 'x') {
+    const n = (dx, dy) => tile(X + dx, y + dy) === 'x', L = n(-1, 0) ? 0 : 5, Rr = n(1, 0) ? 0 : 5, T = n(0, -1) ? 0 : 5, B = n(0, 1) ? 0 : 5;
+    x.fillStyle = R.desk; x.fillRect(X * TS + L, y * TS + T, TS - L - Rr, TS - T - B);
+    x.fillStyle = 'rgba(15,23,42,.12)'; x.fillRect(X * TS + L, y * TS + TS - B - 5, TS - L - Rr, B ? 5 : 0);
+  }
+  // doors
+  for (let y = 0; y < 10; y++) for (let X = 0; X < 16; X++) {
+    const c = R.map[y][X], px = X * TS, py = y * TS;
+    if (c === '<') { rr(x, px + 8, py + 4, 34, 42, 6, '#166534'); txt(x, '←', px + 25, py + 25, 22, '#fff', 800); }
+    if (c === '>') { const op = S.open[S.room]; rr(x, px + 8, py + 4, 34, 42, 6, op ? '#16a34a' : '#b91c1c'); if (op) txt(x, '→', px + 25, py + 25, 22, '#fff', 800); else { emoji(x, '🔒', px + 25, py + 25, 20); } }
+    if (c === 'X') { const ready = keysOf(R).every((k) => S.solved[S.room + k]); rr(x, px + 6, py + 2, 38, 46, 6, ready ? '#16a34a' : '#475569'); txt(x, 'EXIT', px + 25, py + 25, 11, '#fff', 900); if (ready) { x.strokeStyle = 'rgba(74,222,128,' + (0.4 + 0.4 * Math.sin(t * 4)) + ')'; x.lineWidth = 3; x.strokeRect(px + 3, py - 1, 44, 52); } }
+    if (c === 'p') emoji(x, '🪴', px + 25, py + 25, 30);
+  }
+  // objects
+  const labels = [];
+  for (let y = 0; y < 10; y++) for (let X = 0; X < 16; X++) {
+    const c = R.map[y][X], o = R.obj[c]; if (!o) continue;
+    const px = X * TS, py = y * TS, done = !o.p || S.solved[S.room + c];
+    if (o.p && !done) { const g = 0.35 + 0.3 * Math.sin(t * 3 + X); x.beginPath(); x.arc(px + 25, py + 25, 30, 0, 7); x.fillStyle = 'rgba(250,204,21,' + g + ')'; x.fill(); }
+    rr(x, px + 4, py + 4, 42, 42, 9, '#fff', done && o.p ? '#16a34a' : o.p ? '#ca8a04' : '#64748b', 2.5);
+    emoji(x, o.ic, px + 25, py + 25, 26);
+    if (o.p) { rr(x, px + 32, py - 4, 20, 20, 10, done ? '#16a34a' : '#0f172a'); txt(x, done ? String(S.digits[S.room + c]) : SYM[c], px + 42, py + 6.5, done ? 12 : 11, done ? '#fff' : '#facc15', 900); }
+    labels.push([o.n, px + 25, py + TS + 9]);
+  }
+  labels.forEach(([s, X, Y]) => { x.font = '700 11px system-ui, sans-serif'; const w = x.measureText(s).width + 10; rr(x, X - w / 2, Y - 8, w, 16, 8, 'rgba(15,23,42,.78)'); txt(x, s, X, Y, 11, '#fff', 700); });
+  // player
+  const u = S.mt, ex = (S.fx + (S.px - S.fx) * u) * TS + 25, ey = (S.fy + (S.py - S.fy) * u) * TS + 25, bob = S.mt < 1 ? Math.sin(u * Math.PI) * 2 : 0;
+  x.beginPath(); x.ellipse(ex, ey + 15, 14, 5, 0, 0, 7); x.fillStyle = 'rgba(0,0,0,.18)'; x.fill();
+  x.beginPath(); x.arc(ex, ey + 2 - bob, 15, 0, 7); x.fillStyle = '#f8fafc'; x.fill(); x.strokeStyle = '#334155'; x.lineWidth = 2; x.stroke();
+  const [dx, dy] = S.dir;
+  x.beginPath(); x.arc(ex + dx * 4, ey - 2 + dy * 4 - bob, 9.5, 0, 7); x.fillStyle = '#f2c79b'; x.fill(); x.strokeStyle = '#92400e'; x.lineWidth = 1; x.stroke();
+  x.beginPath(); x.arc(ex - dx * 1, ey - 4 - dy * 1 - bob, 9.5, Math.atan2(dy, dx) + Math.PI * 0.55, Math.atan2(dy, dx) + Math.PI * 1.45); x.fillStyle = '#3f2a1d'; x.fill();
+  // interaction prompt
+  const nb = !S.modal && S.mt >= 1 && !S.path.length ? nearby() : null;
+  if (nb) {
+    const c = tile(nb[0], nb[1]), o = R.obj[c];
+    const s = 'E  ' + (o ? (o.info ? 'Read the ' : 'Inspect the ') + o.n.toLowerCase() : c === '<' ? 'Go back a room' : c === 'X' ? 'Use the exit' : S.open[S.room] ? 'Go through the door' : 'Use the keypad');
+    x.font = '700 13px system-ui, sans-serif'; const w = x.measureText(s).width + 18, bx = Math.min(VW - w - 4, Math.max(4, ex - w / 2)), by = ey - 50;
+    rr(x, bx, by, w, 24, 12, '#0f172a', '#facc15', 1.5); txt(x, s, bx + w / 2, by + 12, 13, '#fff', 700);
+  }
+  if (!S.untimed && S.time < 300) { const a = 0.12 + 0.1 * Math.sin(t * 5); const g = x.createRadialGradient(400, 250, 200, 400, 250, 520); g.addColorStop(0, 'rgba(239,68,68,0)'); g.addColorStop(1, 'rgba(239,68,68,' + a + ')'); x.fillStyle = g; x.fillRect(0, 0, VW, VH); }
+  if (S.fade > 0) { x.fillStyle = 'rgba(11,16,32,' + S.fade + ')'; x.fillRect(0, 0, VW, VH); }
+}
+
+// ---------- loop ----------
+let last = null;
+function frame(ts) {
+  const dt = last === null ? 0 : Math.min(0.05, (ts - last) / 1000); last = ts; S.now += dt;
+  if (S.started && !S.ended) {
+    S.elapsed += dt;
+    if (!S.untimed && !S.timedOut) { S.time -= dt; if (S.time <= 0) { S.time = 0; S.timedOut = true; timeUp(); } }
+    const el = $('hTime'); el.textContent = S.untimed ? 'untimed' : mmss(S.time); el.classList.toggle('low', !S.untimed && S.time < 300);
+    if (S.fade > 0) S.fade = Math.max(0, S.fade - dt * 2.5);
+    if (S.mt < 1) S.mt = Math.min(1, S.mt + dt / 0.13);
+    if (S.mt >= 1 && !S.modal) {
+      if (S.path.length) { const [nx, ny] = S.path.shift(); S.dir = [nx - S.px, ny - S.py]; startMove(nx, ny); }
+      else if (S.pend) { const [tx, ty] = S.pend; S.pend = null; S.dir = [tx - S.px, ty - S.py]; act(tx, ty); }
+      else { const d = heldDir(); if (d) tryStep(d[0], d[1]); }
+    }
+    const { W, H, s, ox, oy } = view(), dpr = window.devicePixelRatio || 1;
+    if (W && H) {
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1020'; x.fillRect(0, 0, cv.width, cv.height);
+      x.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy); draw(x);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- input ----------
+const MOVE = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'];
+document.addEventListener('keydown', (e) => {
+  if (!S.started || S.ended) return;
+  if (S.modal) {
+    if (e.key === 'Escape') { if (!$('keep')) closeModal(); return; }
+    if (S.keypad && $('kok') && document.activeElement.tagName !== 'INPUT') { if (/^[0-9]$/.test(e.key)) { S.keypad.press(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { S.keypad.del(); e.preventDefault(); } else if (e.key === 'Enter') { S.keypad.enter(); e.preventDefault(); } }
+    return;
+  }
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (MOVE.includes(k)) { held.delete(k); held.add(k); S.path = []; S.pend = null; e.preventDefault(); }
+  else if (k === 'e' || k === ' ' || k === 'Enter') { const nb = nearby(); if (nb) { S.dir = [nb[0] - S.px, nb[1] - S.py]; act(nb[0], nb[1]); } e.preventDefault(); }
+});
+document.addEventListener('keyup', (e) => { held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); });
+window.addEventListener('blur', () => held.clear());
+cv.addEventListener('pointerdown', (e) => { const { s, ox, oy } = view(), r = cv.getBoundingClientRect(); const X = (e.clientX - r.left - ox) / s, Y = (e.clientY - r.top - oy) / s; if (X < 0 || Y < 0 || X >= VW || Y >= VH) return; clickTile(Math.floor(X / TS), Math.floor(Y / TS)); });
+$('start').onclick = () => { S.team = $('team').value.trim(); $('title').hidden = true; $('end').hidden = true; $('game').hidden = false; newGame(); window.scrollTo({ top: 0 }); };
+requestAnimationFrame(frame);
+</script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>
