@@ -13,7 +13,7 @@ Each level runs every rule up to and including it.
 | 4 | Is it supported and explained? | Vague attribution, unsupported claims, evidence not explained, study-by-study description, overclaiming, over-hedging, secondary citing, "valid and reliable" without evidence |
 | 5 | Is it applied? | Evidence not applied to athletes, sport or practice; missing population context; unmatched comparison data; tests without reliability evidence or purpose; energy-system certainty; no prioritisation |
 | 6 | Is it critical? | Description without evaluation, sources not compared, cause claimed from association, generic limitations, "significant" without size |
-| 7 | Is it rigorous? | Methods not evaluated; stricter synthesis thresholds |
+| 7 | Is it rigorous? | Methods not evaluated; effects without uncertainty (no CI); firm conclusions resting on one study; stricter synthesis thresholds |
 
 If the brief's learning outcomes ask students to evaluate, analyse, appraise or justify, the "description without evaluation" check also runs at Levels 4 and 5. Feedback marks these items "From your brief".
 
@@ -23,6 +23,13 @@ Students paste the brief or open a PDF, .docx or .txt file. The tool extracts th
 - a reminder of the outcome verbs
 - an estimate of criterion coverage, which also counts headings
 - a gentle "possibly off the brief" flag for paragraphs of 30 or more words that share no word with the key terms, criteria or outcomes
+
+## Revising features
+- **Before and after:** each check is compared with the previous one when the text has changed and the settings have not ("3 resolved, 1 new, 4 still there"). New items are tagged.
+- **One paragraph at a time:** step through paragraphs with only that paragraph's feedback, revise it in place and check again. The draft is updated too.
+- **Not relevant here?:** students hide an item only after choosing a reason. Hidden items stay hidden in that browser, and they can be shown again.
+- **Reflection and summary:** three questions under the results, and a .txt summary of the top three, progress, hidden items and the student's answers.
+- **Brief presets:** add a brief to `CONFIG.briefPresets` and share `https://tommyebright.github.io/critical-writing-check/?brief=KEY`. `sesh54` is included and sets Level 6.
 
 ## Editing
 All levels, rules, word lists, thresholds and messages are in the `CONFIG` object at the top of `index.html`. Each rule has a `minLevel`, and each level can override `thresholds`.

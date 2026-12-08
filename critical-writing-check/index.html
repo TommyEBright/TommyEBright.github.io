@@ -165,6 +165,12 @@ footer.foot{padding:1rem 1.2rem 1.4rem;color:var(--muted);font-size:.92em;text-a
 .lvtag{display:inline-block;font-size:.8em;font-weight:bold;border:1px solid var(--line2);border-radius:.4rem;padding:0 .4rem;color:var(--teal-t)}
 .briefbox{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.6rem}
 details.more>summary{cursor:pointer;font-weight:bold;color:var(--navy-t);padding:.6rem 0}
+.focusbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0 .6rem}
+.newtag{color:var(--plum-t);border-color:var(--plum)}
+.delta{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .6rem}
+details.dismiss{margin-top:.4rem}
+details.dismiss>summary{cursor:pointer;color:var(--muted);font-size:.92em}
+.linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--blue-t);text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -194,7 +200,8 @@ details.more>summary{cursor:pointer;font-weight:bold;color:var(--navy-t);padding
         <div class="levels" id="levelOpts"></div></fieldset>
       <details class="mini blue" id="briefPanel" style="margin-top:1rem"><summary><strong>Add your assessment brief (optional)</strong> <span class="muted" id="briefStatus"></span></summary>
         <p class="tight" style="margin-top:.6rem">Paste the brief or open the PDF or Word file. The tool picks out the word limit, learning outcomes, marking criteria and key terms, and uses them in your feedback. Check what it found and correct anything it got wrong.</p>
-        <label class="f" for="briefText">Brief text</label>
+        <div id="presetWrap" class="row" style="align-items:flex-end;margin-bottom:.4rem"><div style="flex:1 1 220px"><label class="f" for="presetSel">Use a module brief your tutor has set up</label><select id="presetSel"></select></div><div style="flex:0 0 auto"><button type="button" class="btn ghost" id="presetLoad">Load</button></div></div>
+        <label class="f" for="briefText">Or paste your brief</label>
         <textarea id="briefText" rows="5"></textarea>
         <div class="toolbar">
           <button type="button" class="btn teal" id="readBrief">Read my brief</button>
@@ -324,7 +331,9 @@ const CONFIG = {
     causal:      { label: "Cause claimed from association", order: 18 },
     genericLimit:{ label: "Generic limitation", order: 19 },
     binary:      { label: "\"Significant\" without size", order: 20 },
-    method:      { label: "Methods not evaluated", order: 21 }
+    method:      { label: "Methods not evaluated", order: 21 },
+    uncertainty: { label: "Effect without uncertainty", order: 22 },
+    single:      { label: "Conclusion resting on one study", order: 23 }
   },
 
   lists: {
@@ -475,12 +484,52 @@ const CONFIG = {
       why: "At Level 7, how much weight a finding deserves depends on design, sample, measurement and bias.",
       ask: "What kind of study was it, with whom, and how does its design limit the conclusion?" },
 
+    { id: "uncertainty", type: "coOccur", category: "uncertainty", minLevel: 7, severity: 2, sentenceOnly: true,
+      groups: [["/\b(?:d|g|ES|r|OR|RR)\s*=\s*[-\d\[]/", "effect size of", "/\d+(?:\.\d+)?\s*%\s+(?:improvement|increase|decrease|reduction|change|difference)/"]],
+      unless: ["CI", "confidence interval", "credible interval", "±", "interval", "SD", "standard deviation", "range", "uncertain*", "precision", "/\[X[^\]]*\]\s*(?:to|-|–)/"],
+      detected: "An effect (\"{match}\") reported without its uncertainty.",
+      why: "One number hides how precise it is. A wide interval can include effects too small to matter.",
+      ask: "What is the confidence interval, and does its lower end still matter in practice?" },
+    { id: "single", type: "singleSource", category: "single", minLevel: 7, severity: 2,
+      terms: ["should", "must", "recommend*", "it is clear", "therefore", "this shows", "this demonstrates", "practitioners need"],
+      detected: "A firm conclusion (\"{match}\") in a paragraph that rests on one source.",
+      why: "One study, however good, is a thin base for a recommendation, especially if its participants differ from yours.",
+      ask: "Does other evidence agree? If this is the only study, how confident can the recommendation be?" },
+
     // ---------- Brief-driven ----------
     { id: "relevance", type: "relevance", category: "relevance", minLevel: 4, severity: 1, needsBrief: true,
       detected: "This paragraph uses none of the key terms from your brief.",
       why: "It may be fine, but check that every paragraph moves your answer to the question forward.",
       ask: "How does this paragraph help answer the brief? If it does, can you make the link explicit?" }
   ],
+
+  // Reasons offered when a student hides an item. Choosing one makes them decide why it does not apply.
+  dismissReasons: [
+    "I cite the source in a neighbouring sentence",
+    "This is my own reasoning, and I signal that it is",
+    "The pattern does not fit what this sentence is doing",
+    "I have thought about it and am keeping it as it is"
+  ],
+  // Questions shown under the results to slow students down before they revise.
+  reflection: [
+    "Which item do you most agree with, and why?",
+    "Which item do you disagree with? What would you say to defend your sentence?",
+    "What is the one change you will make first, and what will it do for your argument?"
+  ],
+
+  /* Brief presets. Share a link ending ?brief=KEY to load one for students, e.g. .../critical-writing-check/?brief=sesh54
+     Fields use the same format as the brief boxes: one learning outcome or criterion per line, key terms separated by commas. */
+  briefPresets: {
+    sesh54: {
+      name: "SESH54 Needs analysis", level: 6,
+      fields: {
+        wordMin: 1575, wordMax: 1925,
+        los: "Critically evaluate the role of performance physiology in the assessment and development of athletic performance.\nApply theoretical knowledge of performance physiology to practical sport and exercise contexts.\nDesign, implement and interpret appropriate physiological assessments for a range of athletic populations.",
+        criteria: "Sport and athlete profile\nPerformance demands, energy systems and KPIs\nTesting justification with reliability and validity\nMonitoring and progression strategy\nConstraints and individualisation",
+        keyTerms: "needs analysis, performance determinants, performance physiology, test selection, reliability, validity, athlete, monitoring, energy systems"
+      }
+    }
+  },
 
   /* Reading the assessment brief. Everything found is shown to the student to correct before use. */
   brief: {
@@ -837,6 +886,16 @@ Object.assign(RULE_FNS, {
     return body(doc).filter(p => citeCount(p.text) >= CONFIG.thresholds.methodMinCitations && !findTerm(p.text, CONFIG.lists.method))
       .map(p => ({ p: p.i, s: null, match: "" }));
   },
+  // Level 7: a firm conclusion in a paragraph with only one distinct citation.
+  singleSource(doc, r) {
+    const hits = [];
+    body(doc).forEach(p => {
+      const cites = new Set(norm(p.text).match(new RegExp(CONFIG.citationPattern, "g")) || []);
+      if (cites.size !== 1) return;
+      p.sentences.some((s, j) => { const m = findTerm(s.text, r.terms); if (m) { hits.push({ p: p.i, s: j, match: m }); return true; } return false; });
+    });
+    return hits;
+  },
   // Brief: a substantial paragraph that uses none of the brief's key terms.
   relevance(doc, r) {
     const keys = (doc.brief && doc.brief.keyTerms) || [];
@@ -1012,7 +1071,7 @@ function analyse(raw, level, opts) {
   const announce = m => { const l = $("#live"); l.textContent = ""; setTimeout(() => l.textContent = m, 30); };
 
   /* ---------- state ---------- */
-  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, draft: "", briefText: "", brief: null });
+  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, draft: "", briefText: "", brief: null, dismissed: {}, notes: [], prevSigs: null, prevText: "", prevKey: "", focus: null });
   let state = blank();
   try { const s = JSON.parse(localStorage.getItem(CONFIG.storageKey)); if (s && s.v === 1) state = Object.assign(blank(), s); } catch (e) {}
   let saveT;
@@ -1132,7 +1191,7 @@ function analyse(raw, level, opts) {
 
   /* ---------- writing ---------- */
   $("#draft").addEventListener("input", e => { state.draft = e.target.value; save(); });
-  $("#clearDraft").addEventListener("click", () => { $("#draft").value = ""; state.draft = ""; save(); $("#results").innerHTML = ""; last = null; announce("Text cleared."); });
+  $("#clearDraft").addEventListener("click", () => { $("#draft").value = ""; state.draft = ""; state.prevSigs = null; state.prevText = ""; state.focus = null; save(); $("#results").innerHTML = ""; last = null; announce("Text cleared."); });
   $("#fileIn").addEventListener("change", async e => {
     const f = e.target.files[0]; if (!f) return; const msg = $("#fileMsg");
     msg.textContent = "Reading your file on this device...";
@@ -1140,43 +1199,77 @@ function analyse(raw, level, opts) {
     catch (err) { msg.textContent = "Sorry, that file could not be read. Try pasting the text instead."; }
     e.target.value = "";
   });
-  $("#runCheck").addEventListener("click", () => run(false));
+  $("#runCheck").addEventListener("click", () => { state.focus = null; run(false); });
+
+  // A signature identifies "the same issue in the same sentence" across checks.
+  const squash = s => norm(s).toLowerCase().replace(/\s+/g, " ").trim();
+  function sigOf(it, doc) {
+    if (it.p == null) return it.ruleId + "|doc";
+    const p = doc.paras[it.p];
+    return it.ruleId + "|" + squash(it.s != null ? p.sentences[it.s].text : p.text.slice(0, 120));
+  }
   function run(quiet) {
     const text = $("#draft").value;
     if (!text.trim()) { if (!quiet) { announce("Paste or open some text first."); $("#draft").focus(); } return; }
-    last = analyse(text, state.level, { mode: state.mode, brief: state.brief });
-    renderResults(last);
-    if (!quiet) { $("#res-h").focus(); announce(`Check complete. ${last.items.length} items found.`); }
+    const res = analyse(text, state.level, { mode: state.mode, brief: state.brief });
+    res.items.forEach(it => it.sig = sigOf(it, res.doc));
+    res.hidden = res.items.filter(it => state.dismissed[it.sig]);
+    res.items = res.items.filter(it => !state.dismissed[it.sig]);
+    res.items.forEach((it, k) => it.n = k + 1);
+    const sigs = res.items.map(it => it.sig);
+    // Compare with the previous check only when the text has changed and the settings have not.
+    const key = state.level + "|" + state.mode + "|" + JSON.stringify(state.brief);
+    if (state.prevSigs && state.prevText && state.prevText !== text && state.prevKey === key) {
+      const before = new Set(state.prevSigs), now = new Set(sigs);
+      res.delta = { resolved: state.prevSigs.filter(s => !now.has(s) && !state.dismissed[s]).length, added: sigs.filter(s => !before.has(s)).length, kept: sigs.filter(s => before.has(s)).length };
+      res.items.forEach(it => { it.isNew = !before.has(it.sig); });
+    } else if (state.prevText === text && last && last.delta) res.delta = last.delta;
+    if (state.prevText !== text || state.prevKey !== key) { state.prevSigs = sigs; state.prevText = text; state.prevKey = key; }
+    last = res; save();
+    renderResults(res);
+    if (!quiet) { $("#res-h").focus(); announce(`Check complete. ${res.items.length} items found.`); }
   }
 
   /* ---------- results ---------- */
   function renderResults(res) {
     const { doc, items, assess, level, brief } = res, cats = CONFIG.categories, L = CONFIG.levels[level];
+    const paras = body(doc);
+    let bodyN = 0; doc.paras.forEach(p => { if (p.kind === "body") p.n = ++bodyN; });
+    const focusOn = !!state.focus && paras.length > 0;
+    if (focusOn) state.focus.idx = Math.max(0, Math.min(state.focus.idx, paras.length - 1));
+    const cur = focusOn ? paras[state.focus.idx] : null;
+    const shown = focusOn ? items.filter(it => it.p === cur.i) : items;
     const bySent = {}, byPara = {};
     items.forEach(it => { if (it.p != null) { byPara[it.p] = (byPara[it.p] || 0) + 1; if (it.s != null) (bySent[it.p + "-" + it.s] = bySent[it.p + "-" + it.s] || []).push(it.n); } });
-    let bodyN = 0;
-    const docHtml = doc.paras.map(p => {
-      if (p.kind === "heading") return `<p class="ph">${esc(p.text)}${p.refsHeading ? ' <span class="muted">(ignored from here on)</span>' : ""}</p>`;
-      if (p.kind === "ref") return `<p class="muted" style="font-size:.9em">${esc(p.text)}</p>`;
-      bodyN++; p.n = bodyN;
+    const paraHtml = p => {
       const notes = items.filter(it => it.p === p.i && it.s == null).map(it => it.n);
-      return `<p id="para-${p.i}"><span class="pnum">¶${bodyN}${notes.length ? ` [${fnLinks(notes)}]` : ""}</span>${p.sentences.map((s, j) => {
+      return `<p id="para-${p.i}"><span class="pnum">¶${p.n}${notes.length ? ` [${fnLinks(notes)}]` : ""}</span>${p.sentences.map((s, j) => {
         const ns = bySent[p.i + "-" + j];
         return ns ? `<mark class="hl" id="s-${p.i}-${j}" tabindex="-1" data-first="${ns[0]}" title="Select to see the feedback">${esc(s.text)}<sup class="fn">[${fnLinks(ns)}]</sup></mark>` : esc(s.text);
       }).join(" ")}</p>`;
+    };
+    const docHtml = focusOn ? paraHtml(cur) : doc.paras.map(p => {
+      if (p.kind === "heading") return `<p class="ph">${esc(p.text)}${p.refsHeading ? ' <span class="muted">(ignored from here on)</span>' : ""}</p>`;
+      if (p.kind === "ref") return `<p class="muted" style="font-size:.9em">${esc(p.text)}</p>`;
+      return paraHtml(p);
     }).join("");
     const paraNum = i => { const p = doc.paras[i]; return p && p.n ? p.n : null; };
     const groups = {};
-    items.forEach(it => (groups[it.category] = groups[it.category] || []).push(it));
+    shown.forEach(it => (groups[it.category] = groups[it.category] || []).push(it));
+    const allGroups = {};
+    items.forEach(it => (allGroups[it.category] = allGroups[it.category] || []).push(it));
+    const score = (g, k) => g[k].reduce((a, it) => a + it.severity * (it.minLevel === level ? CONFIG.focusWeight : 1), 0);
+    const topAll = Object.keys(allGroups).sort((a, b) => score(allGroups, b) - score(allGroups, a)).slice(0, 3);
     const keys = Object.keys(groups);
-    const score = k => groups[k].reduce((a, it) => a + it.severity * (it.minLevel === level ? CONFIG.focusWeight : 1), 0);
-    const top = keys.slice().sort((a, b) => score(b) - score(a)).slice(0, 3);
+    const top = keys.slice().sort((a, b) => score(groups, b) - score(groups, a)).slice(0, 3);
     const ordered = top.concat(keys.filter(k => !top.includes(k)).sort((a, b) => cats[a].order - cats[b].order));
     const tag = it => it.byBrief ? "From your brief" : (it.minLevel > 4 ? `Level ${it.minLevel}` : "All levels");
 
-    const summary = `<div class="mini teal"><h4>Your top ${Math.min(3, top.length) || ""} to work on</h4>
-      <p class="tight muted">${assess.words} words checked at ${esc(L.label)}: ${esc(L.focus.toLowerCase())}</p>
-      ${top.length ? `<ol class="top3">${top.map(k => `<li><strong>${esc(cats[k].label)}</strong> (${groups[k].length} place${groups[k].length > 1 ? "s" : ""})<span class="try">Try asking: ${esc(groups[k][0].ask)}</span></li>`).join("")}</ol>`
+    const d = res.delta;
+    const deltaHtml = d ? `<p class="tight delta"><strong>Since your last check:</strong> ${d.resolved} item${d.resolved === 1 ? "" : "s"} resolved, ${d.added} new, ${d.kept} still there.${d.resolved && !d.added ? " Good progress." : ""}</p>` : "";
+    const summary = `<div class="mini teal"><h4>Your top ${Math.min(3, topAll.length) || ""} to work on</h4>
+      <p class="tight muted">${assess.words} words checked at ${esc(L.label)}: ${esc(L.focus.toLowerCase())}</p>${deltaHtml}
+      ${topAll.length ? `<ol class="top3">${topAll.map(k => `<li><strong>${esc(cats[k].label)}</strong> (${allGroups[k].length} place${allGroups[k].length > 1 ? "s" : ""})<span class="try">Try asking: ${esc(allGroups[k][0].ask)}</span></li>`).join("")}</ol>`
         : `<p class="tight">Nothing matched at this level. That does not mean the writing is strong, so read it once more against your brief, or try the next level up to see what it would expect.</p>`}</div>`;
 
     let briefCard = "";
@@ -1190,35 +1283,57 @@ function analyse(raw, level, opts) {
       briefCard = `<p class="tight muted">${assess.words} words. Add your brief in step 1 to check the word limit and marking criteria.</p>`;
     }
 
-    const fb = ordered.map(k => `<details class="cat" ${top.includes(k) ? "open" : ""}><summary>${esc(cats[k].label)} (${groups[k].length})</summary>${groups[k].map(it => {
+    const reasons = CONFIG.dismissReasons.map(r => `<option>${esc(r)}</option>`).join("");
+    const fb = ordered.map(k => `<details class="cat" ${top.includes(k) || focusOn ? "open" : ""}><summary>${esc(cats[k].label)} (${groups[k].length})</summary>${groups[k].map(it => {
       const where = it.p == null ? "Whole document" : `¶${paraNum(it.p)}${it.s != null ? ", sentence " + (it.s + 1) : ""}`;
       const q = it.p != null && it.s != null ? doc.paras[it.p].sentences[it.s].text : null;
       const link = it.p != null ? `<a href="#${it.s != null ? `s-${it.p}-${it.s}` : `para-${it.p}`}" data-jump>Show in text</a>` : "";
-      return `<div class="fb" id="fb-${it.n}" tabindex="-1"><p><strong>[${it.n}] ${esc(where)}</strong> <span class="lvtag">${esc(tag(it))}</span> ${link}</p>${q ? `<q>${esc(q.length > 220 ? q.slice(0, 220) + "..." : q)}</q>` : ""}
-        <p><strong>Detected.</strong> ${esc(it.detected)}</p><p><strong>Why it matters.</strong> ${esc(it.why)}</p><p><strong>Ask yourself.</strong> ${esc(it.ask)}</p></div>`;
+      return `<div class="fb" id="fb-${it.n}" tabindex="-1"><p><strong>[${it.n}] ${esc(where)}</strong> <span class="lvtag">${esc(tag(it))}</span>${it.isNew ? ' <span class="lvtag newtag">New since last check</span>' : ""} ${link}</p>${q ? `<q>${esc(q.length > 220 ? q.slice(0, 220) + "..." : q)}</q>` : ""}
+        <p><strong>Detected.</strong> ${esc(it.detected)}</p><p><strong>Why it matters.</strong> ${esc(it.why)}</p><p><strong>Ask yourself.</strong> ${esc(it.ask)}</p>
+        <details class="dismiss"><summary>Not relevant here?</summary><p class="tight">If you have thought about it and it does not apply, say why and hide it. It stays hidden on later checks in this browser.</p>
+          <label class="f" for="why-${it.n}" style="margin-top:.3rem">Why does it not apply?</label><select id="why-${it.n}" style="max-width:26rem">${reasons}</select>
+          <button type="button" class="btn ghost small" data-dismiss="${esc(it.sig)}" data-for="why-${it.n}" style="margin-top:.4rem">Hide this item</button></details></div>`;
     }).join("")}</details>`).join("");
 
+    const hiddenList = res.hidden.length ? `<details class="mini" style="margin-top:.8rem"><summary><strong>Items you have hidden (${res.hidden.length})</strong></summary><ul class="tight" style="padding-left:1.2rem">${res.hidden.map(it => `<li>${esc(cats[it.category].label)}: ${esc(state.dismissed[it.sig])} <button type="button" class="btn ghost small" data-restore="${esc(it.sig)}">Show again</button></li>`).join("")}</ul></details>` : "";
+
+    const focusBar = focusOn ? `<div class="focusbar"><button type="button" class="btn ghost small" data-fnav="-1" ${state.focus.idx === 0 ? "disabled" : ""}>← Previous</button>
+        <strong>Paragraph ${state.focus.idx + 1} of ${paras.length}</strong>
+        <button type="button" class="btn ghost small" data-fnav="1" ${state.focus.idx === paras.length - 1 ? "disabled" : ""}>Next →</button>
+        <button type="button" class="btn ghost small" id="focusOff">Show whole text</button></div>`
+      : (paras.length > 1 ? `<div class="toolbar"><button type="button" class="btn ghost small" id="focusOn">Go through one paragraph at a time</button></div>` : "");
+
+    const editBox = focusOn ? `<div class="mini blue" style="margin-top:1rem"><label class="f" for="editPara" style="margin-top:0">Revise this paragraph<span class="hint">Change only what you agree with after reading the feedback above, in your own words. Your draft in step 2 is updated too.</span></label>
+        <textarea id="editPara" rows="5">${esc(cur.text)}</textarea>
+        <div class="toolbar"><button type="button" class="btn blue small" id="recheckPara">Save and check again</button></div></div>` : "";
     const bands = CONFIG.thresholds.heatBands, lv = c => c >= bands[3] ? 3 : c >= bands[2] ? 2 : c >= bands[1] ? 1 : 0, lvName = ["None", "Low", "Medium", "High"];
-    const paras = body(doc);
+    const allKeys = Object.keys(allGroups).sort((a, b) => cats[a].order - cats[b].order);
     const more = `<details class="more"><summary>More detail</summary>
       <div class="row">
-        <div><div class="tablewrap"><table><caption class="sr-only">Items by category</caption><thead><tr><th scope="col">Category</th><th scope="col">Items</th></tr></thead><tbody>${keys.sort((a, b) => cats[a].order - cats[b].order).map(k => `<tr><td>${esc(cats[k].label)}</td><td>${groups[k].length}</td></tr>`).join("") || "<tr><td>None</td><td>0</td></tr>"}</tbody></table></div></div>
-        ${paras.length > 1 ? `<div><p class="tight muted">How many items point at each paragraph.</p><div class="tablewrap heat"><table><caption class="sr-only">Items per paragraph</caption><thead><tr><th scope="col">Paragraph</th><th scope="col">Words</th><th scope="col">Items</th></tr></thead><tbody>${paras.map(p => { const c = byPara[p.i] || 0, l = lv(c); return `<tr><td><a href="#para-${p.i}" data-jump>¶${p.n}</a></td><td>${p.words}</td><td class="h l${l}">${c} (${lvName[l]})</td></tr>`; }).join("")}</tbody></table></div></div>` : ""}
+        <div><div class="tablewrap"><table><caption class="sr-only">Items by category</caption><thead><tr><th scope="col">Category</th><th scope="col">Items</th></tr></thead><tbody>${allKeys.map(k => `<tr><td>${esc(cats[k].label)}</td><td>${allGroups[k].length}</td></tr>`).join("") || "<tr><td>None</td><td>0</td></tr>"}</tbody></table></div></div>
+        ${paras.length > 1 ? `<div><p class="tight muted">How many items point at each paragraph.</p><div class="tablewrap heat"><table><caption class="sr-only">Items per paragraph</caption><thead><tr><th scope="col">Paragraph</th><th scope="col">Words</th><th scope="col">Items</th></tr></thead><tbody>${paras.map((p, k) => { const c = byPara[p.i] || 0, l = lv(c); return `<tr><td><button type="button" class="linkbtn" data-goto="${k}">¶${p.n}</button></td><td>${p.words}</td><td class="h l${l}">${c} (${lvName[l]})</td></tr>`; }).join("")}</tbody></table></div></div>` : ""}
       </div>
       ${!assess.part && assess.structure ? `<p class="tight">Structure: ${assess.structure.map(s => `${s.present ? "✓" : "✗"} ${esc(s.label)}`).join(", ")}.</p>` : ""}
       <p class="tight muted">Checks run at ${esc(L.label)}: every rule up to this level${brief && brief.triggers && brief.triggers.evaluate && level < 6 ? ", plus evaluation checks because your brief asks you to evaluate" : ""}.</p>
     </details>`;
+
+    const reflect = `<div class="mini plum" style="margin-top:1rem"><h4>Before you revise, think</h4>
+      <p class="tight">Writing your answers helps you decide what to change, rather than changing everything the tool points at.</p>
+      ${CONFIG.reflection.map((q, k) => `<label class="f" for="refl-${k}">${esc(q)}</label><textarea id="refl-${k}" data-refl="${k}" rows="2">${esc((state.notes || [])[k] || "")}</textarea>`).join("")}
+      <div class="toolbar"><button type="button" class="btn ghost small" id="saveSummary">Download a summary (.txt)</button></div>
+      <p class="muted tight">The summary lists your top three, your progress since the last check and your answers above. Take it to a tutorial or Studiosity session.</p></div>`;
 
     $("#results").innerHTML = `
       <h3 id="res-h" tabindex="-1" style="color:var(--navy-t);margin-top:1.4rem">Your results</h3>
       ${summary}${briefCard}
       <h4 style="color:var(--navy-t);margin-top:1.2rem">Your text with highlights</h4>
       <p class="muted tight">Yellow sentences matched a pattern. Select a yellow sentence, or a number in square brackets, to jump to its feedback. "Show in text" brings you back. Numbers next to a paragraph marker (¶) apply to the whole paragraph.</p>
+      ${focusBar}
       <div class="doc" id="docView">${docHtml}</div>
-      <div class="item-head" style="margin-top:1.2rem"><h4 style="color:var(--navy-t);margin:0">Feedback</h4>${keys.length > 3 ? '<button type="button" class="btn ghost small" id="toggleAll">Open all</button>' : ""}</div>
-      <p class="muted tight">Your top three are open. Each item is a question to ask yourself, not a correction.</p>
-      ${fb || "<p>No items.</p>"}
-      ${more}`;
+      <div class="item-head" style="margin-top:1.2rem"><h4 style="color:var(--navy-t);margin:0">Feedback${focusOn ? ` for paragraph ${state.focus.idx + 1}` : ""}</h4>${keys.length > 3 && !focusOn ? '<button type="button" class="btn ghost small" id="toggleAll">Open all</button>' : ""}</div>
+      <p class="muted tight">${focusOn ? "Only this paragraph's items are shown. Whole-document items appear when you show the whole text." : "Your top three are open. Each item is a question to ask yourself, not a correction."}</p>
+      ${fb || `<p>${focusOn ? "Nothing flagged in this paragraph." : "No items."}</p>`}
+      ${editBox}${hiddenList}${reflect}${more}`;
   }
   // [n] markers in the text link to their feedback item.
   function fnLinks(ns) { return ns.map(n => `<a href="#fb-${n}" class="fnlink" data-fb="${n}" aria-label="Feedback item ${n}">${n}</a>`).join(", "); }
@@ -1228,22 +1343,79 @@ function analyse(raw, level, opts) {
     t.scrollIntoView({ behavior: "smooth", block: "center" }); t.focus({ preventScroll: true });
     t.classList.add("pulse"); setTimeout(() => t.classList.remove("pulse"), 1800);
   }
+  // Replaces one paragraph (by its line among the non-empty lines) in the draft.
+  function replaceParagraph(pIndex, newText) {
+    const lines = $("#draft").value.split("\n"); let k = -1;
+    for (let i = 0; i < lines.length; i++) { if (lines[i].trim()) k++; if (k === pIndex) { lines[i] = newText.replace(/\s*\n\s*/g, " ").trim(); break; } }
+    $("#draft").value = lines.join("\n"); state.draft = $("#draft").value; save();
+  }
+  function summaryText() {
+    const res = last, cats = CONFIG.categories, L = CONFIG.levels[res.level];
+    const g = {}; res.items.forEach(it => (g[it.category] = g[it.category] || []).push(it));
+    const top = Object.keys(g).sort((a, b) => g[b].reduce((s, i) => s + i.severity, 0) - g[a].reduce((s, i) => s + i.severity, 0)).slice(0, 3);
+    const out = ["CRITICAL WRITING CHECK SUMMARY", new Date().toLocaleDateString("en-GB") + ", " + L.label + " (" + L.focus + ")", res.assess.words + " words checked", ""];
+    if (res.delta) out.push(`Since my last check: ${res.delta.resolved} resolved, ${res.delta.added} new, ${res.delta.kept} still there.`, "");
+    out.push("MY TOP THREE TO WORK ON");
+    top.forEach((k, i) => out.push(`${i + 1}. ${cats[k].label} (${g[k].length})`, `   ${g[k][0].ask}`));
+    if (!top.length) out.push("Nothing matched at this level.");
+    out.push("", "ALL ITEMS BY CATEGORY");
+    Object.keys(g).sort((a, b) => cats[a].order - cats[b].order).forEach(k => out.push(`- ${cats[k].label}: ${g[k].length}`));
+    if (res.hidden.length) { out.push("", "ITEMS I DECIDED DO NOT APPLY"); res.hidden.forEach(it => out.push(`- ${cats[it.category].label}: ${state.dismissed[it.sig]}`)); }
+    out.push("", "MY REFLECTIONS");
+    CONFIG.reflection.forEach((q, k) => out.push(q, "   " + (((state.notes || [])[k] || "").trim() || "(not answered)")));
+    out.push("", "This summary lists patterns found by fixed rules. It is not a mark.");
+    return out.join("\n");
+  }
+  $("#results").addEventListener("input", e => { const k = e.target.dataset.refl; if (k == null) return; state.notes = state.notes || []; state.notes[k] = e.target.value; save(); });
   $("#results").addEventListener("click", e => {
     const fl = e.target.closest("a[data-fb]");
     if (fl) { e.preventDefault(); showFeedback(fl.dataset.fb); return; }
     const mk = e.target.closest("mark.hl");
     if (mk) { showFeedback(mk.dataset.first); return; }
-    if (e.target.id === "toggleAll") {
-      const open = e.target.textContent === "Open all";
-      $$("#results details.cat").forEach(d => d.open = open); e.target.textContent = open ? "Close all" : "Open all"; return;
+    const b = e.target.closest("button");
+    if (b) {
+      if (b.id === "toggleAll") { const open = b.textContent === "Open all"; $$("#results details.cat").forEach(d => d.open = open); b.textContent = open ? "Close all" : "Open all"; return; }
+      if (b.dataset.dismiss) { state.dismissed[b.dataset.dismiss] = $("#" + b.dataset.for).value; save(); run(true); announce("Item hidden."); return; }
+      if (b.dataset.restore) { delete state.dismissed[b.dataset.restore]; save(); run(true); announce("Item shown again."); return; }
+      if (b.id === "focusOn" || b.dataset.goto != null) { state.focus = { idx: b.dataset.goto != null ? +b.dataset.goto : 0 }; save(); renderResults(last); $("#docView").scrollIntoView({ block: "center" }); return; }
+      if (b.id === "focusOff") { state.focus = null; save(); renderResults(last); return; }
+      if (b.dataset.fnav) { state.focus.idx += +b.dataset.fnav; save(); renderResults(last); $("#docView").scrollIntoView({ block: "center" }); return; }
+      if (b.id === "recheckPara") {
+        const p = body(last.doc)[state.focus.idx];
+        replaceParagraph(p.i, $("#editPara").value); run(true);
+        const d = last.delta; announce(d ? `Checked again. ${d.resolved} resolved, ${d.added} new.` : "Checked again.");
+        $("#editPara") && $("#editPara").focus(); return;
+      }
+      if (b.id === "saveSummary") {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([summaryText()], { type: "text/plain;charset=utf-8" }));
+        a.download = "critical-writing-summary.txt"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        announce("Summary downloaded."); return;
+      }
     }
     const a = e.target.closest("a[data-jump]"); if (!a) return;
     e.preventDefault(); const t = $(a.getAttribute("href")); if (!t) return;
     t.scrollIntoView({ behavior: "smooth", block: "center" }); if (t.tagName === "MARK") { t.focus({ preventScroll: true }); t.classList.add("pulse"); setTimeout(() => t.classList.remove("pulse"), 1800); }
   });
 
-  function renderAll() { applyTheme(); renderLevels(); renderBrief(); $("#draft").value = state.draft || ""; $("#results").innerHTML = ""; }
+  /* ---------- brief presets (link ?brief=key, or chosen in the brief panel) ---------- */
+  function loadPreset(key, fromLink) {
+    const pr = CONFIG.briefPresets[key]; if (!pr) return false;
+    state.brief = Object.assign({}, pr.fields); state.briefText = ""; if (pr.level) state.level = pr.level;
+    save(); renderLevels(); renderBrief();
+    $("#briefMsg").textContent = `${pr.name} brief loaded${fromLink ? " from your link" : ""}. Level set to ${pr.level || state.level}.`;
+    if (last) run(true);
+    return true;
+  }
+  $("#presetLoad").addEventListener("click", () => { const k = $("#presetSel").value; if (k) loadPreset(k, false); });
+
+  function renderAll() {
+    applyTheme(); renderLevels(); renderBrief(); $("#draft").value = state.draft || ""; $("#results").innerHTML = "";
+    const ps = Object.entries(CONFIG.briefPresets);
+    $("#presetWrap").hidden = !ps.length;
+    $("#presetSel").innerHTML = `<option value="">Choose a module</option>` + ps.map(([k, p]) => `<option value="${esc(k)}">${esc(p.name)}</option>`).join("");
+  }
   renderAll();
+  try { const k = new URLSearchParams(location.search).get("brief"); if (k && loadPreset(k.toLowerCase(), true)) $("#briefPanel").open = true; } catch (e) {}
 })();
 </script>
 </body>
