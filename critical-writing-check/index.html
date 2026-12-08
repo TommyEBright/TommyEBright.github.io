@@ -170,6 +170,12 @@ details.more>summary{cursor:pointer;font-weight:bold;color:var(--navy-t);padding
 .delta{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .6rem}
 details.dismiss{margin-top:.4rem}
 details.dismiss>summary{cursor:pointer;color:var(--muted);font-size:.92em}
+span.cs{cursor:pointer;border-radius:.2rem}
+span.cs:hover,span.cs:focus-visible{background:var(--card2);box-shadow:0 1px 0 var(--line2)}
+span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
+.route ol{padding-left:1.2rem;margin:.4rem 0}
+.route li{margin-bottom:.8rem}
+.route code{display:block;background:var(--card);border:1px solid var(--line);border-radius:.4rem;padding:.35rem .5rem;margin:.25rem 0;font-family:inherit;user-select:all}
 .linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--blue-t);text-decoration:underline;cursor:pointer}
 </style>
 </head>
@@ -542,6 +548,47 @@ const CONFIG = {
       why: "It may be fine, but check that every paragraph moves your answer to the question forward.",
       ask: "How does this paragraph help answer the brief? If it does, can you make the link explicit?" }
   ],
+
+  /* "Make this critical": a step-by-step route for one claim. The tool reads what kind of claim it is,
+     then sets steps for the student to do. It never writes text for them.
+     base = how the claim is supported now; feature = what kind of claim it is. steps = which steps each level shows. */
+  critical: {
+    steps: { 4: ["find", "apply"], 5: ["find", "compare", "apply"], 6: ["find", "compare", "judge", "apply", "decide"], 7: ["find", "compare", "judge", "apply", "decide"] },
+    base: {
+      uncited: { label: "An uncited claim", note: "Nothing in this sentence shows where the claim comes from.",
+        find: "Find a peer-reviewed study that tests this claim directly. Note who the participants were and whether they are like your athlete." },
+      single: { label: "A claim resting on one study", note: "One study is a starting point, not a settled answer.",
+        find: "Find a second study on the same question, ideally with different participants (sex, level, sport) or a stronger design. A systematic review or meta-analysis is a good place to look." },
+      multi: { label: "A claim with several sources", note: "You already cite more than one source, which is a good start.",
+        find: "Check you have read each source yourself, then look for a study that disagrees or found a smaller effect." },
+      own: { label: "Your own point", note: "This reads as your reasoning or plan rather than a claim from the literature.",
+        find: "Which of your sources supports this point? If none does, find one, or make clear that it is your judgement and explain why." }
+    },
+    features: [
+      { id: "causal", label: "cause and effect", terms: ["lead* to", "led to", "caus*", "result* in", "improv*", "increas*", "reduc*", "enhanc*", "impair*", "prevent*", "blunt*", "drive*", "attenuat*", "augment*", "decreas*"],
+        compare: "Was each study an intervention or an association? Only an intervention can support a cause-and-effect claim." },
+      { id: "test", label: "a test or measurement", terms: ["valid*", "reliab*", "test*", "protocol", "measure*", "assessment"],
+        compare: "What reliability (ICC, CV or typical error) and validity does each study report, and in which population?" },
+      { id: "value", label: "a specific value", terms: ["/\\d+(?:\\.\\d+)?\\s*(?:%|m\\b|km|W\\b|bpm|mmol|ml|mL|s\\b|min|days|weeks)/", "/\\[X[^\\]]*\\]/"],
+        compare: "Does the second study report a similar value? Note the range, and who it was measured in." },
+      { id: "general", label: "a general statement", terms: [],
+        compare: "Do the studies agree? If not, what differs: participants, sex, level, design, measures or timing?" }
+    ],
+    prompts: {
+      compare: "Do the studies agree? If not, what differs: participants, sex, level, design, measures or timing?",
+      judge: "Which evidence is more convincing, and why? Think about design, sample size and how the outcome was measured.",
+      judge7: "What effect size and confidence interval are reported? Could bias, confounding or a small sample explain the result?",
+      apply4: "In your own words, what does this evidence mean, and why does it matter for your argument?",
+      apply: "What does this mean for your athlete or context? Does the evidence transfer from the people who were studied?",
+      decide: "Given what you found, what will you now claim, and how certain should your wording be?"
+    },
+    titles: { find: "Find", compare: "Compare", judge: "Judge", apply: "Apply", decide: "Decide" },
+    // added to the claim's own key words to suggest searches (shown as text to copy, never sent anywhere)
+    angles: { always: "systematic review", causal: "randomised controlled trial", population: ["female athletes", "elite athletes", "trained"] },
+    // words left out of the suggested searches (reporting verbs, plan words, vague words)
+    searchIgnore: ["showed", "shows", "show", "shown", "found", "find", "reported", "report", "suggests", "suggest", "demonstrated", "demonstrates", "produce", "produces", "typically", "complete", "completed", "week", "weeks", "used", "using", "commonly", "most", "main", "greater", "higher", "lower", "important", "part", "known", "studies", "study", "research", "evidence", "athlete", "athletes", "player", "players", "regular", "over", "around"],
+    populationWords: ["female", "male", "women", "men", "elite", "professional", "trained", "untrained", "youth", "junior", "masters", "recreational"]
+  },
 
   // Reasons offered when a student hides an item. Choosing one makes them decide why it does not apply.
   dismissReasons: [
@@ -1114,6 +1161,38 @@ function msg(r, level, key) {
   const ks = Object.keys(r.byLevel || {}).map(Number).filter(k => k <= level && r.byLevel[k][key]).sort((a, b) => a - b);
   return ks.length ? r.byLevel[ks[ks.length - 1]][key] : r[key];
 }
+// Works out what kind of claim a sentence makes and the route to make it critical. Pure: no wording is generated.
+function claimRoute(text, level) {
+  const C = CONFIG.critical, t = norm(text);
+  // count sources, including grouped ones such as (Smith, 2019; Jones, 2020)
+  const n = (t.match(new RegExp(CONFIG.citationPattern, "g")) || []).reduce((a, c) => a + (c[0] === "(" ? c.split(";").length : 1), 0);
+  const unsupportedRule = CONFIG.rules.find(r => r.id === "unsupported");
+  const own = !n && findTerm(t, unsupportedRule.exclude);
+  const base = n >= 2 ? "multi" : n === 1 ? "single" : own ? "own" : "uncited";
+  const feature = C.features.find(f => f.terms.length && findTerm(t, f.terms)) || C.features.find(f => f.id === "general");
+  const lv = Math.max(4, Math.min(7, +level || 5));
+  const steps = C.steps[lv].map(k => {
+    let prompt = k === "find" ? C.base[base].find
+      : k === "compare" ? feature.compare
+      : k === "judge" ? C.prompts.judge + (lv >= 7 ? " " + C.prompts.judge7 : "")
+      : k === "apply" ? (lv === 4 ? C.prompts.apply4 : C.prompts.apply)
+      : C.prompts[k];
+    if (lv === 4 && k === "find" && feature.id === "causal") prompt += " Check whether the study tested the effect directly, for example by comparing a training group with a control group.";
+    return { key: k, title: C.titles[k], prompt };
+  });
+  // search words: the claim's own key words plus useful angles
+  const words = [];
+  const skip = w => C.searchIgnore.includes(w) || (feature.id === "causal" && findTerm(w, feature.terms));
+  contentWords(t.replace(new RegExp(CONFIG.citationPattern, "g"), " ").replace(/\b[A-Z][a-z]+\s+et\s+al\.?/g, " ")).forEach(w => { if (!skip(w) && !words.includes(w) && words.length < 5) words.push(w); });
+  const core = words.join(" ");
+  const searches = [];
+  if (core) {
+    searches.push(core + " " + C.angles.always);
+    if (feature.id === "causal") searches.push(core + " " + C.angles.causal);
+    if (!findTerm(t, C.populationWords)) searches.push(core + " " + C.angles.population[0]);
+  }
+  return { base, baseLabel: C.base[base].label, note: C.base[base].note, feature: feature.id, featureLabel: feature.label, steps, searches };
+}
 // level 4 to 7. opts.mode "part" checks an extract; opts.brief is the edited brief fields (or null).
 function analyse(raw, level, opts) {
   opts = opts || {};
@@ -1157,7 +1236,7 @@ function analyse(raw, level, opts) {
   const announce = m => { const l = $("#live"); l.textContent = ""; setTimeout(() => l.textContent = m, 30); };
 
   /* ---------- state ---------- */
-  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], prevSigs: null, prevText: "", prevKey: "", focus: null });
+  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], crit: {}, critKey: null, prevSigs: null, prevText: "", prevKey: "", focus: null });
   let state = blank();
   try { const s = JSON.parse(localStorage.getItem(CONFIG.storageKey)); if (s && s.v === 1) state = Object.assign(blank(), s); } catch (e) {}
   let saveT;
@@ -1331,7 +1410,9 @@ function analyse(raw, level, opts) {
       const notes = items.filter(it => it.p === p.i && it.s == null).map(it => it.n);
       return `<p id="para-${p.i}"><span class="pnum">¶${p.n}${notes.length ? ` [${fnLinks(notes)}]` : ""}</span>${p.sentences.map((s, j) => {
         const ns = bySent[p.i + "-" + j];
-        return ns ? `<mark class="hl" id="s-${p.i}-${j}" tabindex="-1" data-first="${ns[0]}" title="Select to see the feedback">${esc(s.text)}<sup class="fn">[${fnLinks(ns)}]</sup></mark>` : esc(s.text);
+        const sel = state.critKey && squash(s.text) === state.critKey ? " sel" : "";
+        return ns ? `<mark class="hl${sel}" id="s-${p.i}-${j}" tabindex="-1" data-first="${ns[0]}" title="Select to see the feedback">${esc(s.text)}<sup class="fn">[${fnLinks(ns)}]</sup></mark>`
+          : `<span class="cs${sel}" role="button" tabindex="0" data-cp="${p.i}" data-cj="${j}" title="Plan how to make this claim critical">${esc(s.text)}</span>`;
       }).join(" ")}</p>`;
     };
     const docHtml = focusOn ? paraHtml(cur) : doc.paras.map(p => {
@@ -1376,6 +1457,7 @@ function analyse(raw, level, opts) {
       const link = it.p != null ? `<a href="#${it.s != null ? `s-${it.p}-${it.s}` : `para-${it.p}`}" data-jump>Show in text</a>` : "";
       return `<div class="fb" id="fb-${it.n}" tabindex="-1"><p><strong>[${it.n}] ${esc(where)}</strong> <span class="lvtag">${esc(tag(it))}</span>${it.isNew ? ' <span class="lvtag newtag">New since last check</span>' : ""} ${link}</p>${q ? `<q>${esc(q.length > 220 ? q.slice(0, 220) + "..." : q)}</q>` : ""}
         <p><strong>Detected.</strong> ${esc(it.detected)}</p><p><strong>Why it matters.</strong> ${esc(it.why)}</p><p><strong>Ask yourself.</strong> ${esc(it.ask)}</p>
+        ${it.s != null ? `<button type="button" class="btn ghost small" data-cp="${it.p}" data-cj="${it.s}">Make this claim critical</button>` : ""}
         <details class="dismiss"><summary>Not relevant here?</summary><p class="tight">If you have thought about it and it does not apply, say why and hide it. It stays hidden on later checks in this browser.</p>
           <label class="f" for="why-${it.n}" style="margin-top:.3rem">Why does it not apply?</label><select id="why-${it.n}" style="max-width:26rem">${reasons}</select>
           <button type="button" class="btn ghost small" data-dismiss="${esc(it.sig)}" data-for="why-${it.n}" style="margin-top:.4rem">Hide this item</button></details></div>`;
@@ -1417,14 +1499,51 @@ function analyse(raw, level, opts) {
       <h3 id="res-h" tabindex="-1" style="color:var(--navy-t);margin-top:1.4rem">Your results</h3>
       ${summary}${briefCard}
       <h4 style="color:var(--navy-t);margin-top:1.2rem">Your text with highlights</h4>
-      <p class="muted tight">Yellow sentences matched a pattern. Select a yellow sentence, or a number in square brackets, to jump to its feedback. "Show in text" brings you back. Numbers next to a paragraph marker (¶) apply to the whole paragraph.</p>
+      <p class="muted tight">Select any other sentence, or "Make this claim critical" in a feedback item, to plan how to make that claim critical. Yellow sentences matched a pattern: select one, or a number in square brackets, to jump to its feedback. "Show in text" brings you back. Numbers next to a paragraph marker (¶) apply to the whole paragraph.</p>
       ${focusBar}${pointBox}
       <div class="doc" id="docView">${docHtml}</div>
+      <div id="critPanel">${critPanel(res)}</div>
       <div class="item-head" style="margin-top:1.2rem"><h4 style="color:var(--navy-t);margin:0">Feedback${focusOn ? ` for paragraph ${state.focus.idx + 1}` : ""}</h4>${keys.length > 3 && !focusOn ? '<button type="button" class="btn ghost small" id="toggleAll">Open all</button>' : ""}</div>
       <p class="muted tight">${focusOn ? "Only this paragraph's items are shown. Whole-document items appear when you show the whole text." : "Your top three are open. Each item is a question to ask yourself, not a correction."}</p>
       ${fb || `<p>${focusOn ? "Nothing flagged in this paragraph." : "No items."}</p>`}
       ${editBox}${hiddenList}${reflect}${more}`;
   }
+  // "Make this critical": the route for the chosen sentence, with the student's own notes per step.
+  function critPanel(res) {
+    if (!state.critKey) return "";
+    let found = null;
+    body(res.doc).forEach(p => p.sentences.forEach(s => { if (!found && squash(s.text) === state.critKey) found = s; }));
+    if (!found) return "";
+    const r = claimRoute(found.text, res.level), notes = (state.crit[state.critKey] || {}).steps || {};
+    return `<div class="mini plum route" id="routeBox" tabindex="-1" style="margin-top:1rem">
+      <div class="item-head"><h4 style="margin:0">Make this claim critical</h4><button type="button" class="btn ghost small" id="critClose">Close</button></div>
+      <q>${esc(found.text)}</q>
+      <p class="tight"><strong>What this looks like:</strong> ${esc(r.baseLabel)}, about ${esc(r.featureLabel)}. ${esc(r.note)}</p>
+      <p class="tight muted">Work through these steps in your own reading. Write brief notes, not sentences for your essay. The tool will not write them for you.</p>
+      <ol>${r.steps.map(s => `<li><strong>${esc(s.title)}.</strong> ${esc(s.prompt)}
+        <label class="sr-only" for="cn-${s.key}">Your notes for ${esc(s.title)}</label><textarea id="cn-${s.key}" data-cnote="${s.key}" rows="2" placeholder="Your notes">${esc(notes[s.key] || "")}</textarea></li>`).join("")}</ol>
+      ${r.searches.length ? `<p class="tight"><strong>Search words to start from</strong> (copy them into Google Scholar, PubMed or the library search):</p>${r.searches.map((q, k) => `<code id="sq-${k}">${esc(q)}</code>`).join("")}
+      <div class="toolbar"><button type="button" class="btn ghost small" id="copySearch">Copy search words</button></div>` : ""}
+      <p class="tight muted">When you have done the steps, rewrite the sentence in your own words and check it again. Your notes are saved in this browser and included in the summary download.</p></div>`;
+  }
+  function openCrit(pi, sj) {
+    const s = last && last.doc.paras[pi] && last.doc.paras[pi].sentences[sj]; if (!s) return;
+    state.critKey = squash(s.text);
+    state.crit[state.critKey] = state.crit[state.critKey] || { sentence: s.text, steps: {} };
+    save(); renderResults(last);
+    const b = $("#routeBox"); if (b) { b.scrollIntoView({ behavior: "smooth", block: "start" }); b.focus({ preventScroll: true }); }
+    announce("Route opened for the selected sentence.");
+  }
+  function copyText(txt) {
+    const done = () => announce("Search words copied.");
+    const fallback = () => { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (x) {} document.body.removeChild(ta); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+  }
+  $("#results").addEventListener("keydown", e => { const c = e.target.closest && e.target.closest("span.cs"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openCrit(+c.dataset.cp, +c.dataset.cj); } });
+  $("#results").addEventListener("input", e => {
+    const k = e.target.dataset.cnote; if (!k || !state.critKey) return;
+    state.crit[state.critKey].steps[k] = e.target.value; save();
+  });
   // Compares the student's stated main point with where it appears in the paragraph. Never suggests wording.
   function mainPointFeedback(p, point) {
     if (!p || !point || !point.trim()) return "";
@@ -1466,6 +1585,11 @@ function analyse(raw, level, opts) {
     if (res.hidden.length) { out.push("", "ITEMS I DECIDED DO NOT APPLY"); res.hidden.forEach(it => out.push(`- ${cats[it.category].label}: ${state.dismissed[it.sig]}`)); }
     const pts = body(res.doc).map((p, i) => [i, (state.points || [])[i]]).filter(([, t]) => t && t.trim());
     if (pts.length) { out.push("", "MY MAIN POINTS (one per paragraph)"); pts.forEach(([i, t]) => out.push(`¶${i + 1}. ${t.trim()}`)); }
+    const claims = Object.values(state.crit || {}).filter(c => Object.values(c.steps || {}).some(v => v && v.trim()));
+    if (claims.length) {
+      out.push("", "CLAIMS I AM MAKING CRITICAL");
+      claims.forEach(c => { out.push("- " + c.sentence); Object.entries(c.steps).forEach(([k, v]) => { if (v && v.trim()) out.push(`   ${CONFIG.critical.titles[k]}: ${v.trim()}`); }); });
+    }
     out.push("", "MY REFLECTIONS");
     CONFIG.reflection.forEach((q, k) => out.push(q, "   " + (((state.notes || [])[k] || "").trim() || "(not answered)")));
     out.push("", "This summary lists patterns found by fixed rules. It is not a mark.");
@@ -1482,6 +1606,10 @@ function analyse(raw, level, opts) {
   $("#results").addEventListener("click", e => {
     const fl = e.target.closest("a[data-fb]");
     if (fl) { e.preventDefault(); showFeedback(fl.dataset.fb); return; }
+    const cs = e.target.closest("[data-cp]");
+    if (cs) { openCrit(+cs.dataset.cp, +cs.dataset.cj); return; }
+    if (e.target.id === "critClose") { state.critKey = null; save(); renderResults(last); return; }
+    if (e.target.id === "copySearch") { copyText($$("#routeBox code").map(c => c.textContent).join("\n")); return; }
     const mk = e.target.closest("mark.hl");
     if (mk) { showFeedback(mk.dataset.first); return; }
     const b = e.target.closest("button");

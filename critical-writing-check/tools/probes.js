@@ -6,7 +6,7 @@ var out = isNode ? console.log : print;
 var html = read("index.html");
 var cfg = html.slice(html.indexOf("const CONFIG"), html.indexOf("/* ===== CONFIG END"));
 var eng = html.slice(html.indexOf("/* ===== ENGINE START"), html.indexOf("/* ===== ENGINE END"));
-var api = (0, eval)("(function(){" + cfg + "\n" + eng + "\nreturn {analyse:analyse};})()");
+var api = (0, eval)("(function(){" + cfg + "\n" + eng + "\nreturn {analyse:analyse,claimRoute:claimRoute};})()");
 var P = {
   A: "High-intensity running declines late in female matches [REF: A] and [REF: B]. This suggests fatigue matters for midfielders, so this athlete's conditioning should target repeated efforts.",
   B: "High-intensity running declines late in female matches [REF: A]. However, players also run less in the second half [REF: B]. This suggests fatigue matters for this athlete.",
@@ -37,4 +37,11 @@ var basic = (t, L) => api.analyse(t, L, { mode: "part" }).items.some(i => i.rule
 var refDoc = "Discussion\nCreatine increases phosphocreatine stores (Smith et al., 2019; Jones and Brown, 2020). Kreider (2017) reported similar results.\nReferences\nSmith, A. and Lee, B. (2019) Creatine. Journal, 1, 1-10.\nJones, D. and Brown, E. (2020) Loading. Journal, 4, 5-9.\nPeters, F. (2015) Unused. Journal, 1, 1-2.";
 var rd = api.analyse(refDoc, 4, { mode: "full" }).items.filter(i => i.ruleId === "refs").map(i => i.detected).join(" ");
 expect("Reference check: Kreider 2017 missing, Peters 2015 unused, nothing else", /Kreider 2017/.test(rd) && /Peters 2015/.test(rd) && !/Smith|Jones/.test(rd));
+// ---------- "Make this critical" routes ----------
+var rt = (t, L) => api.claimRoute(t, L);
+expect("Route: uncited causal claim read as uncited + cause and effect", rt("Strength training enhances running economy.", 6).base === "uncited" && rt("Strength training enhances running economy.", 6).feature === "causal");
+expect("Route: grouped citation counts as several sources", rt("The Yo-Yo test is valid and reliable (Bangsbo et al., 2008; Krustrup, 2003).", 6).base === "multi");
+expect("Route: one cited study asks for a second study", rt("Roberts et al. (2015) showed that cold water immersion blunted strength gains.", 6).steps[0].prompt.indexOf("second study") >= 0);
+expect("Route: Level 4 shows Find and Apply, Level 6 adds Compare, Judge and Decide", rt("Creatine increases strength.", 4).steps.length === 2 && rt("Creatine increases strength.", 6).steps.length === 5);
+expect("Route: search words drop reporting verbs", rt("Roberts et al. (2015) showed that cold water immersion blunted strength gains.", 6).searches[0].indexOf("showed") < 0);
 out(fails ? fails + " failed" : "all passed");
