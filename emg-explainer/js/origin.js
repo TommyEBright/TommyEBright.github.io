@@ -635,9 +635,9 @@ const STIT = (() => {
   function half(x, s, y, o = {}) {
     const zx = MX - s / 2 * SC, kx = MX - THICK / 2 * SC, tx = zx + THIN * SC, g = o.g || 42;
     // titin
-    const ty = y, stiff = o.ca ? 3.2 : 2;
+    const ty = y, stiff = o.ca ? 4 : 3;
     if (kx - zx > 6) zig(x, zx, kx, ty, 12, clamp(16 - (kx - zx) / 22, 2, 14), o.ca ? '#78350f' : COLS.titin, stiff);
-    line(x, [[kx, ty], [MX, ty]], COLS.titin, 2, [5, 4]);
+    line(x, [[kx, ty], [MX, ty]], COLS.titin, 3, [6, 4]);
     // filaments
     [y - g, y + g].forEach((yy) => line(x, [[zx, yy], [tx, yy]], COLS.actin, 6));
     line(x, [[kx, y + 14], [MX, y + 14]], COLS.myo, 11); for (let hx = kx + 8; hx < MX - 18; hx += 18) { line(x, [[hx, y + 9], [hx - 8, y - g + 14]], hexA('#64748b', hx <= tx ? 0.9 : 0.35), 2.2); }
@@ -663,7 +663,8 @@ const STIT = (() => {
     const iso = (q) => (q < T0 ? passiveF(3.0) : q < T1 ? lerp(passiveF(3.0), FB, ease(seg(q, T0, T1))) : q < T4 ? FB : lerp(FB, passiveF(3.0), ease(seg(q, T4, T5))));
     const ecc = (q) => (q < T0 ? passiveF(2.4) : q < T1 ? lerp(passiveF(2.4), FA, ease(seg(q, T0, T1))) : q < T2 ? FA : q < T3 ? lerp(FA, FA + 0.55, seg(q, T2, T3)) : q < T4 ? FB + RFE + (FA + 0.55 - FB - RFE) * Math.exp(-(q - T3) * 2.2) : lerp(FB + RFE, passiveF(3.0) + 0.04, ease(seg(q, T4, T5))));
     const sNow = tt < T2 ? 2.4 : tt < T3 ? lerp(2.4, 3.0, seg(tt, T2, T3)) : 3.0;
-    half(x, sNow, 112, { g: 34, ca: tt > T0 && tt < T4 });
+    const hh = half(x, sNow, 112, { g: 34, ca: tt > T0 && tt < T4 });
+    tag(x, 'Titin', hh.zx - 34, 117, COLS.titin, 'right'); arrow(x, [hh.zx - 32, 112], [hh.zx + 16, 112], COLS.titin, 2);
     txt(x, 'Half-sarcomere: ' + sNow.toFixed(2) + ' µm × 2', 40, 46, { size: 12, w: 700, col: C.muted });
     const X0 = 90, X1 = 760, Y0 = 220, Y1 = 420, px = (q) => X0 + q / END * (X1 - X0), py = (f) => Y1 - f / 1.5 * (Y1 - Y0);
     line(x, [[X0, Y0], [X0, Y1], [X1, Y1]], '#94a3b8', 1.5);
@@ -690,10 +691,11 @@ const STIT = (() => {
       graph(x);
       wrap(x, 'Titin is the biggest protein in the body. Each molecule spans half a sarcomere, from the Z disc to the M line.', 30, 40, 400, 18, { size: 13, w: 600 });
       tag(x, 'Z disc', h.zx, 400, COLS.z, 'center'); tag(x, 'M line', MX, 400, '#334155', 'center');
-      txt(x, 'Actin', h.zx + 8, 246, { size: 12, w: 700, col: COLS.actin }); txt(x, 'Myosin', MX - 8, 342, { size: 12, w: 700, col: COLS.myo, align: 'right' });
+      txt(x, 'Actin', h.tx - 6, 250, { size: 12, w: 700, col: COLS.actin, align: 'right' }); txt(x, 'Myosin', MX - 8, 342, { size: 12, w: 700, col: COLS.myo, align: 'right' });
       txt(x, 'I-band part, a spring', (h.zx + h.kx) / 2, 374, { size: 12, w: 800, align: 'center', col: COLS.titin });
       txt(x, 'A-band part, bound to myosin', (h.kx + MX) / 2, 374, { size: 12, w: 800, align: 'center', col: COLS.titin });
-      if (ca) txt(x, 'Calcium on, so titin stiffens and may grip actin', (h.zx + h.kx) / 2, 226, { size: 12, w: 800, align: 'center', col: '#78350f' });
+      const mid = (h.zx + h.kx) / 2; tag(x, 'Titin (the third filament)', mid, 226, COLS.titin, 'center'); arrow(x, [mid, 232], [mid, 284], COLS.titin, 2);
+      if (ca) txt(x, 'Calcium on, so titin stiffens and may grip actin', 30, 92, { size: 13, w: 800, col: '#78350f' });
       caption(x, sl < 2.3 ? 'Short: the titin spring is slack, little passive force' : sl < 3.0 ? 'Stretching: the titin spring extends and starts to pull back' : 'Long: the spring is pulled tight, high passive force');
     },
     body: learn(['Describe where titin sits in the sarcomere', 'Explain how titin produces passive force when a muscle is stretched', 'Explain why force is higher after an eccentric (active stretch) action'])
