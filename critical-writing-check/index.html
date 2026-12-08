@@ -286,6 +286,7 @@ const CONFIG = {
 
   // Generic section detection. Headings matched first, then body keywords.
   sections: [
+    { id: "profile", label: "Athlete profile", criterion: null, heading: ["profile", "the athlete", "athlete background", "case study", "scenario"], body: [] },
     { id: "intro", label: "Introduction", criterion: null, heading: ["introduction", "background", "rationale"], body: ["this report", "this essay", "this assignment", "the aim of", "purpose of this"] },
     { id: "tests", label: "Methods and testing", criterion: null, heading: ["method*", "test*", "assessment*", "protocol*", "procedure*"], body: ["reliab*", "valid*", "ICC", "coefficient of variation", "typical error", "protocol*"] },
     { id: "demands", label: "Main body", criterion: null, heading: ["discussion", "review", "literature", "demand*", "physiolog*", "analysis", "evidence"], body: [] },
@@ -341,7 +342,10 @@ const CONFIG = {
     uncertainty: { label: "Effect without uncertainty", order: 22 },
     single:      { label: "Conclusion resting on one study", order: 23 },
     settled:     { label: "Finding presented as settled", order: 17 },
-    refs:        { label: "Citation and reference list mismatch", order: 2 }
+    refs:        { label: "Citation and reference list mismatch", order: 2 },
+    presentation:{ label: "Presentation slips", order: 3 },
+    relvalid:    { label: "Reliability used as evidence of validity", order: 13 },
+    retest:      { label: "Re-test timing not stated", order: 14 }
   },
 
   lists: {
@@ -350,11 +354,11 @@ const CONFIG = {
     // Language that shows evidence being judged rather than reported (Level 6 and above).
     // Judgement language (Level 6 and above, or when the brief asks for evaluation). Linking words such as
     // "however" or "whereas" are deliberately NOT here: they connect sources but do not judge them.
-    evaluative: ["more convincing", "less convincing", "more robust", "less robust", "robust", "stronger", "weaker", "limited by", "limitation*", "limited", "bias*", "confound*", "controlled for", "did not control", "not controlled", "design", "methodolog*", "small sample", "sample of", "generalis*", "applicab*", "transfer*", "may reflect", "might reflect", "could reflect", "may explain", "might explain", "could explain", "questionable", "caution", "should be interpreted", "conflicting", "inconsistent", "contradict*", "debate*", "unclear", "challenges", "undermines", "trustworth*", "more weight", "less weight", "quality", "rigour", "rigorous", "indicative", "established in", "strengths", "a strength", "weakness*", "inappropriate", "confidence", "credible", "plausib*", "overstat*", "understat*", "more reliable", "less reliable", "lower than", "higher than", "vary with", "varies with", "vary between", "depends on the method", "consistent finding", "points to", "matters less", "matters more"],
+    evaluative: ["more convincing", "less convincing", "more robust", "less robust", "robust", "stronger", "weaker", "limited by", "limitation*", "limited", "bias*", "confound*", "controlled for", "did not control", "not controlled", "design", "methodolog*", "small sample", "sample of", "generalis*", "applicab*", "transfer*", "may reflect", "might reflect", "could reflect", "may explain", "might explain", "could explain", "questionable", "caution", "should be interpreted", "conflicting", "inconsistent", "contradict*", "debate*", "unclear", "challenges", "undermines", "trustworth*", "more weight", "less weight", "quality", "rigour", "rigorous", "indicative", "established in", "strengths", "a strength", "weakness*", "inappropriate", "confidence", "credible", "plausib*", "overstat*", "understat*", "more reliable", "less reliable", "lower than", "higher than", "vary with", "varies with", "vary between", "depends on the method", "consistent finding", "points to", "matters less", "matters more", "cross-validat*", "validation", "not validated", "reliability of", "reduces the reliability", "reduce the reliability", "overestimat*", "underestimat*", "accuracy"],
     // Words that show evidence applied to sport and practice (Level 5 and above).
     application: ["athlete*", "player*", "coach*", "practitioner*", "training", "programme*", "program", "client*", "team*", "squad", "competition*", "match*", "season", "in practice", "practical*", "applied", "prescri*", "session*", "performer*", "sprinter*", "rower*", "runner*", "cyclist*", "swimmer*", "patient*", "this population", "for this", "she", "her", "he", "his", "him", "they", "their"],
     method: ["sample", "participants", "n =", "/\\bn\\s*=\\s*\\d/", "design", "randomi*", "control*", "cross-sectional", "longitudinal", "observational", "intervention", "method*", "protocol", "measure*", "reliab*", "valid*", "bias", "blind*", "power", "confound*", "statistic*", "effect size", "meta-analysis", "systematic review", "trained", "untrained", "elite", "recreational"],
-    evidence: ["ICC", "intraclass", "CV", "coefficient of variation", "typical error", "TE", "SWC", "smallest worthwhile", "SEM", "standard error of measurement", "reliab*", "valid*", "correlat*", "/\\br\\s*=/", "limits of agreement", "test-retest"],
+    evidence: ["ICC", "intraclass", "CV", "coefficient of variation", "typical error", "TE", "SWC", "smallest worthwhile", "SEM", "standard error of measurement", "reliab*", "valid*", "correlat*", "/\\br\\s*=/", "limits of agreement", "test-retest", "predict*"],
     priority: ["priorit*", "most important", "primary", "first priority", "key limiter", "limiting factor", "limiter", "rank*", "secondary", "above all", "more important", "less important", "main focus", "takes precedence"],
     qualities: ["speed", "strength", "power", "endurance", "agility", "flexibility", "mobility", "aerobic capacity", "anaerobic capacity", "speed endurance", "repeated sprint ability", "aerobic fitness", "anaerobic fitness", "body composition", "stamina"],
     testGeneric: ["Wingate", "VO2max test", "vertical jump", "beep test", "multistage fitness test", "MSFT", "sprint test", "jump test", "strength test", "fitness test", "blood lactate", "lactate threshold", "incremental", "step test", "1RM"],
@@ -389,7 +393,7 @@ const CONFIG = {
       // is the student's own plan, signposting or application, or follows on from a cited sentence.
       sections: ["intro", "demands", "tests", "other"],
       minWords: 4,
-      exclude: ["this report", "this essay", "this assignment", "this section", "this paragraph", "will be", "would be", "will use", "will complete", "will undertake", "will be used", "could be used", "is planned", "I will", "we will", "I argue", "I would", "is recommended", "the athlete", "this athlete", "the player", "this player", "the client", "the coach", "/\\b(?:her|his|she|he|him)\\b/", "their training", "/\\bwill\\b/", "/\\b(?:is|are)\\s+(?:measured|scheduled|selected|used|reported|tracked|recorded|repeated|prescribed|monitored|assessed|tested)\\b/",
+      exclude: ["this report", "this essay", "this assignment", "this section", "this paragraph", "will be", "would be", "will use", "will complete", "will undertake", "will be used", "could be used", "is planned", "I will", "we will", "I argue", "I would", "is recommended", "the athlete", "this athlete", "the player", "this player", "the client", "the coach", "coaches", "coaching team", "/\\b(?:her|his|she|he|him)\\b/", "their training", "/\\bwill\\b/", "/\\b(?:is|are)\\s+(?:measured|scheduled|selected|used|reported|tracked|recorded|repeated|prescribed|monitored|assessed|tested)\\b/",
         // the student's own reasoning or decisions
         "therefore", "thus", "this means", "this suggests", "points to", "priority", "prioritis*", "the decision", "I recommend", "is recommended", "in my view", "in this scenario", "the brief", "below", "as follows"],
       // A sentence starting like this, straight after a cited sentence, is treated as reasoning about that evidence.
@@ -443,7 +447,24 @@ const CONFIG = {
       why: "Every in-text citation needs a matching reference, and every reference should be cited. Mismatches are easy to miss and easy to fix.",
       ask: "Check the spelling of the name and the year in both places. Is the source missing, or cited under a different year?" },
 
+    { id: "presentation", type: "presentation", category: "presentation", minLevel: 4, severity: 1,
+      detected: "{match}",
+      why: "Small slips distract the reader and can make the tool misread where sentences start and end.",
+      ask: "Read the sentence aloud. Is the spacing and punctuation right?" },
+
     // ---------- Level 5: applied to sport and practice ----------
+    { id: "relvalid", type: "relAsValid", category: "relvalid", minLevel: 5, severity: 3,
+      reliability: ["typical error", "ICC", "intraclass", "CV", "coefficient of variation", "test-retest", "reliab*", "SEM", "standard error of measurement"],
+      validity: ["valid*", "criterion", "correlat*", "predict*", "/\\br\\s*=/", "agreement with", "gold standard"],
+      detected: "Validity is claimed straight after evidence that only shows reliability.",
+      why: "Reliability says a test gives similar results each time. Validity says it measures what you think it measures. One does not show the other.",
+      ask: "What evidence shows the test measures what matters for performance (for example a correlation with race time), and in whom?" },
+    { id: "retest", type: "retestTiming", category: "retest", minLevel: 5, severity: 2,
+      retest: ["re-test*", "retest*", "repeat*", "reassess*", "re-assess*", "test again", "tested again", "regular*", "throughout", "interval*", "monitor*"],
+      when: ["every", "weekly", "fortnightly", "monthly", "each week", "/\\b(?:in|at|by|from)\\s+week\\s+\\d/", "/\\bweeks?\\s+\\d/", "/\\b\\d+\\s*(?:-|\\u2013)?\\s*(?:weeks?|days?)\\s+(?:apart|later|after|before|into)/", "/\\b(?:after|before)\\s+(?:the\\s+)?(?:regatta|competition|championships?|block|taper)/", "/\\bbaseline\\b/"],
+      detected: "The monitoring section mentions re-testing but never says when.",
+      why: "A monitoring plan needs dates or intervals set against the competition calendar, and long enough for change to show.",
+      ask: "In which weeks will you re-test, and why then, given the competitions and how long the adaptation takes?" },
     { id: "application", type: "application", category: "application", minLevel: 5, severity: 3,
       byLevel: { 6: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete? What differences in population or setting limit it?" },
                  7: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete, what limits it, and how would you check whether it does?" } },
@@ -495,6 +516,7 @@ const CONFIG = {
       ask: "Which source is more convincing, and why? Where do they disagree, and what might explain it?" },
     { id: "settled", type: "termList", category: "settled", minLevel: 6, severity: 1, skipNegated: true,
       terms: ["shows that", "showed that", "which shows", "this shows", "demonstrates that", "demonstrated that", "confirms that", "confirmed that", "proves", "establishes that"],
+      unless: ["typical error", "ICC", "CV", "coefficient of variation", "/\\br\\s*=/", "/\\d+(?:\\.\\d+)?\\s*%/"],
       detected: "\"{match}\" presents a finding as settled.",
       why: "A single study rarely shows or confirms anything on its own. Critical writing matches the verb to the strength of the evidence.",
       ask: "Does the study's design justify \"{match}\"? Would \"suggests\" or \"is consistent with\" be more accurate, and why?" },
@@ -506,6 +528,7 @@ const CONFIG = {
     { id: "causal", type: "near", category: "causal", minLevel: 6, severity: 2,
       terms: ["leads to", "lead to", "led to", "causes", "caused", "cause", "results in", "resulted in", "improves", "improved", "increases", "reduces", "drives", "is responsible for", "determines"],
       near: ["associat*", "correlat*", "relationship", "linked", "related to", "cross-sectional", "observational", "predict*"],
+      unless: ["reliability", "validity", "accuracy", "confidence in", "bias", "generalisab*"],
       detected: "Cause-and-effect wording (\"{match}\") near associative evidence.",
       why: "A correlation or cross-sectional study cannot show that one thing causes another.",
       ask: "Was this an intervention or an association? If an association, try \"was associated with\"." },
@@ -705,6 +728,8 @@ function parseDoc(raw) {
   paras.forEach((p, i) => {
     p.i = i;
     p.words = wordCount(p.text);
+    p.raw = p.text;
+    if (p.kind === "body") p.text = p.text.replace(/([a-z0-9)\]])\.([A-Z][a-z])/g, "$1. $2");
     p.sentences = p.kind === "body" ? splitSentences(p.text).map(s => ({ text: s, cited: hasCite(s), words: wordCount(s) })) : [];
   });
   return { paras, raw };
@@ -751,7 +776,7 @@ const RULE_FNS = {
     });
     return hits;
   },
-  termList(doc, r) { return eachSentence(doc, (s) => { const m = findTerm(s.text, r.terms); return m && !(r.skipNegated && negated(s.text, m)) ? m : null; }); },
+  termList(doc, r) { return eachSentence(doc, (s) => { const m = findTerm(s.text, r.terms); return m && !(r.skipNegated && negated(s.text, m)) && !(r.unless && findTerm(s.text, r.unless)) ? m : null; }); },
   hedge(doc, r) {
     const hits = [], th = CONFIG.thresholds;
     body(doc).forEach(p => {
@@ -798,7 +823,7 @@ const RULE_FNS = {
     if (!doc.part && words >= 200 && markers / words * 100 < th.synthesisPer100Words)
       hits.push({ p: null, s: null, match: markers + " markers in " + words + " words" });
     body(doc).forEach(p => {
-      if (citeCount(p.text) >= th.synthesisParaMinCitations && countTerms(p.text, L) === 0)
+      if (inSections(p, ["demands", "tests", "other"]) && citeCount(p.text) >= th.synthesisParaMinCitations && countTerms(p.text, L) === 0)
         hits.push({ p: p.i, s: null, match: "none in a paragraph with " + citeCount(p.text) + " citations" });
     });
     return hits;
@@ -806,6 +831,7 @@ const RULE_FNS = {
   near(doc, r) {
     return eachSentence(doc, (s, j, p) => {
       const m = findTerm(s.text, r.terms); if (!m) return null;
+      if (r.unless && findTerm(s.text, r.unless)) return null;
       return (findTerm(s.text, r.near) || near(p, j, x => findTerm(x.text, r.near))) ? m : null;
     });
   },
@@ -830,7 +856,11 @@ const RULE_FNS = {
       if (findTerm(s.text, r.selfTerms)) return null;
       if (findTerm(m[0], sc.eventTerms || [])) return null;
       const after = t.slice(m.index + m[0].length).trim().split(/\s+/)[0] || "";
-      if (/\bm$/.test(m[0]) && findTerm(after, r.nameWords)) return null;
+      if (/m$/.test(m[0]) && findTerm(after, r.nameWords)) return null;
+      // "the 2000m", "the final 500m": a race or race segment, not a demand value
+      if (/m$/.test(m[0]) && /\b(?:the|first|final|last|opening|closing|each|every|a)\s*$/i.test(t.slice(0, m.index))) return null;
+      if (/%$/.test(m[0]) && /^(?:of\s+)?(?:HR|VO2|V̇O2|1RM|max|HRR|peak|maximum)/i.test(after + " " + (t.slice(m.index + m[0].length).trim().split(/\s+/)[1] || ""))) return null;
+      if (/\bthreshold\b/i.test(t.slice(Math.max(0, m.index - 40), m.index))) return null;
       if (findTerm(s.text, desc) || (j > 0 && findTerm(p.sentences[j - 1].text, desc))) return null;
       return m[0];
     });
@@ -839,7 +869,9 @@ const RULE_FNS = {
     const pct = new RegExp(CONFIG.numberPattern + "\\s*%", "g");
     const range = new RegExp(CONFIG.numberPattern + "\\s*%?\\s*(?:\\u2013|-|to)\\s*" + CONFIG.numberPattern + "\\s*%");
     return eachSentence(doc, (s) => {
-      const t = norm(s.text);
+      let t = norm(s.text).replace(/\d+(?:\.\d+)?\s*%\s*(?:of\s+)?(?:HR\s*max|HRmax|HRR|VO2\s*max|VO2max|V̇O2\s*max|1RM|maximum|max|peak)/gi, " ");
+      // percentages written near an intensity anchor ("% HRmax (80 and 90%)") are intensities too
+      if (/%\s*(?:HR|VO2|1RM)|(?:HR|VO2)\s*max/i.test(t)) t = t.replace(/\d+(?:\.\d+)?\s*%/g, " ");
       if (!findTerm(t, r.systemTerms)) return null;
       const ms = t.match(pct); if (!ms) return null;
       if (range.test(t) || findTerm(t, r.variability)) return null;
@@ -1014,10 +1046,41 @@ Object.assign(RULE_FNS, {
     });
     return hits;
   },
+  // Missing space after a full stop, and double spaces. Uses the paragraph as typed.
+  presentation(doc, r) {
+    const hits = [];
+    body(doc).forEach(p => {
+      const raw = p.raw || p.text;
+      const a = raw.match(/[a-z0-9)\]]\.[A-Z][a-z]/);
+      if (a) hits.push({ p: p.i, s: null, match: `Missing space after a full stop ("${a[0]}").` });
+      if (/\S {2,}\S/.test(raw)) hits.push({ p: p.i, s: null, match: "Double space between words." });
+    });
+    return hits;
+  },
+  // Level 5: "this means ... valid" straight after reliability-only evidence.
+  relAsValid(doc, r) {
+    const hits = [];
+    body(doc).forEach(p => p.sentences.forEach((s, j) => {
+      if (!j || !/\bvalid/i.test(s.text)) return;
+      const prev = p.sentences[j - 1].text;
+      if (!/^(?:this|these|that|which|therefore|thus|so|hence|as a result)\b/i.test(norm(s.text).trim())) return;
+      if (findTerm(prev, r.reliability) && !findTerm(prev, r.validity)) hits.push({ p: p.i, s: j, match: "" });
+    }));
+    return hits;
+  },
+  // Level 5: monitoring paragraphs that talk about re-testing without saying when.
+  retestTiming(doc, r) {
+    const paras = body(doc).filter(p => p.section === "monitoring");
+    if (!paras.length) return [];
+    const talks = paras.find(p => findTerm(p.text, r.retest));
+    if (!talks || paras.some(p => findTerm(p.text, r.when))) return [];
+    return [{ p: talks.i, s: null, match: "" }];
+  },
   // Level 7: a firm conclusion in a paragraph with only one distinct citation.
   singleSource(doc, r) {
     const hits = [];
     body(doc).forEach(p => {
+      if (!inSections(p, ["demands", "tests", "other", "monitoring", "conclusion"])) return;
       const cites = new Set(norm(p.text).match(new RegExp(CONFIG.citationPattern, "g")) || []);
       if (cites.size !== 1) return;
       p.sentences.some((s, j) => { const m = findTerm(s.text, r.terms); if (m) { hits.push({ p: p.i, s: j, match: m }); return true; } return false; });

@@ -10,8 +10,8 @@ Each level runs every rule up to and including it.
 
 | Level | Question | Adds |
 |---|---|---|
-| 4 | Is it supported and explained? | Uncited statements (every statement of 4+ words without a citation, unless it is the student's own plan, application or reasoning following a cited sentence), citation and reference list mismatches, Vague attribution, unsupported claims, evidence not explained, study-by-study description, overclaiming, over-hedging, secondary citing, "valid and reliable" without evidence |
-| 5 | Is it applied? | Evidence not applied to athletes, sport or practice; missing population context; unmatched comparison data; tests without reliability evidence or purpose; energy-system certainty; no prioritisation |
+| 4 | Is it supported and explained? | Presentation slips (missing space after a full stop, double spaces); Uncited statements (every statement of 4+ words without a citation, unless it is the student's own plan, application or reasoning following a cited sentence), citation and reference list mismatches, Vague attribution, unsupported claims, evidence not explained, study-by-study description, overclaiming, over-hedging, secondary citing, "valid and reliable" without evidence |
+| 5 | Is it applied? | Reliability used as evidence of validity; monitoring that never says when re-testing happens; Evidence not applied to athletes, sport or practice; missing population context; unmatched comparison data; tests without reliability evidence or purpose; energy-system certainty; no prioritisation |
 | 6 | Is it critical? | Description without evaluation, sources not compared, cause claimed from association, generic limitations, "significant" without size |
 | 7 | Is it rigorous? | Methods not evaluated; effects without uncertainty (no CI); firm conclusions resting on one study; stricter synthesis thresholds |
 

@@ -44,4 +44,13 @@ expect("Route: grouped citation counts as several sources", rt("The Yo-Yo test i
 expect("Route: one cited study asks for a second study", rt("Roberts et al. (2015) showed that cold water immersion blunted strength gains.", 6).steps[0].prompt.indexOf("second study") >= 0);
 expect("Route: Level 4 shows Find and Apply, Level 6 adds Compare, Judge and Decide", rt("Creatine increases strength.", 4).steps.length === 2 && rt("Creatine increases strength.", 6).steps.length === 5);
 expect("Route: search words drop reporting verbs", rt("Roberts et al. (2015) showed that cold water immersion blunted strength gains.", 6).searches[0].indexOf("showed") < 0);
+// ---------- checks added after reviewing a real draft ----------
+var has = (t, L, id, mode) => api.analyse(t, L, { mode: mode || "part" }).items.some(i => i.ruleId === id);
+expect("Reliability used as validity is caught", has("The test showed a typical error of 1.3% in trained rowers (Treff et al., 2021). This means that the test has high validity for this athlete.", 5, "relvalid"));
+expect("Reliability then genuine validity evidence is not flagged", !has("The test showed a typical error of 1.3% (Treff et al., 2021) and correlated with race time (r = 0.9). This means it is valid for this athlete.", 5, "relvalid"));
+expect("Missing space after a full stop is caught", has("Rowing needs aerobic power (Smith, 2020).Therefore training should be aerobic for this athlete.", 4, "presentation"));
+expect("Monitoring without timing is flagged", has("Results\nCreatine increases power (Smith, 2019).\nMonitoring and progression\nThe test will be repeated regularly to track progress.", 5, "retest", "full"));
+expect("Monitoring with weeks is not flagged", !has("Results\nCreatine increases power (Smith, 2019).\nMonitoring and progression\nThe test will be repeated in week 6, after the regatta.", 5, "retest", "full"));
+expect("Race distances and HRmax percentages are not demand values", !has("For the athlete, lactate in the final 500m shows pacing, and stages at 70 and 80% HRmax predict the 2000m (Otter et al., 2015).", 6, "population") && !has("If power declines at the % HRmax (80 and 90%) stages, more aerobic work may help this athlete.", 6, "energy"));
+expect("Critique of reliability is not read as a causal claim", !has("However, Clark et al. (2026) used no cross-validation, which reduces the reliability of the prediction.", 6, "causal"));
 out(fails ? fails + " failed" : "all passed");
