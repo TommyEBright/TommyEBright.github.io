@@ -168,8 +168,11 @@ table.pred .small { margin-top: .2rem; }
 .schip.okp { border-color: #16a34a; background: #f0fdf4; box-shadow: none; } .schip.nop { border-color: #dc2626; background: #fef2f2; box-shadow: none; }
 body.present table.pred { font-size: 1rem; }
 table.sum.txt td:last-child { white-space: normal; }
-/* Part 2: section 5 grouped as sub-steps 5a to 5f */
-.pgroup { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .35rem .5rem; border: 2px dashed #c7d2fe; border-radius: .8rem; background: #f8faff; }
-.pgroup.open { border-style: solid; border-color: #6366f1; background: #eef2ff; }
-.pgroup .pghead { flex-basis: 100%; font-size: .8rem; font-weight: 800; color: #3730a3; letter-spacing: .02em; padding: 0 .2rem .1rem; }
-.pgroup .pghead::before { content: "\1F4C2  "; }
+/* Part 2: section 5 folds its sub-steps 5a to 5f behind one button */
+.progress button.pgbtn { border-color: #6366f1; color: #3730a3; background: #eef2ff; }
+.progress button.pgbtn::before { content: "\1F4C1  "; }
+.progress button.pgbtn.open::before { content: "\1F4C2  "; }
+.progress button.pgbtn.cur { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.progress button.pgbtn .caret { font-size: .8em; }
+.pgroup { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .35rem .5rem; border: 2px solid #6366f1; border-radius: .8rem; background: #f8faff; }
+.pgsub { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .3rem; padding-left: 1rem; }

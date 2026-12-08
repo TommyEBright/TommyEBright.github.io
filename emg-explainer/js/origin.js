@@ -887,14 +887,20 @@ function refreshCtrls() {
   $('pp').onclick = () => { playing = !playing; $('pp').textContent = playing ? 'Pause' : 'Play'; };
   $('rp').onclick = () => { restart(); playing = true; $('pp').textContent = 'Pause'; };
 }
-function render() {
-  const st = ST[cur];
+// Section 5 stays folded up until its button is clicked; click again to fold it away.
+const gOpen = {};
+function renderProgress() {
   let k = 0;
   $('progress').innerHTML = SECTIONS.map((sec, i) => {
     if (!sec.steps) return btn(k++);
-    const ks = sec.steps.map(() => k++);
-    return '<div class="pgroup' + (ks.includes(cur) ? ' open' : '') + '" role="group" aria-label="Section ' + (i + 1) + '"><span class="pghead">' + (i + 1) + '. ' + sec.name + '</span>' + ks.map(btn).join('') + '</div>';
+    const ks = sec.steps.map(() => k++), inG = ks.includes(cur), open = !!gOpen[i];
+    const head = '<button type="button" class="pgbtn' + (inG ? ' cur' : ks[ks.length - 1] < cur ? ' done' : '') + (open ? ' open' : '') + '" data-g="' + i + '" aria-expanded="' + open + '">' + (i + 1) + '. ' + sec.name + (inG ? ' \u00b7 now ' + NUM[cur] : ' (' + ks.length + ' parts)') + ' <span class="caret">' + (open ? '\u25be' : '\u25b8') + '</span></button>';
+    return open ? '<div class="pgroup" role="group" aria-label="Section ' + (i + 1) + '">' + head + '<div class="pgsub">' + ks.map(btn).join('') + '</div></div>' : head;
   }).join('');
+}
+function render() {
+  const st = ST[cur];
+  renderProgress();
   $('stepCount').textContent = 'Step ' + NUM[cur] + (GRP[cur] >= 0 ? ' \u00b7 Section ' + (GRP[cur] + 1) + ', ' + SECTIONS[GRP[cur]].name.toLowerCase() : ' of ' + SECTIONS.length);
   $('stepTitle').textContent = st.title;
   const q = st.q;
@@ -945,7 +951,7 @@ function frame(ts) {
 }
 function setPresent(on) { document.body.classList.toggle('present', on); const b = $('presentBtn'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? 'Exit presenter view' : 'Presenter view'; } }
 $('cv').addEventListener('pointerdown', (e) => { const st = ST[cur]; if (!st.click) return; const { cv, s, ox, oy } = view(), r = cv.getBoundingClientRect(); st.click((e.clientX - r.left - ox) / s, (e.clientY - r.top - oy) / s); });
-$('progress').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) go(+b.dataset.s); });
+$('progress').addEventListener('click', (e) => { const g = e.target.closest('[data-g]'); if (g) { gOpen[g.dataset.g] = !gOpen[g.dataset.g]; renderProgress(); return; } const b = e.target.closest('[data-s]'); if (b) go(+b.dataset.s); });
 $('back').addEventListener('click', () => go(cur - 1));
 $('next').addEventListener('click', () => { go(cur + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 if ($('presentBtn')) $('presentBtn').addEventListener('click', () => setPresent(!document.body.classList.contains('present')));
