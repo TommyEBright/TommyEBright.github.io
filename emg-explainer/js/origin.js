@@ -33,6 +33,13 @@ const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n
 const box = (cls, title, h) => '<div class="box ' + cls + '"><h3>' + title + '</h3>' + h + '</div>';
 const chips = (a) => '<ul class="chips">' + a.map((k) => '<li>' + k + '</li>').join('') + '</ul>';
 const say = (h) => '<details class="say"><summary>Say it in your own words, then check</summary><div><p class="small muted" style="margin:0 0 .3rem">Explain it to the person next to you first. Then compare with ours:</p>' + h + '</div></details>';
+const mmss = (t) => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+// Dr Matt and Dr Mike (2021) Sliding filament theory: chapters at 0:00, 1:28, 5:57, 9:40 and 12:54.
+const SFT = '7_LZFmfeCuk';
+const vid = (jumps) => '<details class="vid" data-id="' + SFT + '"><summary>Watch it explained: Sliding filament theory (19 min)</summary><div><div class="vframe"></div><p class="small" style="margin:.4rem 0 .2rem"><strong>Jump to</strong></p><div class="vjumps">'
+  + jumps.map(([t, l]) => '<button type="button" data-t="' + t + '">' + l + ' <span class="muted">' + mmss(t) + '</span></button>').join('')
+  + '</div><p class="small muted" style="margin:.4rem 0 0">Dr Matt and Dr Mike (2021), YouTube. <a href="https://www.youtube.com/watch?v=' + SFT + '" target="_blank" rel="noopener">Open on YouTube</a></p></div></details>';
+const V = { terms: [0, 'Muscle terms'], anat: [88, 'Skeletal muscle anatomy'], nmj: [357, 'Neuromuscular signalling'], mol: [580, 'The molecular mechanism'], sft: [774, 'The sliding filament theory'] };
 const stuck = (h) => '<details class="stuck"><summary>Want a bit more?</summary><div>' + h + '</div></details>';
 
 function font(x, o) { x.font = (o.w || 400) + ' ' + (o.size || 14) + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; }
@@ -247,7 +254,7 @@ const S3 = (() => {
       + box('look', 'Try it', '<p>Try each nudge. Small and medium ones fizzle out. Big and huge ones give <strong>exactly the same spike</strong>. That&rsquo;s what <em>all-or-nothing</em> means: it either fires fully or not at all.</p>')
       + box('short', 'In short', '<p>Sodium in &rarr; less negative &rarr; threshold &rarr; full spike &rarr; it ripples along the fibre in both directions.</p>')
       + chips(['Resting (−90 mV)', 'Depolarisation', 'Threshold', 'Action potential', 'All-or-nothing', 'Repolarisation'])
-      + stuck('<p><strong>Why does it come back down?</strong> Once the spike peaks, the sodium gates shut and potassium (K⁺) flows <em>out</em>, so the inside goes negative again (repolarisation). It dips just below rest, then settles. The whole thing takes a few milliseconds.</p><p>The pulse also runs down little tunnels into the fibre (T-tubules). That matters in step 5.</p>')
+      + stuck('<p><strong>Why does it come back down?</strong> Once the spike peaks, the sodium gates shut and potassium (K⁺) flows <em>out</em>, so the inside goes negative again (repolarisation). It dips just below rest, then settles. The whole thing takes a few milliseconds.</p><p>The pulse also runs down little tunnels into the fibre (T-tubules). That matters in step 5c.</p>')
       + say('<p>At rest the inside of the fibre is negative. Sodium flowing in makes it less negative (depolarisation). If it reaches threshold, an all-or-nothing action potential fires and ripples along the fibre in both directions.</p>'),
     q: { q: 'The nerve gives the fibre a bigger nudge. What happens to the action potential?', o: ['It stays exactly the same size', 'It gets bigger', 'It lasts longer'], a: 0, why: 'It&rsquo;s all-or-nothing. A muscle doesn&rsquo;t work harder by making bigger action potentials. It switches on more motor units and fires them faster (step 6).' }
   };
@@ -404,6 +411,8 @@ const SIN = (() => {
     },
     body: learn(['Order the structures of skeletal muscle from the whole muscle to the filaments', 'Name the connective tissue that wraps each level', 'Describe what a myofibril and a sarcomere are'])
       + '<p class="big">A muscle is built like a rope: bundles inside bundles. Force is made right at the bottom, where myosin pulls on actin inside millions of <strong>sarcomeres</strong>.</p>'
+      + box('short', 'Section 5, from electrical signal to contraction', '<p>Section 5 follows the signal from the muscle membrane all the way to force, in six parts.</p><ol class="steps"><li><strong>5a</strong> Inside the muscle (whole muscle down to filaments)</li><li><strong>5b</strong> The sarcomere (bands, discs and sliding filaments)</li><li><strong>5c</strong> Pulse to pull (excitation&ndash;contraction coupling)</li><li><strong>5d</strong> The cross-bridge cycle</li><li><strong>5e</strong> Titin, the third filament</li><li><strong>5f</strong> Length and force</li></ol>')
+      + vid([V.anat, V.terms])
       + box('look', 'Try it', '<p>Let it auto zoom, or click a level on the left of the diagram. Before each click, ask: what is this level made of?</p>')
       + '<table class="sum txt"><tr><th>Level</th><th>Wrapped in</th><th>Made of</th></tr><tr><td>Whole muscle</td><td>Epimysium</td><td>Fascicles</td></tr><tr><td>Fascicle</td><td>Perimysium</td><td>Muscle fibres</td></tr><tr><td>Muscle fibre (one cell)</td><td>Endomysium, over the sarcolemma</td><td>Myofibrils</td></tr><tr><td>Myofibril</td><td>&nbsp;</td><td>Sarcomeres, end to end</td></tr><tr><td>Sarcomere</td><td>&nbsp;</td><td>Actin and myosin filaments, held by titin</td></tr></table>'
       + keypts(['Muscle &rarr; fascicle &rarr; muscle fibre &rarr; myofibril &rarr; sarcomere &rarr; filaments.', '<strong>Epi</strong>mysium wraps the muscle, <strong>peri</strong>mysium wraps each fascicle, <strong>endo</strong>mysium wraps each fibre. They join to form the tendon.', 'A muscle fibre is one cell with <strong>many nuclei</strong>. Its membrane is the <strong>sarcolemma</strong>.', 'The dark and light stripes (striations) come from the bands of the sarcomeres lining up across the fibre.'])
@@ -456,6 +465,7 @@ const SSARC = (() => {
     },
     body: learn(['Label a sarcomere: Z disc, M line, A band, I band, H zone', 'Explain which regions change length during contraction and why', 'Explain the sliding filament theory'])
       + '<p class="big">A sarcomere runs from one <strong>Z disc</strong> to the next. Thin <strong>actin</strong> filaments are anchored to the Z discs. Thick <strong>myosin</strong> filaments sit in the middle, held at the <strong>M line</strong>. When the muscle contracts, the filaments <strong>slide</strong> past each other. Neither filament gets shorter.</p>'
+      + vid([V.sft, V.anat])
       + box('look', 'Try it', '<p>Make your predictions in Part A first. Then press <strong>Contract</strong>, <strong>Rest</strong> and <strong>Stretch</strong>, or drag the slider, and watch which brackets change.</p>')
       + '<table class="sum txt"><tr><th>Region</th><th>What it is</th><th>When it contracts</th></tr><tr><td>Z disc</td><td>Anchors the thin filaments (with &alpha;-actinin) and titin; the ends of the sarcomere</td><td>Pulled closer together</td></tr><tr><td>A band</td><td>The whole length of the thick filaments (dark band)</td><td>Stays the same</td></tr><tr><td>I band</td><td>Thin filaments only, either side of a Z disc (light band)</td><td>Shortens</td></tr><tr><td>H zone</td><td>Thick filaments only, in the middle of the A band</td><td>Shortens, can disappear</td></tr><tr><td>M line</td><td>Holds the thick filaments in the middle</td><td>Stays in the middle</td></tr></table>'
       + keypts(['<strong>Sliding filament theory</strong> (Huxley and Niedergerke, 1954; Huxley and Hanson, 1954): actin slides over myosin towards the M line. The filaments do not shorten.', 'The <strong>A band stays the same</strong> because it is the length of the thick filaments.', 'The <strong>I band and H zone shorten</strong> because there is more overlap.', 'Millions of sarcomeres in series shortening at once shorten the whole muscle.'])
@@ -517,7 +527,8 @@ const S5 = (() => {
       caption(x, ph < 1.2 ? '1. The pulse runs down the T-tubule into the fibre' : ph < 2.4 ? '2. The calcium store releases calcium' : ph < 3.1 ? '3. Calcium moves tropomyosin and uncovers actin' : ph < 6.0 ? '4. Myosin grabs actin and pulls: the sarcomere shortens' : ph < 7.4 ? '5. Firing stops: calcium is pumped back' : '6. Actin is covered again and the muscle relaxes');
     },
     body: '<p class="big">The pulse also dives into the fibre down the <strong>T-tubules</strong>. That releases <strong>calcium</strong>, and calcium lets myosin grab actin and pull. This link between the electrical signal and the pull is called <strong>excitation&ndash;contraction coupling</strong>.</p>'
-      + '<ol class="steps"><li>The action potential spreads along the sarcolemma and down the T-tubules.</li><li>The sarcoplasmic reticulum (the calcium store) releases Ca&sup2;&#8314;.</li><li>Ca&sup2;&#8314; binds to <strong>troponin</strong>, which shifts <strong>tropomyosin</strong> off the binding sites on actin.</li><li>Myosin heads bind to actin and pull (a <strong>cross-bridge</strong>, step 8 shows each stage).</li><li>The thin filaments slide towards the M line, the Z discs move closer and the sarcomere shortens (step 6).</li><li>When firing stops, Ca&sup2;&#8314; is pumped back into the sarcoplasmic reticulum (this also uses ATP) and the muscle relaxes.</li></ol>'
+      + vid([V.nmj, V.mol])
+      + '<ol class="steps"><li>The action potential spreads along the sarcolemma and down the T-tubules.</li><li>The sarcoplasmic reticulum (the calcium store) releases Ca&sup2;&#8314;.</li><li>Ca&sup2;&#8314; binds to <strong>troponin</strong>, which shifts <strong>tropomyosin</strong> off the binding sites on actin.</li><li>Myosin heads bind to actin and pull (a <strong>cross-bridge</strong>, step 5d shows each stage).</li><li>The thin filaments slide towards the M line, the Z discs move closer and the sarcomere shortens (step 5b).</li><li>When firing stops, Ca&sup2;&#8314; is pumped back into the sarcoplasmic reticulum (this also uses ATP) and the muscle relaxes.</li></ol>'
       + box('look', 'Why this matters for EMG', '<p>EMG picks up the <strong>electrical pulse</strong> (step 4). Force only comes after calcium does its job. That short lag, roughly 30&ndash;100 ms, is the <strong>electromechanical delay</strong>. It&rsquo;s one reason EMG shows activation, not force.</p>')
       + box('short', 'In short', '<p>Electrical pulse &rarr; calcium out &rarr; actin uncovered &rarr; myosin pulls &rarr; force. Stop firing &rarr; calcium back &rarr; relax.</p>')
       + oops('Calcium does not bind to myosin or to actin. It binds to <strong>troponin</strong>, and troponin moves tropomyosin out of the way.')
@@ -603,6 +614,7 @@ const SXB = (() => {
     },
     body: learn(['Describe the role of calcium, troponin and tropomyosin', 'Describe the four main stages of the cross-bridge cycle', 'Explain why ATP is needed both to pull and to let go'])
       + '<p class="big">This is <strong>Huxley&rsquo;s sliding filament theory</strong> at the level of one myosin head. Each cycle pulls actin a tiny step towards the M line, and the cycle repeats for as long as calcium and ATP are there.</p>'
+      + vid([V.mol, V.sft])
       + box('look', 'Try it', '<p>Use <strong>Step by step</strong> in a lecture and ask the question in the blue box before each click. Then try <strong>No ATP</strong> and <strong>Calcium removed</strong>.</p>')
       + NOW
       + '<ol class="steps"><li><strong>Calcium</strong> binds troponin; tropomyosin moves and uncovers the binding sites.</li><li>The cocked head (ADP + Pi) <strong>binds</strong> actin: a cross-bridge.</li><li>Pi is released: the <strong>power stroke</strong> pulls actin towards the M line. ADP leaves.</li><li>A new <strong>ATP binds</strong> and the head detaches.</li><li><strong>ATP is split</strong> (myosin ATPase) and the head re-cocks.</li></ol>'
@@ -845,10 +857,11 @@ const S7 = (() => {
     paint,
     body: '<p class="big">Can you rebuild the whole chain from the brain to the EMG signal, and then the eight steps of contraction?</p>'
       + box('short', 'Say it as a chant', '<p>Brain &rarr; spinal cord &rarr; alpha motor neuron &rarr; acetylcholine &rarr; action potential &rarr; sensor &rarr; calcium &rarr; cross-bridges &rarr; force.</p>')
-      + box('look', 'And remember', '<p>EMG tells you how hard the nervous system is shouting, not how strong the muscle is. How much force the fibres make also depends on their length (step 10) and on titin (step 9).</p>')
+      + box('look', 'And remember', '<p>EMG tells you how hard the nervous system is shouting, not how strong the muscle is. How much force the fibres make also depends on their length (step 5f) and on titin (step 5e).</p>')
       + '<p>Next, see how that messy raw signal is cleaned up into something you can measure.</p><a class="btn" href="./">Part 3: Signal to activation &rarr;</a>'
       + '<details class="stuck"><summary>References</summary><div class="refs">'
       + '<p>Brockett, C.L., Morgan, D.L. and Proske, U. (2001) &lsquo;Human hamstring muscles adapt to eccentric exercise by changing optimum length&rsquo;, <em>Medicine and Science in Sports and Exercise</em>, 33(5), pp. 783&ndash;790.</p>'
+      + '<p>Dr Matt and Dr Mike (2021) <em>Sliding filament theory | Muscle contraction</em>. Available at: <a href="https://www.youtube.com/watch?v=7_LZFmfeCuk" target="_blank" rel="noopener">YouTube</a> (Accessed: 8 December 2026).</p>'
       + '<p>Gordon, A.M., Huxley, A.F. and Julian, F.J. (1966) &lsquo;The variation in isometric tension with sarcomere length in vertebrate muscle fibres&rsquo;, <em>The Journal of Physiology</em>, 184(1), pp. 170&ndash;192.</p>'
       + '<p>Herzog, W. (2018) &lsquo;The multiple roles of titin in muscle contraction and force production&rsquo;, <em>Biophysical Reviews</em>, 10(4), pp. 1187&ndash;1199.</p>'
       + '<p>Huxley, A.F. and Niedergerke, R. (1954) &lsquo;Structural changes in muscle during contraction: interference microscopy of living muscle fibres&rsquo;, <em>Nature</em>, 173, pp. 971&ndash;973.</p>'
@@ -861,7 +874,10 @@ const S7 = (() => {
 
 // ---------- page ----------
 // Change the order of the steps here.
-const ST = [S1, S2, S3, S4, SIN, SSARC, S5, SXB, STIT, SLT, S6, S7];
+const SECTIONS = [S1, S2, S3, S4, { name: 'From electrical signal to contraction', steps: [SIN, SSARC, S5, SXB, STIT, SLT] }, S6, S7];
+const ST = [], NUM = [], GRP = [];
+SECTIONS.forEach((sec, i) => { if (sec.steps) sec.steps.forEach((st, j) => { ST.push(st); NUM.push((i + 1) + 'abcdefghij'[j]); GRP.push(i); }); else { ST.push(sec); NUM.push(String(i + 1)); GRP.push(-1); } });
+const btn = (k) => '<button type="button" data-s="' + k + '" class="' + (k === cur ? 'cur' : k < cur ? 'done' : '') + '">' + NUM[k] + '. ' + ST[k].title + '</button>';
 let cur = 0, T = 0, last = null, playing = true, lastNote = '';
 function restart() { T = 0; if (ST[cur].reset) ST[cur].reset(); }
 function refreshCtrls() {
@@ -873,8 +889,13 @@ function refreshCtrls() {
 }
 function render() {
   const st = ST[cur];
-  $('progress').innerHTML = ST.map((s, k) => '<button type="button" data-s="' + k + '" class="' + (k === cur ? 'cur' : k < cur ? 'done' : '') + '">' + (k + 1) + '. ' + s.title + '</button>').join('');
-  $('stepCount').textContent = 'Step ' + (cur + 1) + ' of ' + ST.length;
+  let k = 0;
+  $('progress').innerHTML = SECTIONS.map((sec, i) => {
+    if (!sec.steps) return btn(k++);
+    const ks = sec.steps.map(() => k++);
+    return '<div class="pgroup' + (ks.includes(cur) ? ' open' : '') + '" role="group" aria-label="Section ' + (i + 1) + '"><span class="pghead">' + (i + 1) + '. ' + sec.name + '</span>' + ks.map(btn).join('') + '</div>';
+  }).join('');
+  $('stepCount').textContent = 'Step ' + NUM[cur] + (GRP[cur] >= 0 ? ' \u00b7 Section ' + (GRP[cur] + 1) + ', ' + SECTIONS[GRP[cur]].name.toLowerCase() : ' of ' + SECTIONS.length);
   $('stepTitle').textContent = st.title;
   const q = st.q;
   $('stepBody').innerHTML = st.body + (q ? '<div class="quiz"><p class="q">Quick check: ' + q.q + '</p><div class="opts">' + q.o.map((o, k) => '<button type="button" data-o="' + k + '">' + o + '</button>').join('') + '</div><p class="fb" hidden></p></div>' : '');
@@ -890,8 +911,19 @@ function render() {
   $('cv').style.cursor = st.click ? 'pointer' : 'default';
   if (st.board) st.paint($('board')); else refreshCtrls();
   $('back').disabled = cur === 0; $('next').disabled = cur === ST.length - 1;
-  history.replaceState(null, '', '#' + (cur + 1));
+  bindVideos($('stepBody'));
+  history.replaceState(null, '', '#' + NUM[cur]);
 }
+function bindVideos(root) {
+  root.querySelectorAll('details.vid').forEach((d) => {
+    const frame = d.querySelector('.vframe'), id = d.dataset.id;
+    const load = (start, auto) => { frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0' + (start ? '&start=' + start : '') + (auto ? '&autoplay=1' : '') + '" title="Sliding filament theory video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>'; };
+    d.addEventListener('toggle', () => { if (d.open && !frame.firstChild) load(0, false); });
+    d.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { if (!d.open) d.open = true; load(+b.dataset.t, true); }));
+  });
+}
+// Links use the step labels (#5b, #6). Any other plain number is read as a step position, so old links still work.
+function fromHash() { const h = decodeURIComponent(location.hash.slice(1)).toLowerCase(), i = NUM.indexOf(h); if (i >= 0) return i; const n = +h; return Number.isInteger(n) && n >= 1 && n <= ST.length ? n - 1 : -1; }
 function go(k) { cur = Math.max(0, Math.min(ST.length - 1, k)); restart(); render(); }
 function view() { const cv = $('cv'), W = cv.clientWidth, H = cv.clientHeight, s = Math.min(W / VW, H / VH); return { cv, W, H, s, ox: (W - VW * s) / 2, oy: (H - VH * s) / 2 }; }
 function frame(ts) {
@@ -923,8 +955,8 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); }
   else if (e.key === 'p' || e.key === 'P') setPresent(!document.body.classList.contains('present'));
 });
-window.addEventListener('hashchange', () => { const m = location.hash.match(/^#(\d+)$/); if (m && +m[1] - 1 !== cur) go(+m[1] - 1); });
-const m0 = location.hash.match(/^#(\d+)$/); if (m0) cur = Math.max(0, Math.min(ST.length - 1, +m0[1] - 1));
+window.addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0 && i !== cur) go(i); });
+const h0 = fromHash(); if (h0 >= 0) cur = h0;
 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) playing = false;
 render(); requestAnimationFrame(frame);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
