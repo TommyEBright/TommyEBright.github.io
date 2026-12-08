@@ -271,9 +271,9 @@ const CONFIG = {
     5: { label: "Level 5", focus: "Is it applied?", blurb: "Evidence applied to athletes, sport contexts and practice, with the population in mind.",
          thresholds: { citationChainRun: 2, hedgesPerSentence: 3 } },
     6: { label: "Level 6", focus: "Is it critical?", blurb: "Sources compared and weighed, limitations made specific, conclusions justified.",
-         thresholds: { citationChainRun: 2, synthesisPer100Words: 0.3, synthesisParaMinCitations: 3 } },
+         thresholds: { citationChainRun: 2, synthesisPer100Words: 0.3, synthesisParaMinCitations: 3, describeMinCitations: 1 } },
     7: { label: "Level 7", focus: "Is it rigorous?", blurb: "Methods and evidence quality evaluated, certainty calibrated, effects described by size.",
-         thresholds: { citationChainRun: 2, synthesisPer100Words: 0.45, synthesisParaMinCitations: 2, hedgesPerSentence: 3 } }
+         thresholds: { citationChainRun: 2, synthesisPer100Words: 0.45, synthesisParaMinCitations: 2, hedgesPerSentence: 3, describeMinCitations: 1 } }
   },
   defaultLevel: 5,
   focusWeight: 1.5, // rules introduced at the student's own level count this much more in "top 3"
@@ -333,14 +333,17 @@ const CONFIG = {
     binary:      { label: "\"Significant\" without size", order: 20 },
     method:      { label: "Methods not evaluated", order: 21 },
     uncertainty: { label: "Effect without uncertainty", order: 22 },
-    single:      { label: "Conclusion resting on one study", order: 23 }
+    single:      { label: "Conclusion resting on one study", order: 23 },
+    settled:     { label: "Finding presented as settled", order: 17 }
   },
 
   lists: {
     synthesis: ["however", "in contrast", "by contrast", "consistent with", "whereas", "this may reflect", "conversely", "similarly", "together", "taken together", "although", "while", "despite", "in line with", "contrary to", "alternatively", "this suggests", "these findings", "both"],
     reasoning: ["therefore", "thus", "this suggests", "this means", "which means", "implies", "implication*", "consequently", "because", "this indicates", "as a result", "so the", "so a", "this may explain", "this matters", "for this reason"],
     // Language that shows evidence being judged rather than reported (Level 6 and above).
-    evaluative: ["however", "although", "whereas", "in contrast", "limitation*", "limited", "strengths", "a strength", "weakness*", "caution", "may not", "questionable", "robust", "conflicting", "inconsistent", "contradict*", "debate*", "unclear", "should be interpreted", "more convincing", "less convincing", "consistent with", "supports", "challenges", "undermines", "it is unclear", "despite", "interpret*", "confidence", "indicative", "established in", "treated as", "lower than", "higher than", "trustworth*", "weaker", "stronger"],
+    // Judgement language (Level 6 and above, or when the brief asks for evaluation). Linking words such as
+    // "however" or "whereas" are deliberately NOT here: they connect sources but do not judge them.
+    evaluative: ["more convincing", "less convincing", "more robust", "less robust", "robust", "stronger", "weaker", "limited by", "limitation*", "limited", "bias*", "confound*", "controlled for", "did not control", "not controlled", "design", "methodolog*", "small sample", "sample of", "generalis*", "applicab*", "transfer*", "may reflect", "might reflect", "could reflect", "may explain", "might explain", "could explain", "questionable", "caution", "should be interpreted", "conflicting", "inconsistent", "contradict*", "debate*", "unclear", "challenges", "undermines", "trustworth*", "more weight", "less weight", "quality", "rigour", "rigorous", "indicative", "established in", "strengths", "a strength", "weakness*", "inappropriate", "confidence", "credible", "plausib*", "overstat*", "understat*", "more reliable", "less reliable", "lower than", "higher than", "vary with", "varies with", "vary between", "depends on the method", "consistent finding", "points to", "matters less", "matters more"],
     // Words that show evidence applied to sport and practice (Level 5 and above).
     application: ["athlete*", "player*", "coach*", "practitioner*", "training", "programme*", "program", "client*", "team*", "squad", "competition*", "match*", "season", "in practice", "practical*", "applied", "prescri*", "session*", "performer*", "sprinter*", "rower*", "runner*", "cyclist*", "swimmer*", "patient*", "this population", "for this", "she", "her", "he", "his", "him", "they", "their"],
     method: ["sample", "participants", "n =", "/\\bn\\s*=\\s*\\d/", "design", "randomi*", "control*", "cross-sectional", "longitudinal", "observational", "intervention", "method*", "protocol", "measure*", "reliab*", "valid*", "bias", "blind*", "power", "confound*", "statistic*", "effect size", "meta-analysis", "systematic review", "trained", "untrained", "elite", "recreational"],
@@ -366,11 +369,15 @@ const CONFIG = {
   rules: [
     // ---------- Level 4: supported and explained ----------
     { id: "vague", type: "uncited", category: "vague", minLevel: 4, severity: 2,
+      byLevel: { 6: { why: "At this level, who found something matters as much as what: the reader needs to judge the source.", ask: "Which study, and how much weight does its design deserve?" },
+                 7: { why: "At this level, who found something matters as much as what: the reader needs to judge the source.", ask: "Which study, with what design and sample, and is it the strongest evidence available?" } },
       terms: ["research shows", "research suggests", "research has shown", "studies show", "studies suggest", "studies have shown", "it has been found", "it has been shown", "literature suggests", "the literature shows", "experts agree", "evidence shows", "evidence suggests", "it is suggested", "it is thought", "many studies", "some studies", "previous research"],
       detected: "\"{match}\" with no citation in the sentence.",
       why: "The reader cannot check which research you mean, or who it was done with.",
       ask: "Which study, with which athletes or participants? Name it and cite it." },
     { id: "unsupported", type: "unsupported", category: "unsupported", minLevel: 4, severity: 2,
+      byLevel: { 5: { ask: "Is there evidence for this in athletes like yours? Cite it, and say who it was done with." },
+                 6: { ask: "What evidence supports this, how strong is it, and is there evidence against it?" } },
       sections: ["demands", "tests", "other"],
       claimTerms: ["is the most", "are the most", "is a key", "are key", "key determinant*", "determine*", "account* for", "contribut*", "predominant*", "primarily", "is essential", "are essential", "is crucial", "is vital", "is important for", "are important for", "greater than", "higher than", "lower than", "more than", "require*", "relies on", "rely on", "dominant", "majority of", "improves", "reduces", "increases"],
       exclude: ["this report", "this essay", "will be", "would be", "will use", "could be used", "should be", "is planned", "I will", "we will", "is recommended"],
@@ -378,16 +385,22 @@ const CONFIG = {
       why: "Claims about physiology, performance or training need support from peer-reviewed evidence.",
       ask: "Is this your claim or the literature's? If it is the literature's, cite it. If it is your own conclusion, show the reasoning that gets you there." },
     { id: "reasoning", type: "reasoning", category: "reasoning", minLevel: 4, severity: 3,
+      byLevel: { 5: { why: "Evidence needs applying: what does it mean for the athlete, coach or practitioner?", ask: "Add a sentence: for this athlete or sport, this means..." },
+                 6: { why: "Explaining is not enough at Level 6. Say how far the evidence can be trusted and what follows from it.", ask: "How strong is this evidence, and what does it allow you to conclude for practice?" },
+                 7: { why: "Explaining is not enough at Level 7. Say how far the evidence can be trusted and what follows from it.", ask: "What does this evidence allow you to conclude, and what would it take to change your conclusion?" } },
       detected: "This paragraph cites evidence but never explains what it means.",
       why: "Evidence on its own is description. Marks come from explaining what it shows and why it matters for your argument.",
       ask: "After the evidence, add a sentence starting \"This suggests...\" or \"This matters because...\"." },
     { id: "chain", type: "openingChain", category: "descriptive", minLevel: 4, severity: 3,
+      byLevel: { 6: { ask: "Group the studies by what they show, then say which are more convincing and why." },
+                 7: { ask: "Group the studies by finding, then weigh them by design and sample. Which deserves most weight?" } },
       verbs: ["found", "reported", "showed", "stated", "observed", "demonstrated", "noted", "concluded", "identified", "investigated", "examined"],
       notSubjects: ["The", "This", "These", "It", "Research", "Studies", "Evidence", "Data", "He", "She", "They", "His", "Her", "Their", "One", "A", "An", "Another", "Previous", "Recent", "Results", "Testing", "Coaches"],
       detected: "Several sentences in a row start with an author and a reporting verb (\"{match}\").",
       why: "Going study by study reads as a list. Organising by point shows you understand what the studies mean together.",
       ask: "What is the point these studies make together? Lead with that, then cite them together." },
     { id: "overclaim", type: "termList", category: "overclaim", minLevel: 4, severity: 2, skipNegated: true,
+      byLevel: { 6: { ask: "What would a sceptical reader say? Match your certainty to the design of the studies behind the claim." } },
       terms: ["proves", "proven", "prove that", "clearly", "definitely", "undoubtedly", "it is well known", "well established that", "all studies", "always", "never", "guarantees", "guarantee", "without doubt", "certainly", "obviously"],
       detected: "Certainty word \"{match}\".",
       why: "Evidence in sport and exercise science is rarely certain, and depends on who was studied.",
@@ -412,6 +425,8 @@ const CONFIG = {
 
     // ---------- Level 5: applied to sport and practice ----------
     { id: "application", type: "application", category: "application", minLevel: 5, severity: 3,
+      byLevel: { 6: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete? What differences in population or setting limit it?" },
+                 7: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete, what limits it, and how would you check whether it does?" } },
       detected: "Evidence is discussed but not applied to an athlete, sport or practical setting.",
       why: "At Level 5 you are expected to apply understanding: show what the evidence means for athletes, coaches or practice.",
       ask: "So what for practice? Who does this affect, and what would a practitioner do differently because of it?" },
@@ -430,6 +445,7 @@ const CONFIG = {
       why: "Norms from a different sex, level or sport can lead to the wrong conclusion.",
       ask: "Which group do these norms come from, and does it match your athlete?" },
     { id: "testEvidence", type: "testEvidence", category: "testEvidence", minLevel: 5, severity: 3,
+      byLevel: { 6: { ask: "Is the test reliable enough to detect the change you expect? Compare its typical error with the smallest worthwhile change." } },
       detected: "Test named (\"{match}\") without reliability or validity evidence nearby.",
       why: "Applying a test well means knowing how much its result varies from day to day, and what it really measures.",
       ask: "What is the test's reliability (ICC, CV or typical error) and validity, and in whom was that shown?" },
@@ -451,10 +467,19 @@ const CONFIG = {
 
     // ---------- Level 6: critical ----------
     { id: "describe", type: "describeOnly", category: "describe", minLevel: 6, severity: 3, briefTrigger: "evaluate",
-      detected: "This paragraph reports several sources but does not judge them.",
+      byLevel: { 4: { why: "Your brief asks you to evaluate, so reporting what studies found is not enough.", ask: "Which source do you find more convincing, and why?" },
+                 6: { why: "Critical writing judges the evidence, not just reports it. Linking words such as \"however\" are not enough on their own.", ask: "How strong is this evidence (design, sample, measures)? Where do sources disagree, and which is more convincing?" },
+                 7: { why: "Critical writing judges the evidence, not just reports it. Linking words such as \"however\" are not enough on their own.", ask: "Which study deserves most weight given its design, sample and measures, and how does that change your conclusion?" } },
+      detected: "This paragraph reports evidence but never judges how strong or applicable it is.",
       why: "Critical writing weighs evidence: how strong it is, where sources disagree, and what that means.",
       ask: "Which source is more convincing, and why? Where do they disagree, and what might explain it?" },
+    { id: "settled", type: "termList", category: "settled", minLevel: 6, severity: 1, skipNegated: true,
+      terms: ["shows that", "showed that", "which shows", "this shows", "demonstrates that", "demonstrated that", "confirms that", "confirmed that", "proves", "establishes that"],
+      detected: "\"{match}\" presents a finding as settled.",
+      why: "A single study rarely shows or confirms anything on its own. Critical writing matches the verb to the strength of the evidence.",
+      ask: "Does the study's design justify \"{match}\"? Would \"suggests\" or \"is consistent with\" be more accurate, and why?" },
     { id: "synthesis", type: "synthesis", category: "synthesis", minLevel: 6, severity: 2,
+      byLevel: { 7: { ask: "Where sources disagree, what in their methods might explain it, and which result do you trust more?" } },
       detected: "Few words that compare or connect sources ({match}).",
       why: "Without \"however\", \"whereas\" or \"consistent with\", sources sit side by side rather than in conversation.",
       ask: "Where do your sources agree or disagree, and why might they differ (participants, methods, sport)?" },
@@ -465,6 +490,7 @@ const CONFIG = {
       why: "A correlation or cross-sectional study cannot show that one thing causes another.",
       ask: "Was this an intervention or an association? If an association, try \"was associated with\"." },
     { id: "genericLimit", type: "genericLimit", category: "genericLimit", minLevel: 6, severity: 2,
+      byLevel: { 7: { ask: "How big is the problem: would it change the direction of the finding, or only its size?" } },
       terms: ["small sample", "sample size", "not sport-specific", "not sport specific", "more research is needed", "further research is needed", "more research", "further research", "lacks ecological validity", "low ecological validity", "has limitations", "has some limitations", "not perfect"],
       consequence: ["this athlete", "for him", "for her", "so ", "therefore", "which means", "meaning", "this would", "this could", "this may", "as a result", "consequently"],
       nextStarts: ["this", "so", "therefore", "for this", "as a result", "consequently", "which", "that means", "because of this"],
@@ -886,7 +912,8 @@ Object.assign(RULE_FNS, {
   },
   // Level 6: several citations, no evaluative language.
   describeOnly(doc, r) {
-    return body(doc).filter(p => citeCount(p.text) >= CONFIG.thresholds.describeMinCitations && !findTerm(p.text, CONFIG.lists.evaluative))
+    // introductions, conclusions and practical plans cite frameworks rather than weigh evidence
+    return body(doc).filter(p => inSections(p, ["demands", "tests", "other"]) && citeCount(p.text) >= CONFIG.thresholds.describeMinCitations && !findTerm(p.text, CONFIG.lists.evaluative))
       .map(p => ({ p: p.i, s: null, match: "" }));
   },
   // Level 7: several citations, nothing about how the studies were done.
@@ -1036,6 +1063,11 @@ function assessmentLevel(doc, part, brief) {
   return out;
 }
 
+// Level-specific wording: the byLevel entry for the highest level at or below the student's, else the default.
+function msg(r, level, key) {
+  const ks = Object.keys(r.byLevel || {}).map(Number).filter(k => k <= level && r.byLevel[k][key]).sort((a, b) => a - b);
+  return ks.length ? r.byLevel[ks[ks.length - 1]][key] : r[key];
+}
 // level 4 to 7. opts.mode "part" checks an extract; opts.brief is the edited brief fields (or null).
 function analyse(raw, level, opts) {
   opts = opts || {};
@@ -1058,7 +1090,7 @@ function analyse(raw, level, opts) {
       const fn = RULE_FNS[r.type]; if (!fn) return;
       fn(doc, r, sc).forEach(h => items.push({
         ruleId: r.id, category: r.category, minLevel: r.minLevel, byBrief: !!(byBrief && r.minLevel > level), severity: r.severity, p: h.p, s: h.s,
-        detected: h.detected || r.detected.replace("{match}", h.match || ""), why: r.why, ask: r.ask, match: h.match
+        detected: h.detected || r.detected.replace("{match}", h.match || ""), why: msg(r, level, "why"), ask: msg(r, level, "ask").replace("{match}", h.match || ""), match: h.match
       }));
     });
     const assess = assessmentLevel(doc, part, brief);

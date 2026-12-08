@@ -33,9 +33,15 @@ Students paste the brief or open a PDF, .docx or .txt file. The tool extracts th
 - **Brief presets:** add a brief to `CONFIG.briefPresets` and share `https://tommyebright.github.io/critical-writing-check/?brief=KEY`. `sesh54` is included and sets Level 6.
 
 ## Editing
+Rules can carry `byLevel` wording: `byLevel: { 6: { why, ask } }` applies from that level upwards, so the same issue is pitched differently at Levels 4 to 7.
+
 All levels, rules, word lists, thresholds and messages are in the `CONFIG` object at the top of `index.html`. Each rule has a `minLevel`, and each level can override `thresholds`.
 
 ## Testing
+`tools/probes.js` holds fixed paragraphs that must pass: explained-but-not-critical writing is clean at Levels 4 and 5 and flagged at Level 6; a bolted-on "however" is still flagged at Level 6; genuinely critical writing is clean at Levels 6 and 7; a single study presented as fact is flagged at Level 6; Level 6 and 7 questions differ.
+```bash
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc tools/probes.js
+```
 ```bash
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc tools/run-tests.js -- test-samples/brief-SESH54.txt test-samples/S*.txt
 ```

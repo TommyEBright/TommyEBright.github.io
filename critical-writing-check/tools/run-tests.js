@@ -16,7 +16,7 @@ var brief = b && { wordMin: b.wordMin, wordMax: b.wordMax, los: b.los.join("\n")
 args.filter(a => a.endsWith(".txt") && !/brief/.test(a)).forEach(f => {
   var row = [4, 5, 6, 7].map(L => {
     var r = api.analyse(read(f), L, { mode: "full", brief: brief });
-    if (verbose && L === 6) r.items.forEach(i => out("   L6 [" + i.ruleId + "] " + (i.p != null && i.s != null ? r.doc.paras[i.p].sentences[i.s].text.slice(0, 70) : i.p != null ? "[para]" : "[doc]") + " <- " + i.detected.slice(0, 60)));
+    if (verbose && L === 6) r.items.forEach(i => out("   L6 [" + i.ruleId + "] " + (i.p != null && i.s != null ? r.doc.paras[i.p].sentences[i.s].text.slice(0, 70) : i.p != null ? "[para] " + r.doc.paras[i.p].text.slice(0, 110) : "[doc]") + " <- " + i.detected.slice(0, 60)));
     return "L" + L + "=" + r.items.length;
   });
   out(f.split("/").pop() + "  " + row.join("  "));
