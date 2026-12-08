@@ -55,6 +55,8 @@ This prints the item count per sample at each level. Current results with the SE
 | Weak drafts | 14 to 15 / 23 to 24 / 26 to 29 / 27 to 30 |
 
 ## Known limits
+- The brief reader handles word ranges, targets with ±%, maximums ("max 1500 words", "1800 words maximum"), outcomes labelled LO1, ILO1, LO a) or listed under an outcomes heading (or, if none, the task sentences), criteria under headings such as "Marking criteria", "Grading rubric" or "How you will be marked" (rubric rows are cut before their weighting), and criteria written as prose ("Marks will be awarded for…"). Tested on five brief styles in `test-samples/brief-*.txt`. Unusual layouts may still need the student to correct the fields.
+- Criteria about how to write (for example "use of evidence") cannot be found by keyword and are shown as "check this one yourself".
 - A short opening sentence followed directly by a cited sentence is treated as a topic sentence and not flagged.
 - The reference cross-check handles author-date styles only (not numbered styles), and matches on first surname and year.
 - These are pattern matches. Expect false positives and misses.

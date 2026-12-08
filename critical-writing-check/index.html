@@ -659,12 +659,14 @@ const CONFIG = {
 
   /* Reading the assessment brief. Everything found is shown to the student to correct before use. */
   brief: {
-    verbs: ["critically evaluate", "critically analyse", "critically analyze", "critically discuss", "critically appraise", "critically reflect", "evaluate", "appraise", "analyse", "analyze", "synthesise", "justify", "apply", "design", "implement", "interpret", "compare", "discuss", "explain", "describe", "reflect", "recommend", "demonstrate"],
+    verbs: ["critically evaluate", "critically analyse", "critically analyze", "critically discuss", "critically appraise", "critically reflect", "reflect critically", "evaluate critically", "analyse critically", "evaluate", "appraise", "analyse", "analyze", "synthesise", "justify", "apply", "design", "implement", "interpret", "compare", "discuss", "explain", "describe", "reflect", "recommend", "demonstrate"],
     // Verb groups that switch on brief-triggered rules.
     triggers: { evaluate: ["critically", "evaluate", "appraise", "analyse", "analyze", "synthesise", "justify"] },
-    criteriaHeadings: ["marking criteria", "assessment criteria", "marking guidance", "marking framework", "rubric", "how the assessment will be judged", "criteria"],
+    criteriaHeadings: ["how you will be marked", "how your work will be marked", "grading rubric", "marking rubric", "grading criteria", "marking scheme", "marking criteria", "assessment criteria", "marking guidance", "marking framework", "rubric", "how the assessment will be judged", "criteria"],
     stopHeadings: ["learning outcome", "submission", "academic", "generative ai", "support", "references", "resit", "deadline"],
     maxCriteria: 8,
+    // criteria made only of these words describe how to write, so the tool asks the student to check them
+    genericCriterionWords: ["application", "apply", "applied", "case", "analysis", "critical", "critically", "evaluation", "discussion", "knowledge", "understanding", "depth", "quality", "clarity", "clear", "structure", "presentation", "writing", "written", "academic", "referencing", "literature", "evidence", "sources", "communication", "argument", "recommendations", "conclusion", "conclusions", "introduction", "rationale", "reflection", "supporting", "theory", "practice", "overall", "style", "accuracy", "harvard", "format", "data"],
     maxKeyTerms: 15,
     ignore: ["assessment", "assignment", "submission", "submit", "word", "words", "student", "students", "module", "marks", "mark", "marking", "deadline", "turnitin", "canvas", "report", "essay", "please", "will", "must", "should", "would", "could", "your", "you", "their", "they", "this", "that", "these", "those", "with", "from", "have", "been", "being", "were", "into", "each", "also", "such", "using", "used", "include", "including", "learning", "outcome", "outcomes", "criteria", "criterion", "level", "weighting", "format", "university", "page", "pages", "click", "link", "below", "above", "guidance", "tutor", "work", "about", "which", "where", "when", "what", "there", "other", "more", "most", "some", "than", "then", "them", "only", "both", "should", "well", "make", "made", "within", "between", "across", "evaluate", "critically", "apply", "demonstrate", "range", "appropriate", "relevant", "able", "understanding", "knowledge"]
   }
@@ -1129,51 +1131,90 @@ function parseBrief(text) {
   const t = norm(text || "").replace(/\r/g, "");
   const lines = t.split(/\n+/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
   const out = { wordMin: "", wordMax: "", los: [], verbs: [], criteria: [], keyTerms: [] };
-  // word limit
+  const B = CONFIG.brief, lower = s => s.toLowerCase();
+  const isCritHead = l => l.length < 90 && B.criteriaHeadings.some(h => lower(l).includes(h));
+  const isLoHead = l => l.length < 90 && /learning outcomes?|\bILOs?\b|\bLOs\b/i.test(l);
+  const isStop = l => l.length < 90 && B.stopHeadings.some(h => lower(l).startsWith(h));
+  const BULLET = /^(?:[-•*▪◦]|\(?[0-9]{1,2}[.)]|\(?[a-h][.)])\s+/i;
+
+  // word limit: a range, a maximum, or a target (with ± tolerance, default CONFIG.wordTolerance)
   const num = s => parseInt(String(s).replace(/,/g, ""), 10);
-  let m = t.match(/(\d[\d,]{2,5})\s*(?:-|–|to)\s*(\d[\d,]{2,5})\s*words?/i);
+  const N = "(\\d{1,2},\\d{3}|\\d{3,5})";
+  let m = t.match(new RegExp(N + "\\s*(?:-|–|to)\\s*" + N + "\\s*words?", "i"));
   if (m) { out.wordMin = num(m[1]); out.wordMax = num(m[2]); }
-  else if ((m = t.match(/(\d{1,2},\d{3}|\d{3,5})\s*-?\s*words?/i))) {
+  else if ((m = t.match(new RegExp("(?:max(?:imum)?\\.?|no more than|up to|not exceed(?:ing)?|limit(?:ed)? (?:of|to))\\s*(?:of\\s*)?" + N + "\\s*words?", "i"))
+        || t.match(new RegExp(N + "\\s*-?\\s*words?\\s*(?:max(?:imum)?|limit|or (?:less|fewer))", "i")))) {
+    out.wordMin = 0; out.wordMax = num(m[1]);
+  } else if ((m = t.match(new RegExp(N + "\\s*-?\\s*words?", "i")))) {
     const n = num(m[1]);
     const tol = t.match(/(?:±|\+\/-|plus or minus)\s*(\d{1,2})\s*%/i);
     const pc = tol ? +tol[1] : CONFIG.wordTolerance;
     out.wordMin = Math.round(n * (1 - pc / 100)); out.wordMax = Math.round(n * (1 + pc / 100));
   }
-  // learning outcomes
-  out.los = lines.filter(l => /^(?:[-•*]\s*)?(?:LO\s*\d+|learning outcome\s*\d+)\b/i.test(l)).map(l => l.replace(/^(?:[-•*]\s*)?(?:LO\s*\d+|learning outcome\s*\d+)\s*[:.)\-–]?\s*/i, ""));
+
+  // learning outcomes: labelled lines (LO1, ILO2, LO a), Learning outcome 3), else the list under an outcomes heading
+  const LABEL = /^(?:[-•*]\s*)?(?:I?LO\s*[0-9]{1,2}[a-z]?|I?LO\s*[a-h]\b|learning outcome\s*[0-9a-h]+)\s*[:.)\-–]?\s*/i;
+  out.los = lines.filter(l => LABEL.test(l) && wordCount(l.replace(LABEL, "")) >= 3).map(l => l.replace(LABEL, ""));
   if (!out.los.length) {
-    const i = lines.findIndex(l => /learning outcomes?/i.test(l) && l.length < 60);
-    if (i >= 0) out.los = lines.slice(i + 1, i + 7).filter(l => /^(?:\d+[.)]|[-•*])\s+/.test(l)).map(l => l.replace(/^(?:\d+[.)]|[-•*])\s+/, ""));
-  }
-  const verbSrc = (out.los.length ? out.los.join(" ") : t).toLowerCase();
-  out.verbs = CONFIG.brief.verbs.filter(v => termRx(v).test(verbSrc)).filter((v, k, a) => !a.some(o => o !== v && o.includes(v)));
-  // marking criteria: short lines after a criteria heading
-  const ci = lines.findIndex(l => l.length < 80 && CONFIG.brief.criteriaHeadings.some(h => l.toLowerCase().includes(h)));
-  if (ci >= 0) {
-    for (let k = ci + 1; k < lines.length && out.criteria.length < CONFIG.brief.maxCriteria; k++) {
-      const l = lines[k], wc = wordCount(l);
-      if (CONFIG.brief.stopHeadings.some(h => l.toLowerCase().startsWith(h))) break;
-      if (/^(criterion|what you should demonstrate|weighting|marks?)$/i.test(l)) continue;
-      if (wc >= 2 && wc <= 14 && !/[.]$/.test(l)) out.criteria.push(l.replace(/^(?:\d+[.)]|[-•*])\s*/, ""));
+    const i = lines.findIndex(isLoHead);
+    if (i >= 0) for (let k = i + 1; k < lines.length && out.los.length < 8; k++) {
+      const l = lines[k];
+      if (isCritHead(l) || isStop(l)) break;
+      const body = l.replace(BULLET, "");
+      const startsWithVerb = B.verbs.some(v => lower(body).startsWith(v.split(" ")[0]) || lower(body).startsWith(v));
+      if ((BULLET.test(l) || startsWithVerb) && wordCount(body) >= 3) out.los.push(body);
     }
   }
-  // key terms: repeated two-word phrases first, then repeated single words
-  // pairs only count when the two words sit next to each other in the brief
-  const bi = {}, uni = {}, ig = new Set(CONFIG.brief.ignore), ok = w => w && w.length >= 4 && !ig.has(w) && !STOP.has(w);
+  if (!out.los.length) {
+    const tasks = t.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/).filter(s => B.verbs.some(v => termRx(v).test(s)) && !/marks? (?:will be |are )?(?:awarded|given)/i.test(s)).slice(0, 3);
+    out.los = tasks.map(s => s.trim()); out.losFromTask = tasks.length > 0;
+  }
+  const verbSrc = lower(out.los.length ? out.los.join(" ") : t);
+  out.verbs = B.verbs.filter(v => termRx(v).test(verbSrc)).filter((v, k, a) => !a.some(o => o !== v && o.includes(v)));
+
+  // marking criteria: short lines (or rubric rows, cut before their weighting) under a criteria heading
+  const ci = lines.findIndex(isCritHead);
+  if (ci >= 0) {
+    for (let k = ci + 1; k < lines.length && out.criteria.length < B.maxCriteria; k++) {
+      let l = lines[k];
+      if (isStop(l) || isLoHead(l)) break;
+      if (/^(?:criterion|criteria|what you should demonstrate|weighting|marks?|descriptor|description)$/i.test(l)) continue;
+      const weighted = /\s\(?\d{1,3}\s*%|\s\d{1,3}\s*marks?\b/i.test(l);
+      if (/\b(?:criterion|criteria|weighting|what you should demonstrate|marks?|grade|band)\b/i.test(l) && /\b(?:weighting|70\+|first|2:1|band|criterion)\b/i.test(l)) continue; // rubric header row
+      l = l.replace(BULLET, "").split(/\s+\(?\d{1,3}\s*%|\s+\d{1,3}\s*marks?\b|\s*[:–-]\s+(?=[A-Z])/)[0].trim();
+      const wc = wordCount(l);
+      if ((wc >= 2 || (weighted && wc === 1)) && wc <= 12 && !/\.$/.test(l)) out.criteria.push(l);
+    }
+  }
+  // criteria written as prose: "Marks will be awarded for X, Y and Z."
+  if (!out.criteria.length) {
+    const p = t.match(/(?:marks? (?:will be |are )?(?:awarded|given|allocated) for|(?:you )?will be (?:marked|assessed|graded) on|assessed on)\s+([^.]+)\./i);
+    if (p) out.criteria = p[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map(s => s.replace(/^(?:the|your)\s+/i, "").trim()).filter(s => wordCount(s) >= 1).slice(0, B.maxCriteria);
+  }
+
+  // key terms: repeated adjacent word pairs, then repeated words; short briefs fall back to the task wording
+  const bi = {}, uni = {}, ig = new Set(B.ignore), ok = w => w && w.length >= 4 && !ig.has(w) && !STOP.has(w);
   lines.forEach(l => {
-    const ws = norm(l).toLowerCase().split(/[^a-z\-]+/);
+    const ws = lower(norm(l)).split(/[^a-z\-]+/);
     ws.forEach((w, k) => { if (!ok(w)) return; uni[w] = (uni[w] || 0) + 1; if (k && ok(ws[k - 1]) && ws[k - 1] !== w) { const b = ws[k - 1] + " " + w; bi[b] = (bi[b] || 0) + 1; } });
   });
   const keys = Object.entries(bi).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).map(([b]) => b);
-  Object.entries(uni).filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]).forEach(([w]) => { if (!keys.some(k => k.split(" ").includes(w))) keys.push(w); });
-  out.keyTerms = keys.slice(0, CONFIG.brief.maxKeyTerms);
+  const addUni = min => Object.entries(uni).filter(([, c]) => c >= min).sort((a, b) => b[1] - a[1]).forEach(([w]) => { if (!keys.some(k => k.split(" ").includes(w))) keys.push(w); });
+  addUni(3);
+  if (keys.length < 4) addUni(2);
+  if (keys.length < 4) {
+    // short brief: take word pairs from the task, question and outcomes once each
+    const src = lines.filter(l => /\?|write|produce|essay|report|case study|question|critically|evaluate|analyse|apply/i.test(l)).concat(out.los, out.criteria);
+    src.forEach(item => { const ws = lower(norm(item)).split(/[^a-z\-]+/); ws.forEach((w, k) => { if (k && ok(w) && ok(ws[k - 1]) && ws[k - 1] !== w) { const b = ws[k - 1] + " " + w; if (!keys.includes(b) && !keys.some(x => x.split(" ").includes(w) && x.split(" ").includes(ws[k - 1]))) keys.push(b); } }); });
+  }
+  out.keyTerms = keys.slice(0, B.maxKeyTerms);
   return out;
 }
 // Turns the (possibly edited) brief fields into what the engine uses.
 function briefModel(f) {
   if (!f) return null;
   const list = s => Array.isArray(s) ? s : String(s || "").split(/\n|,/).map(x => x.trim()).filter(Boolean);
-  const b = { wordMin: +f.wordMin || null, wordMax: +f.wordMax || null, los: list(f.los), criteria: list(f.criteria), keyTerms: list(f.keyTerms).map(x => x.toLowerCase()), verbs: [] };
+  const b = { wordMin: +f.wordMin || 0, wordMax: +f.wordMax || null, los: list(f.los), criteria: list(f.criteria), keyTerms: list(f.keyTerms).map(x => x.toLowerCase()), verbs: [] };
   const src = (b.los.join(" ") || "").toLowerCase();
   b.verbs = CONFIG.brief.verbs.filter(v => termRx(v).test(src)).filter((v, k, a) => !a.some(o => o !== v && o.includes(v)));
   b.triggers = {};
@@ -1187,7 +1228,8 @@ function briefCoverage(doc, brief) {
   const paras = doc.paras.filter(p => p.kind !== "ref" && !p.refsHeading); // headings count as evidence of coverage
   return brief.criteria.map(c => {
     const cw = Array.from(new Set(contentWords(c).map(STEM)));
-    if (!cw.length) return { criterion: c, status: "unknown", paras: [] };
+    const topical = cw.filter(w => !CONFIG.brief.genericCriterionWords.some(g => STEM(g) === w));
+    if (!topical.length) return { criterion: c, status: "self", paras: [] };
     const hits = paras.filter(p => {
       const set = new Set((norm(p.text).toLowerCase().match(/[a-z][a-z\-]*/g) || []).map(STEM));
       return cw.filter(w => set.has(w)).length / cw.length >= 0.5;
@@ -1205,11 +1247,11 @@ function assessmentLevel(doc, part, brief) {
   out.hasRefs = doc.paras.some(p => p.refsHeading);
   out.coverage = briefCoverage(doc, brief);
   if (part) return out;
-  if (brief && brief.wordMin && brief.wordMax) {
-    out.limit = { min: brief.wordMin, max: brief.wordMax };
+  if (brief && brief.wordMax) {
+    out.limit = { min: brief.wordMin || 0, max: brief.wordMax, text: brief.wordMin ? `${brief.wordMin} to ${brief.wordMax} word range` : `${brief.wordMax}-word maximum` };
     out.wordStatus = out.words < brief.wordMin ? "under" : out.words > brief.wordMax ? "over" : "within";
     if (out.wordStatus !== "within") out.items.push({ ruleId: "wordcount", category: "structure", minLevel: 4, severity: 2, p: null, s: null,
-      detected: `${out.words} words counted, ${out.wordStatus === "under" ? "below" : "above"} the ${brief.wordMin} to ${brief.wordMax} range in your brief.`,
+      detected: `${out.words} words counted, ${out.wordStatus === "under" ? "below" : "above"} the ${out.limit.text} in your brief.`,
       why: "Check how your module applies the word limit.",
       ask: out.wordStatus === "under" ? "Which part of the brief is least developed?" : "Which descriptive sentences could go to make room for evaluation?" });
   }
@@ -1382,7 +1424,7 @@ function analyse(raw, level, opts) {
     const b = state.brief; if (!b) return "";
     const n = s => String(s || "").split("\n").filter(x => x.trim()).length;
     const bits = [];
-    if (b.wordMin && b.wordMax) bits.push(`${b.wordMin} to ${b.wordMax} words`);
+    if (+b.wordMax) bits.push(+b.wordMin ? `${b.wordMin} to ${b.wordMax} words` : `up to ${b.wordMax} words`);
     if (n(b.los)) bits.push(`${n(b.los)} learning outcome${n(b.los) > 1 ? "s" : ""}`);
     if (n(b.criteria)) bits.push(`${n(b.criteria)} criteria`);
     if (b.keyTerms) { const k = String(b.keyTerms).split(",").filter(x => x.trim()).length; if (k) bits.push(`${k} key term${k > 1 ? "s" : ""}`); }
@@ -1399,7 +1441,7 @@ function analyse(raw, level, opts) {
         <div style="flex:0 1 150px"><label class="f" for="bMin">Minimum words</label><input type="number" id="bMin" data-b="wordMin" value="${esc(b.wordMin)}"></div>
         <div style="flex:0 1 150px"><label class="f" for="bMax">Maximum words</label><input type="number" id="bMax" data-b="wordMax" value="${esc(b.wordMax)}"></div>
       </div>
-      <label class="f" for="bLos">Learning outcomes<span class="hint">One per line. Verbs such as "critically evaluate" switch on extra checks.</span></label><textarea id="bLos" data-b="los" rows="3">${esc(b.los)}</textarea>
+      <label class="f" for="bLos">Learning outcomes, or what the task asks you to do<span class="hint">One per line. If your brief lists no outcomes, the task sentences are used instead. Verbs such as "critically evaluate" switch on extra checks.</span></label><textarea id="bLos" data-b="los" rows="3">${esc(b.los)}</textarea>
       <label class="f" for="bCrit">Marking criteria<span class="hint">One per line, a few words each. Used to estimate which criteria your writing covers.</span></label><textarea id="bCrit" data-b="criteria" rows="4">${esc(b.criteria)}</textarea>
       <label class="f" for="bKeys">Key terms<span class="hint">Separated by commas. Paragraphs that use none of them are gently flagged.</span></label><textarea id="bKeys" data-b="keyTerms" rows="2">${esc(b.keyTerms)}</textarea>
     </div>`;
@@ -1513,9 +1555,9 @@ function analyse(raw, level, opts) {
     let briefCard = "";
     if (brief) {
       const parts = [];
-      if (!assess.part && assess.limit) parts.push(`<p class="tight"><strong>Word count.</strong> ${assess.words} words, ${assess.wordStatus === "within" ? "within" : assess.wordStatus === "under" ? "below" : "above"} the ${assess.limit.min} to ${assess.limit.max} range. Headings${assess.hasRefs ? " and the reference list" : ""} are not counted.</p>`);
+      if (!assess.part && assess.limit) parts.push(`<p class="tight"><strong>Word count.</strong> ${assess.words} words, ${assess.wordStatus === "within" ? "within" : assess.wordStatus === "under" ? "below" : "above"} the ${assess.limit.text}. Headings${assess.hasRefs ? " and the reference list" : ""} are not counted.</p>`);
       if (brief.verbs.length) parts.push(`<p class="tight"><strong>Your brief asks you to</strong> ${esc(brief.verbs.join(", "))}. Check that your paragraphs do this, not just describe.</p>`);
-      if (assess.coverage.length) parts.push(`<p class="tight" style="margin-top:.4rem"><strong>Marking criteria</strong> ${assess.part ? "(this extract)" : ""}</p><ul class="tight" style="padding-left:1.2rem">${assess.coverage.map(c => `<li>${c.status === "covered" ? "✓ Clearly present" : c.status === "partly" ? "◐ Touched on" : "✗ Not found"}. ${esc(c.criterion)}${c.paras.map(paraNum).filter(Boolean).length ? ` <span class="muted">(¶${c.paras.map(paraNum).filter(Boolean).join(", ¶")})</span>` : ""}</li>`).join("")}</ul><p class="tight muted">Estimated from the criteria's key words, so treat this as a prompt to check.</p>`);
+      if (assess.coverage.length) parts.push(`<p class="tight" style="margin-top:.4rem"><strong>Marking criteria</strong> ${assess.part ? "(this extract)" : ""}</p><ul class="tight" style="padding-left:1.2rem">${assess.coverage.map(c => `<li>${c.status === "covered" ? "✓ Clearly present" : c.status === "partly" ? "◐ Touched on" : c.status === "self" ? "? Check this one yourself (it is about how you write, not a topic)" : "✗ Not found"}. ${esc(c.criterion)}${c.paras.map(paraNum).filter(Boolean).length ? ` <span class="muted">(¶${c.paras.map(paraNum).filter(Boolean).join(", ¶")})</span>` : ""}</li>`).join("")}</ul><p class="tight muted">Estimated from the criteria's key words, so treat this as a prompt to check.</p>`);
       briefCard = `<div class="mini blue"><h4>Against your brief</h4>${parts.join("") || '<p class="tight">Add learning outcomes or criteria to your brief fields to see more here.</p>'}</div>`;
     } else if (!assess.part) {
       briefCard = `<p class="tight muted">${assess.words} words. Add your brief in step 1 to check the word limit and marking criteria.</p>`;

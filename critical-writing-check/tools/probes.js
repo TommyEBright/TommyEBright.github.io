@@ -6,7 +6,7 @@ var out = isNode ? console.log : print;
 var html = read("index.html");
 var cfg = html.slice(html.indexOf("const CONFIG"), html.indexOf("/* ===== CONFIG END"));
 var eng = html.slice(html.indexOf("/* ===== ENGINE START"), html.indexOf("/* ===== ENGINE END"));
-var api = (0, eval)("(function(){" + cfg + "\n" + eng + "\nreturn {analyse:analyse,claimRoute:claimRoute};})()");
+var api = (0, eval)("(function(){" + cfg + "\n" + eng + "\nreturn {analyse:analyse,claimRoute:claimRoute,parseBrief:parseBrief};})()");
 var P = {
   A: "High-intensity running declines late in female matches [REF: A] and [REF: B]. This suggests fatigue matters for midfielders, so this athlete's conditioning should target repeated efforts.",
   B: "High-intensity running declines late in female matches [REF: A]. However, players also run less in the second half [REF: B]. This suggests fatigue matters for this athlete.",
@@ -53,4 +53,15 @@ expect("Monitoring without timing is flagged", has("Results\nCreatine increases 
 expect("Monitoring with weeks is not flagged", !has("Results\nCreatine increases power (Smith, 2019).\nMonitoring and progression\nThe test will be repeated in week 6, after the regatta.", 5, "retest", "full"));
 expect("Race distances and HRmax percentages are not demand values", !has("For the athlete, lactate in the final 500m shows pacing, and stages at 70 and 80% HRmax predict the 2000m (Otter et al., 2015).", 6, "population") && !has("If power declines at the % HRmax (80 and 90%) stages, more aerobic work may help this athlete.", 6, "energy"));
 expect("Critique of reliability is not read as a causal claim", !has("However, Clark et al. (2026) used no cross-validation, which reduces the reliability of the prediction.", 6, "causal"));
+// ---------- reading briefs in different formats (test-samples/brief-*.txt) ----------
+var pb = f => api.parseBrief(read("test-samples/brief-" + f + ".txt"));
+var b1 = pb("essay-numbered-LOs"), b2 = pb("lab-report-rubric"), b3 = pb("prose-only"), b4 = pb("reflective-lettered-LOs"), b5 = pb("SESH54");
+expect("Brief: word range 2500 to 3000", b1.wordMin === 2500 && b1.wordMax === 3000);
+expect("Brief: numbered outcomes and 4 criteria", b1.los.length === 3 && b1.criteria.length === 4);
+expect("Brief: ILO outcomes and rubric rows cut before weightings", b2.los.length === 2 && b2.criteria.join("|") === "Introduction and rationale|Methods|Results and data presentation|Discussion and critical evaluation|Referencing");
+expect("Brief: \"max 1500 words\" is a maximum only", b3.wordMin === 0 && b3.wordMax === 1500);
+expect("Brief: criteria from prose (\"marks will be awarded for\")", b3.criteria.length === 3);
+expect("Brief: lettered LOs, \"words maximum\", \"How you will be marked\"", b4.wordMax === 1800 && b4.los.length === 2 && b4.criteria.length === 3 && b4.verbs.indexOf("reflect critically") >= 0);
+expect("Brief: SESH54 keeps its 5 criteria, no table header", b5.criteria.length === 5 && b5.criteria.indexOf("What you should demonstrate") < 0);
+expect("Brief: every format yields at least 4 key terms", [b1, b2, b3, b4, b5].every(b => b.keyTerms.length >= 4));
 out(fails ? fails + " failed" : "all passed");
