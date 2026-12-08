@@ -118,6 +118,10 @@ th{background:#003d50;color:#fff}
 .doc .pnum{font-size:.75em;font-weight:bold;color:var(--muted);margin-right:.35rem}
 mark.hl{background:var(--flag-bg);color:var(--text);border-bottom:2px solid var(--flag-line);padding:0 .1rem;border-radius:.2rem}
 mark.hl:target,mark.hl.pulse{outline:3px solid var(--focus)}
+mark.hl{cursor:pointer}
+mark.hl:hover{filter:brightness(.95)}
+a.fnlink{color:var(--plum-t);font-weight:bold;text-decoration:underline;padding:0 .1rem}
+.fb.pulse{outline:3px solid var(--focus);border-radius:.4rem}
 sup.fn{font-weight:bold;color:var(--plum-t);font-size:.72em;margin-left:.15rem}
 details.cat{border:1px solid var(--line);border-radius:.75rem;margin-bottom:.7rem;background:var(--card)}
 details.cat>summary{cursor:pointer;padding:.7rem .9rem;font-weight:bold;color:var(--navy-t)}
@@ -1156,9 +1160,9 @@ function analyse(raw, level, opts) {
       if (p.kind === "ref") return `<p class="muted" style="font-size:.9em">${esc(p.text)}</p>`;
       bodyN++; p.n = bodyN;
       const notes = items.filter(it => it.p === p.i && it.s == null).map(it => it.n);
-      return `<p id="para-${p.i}"><span class="pnum">¶${bodyN}${notes.length ? ` [${notes.join(", ")}]` : ""}</span>${p.sentences.map((s, j) => {
+      return `<p id="para-${p.i}"><span class="pnum">¶${bodyN}${notes.length ? ` [${fnLinks(notes)}]` : ""}</span>${p.sentences.map((s, j) => {
         const ns = bySent[p.i + "-" + j];
-        return ns ? `<mark class="hl" id="s-${p.i}-${j}" tabindex="-1">${esc(s.text)}<sup class="fn">[${ns.join(", ")}]</sup></mark>` : esc(s.text);
+        return ns ? `<mark class="hl" id="s-${p.i}-${j}" tabindex="-1" data-first="${ns[0]}" title="Select to see the feedback">${esc(s.text)}<sup class="fn">[${fnLinks(ns)}]</sup></mark>` : esc(s.text);
       }).join(" ")}</p>`;
     }).join("");
     const paraNum = i => { const p = doc.paras[i]; return p && p.n ? p.n : null; };
@@ -1190,7 +1194,7 @@ function analyse(raw, level, opts) {
       const where = it.p == null ? "Whole document" : `¶${paraNum(it.p)}${it.s != null ? ", sentence " + (it.s + 1) : ""}`;
       const q = it.p != null && it.s != null ? doc.paras[it.p].sentences[it.s].text : null;
       const link = it.p != null ? `<a href="#${it.s != null ? `s-${it.p}-${it.s}` : `para-${it.p}`}" data-jump>Show in text</a>` : "";
-      return `<div class="fb"><p><strong>[${it.n}] ${esc(where)}</strong> <span class="lvtag">${esc(tag(it))}</span> ${link}</p>${q ? `<q>${esc(q.length > 220 ? q.slice(0, 220) + "..." : q)}</q>` : ""}
+      return `<div class="fb" id="fb-${it.n}" tabindex="-1"><p><strong>[${it.n}] ${esc(where)}</strong> <span class="lvtag">${esc(tag(it))}</span> ${link}</p>${q ? `<q>${esc(q.length > 220 ? q.slice(0, 220) + "..." : q)}</q>` : ""}
         <p><strong>Detected.</strong> ${esc(it.detected)}</p><p><strong>Why it matters.</strong> ${esc(it.why)}</p><p><strong>Ask yourself.</strong> ${esc(it.ask)}</p></div>`;
     }).join("")}</details>`).join("");
 
@@ -1209,14 +1213,26 @@ function analyse(raw, level, opts) {
       <h3 id="res-h" tabindex="-1" style="color:var(--navy-t);margin-top:1.4rem">Your results</h3>
       ${summary}${briefCard}
       <h4 style="color:var(--navy-t);margin-top:1.2rem">Your text with highlights</h4>
-      <p class="muted tight">Yellow sentences matched a pattern. The numbers in square brackets are the feedback items below. Numbers next to a paragraph marker (¶) apply to the whole paragraph.</p>
+      <p class="muted tight">Yellow sentences matched a pattern. Select a yellow sentence, or a number in square brackets, to jump to its feedback. "Show in text" brings you back. Numbers next to a paragraph marker (¶) apply to the whole paragraph.</p>
       <div class="doc" id="docView">${docHtml}</div>
       <div class="item-head" style="margin-top:1.2rem"><h4 style="color:var(--navy-t);margin:0">Feedback</h4>${keys.length > 3 ? '<button type="button" class="btn ghost small" id="toggleAll">Open all</button>' : ""}</div>
       <p class="muted tight">Your top three are open. Each item is a question to ask yourself, not a correction.</p>
       ${fb || "<p>No items.</p>"}
       ${more}`;
   }
+  // [n] markers in the text link to their feedback item.
+  function fnLinks(ns) { return ns.map(n => `<a href="#fb-${n}" class="fnlink" data-fb="${n}" aria-label="Feedback item ${n}">${n}</a>`).join(", "); }
+  function showFeedback(n) {
+    const t = $("#fb-" + n); if (!t) return;
+    const d = t.closest("details"); if (d) d.open = true;
+    t.scrollIntoView({ behavior: "smooth", block: "center" }); t.focus({ preventScroll: true });
+    t.classList.add("pulse"); setTimeout(() => t.classList.remove("pulse"), 1800);
+  }
   $("#results").addEventListener("click", e => {
+    const fl = e.target.closest("a[data-fb]");
+    if (fl) { e.preventDefault(); showFeedback(fl.dataset.fb); return; }
+    const mk = e.target.closest("mark.hl");
+    if (mk) { showFeedback(mk.dataset.first); return; }
     if (e.target.id === "toggleAll") {
       const open = e.target.textContent === "Open all";
       $$("#results details.cat").forEach(d => d.open = open); e.target.textContent = open ? "Close all" : "Open all"; return;
