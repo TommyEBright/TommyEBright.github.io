@@ -510,6 +510,14 @@ const CONFIG = {
     "The pattern does not fit what this sentence is doing",
     "I have thought about it and am keeping it as it is"
   ],
+  /* Main point check. The student writes the paragraph's point in one sentence; the tool compares its key words
+     with the opening and closing sentences. Shares are the fraction of the point's key words found there. */
+  mainPoint: {
+    stated: 0.5,   // this share in the first or last sentence counts as "stated up front"
+    present: 0.25, // this share anywhere in the paragraph counts as "in there somewhere"
+    minWords: 3    // fewer key words than this and the tool asks for a fuller sentence
+  },
+
   // Questions shown under the results to slow students down before they revise.
   reflection: [
     "Which item do you most agree with, and why?",
@@ -1071,7 +1079,7 @@ function analyse(raw, level, opts) {
   const announce = m => { const l = $("#live"); l.textContent = ""; setTimeout(() => l.textContent = m, 30); };
 
   /* ---------- state ---------- */
-  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, draft: "", briefText: "", brief: null, dismissed: {}, notes: [], prevSigs: null, prevText: "", prevKey: "", focus: null });
+  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], prevSigs: null, prevText: "", prevKey: "", focus: null });
   let state = blank();
   try { const s = JSON.parse(localStorage.getItem(CONFIG.storageKey)); if (s && s.v === 1) state = Object.assign(blank(), s); } catch (e) {}
   let saveT;
@@ -1191,7 +1199,7 @@ function analyse(raw, level, opts) {
 
   /* ---------- writing ---------- */
   $("#draft").addEventListener("input", e => { state.draft = e.target.value; save(); });
-  $("#clearDraft").addEventListener("click", () => { $("#draft").value = ""; state.draft = ""; state.prevSigs = null; state.prevText = ""; state.focus = null; save(); $("#results").innerHTML = ""; last = null; announce("Text cleared."); });
+  $("#clearDraft").addEventListener("click", () => { $("#draft").value = ""; state.draft = ""; state.prevSigs = null; state.prevText = ""; state.focus = null; state.points = []; save(); $("#results").innerHTML = ""; last = null; announce("Text cleared."); });
   $("#fileIn").addEventListener("change", async e => {
     const f = e.target.files[0]; if (!f) return; const msg = $("#fileMsg");
     msg.textContent = "Reading your file on this device...";
@@ -1303,6 +1311,10 @@ function analyse(raw, level, opts) {
         <button type="button" class="btn ghost small" id="focusOff">Show whole text</button></div>`
       : (paras.length > 1 ? `<div class="toolbar"><button type="button" class="btn ghost small" id="focusOn">Go through one paragraph at a time</button></div>` : "");
 
+    const mpIdx = focusOn ? state.focus.idx : (paras.length === 1 ? 0 : null);
+    const pointBox = mpIdx != null ? `<div class="mini gold" style="margin-top:.6rem"><label class="f" for="mainPoint" style="margin-top:0">In one sentence, what is the main point of this paragraph?<span class="hint">Write it before you read the feedback. If you cannot, the paragraph may not have one yet.</span></label>
+        <textarea id="mainPoint" rows="2" data-idx="${mpIdx}">${esc((state.points || [])[mpIdx] || "")}</textarea>
+        <div id="mpFeedback" aria-live="polite">${mainPointFeedback(paras[mpIdx], (state.points || [])[mpIdx])}</div></div>` : "";
     const editBox = focusOn ? `<div class="mini blue" style="margin-top:1rem"><label class="f" for="editPara" style="margin-top:0">Revise this paragraph<span class="hint">Change only what you agree with after reading the feedback above, in your own words. Your draft in step 2 is updated too.</span></label>
         <textarea id="editPara" rows="5">${esc(cur.text)}</textarea>
         <div class="toolbar"><button type="button" class="btn blue small" id="recheckPara">Save and check again</button></div></div>` : "";
@@ -1328,12 +1340,25 @@ function analyse(raw, level, opts) {
       ${summary}${briefCard}
       <h4 style="color:var(--navy-t);margin-top:1.2rem">Your text with highlights</h4>
       <p class="muted tight">Yellow sentences matched a pattern. Select a yellow sentence, or a number in square brackets, to jump to its feedback. "Show in text" brings you back. Numbers next to a paragraph marker (¶) apply to the whole paragraph.</p>
-      ${focusBar}
+      ${focusBar}${pointBox}
       <div class="doc" id="docView">${docHtml}</div>
       <div class="item-head" style="margin-top:1.2rem"><h4 style="color:var(--navy-t);margin:0">Feedback${focusOn ? ` for paragraph ${state.focus.idx + 1}` : ""}</h4>${keys.length > 3 && !focusOn ? '<button type="button" class="btn ghost small" id="toggleAll">Open all</button>' : ""}</div>
       <p class="muted tight">${focusOn ? "Only this paragraph's items are shown. Whole-document items appear when you show the whole text." : "Your top three are open. Each item is a question to ask yourself, not a correction."}</p>
       ${fb || `<p>${focusOn ? "Nothing flagged in this paragraph." : "No items."}</p>`}
       ${editBox}${hiddenList}${reflect}${more}`;
+  }
+  // Compares the student's stated main point with where it appears in the paragraph. Never suggests wording.
+  function mainPointFeedback(p, point) {
+    if (!p || !point || !point.trim()) return "";
+    const M = CONFIG.mainPoint, stems = s => new Set(contentWords(s).map(STEM));
+    const pt = stems(point);
+    if (pt.size < M.minWords) return `<p class="flag">Try a fuller sentence: what does the paragraph claim, and about what?</p>`;
+    const share = s => { const st = stems(s); let n = 0; pt.forEach(w => { if (st.has(w)) n++; }); return n / pt.size; };
+    const first = share(p.sentences[0].text), lastS = p.sentences.length > 1 ? share(p.sentences[p.sentences.length - 1].text) : 0, all = share(p.text);
+    if (first >= M.stated) return `<p class="flag ok"><strong>✓ Your opening sentence states this point.</strong> Check that every other sentence supports or evaluates it.</p>`;
+    if (lastS >= M.stated) return `<p class="flag ok"><strong>◐ Your point arrives in the closing sentence.</strong> That can work as a conclusion. Would the reader follow the paragraph more easily if the opening sentence announced it?</p>`;
+    if (all >= M.present) return `<p class="flag"><strong>◐ Your point is in the paragraph, but not up front.</strong> Readers look for it in the first sentence. Which sentence comes closest, and could the paragraph lead with it?</p>`;
+    return `<p class="flag bad"><strong>✗ Little of your point is written in this paragraph.</strong> Is the point on the page, or still in your head? What would a reader say this paragraph is about?</p>`;
   }
   // [n] markers in the text link to their feedback item.
   function fnLinks(ns) { return ns.map(n => `<a href="#fb-${n}" class="fnlink" data-fb="${n}" aria-label="Feedback item ${n}">${n}</a>`).join(", "); }
@@ -1361,11 +1386,20 @@ function analyse(raw, level, opts) {
     out.push("", "ALL ITEMS BY CATEGORY");
     Object.keys(g).sort((a, b) => cats[a].order - cats[b].order).forEach(k => out.push(`- ${cats[k].label}: ${g[k].length}`));
     if (res.hidden.length) { out.push("", "ITEMS I DECIDED DO NOT APPLY"); res.hidden.forEach(it => out.push(`- ${cats[it.category].label}: ${state.dismissed[it.sig]}`)); }
+    const pts = body(res.doc).map((p, i) => [i, (state.points || [])[i]]).filter(([, t]) => t && t.trim());
+    if (pts.length) { out.push("", "MY MAIN POINTS (one per paragraph)"); pts.forEach(([i, t]) => out.push(`¶${i + 1}. ${t.trim()}`)); }
     out.push("", "MY REFLECTIONS");
     CONFIG.reflection.forEach((q, k) => out.push(q, "   " + (((state.notes || [])[k] || "").trim() || "(not answered)")));
     out.push("", "This summary lists patterns found by fixed rules. It is not a mark.");
     return out.join("\n");
   }
+  $("#results").addEventListener("input", e => {
+    if (e.target.id === "mainPoint") {
+      const i = +e.target.dataset.idx; state.points = state.points || []; state.points[i] = e.target.value; save();
+      clearTimeout(mpT); mpT = setTimeout(() => { const box = $("#mpFeedback"); if (box && last) box.innerHTML = mainPointFeedback(body(last.doc)[i], e.target.value); }, 400);
+    }
+  });
+  let mpT;
   $("#results").addEventListener("input", e => { const k = e.target.dataset.refl; if (k == null) return; state.notes = state.notes || []; state.notes[k] = e.target.value; save(); });
   $("#results").addEventListener("click", e => {
     const fl = e.target.closest("a[data-fb]");

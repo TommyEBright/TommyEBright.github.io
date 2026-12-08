@@ -28,6 +28,7 @@ Students paste the brief or open a PDF, .docx or .txt file. The tool extracts th
 - **Before and after:** each check is compared with the previous one when the text has changed and the settings have not ("3 resolved, 1 new, 4 still there"). New items are tagged.
 - **One paragraph at a time:** step through paragraphs with only that paragraph's feedback, revise it in place and check again. The draft is updated too.
 - **Not relevant here?:** students hide an item only after choosing a reason. Hidden items stay hidden in that browser, and they can be shown again.
+- **Main point check:** in the one-paragraph view (or when one paragraph is checked) students write the paragraph's point in one sentence. The tool compares its key words with the opening and closing sentences (thresholds in `CONFIG.mainPoint`). It never suggests wording. Main points appear in the summary as a reverse outline.
 - **Reflection and summary:** three questions under the results, and a .txt summary of the top three, progress, hidden items and the student's answers.
 - **Brief presets:** add a brief to `CONFIG.briefPresets` and share `https://tommyebright.github.io/critical-writing-check/?brief=KEY`. `sesh54` is included and sets Level 6.
 
