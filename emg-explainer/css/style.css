@@ -129,3 +129,15 @@ details.vid > div { background: #fff7f7; border: 1px solid #fecaca; border-radiu
 .vjumps button:hover { background: #fee2e2; }
 .refs p { font-size: .85rem; margin: .35rem 0; padding-left: 1.2rem; text-indent: -1.2rem; }
 .ctrls label.lbl { white-space: nowrap; }
+/* Part 1 teaching boxes and presenter view */
+.box.lo { background: #eef2ff; border: 1px solid #c7d2fe; } .box.lo ul { margin: .3rem 0 0; padding-left: 1.2rem; } .box.lo h3 { color: #3730a3; }
+.box.key { background: #fff; border: 2px solid #0f172a; } .box.key ol { margin: .3rem 0 0; padding-left: 1.3rem; } .box.key li { margin: .25rem 0; } .box.key h3 { color: #0f172a; }
+.box.ask { background: #fff7ed; border: 1px solid #fed7aa; } .box.ask h3 { color: #9a3412; } .box.ask summary { cursor: pointer; font-weight: 600; color: #9a3412; }
+.box.oops { background: #fef2f2; border: 1px solid #fecaca; } .box.oops h3 { color: #b91c1c; }
+.box.now { background: #eff6ff; border: 2px solid #2563eb; min-height: 4rem; } .box.now h3 { color: #1e3a8a; font-size: .85rem; } .box.now p { margin: .3rem 0; }
+details.lect { border-color: #c7d2fe; } kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: .3rem; padding: 0 .3rem; font-size: .85em; background: #fff; }
+body.present .layout { grid-template-columns: minmax(0, 2.3fr) minmax(300px, 1fr); }
+body.present .graphwrap { height: min(76vh, 820px); }
+body.present main { max-width: none; }
+body.present header.top p, body.present .foot { display: none; }
+.jbtn[aria-pressed=true] { background: #facc15; color: #0f172a; border-color: #facc15; }
