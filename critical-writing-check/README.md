@@ -10,7 +10,7 @@ Each level runs every rule up to and including it.
 
 | Level | Question | Adds |
 |---|---|---|
-| 4 | Is it supported and explained? | Vague attribution, unsupported claims, evidence not explained, study-by-study description, overclaiming, over-hedging, secondary citing, "valid and reliable" without evidence |
+| 4 | Is it supported and explained? | Uncited statements (every statement of 4+ words without a citation, unless it is the student's own plan, application or reasoning following a cited sentence), citation and reference list mismatches, Vague attribution, unsupported claims, evidence not explained, study-by-study description, overclaiming, over-hedging, secondary citing, "valid and reliable" without evidence |
 | 5 | Is it applied? | Evidence not applied to athletes, sport or practice; missing population context; unmatched comparison data; tests without reliability evidence or purpose; energy-system certainty; no prioritisation |
 | 6 | Is it critical? | Description without evaluation, sources not compared, cause claimed from association, generic limitations, "significant" without size |
 | 7 | Is it rigorous? | Methods not evaluated; effects without uncertainty (no CI); firm conclusions resting on one study; stricter synthesis thresholds |
@@ -38,7 +38,7 @@ Rules can carry `byLevel` wording: `byLevel: { 6: { why, ask } }` applies from t
 All levels, rules, word lists, thresholds and messages are in the `CONFIG` object at the top of `index.html`. Each rule has a `minLevel`, and each level can override `thresholds`.
 
 ## Testing
-`tools/probes.js` holds fixed paragraphs that must pass: explained-but-not-critical writing is clean at Levels 4 and 5 and flagged at Level 6; a bolted-on "however" is still flagged at Level 6; genuinely critical writing is clean at Levels 6 and 7; a single study presented as fact is flagged at Level 6; Level 6 and 7 questions differ.
+`tools/probes.js` holds fixed paragraphs that must pass: 20 everyday uncited claims are caught at every level, cited and own-plan sentences are not, a reference-list mismatch is found, explained-but-not-critical writing is clean at Levels 4 and 5 and flagged at Level 6; a bolted-on "however" is still flagged at Level 6; genuinely critical writing is clean at Levels 6 and 7; a single study presented as fact is flagged at Level 6; Level 6 and 7 questions differ.
 ```bash
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc tools/probes.js
 ```
@@ -54,6 +54,8 @@ This prints the item count per sample at each level. Current results with the SE
 | Weak drafts | 14 to 15 / 23 to 24 / 26 to 29 / 27 to 30 |
 
 ## Known limits
+- A short opening sentence followed directly by a cited sentence is treated as a topic sentence and not flagged.
+- The reference cross-check handles author-date styles only (not numbered styles), and matches on first surname and year.
 - These are pattern matches. Expect false positives and misses.
 - Brief extraction depends on layout. PDF tables can come out in an odd order, which is why students check the fields.
 - Criterion coverage is a keyword estimate.

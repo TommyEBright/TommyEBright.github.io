@@ -306,7 +306,7 @@ const CONFIG = {
     heatBands: [0, 1, 3, 5]
   },
 
-  citationPattern: "\\[REF:[^\\]]*\\]|\\([^()]*\\b(?:19|20)\\d{2}[a-z]?\\b[^()]*\\)|\\b[A-Z][A-Za-z'\\-]+(?:\\s+et\\s+al\\.?|\\s+(?:and|&)\\s+[A-Z][A-Za-z'\\-]+)?\\s*\\((?:19|20)\\d{2}[a-z]?\\)|\\[\\d+(?:[\\s,\\u2013-]+\\d+)*\\]",
+  citationPattern: "\\[REF:[^\\]]*\\]|\\([^()]*\\b(?:n\\.d\\.|in press)[^()]*\\)|\\([^()]*\\b(?:19|20)\\d{2}[a-z]?\\b[^()]*\\)|\\b[A-Z][A-Za-z'\\-]+(?:\\s+et\\s+al\\.?|\\s+(?:and|&)\\s+[A-Z][A-Za-z'\\-]+)?\\s*\\((?:19|20)\\d{2}[a-z]?\\)|\\[\\d+(?:[\\s,\\u2013-]+\\d+)*\\]",
   numberPattern: "(?:\\d+(?:\\.\\d+)?|\\[X[^\\]]*\\]|\\[VALUE[^\\]]*\\])",
 
   categories: {
@@ -334,7 +334,8 @@ const CONFIG = {
     method:      { label: "Methods not evaluated", order: 21 },
     uncertainty: { label: "Effect without uncertainty", order: 22 },
     single:      { label: "Conclusion resting on one study", order: 23 },
-    settled:     { label: "Finding presented as settled", order: 17 }
+    settled:     { label: "Finding presented as settled", order: 17 },
+    refs:        { label: "Citation and reference list mismatch", order: 2 }
   },
 
   lists: {
@@ -371,17 +372,24 @@ const CONFIG = {
     { id: "vague", type: "uncited", category: "vague", minLevel: 4, severity: 2,
       byLevel: { 6: { why: "At this level, who found something matters as much as what: the reader needs to judge the source.", ask: "Which study, and how much weight does its design deserve?" },
                  7: { why: "At this level, who found something matters as much as what: the reader needs to judge the source.", ask: "Which study, with what design and sample, and is it the strongest evidence available?" } },
-      terms: ["research shows", "research suggests", "research has shown", "studies show", "studies suggest", "studies have shown", "it has been found", "it has been shown", "literature suggests", "the literature shows", "experts agree", "evidence shows", "evidence suggests", "it is suggested", "it is thought", "many studies", "some studies", "previous research"],
+      terms: ["research shows", "research suggests", "research has shown", "studies show", "studies suggest", "studies have shown", "it has been found", "it has been shown", "literature suggests", "the literature shows", "experts agree", "evidence shows", "evidence suggests", "it is suggested", "it is thought", "many studies", "some studies", "previous research", "widely accepted", "generally accepted", "it is accepted", "it is known", "it is believed", "according to the literature", "according to research", "the evidence suggests", "scientists", "researchers have", "has been shown", "have been shown", "is well documented", "is well recognised"],
       detected: "\"{match}\" with no citation in the sentence.",
       why: "The reader cannot check which research you mean, or who it was done with.",
       ask: "Which study, with which athletes or participants? Name it and cite it." },
     { id: "unsupported", type: "unsupported", category: "unsupported", minLevel: 4, severity: 2,
       byLevel: { 5: { ask: "Is there evidence for this in athletes like yours? Cite it, and say who it was done with." },
                  6: { ask: "What evidence supports this, how strong is it, and is there evidence against it?" } },
-      sections: ["demands", "tests", "other"],
-      claimTerms: ["is the most", "are the most", "is a key", "are key", "key determinant*", "determine*", "account* for", "contribut*", "predominant*", "primarily", "is essential", "are essential", "is crucial", "is vital", "is important for", "are important for", "greater than", "higher than", "lower than", "more than", "require*", "relies on", "rely on", "dominant", "majority of", "improves", "reduces", "increases"],
-      exclude: ["this report", "this essay", "will be", "would be", "will use", "could be used", "should be", "is planned", "I will", "we will", "is recommended"],
-      detected: "A factual or evaluative claim with no citation in this or the next sentence.",
+      // Every statement of at least minWords is treated as a claim needing a citation, unless it is cited,
+      // is the student's own plan, signposting or application, or follows on from a cited sentence.
+      sections: ["intro", "demands", "tests", "other"],
+      minWords: 4,
+      exclude: ["this report", "this essay", "this assignment", "this section", "this paragraph", "will be", "would be", "will use", "will complete", "will undertake", "will be used", "could be used", "is planned", "I will", "we will", "I argue", "I would", "is recommended", "the athlete", "this athlete", "the player", "this player", "the client", "the coach", "/\\b(?:her|his|she|he|him)\\b/", "their training", "/\\bwill\\b/", "/\\b(?:is|are)\\s+(?:measured|scheduled|selected|used|reported|tracked|recorded|repeated|prescribed|monitored|assessed|tested)\\b/",
+        // the student's own reasoning or decisions
+        "therefore", "thus", "this means", "this suggests", "points to", "priority", "prioritis*", "the decision", "I recommend", "is recommended", "in my view", "in this scenario", "the brief", "below", "as follows"],
+      // A sentence starting like this, straight after a cited sentence, is treated as reasoning about that evidence.
+      topicMaxWords: 12, // a short opening sentence followed immediately by a cited sentence is treated as a topic sentence
+      followOn: "^(?:this|these|that|those|such|it|they|their|its|therefore|thus|hence|so|consequently|as a result|accordingly|in other words|which|together|taken together|however|similarly|in contrast|by contrast|conversely|this suggests|this means)\\b",
+      detected: "A statement presented as fact with no citation.",
       why: "Claims about physiology, performance or training need support from peer-reviewed evidence.",
       ask: "Is this your claim or the literature's? If it is the literature's, cite it. If it is your own conclusion, show the reasoning that gets you there." },
     { id: "reasoning", type: "reasoning", category: "reasoning", minLevel: 4, severity: 3,
@@ -422,6 +430,12 @@ const CONFIG = {
       detected: "\"{match}\" with no statistic or citation.",
       why: "Calling a test valid or reliable is a claim that needs evidence.",
       ask: "Valid for what? Reliable to what degree, in whom, according to whom?" },
+
+    { id: "refs", type: "refMatch", category: "refs", minLevel: 4, severity: 2,
+      detectedMissing: "\"{match}\" is cited here but does not appear in your reference list.",
+      detectedUnused: "\"{match}\" is in your reference list but not cited in the text.",
+      why: "Every in-text citation needs a matching reference, and every reference should be cited. Mismatches are easy to miss and easy to fix.",
+      ask: "Check the spelling of the name and the year in both places. Is the source missing, or cited under a different year?" },
 
     // ---------- Level 5: applied to sport and practice ----------
     { id: "application", type: "application", category: "application", minLevel: 5, severity: 3,
@@ -706,13 +720,17 @@ const RULE_FNS = {
   },
   uncited(doc, r) { return eachSentence(doc, (s, j, p) => s.cited || (j > 0 && p.sentences[j - 1].cited) ? null : findTerm(s.text, r.terms)); },
   unsupported(doc, r) {
-    const numRx = new RegExp(CONFIG.numberPattern + "\\s*(?:%|m\\b|km|bpm|mmol|ml|mL|W\\b|s\\b)");
+    const follow = new RegExp(r.followOn, "i");
     return eachSentence(doc, (s, j, p) => {
-      if (!inSections(p, r.sections)) return null;
-      if (s.cited || near(p, j, x => x.cited)) return null;
+      if (!inSections(p, r.sections) || s.cited || s.words < r.minWords) return null;
+      if (/\?\s*$/.test(s.text) || /:\s*$/.test(s.text)) return null;
       if (findTerm(s.text, r.exclude)) return null;
-      const m = findTerm(s.text, r.claimTerms) || (numRx.test(norm(s.text)) ? "numeric value" : null);
-      return m;
+      // reasoning about the evidence in the sentence before
+      const prev = p.sentences[j - 1];
+      if (prev && prev.cited && follow.test(norm(s.text).trim())) return null;
+      const next = p.sentences[j + 1];
+      if (j === 0 && next && next.cited && s.words <= r.topicMaxWords) return null;
+      return "uncited";
     });
   },
   reasoning(doc, r, sc) {
@@ -920,6 +938,34 @@ Object.assign(RULE_FNS, {
   methodEval(doc, r) {
     return body(doc).filter(p => citeCount(p.text) >= CONFIG.thresholds.methodMinCitations && !findTerm(p.text, CONFIG.lists.method))
       .map(p => ({ p: p.i, s: null, match: "" }));
+  },
+  // Author-date citations in the text against the reference list (only when a reference list is included).
+  refMatch(doc, r) {
+    const refs = doc.paras.filter(p => p.kind === "ref").map(p => norm(p.text));
+    if (!refs.length) return [];
+    const NAME = "([A-Z][A-Za-z'\\-]+)", YEAR = "((?:19|20)\\d{2}[a-z]?|n\\.d\\.)";
+    const cited = [], hits = [];
+    const add = (name, year, p, j) => { if (!/^(?:REF|Table|Figure|See|In|The|And)$/.test(name)) cited.push({ name, year, p, j }); };
+    body(doc).forEach(p => p.sentences.forEach((s, j) => {
+      const t = norm(s.text);
+      // parenthetical: (Smith, 2019; Jones and Brown, 2020)
+      (t.match(/\([^()]*\)/g) || []).forEach(group => group.slice(1, -1).split(";").forEach(part => {
+        const m = part.match(new RegExp("^\\s*(?:e\\.g\\.,?\\s*|see\\s+)?" + NAME + "[^,(]*?,?\\s*" + YEAR));
+        if (m) add(m[1], m[2], p, j);
+      }));
+      // narrative: Smith et al. (2019)
+      let m; const rx = new RegExp(NAME + "(?:\\s+et\\s+al\\.?|\\s+(?:and|&)\\s+[A-Z][A-Za-z'\\-]+)?\\s*\\(" + YEAR + "\\)", "g");
+      while ((m = rx.exec(t))) add(m[1], m[2], p, j);
+    }));
+    const inRefs = c => refs.some(ref => ref.toLowerCase().includes(c.name.toLowerCase()) && ref.includes(c.year));
+    const seen = new Set();
+    cited.forEach(c => { const k = c.name + c.year; if (seen.has(k)) return; seen.add(k); if (!inRefs(c)) hits.push({ p: c.p.i, s: c.j, detected: r.detectedMissing.replace("{match}", c.name + " " + c.year) }); });
+    if (cited.length) refs.forEach(ref => {
+      const name = (ref.match(/^[^A-Za-z]*([A-Z][A-Za-z'\-]+)/) || [])[1], year = (ref.match(/\b((?:19|20)\d{2}[a-z]?|n\.d\.)/) || [])[1];
+      if (!name || !year) return;
+      if (!cited.some(c => c.name.toLowerCase() === name.toLowerCase() && c.year === year)) hits.push({ p: null, s: null, detected: r.detectedUnused.replace("{match}", name + " " + year) });
+    });
+    return hits;
   },
   // Level 7: a firm conclusion in a paragraph with only one distinct citation.
   singleSource(doc, r) {
