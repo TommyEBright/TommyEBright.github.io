@@ -174,6 +174,12 @@ span.cs{cursor:pointer;border-radius:.2rem}
 span.cs:hover,span.cs:focus-visible{background:var(--card2);box-shadow:0 1px 0 var(--line2)}
 span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
 .route ol{padding-left:1.2rem;margin:.4rem 0}
+.route .claim{display:block;background:var(--flag-bg);border:1px solid var(--flag-line);border-left:.4rem solid var(--plum);border-radius:.5rem;padding:.6rem .8rem;margin:.5rem 0;font-style:normal;color:var(--text)}
+.route .claim .where{display:block;font-size:.85em;font-weight:bold;color:var(--plum-t);margin-bottom:.2rem}
+.route .example{background:var(--card);border:1px solid var(--line2);border-radius:.5rem;padding:.7rem .9rem;margin:.5rem 0}
+.route .ex-part{border-bottom:2px solid var(--line2)}
+.route .ex-tag{display:inline-block;font-size:.72em;font-weight:bold;color:#fff;background:var(--navy);border-radius:.3rem;padding:0 .3rem;margin-right:.25rem;vertical-align:.1em}
+.route .ex-tag.compare{background:var(--blue)}.route .ex-tag.judge{background:var(--plum)}.route .ex-tag.apply{background:var(--teal)}.route .ex-tag.decide{background:#6b5a18}
 .route li{margin-bottom:.8rem}
 .route code{display:block;background:var(--card);border:1px solid var(--line);border-radius:.4rem;padding:.35rem .5rem;margin:.25rem 0;font-family:inherit;user-select:all}
 .linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--blue-t);text-decoration:underline;cursor:pointer}
@@ -606,6 +612,8 @@ const CONFIG = {
       decide: "Given what you found, what will you now claim, and how certain should your wording be?"
     },
     titles: { find: "Find", compare: "Compare", judge: "Judge", apply: "Apply", decide: "Decide" },
+    // The example joins the student's own notes with these openers. minWords: words each note needs before the example unlocks.
+    example: { minWords: 3, openers: { find: "", compare: "When the evidence is compared, ", judge: "On balance, ", apply: "For this athlete, ", decide: "Therefore, " } },
     // added to the claim's own key words to suggest searches (shown as text to copy, never sent anywhere)
     angles: { always: "systematic review", causal: "randomised controlled trial", population: ["female athletes", "elite athletes", "trained"] },
     // words left out of the suggested searches (reporting verbs, plan words, vague words)
@@ -1574,20 +1582,40 @@ function analyse(raw, level, opts) {
   // "Make this critical": the route for the chosen sentence, with the student's own notes per step.
   function critPanel(res) {
     if (!state.critKey) return "";
-    let found = null;
-    body(res.doc).forEach(p => p.sentences.forEach(s => { if (!found && squash(s.text) === state.critKey) found = s; }));
+    let found = null, fp = null, fj = null;
+    body(res.doc).forEach(p => p.sentences.forEach((s, j) => { if (!found && squash(s.text) === state.critKey) { found = s; fp = p; fj = j; } }));
     if (!found) return "";
     const r = claimRoute(found.text, res.level), notes = (state.crit[state.critKey] || {}).steps || {};
+    const nums = res.items.filter(it => it.p === fp.i && it.s === fj).map(it => it.n);
+    const where = `¶${fp.n}, sentence ${fj + 1}${nums.length ? `, feedback item${nums.length > 1 ? "s" : ""} [${fnLinks(nums)}]` : ""}`;
+    const ready = exampleReady(r, notes);
     return `<div class="mini plum route" id="routeBox" tabindex="-1" style="margin-top:1rem">
       <div class="item-head"><h4 style="margin:0">Make this claim critical</h4><button type="button" class="btn ghost small" id="critClose">Close</button></div>
-      <q>${esc(found.text)}</q>
+      <blockquote class="claim"><span class="where">The claim you are working on: ${where}</span>${esc(found.text)}</blockquote>
       <p class="tight"><strong>What this looks like:</strong> ${esc(r.baseLabel)}, about ${esc(r.featureLabel)}. ${esc(r.note)}</p>
-      <p class="tight muted">Work through these steps in your own reading. Write brief notes, not sentences for your essay. The tool will not write them for you.</p>
+      <p class="tight muted">Work through these steps in your own reading. Write brief notes from your own reading. When every box is filled, you can see them joined into an example paragraph.</p>
       <ol>${r.steps.map(s => `<li><strong>${esc(s.title)}.</strong> ${esc(s.prompt)}
         <label class="sr-only" for="cn-${s.key}">Your notes for ${esc(s.title)}</label><textarea id="cn-${s.key}" data-cnote="${s.key}" rows="2" placeholder="Your notes">${esc(notes[s.key] || "")}</textarea></li>`).join("")}</ol>
       ${r.searches.length ? `<p class="tight"><strong>Search words to start from</strong> (copy them into Google Scholar, PubMed or the library search):</p>${r.searches.map((q, k) => `<code id="sq-${k}">${esc(q)}</code>`).join("")}
       <div class="toolbar"><button type="button" class="btn ghost small" id="copySearch">Copy search words</button></div>` : ""}
+      <div class="toolbar"><button type="button" class="btn plum small" id="showExample" ${ready ? "" : "disabled"} aria-describedby="exHint">Show an example built from my notes</button></div>
+      <p class="tight muted" id="exHint">${ready ? "Your notes are complete. The example joins them into one paragraph so you can see the shape of a critical argument." : `Fill in every box (at least ${CONFIG.critical.example.minWords} words each) to unlock an example.`}</p>
+      <div id="exampleBox"></div>
       <p class="tight muted">When you have done the steps, rewrite the sentence in your own words and check it again. Your notes are saved in this browser and included in the summary download.</p></div>`;
+  }
+  function exampleReady(r, notes) {
+    return r.steps.every(s => (String(notes[s.key] || "").match(/\S+/g) || []).length >= CONFIG.critical.example.minWords);
+  }
+  // Joins the student's notes, step by step, into one example paragraph. Each part is labelled with its step.
+  function buildExample(r, notes) {
+    const E = CONFIG.critical.example.openers;
+    const tidy = (t, lower) => { t = String(t).trim().replace(/\s+/g, " ").replace(/[.;:,\s]+$/, ""); return lower && !/^[A-Z]{2}|^[A-Z][a-z]*\s*\(|^[A-Z][a-z]+ et al/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t.charAt(0).toUpperCase() + t.slice(1); };
+    return r.steps.map(s => {
+      // skip the opener when the note already starts with one of its own
+      const own = /^\s*(?:for|my|this|the athlete|therefore|so|thus|on balance|overall|when|however|although|in practice|in contrast|compared)\b/i.test(notes[s.key]);
+      const open = own ? "" : (E[s.key] || ""), text = open ? open + tidy(notes[s.key], true) : tidy(notes[s.key], false);
+      return `<span class="ex-part"><span class="ex-tag ${s.key}">${esc(CONFIG.critical.titles[s.key])}</span>${esc(text)}.</span>`;
+    }).join(" ");
   }
   function openCrit(pi, sj) {
     const s = last && last.doc.paras[pi] && last.doc.paras[pi].sentences[sj]; if (!s) return;
@@ -1606,6 +1634,13 @@ function analyse(raw, level, opts) {
   $("#results").addEventListener("input", e => {
     const k = e.target.dataset.cnote; if (!k || !state.critKey) return;
     state.crit[state.critKey].steps[k] = e.target.value; save();
+    const btn = $("#showExample"); if (!btn || !last) return;
+    let s = null; body(last.doc).forEach(p => p.sentences.forEach(x => { if (!s && squash(x.text) === state.critKey) s = x; }));
+    const ok = s && exampleReady(claimRoute(s.text, last.level), state.crit[state.critKey].steps);
+    if (btn.disabled === !ok) return;
+    btn.disabled = !ok;
+    $("#exHint").textContent = ok ? "Your notes are complete. The example joins them into one paragraph so you can see the shape of a critical argument." : `Fill in every box (at least ${CONFIG.critical.example.minWords} words each) to unlock an example.`;
+    if (ok) announce("Example unlocked.");
   });
   // Compares the student's stated main point with where it appears in the paragraph. Never suggests wording.
   function mainPointFeedback(p, point) {
@@ -1672,6 +1707,15 @@ function analyse(raw, level, opts) {
     const cs = e.target.closest("[data-cp]");
     if (cs) { openCrit(+cs.dataset.cp, +cs.dataset.cj); return; }
     if (e.target.id === "critClose") { state.critKey = null; save(); renderResults(last); return; }
+    if (e.target.id === "showExample") {
+      let s = null; body(last.doc).forEach(p => p.sentences.forEach(x => { if (!s && squash(x.text) === state.critKey) s = x; }));
+      const r = claimRoute(s.text, last.level), notes = state.crit[state.critKey].steps;
+      $("#exampleBox").innerHTML = `<div class="example" tabindex="-1" id="exampleText"><p class="tight"><strong>An example built from your notes</strong></p>
+        <p>${buildExample(r, notes)}</p>
+        <p class="tight muted">This is your own thinking joined into a paragraph, with each part labelled. It shows the order a critical argument follows: evidence, comparison, judgement, application, decision. Rewrite it in your own words before it goes in your work, add the citations, and check it again.</p></div>`;
+      $("#exampleText").focus(); announce("Example shown below the steps.");
+      return;
+    }
     if (e.target.id === "copySearch") { copyText($$("#routeBox code").map(c => c.textContent).join("\n")); return; }
     const mk = e.target.closest("mark.hl");
     if (mk) { showFeedback(mk.dataset.first); return; }
