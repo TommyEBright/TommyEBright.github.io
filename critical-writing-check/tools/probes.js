@@ -64,4 +64,16 @@ expect("Brief: criteria from prose (\"marks will be awarded for\")", b3.criteria
 expect("Brief: lettered LOs, \"words maximum\", \"How you will be marked\"", b4.wordMax === 1800 && b4.los.length === 2 && b4.criteria.length === 3 && b4.verbs.indexOf("reflect critically") >= 0);
 expect("Brief: SESH54 keeps its 5 criteria, no table header", b5.criteria.length === 5 && b5.criteria.indexOf("What you should demonstrate") < 0);
 expect("Brief: every format yields at least 4 key terms", [b1, b2, b3, b4, b5].every(b => b.keyTerms.length >= 4));
+// ---------- lab reports and context ----------
+var lab = api.analyse(read("test-samples/lab-report-mixed.txt"), 6, { mode: "full" });
+var labIn = sec => lab.items.filter(i => i.p != null && lab.doc.paras[i.p].section === sec && (i.ruleId === "unsupported" || i.ruleId === "testLink" || i.ruleId === "population"));
+expect("Lab report: no citation, purpose or population flags in methods or results", !labIn("methods").length && !labIn("results").length);
+expect("Lab report: uncited claim in the introduction is still caught", labIn("intro").length === 1);
+expect("Lab report: three uncited discussion sentences become one item", lab.items.filter(i => i.ruleId === "unsupported" && lab.doc.paras[i.p].section === "demands").length === 1);
+var unc = (t, o) => api.analyse(t, 4, Object.assign({ mode: "part" }, o || {})).items.filter(i => i.ruleId === "unsupported").length;
+expect("Extract with Table and mean values is read as results", unc("VO2max was 58.4 mL/kg/min (Table 1). Heart rate peaked at 194 bpm and lactate reached 9.8 mmol/L.") === 0);
+expect("Extract marked as Results by the student is not asked for citations", unc("Heart rate peaked at 194 bpm. Lactate reached 9.8 mmol/L at the end of the final stage.", { section: "results" }) === 0);
+expect("A claim followed by \"For example, Author (year)\" is not flagged", unc("Elite runners typically have a very high aerobic capacity. For example, Saltin and Astrand (1967) reported high values in elite endurance athletes.") === 0);
+expect("A sentence continuing the cited sentence before it is not flagged", unc("Creatine loading raises muscle phosphocreatine (Hultman et al., 1996). The rise in muscle phosphocreatine is largest in people with low starting levels.") === 0);
+expect("An unrelated uncited sentence after a cited one is still flagged", unc("Creatine loading raises muscle phosphocreatine (Hultman et al., 1996). Caffeine reduces perceived exertion during endurance exercise.") === 1);
 out(fails ? fails + " failed" : "all passed");

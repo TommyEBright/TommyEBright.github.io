@@ -236,6 +236,8 @@ span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
           <label><input type="radio" name="cmode" value="part"> A paragraph or section</label>
           <label><input type="radio" name="cmode" value="full"> My full draft <span class="muted">(adds word count and structure checks)</span></label>
         </div></fieldset>
+      <div id="secWrap"><label class="f" for="cSection">Which part of your work is it from?<span class="hint">Methods and results report your own procedure and data, so they are not checked for citations.</span></label>
+        <select id="cSection" style="max-width:24rem"></select></div>
       <label class="f" for="draft">Your text<span class="hint">One paragraph per line. For a full draft, put headings on their own lines. Anything after a "References" heading is ignored.</span></label>
       <textarea id="draft" class="big"></textarea>
       <div class="toolbar">
@@ -294,12 +296,20 @@ const CONFIG = {
   sections: [
     { id: "profile", label: "Athlete profile", criterion: null, heading: ["profile", "the athlete", "athlete background", "case study", "scenario"], body: [] },
     { id: "intro", label: "Introduction", criterion: null, heading: ["introduction", "background", "rationale"], body: ["this report", "this essay", "this assignment", "the aim of", "purpose of this"] },
-    { id: "tests", label: "Methods and testing", criterion: null, heading: ["method*", "test*", "assessment*", "protocol*", "procedure*"], body: ["reliab*", "valid*", "ICC", "coefficient of variation", "typical error", "protocol*"] },
+    { id: "results", label: "Results", criterion: null, heading: ["results", "findings", "result"], body: ["/\\b(?:Table|Figure|Fig\\.)\\s*\\d/", "/±/", "/\\bp\\s*[<=>≤]\\s*0?\\.\\d/", "/\\bSD\\b/"] },
+    { id: "methods", label: "Methods", criterion: null, heading: ["method*", "procedure*", "participants", "materials", "design", "data analysis", "statistical analysis", "protocol*"], body: ["participants were", "were recruited", "was measured", "were measured", "was recorded", "were recorded", "were asked", "were instructed", "informed consent", "ethical approval"] },
+    { id: "tests", label: "Methods and testing", criterion: null, heading: ["test*", "assessment*"], body: ["reliab*", "valid*", "ICC", "coefficient of variation", "typical error", "protocol*"] },
     { id: "demands", label: "Main body", criterion: null, heading: ["discussion", "review", "literature", "demand*", "physiolog*", "analysis", "evidence"], body: [] },
     { id: "monitoring", label: "Practical application", criterion: null, heading: ["monitor*", "progression", "prescription", "programm*", "practical", "application", "implementation", "constraint*", "individualis*"], body: ["re-test*", "retest*", "prescri*", "monitor*"] },
     { id: "conclusion", label: "Conclusion", criterion: null, heading: ["conclusion*", "summary", "recommendation*", "next steps"], body: ["in conclusion", "to conclude", "in summary", "overall"] }
   ],
   structureRequired: ["intro", "conclusion"],
+  // Section choices offered when checking an extract ("" lets the tool estimate). Methods and results need no citations for own data.
+  extractSections: [
+    { id: "", label: "Let the tool work it out" }, { id: "intro", label: "Introduction" }, { id: "demands", label: "Main body or discussion" },
+    { id: "methods", label: "Methods" }, { id: "results", label: "Results" }, { id: "tests", label: "Test selection" },
+    { id: "monitoring", label: "Practical application or monitoring" }, { id: "conclusion", label: "Conclusion" }
+  ],
   documentOnlyTypes: ["docRequire", "docUnless"],
 
   thresholds: {
@@ -400,10 +410,15 @@ const CONFIG = {
       sections: ["intro", "demands", "tests", "other"],
       minWords: 4,
       exclude: ["this report", "this essay", "this assignment", "this section", "this paragraph", "will be", "would be", "will use", "will complete", "will undertake", "will be used", "could be used", "is planned", "I will", "we will", "I argue", "I would", "is recommended", "the athlete", "this athlete", "the player", "this player", "the client", "the coach", "coaches", "coaching team", "/\\b(?:her|his|she|he|him)\\b/", "their training", "/\\bwill\\b/", "/\\b(?:is|are)\\s+(?:measured|scheduled|selected|used|reported|tracked|recorded|repeated|prescribed|monitored|assessed|tested)\\b/",
+        // the student's own data and procedure (lab reports)
+        "/\\b(?:Table|Figure|Fig\\.)\\s*\\d/", "/±/", "/\\bp\\s*[<=>≤]\\s*0?\\.\\d/", "/\\bSD\\b/", "the aim of", "the aims of", "this practical", "this lab", "this report aims", "it was hypothesised", "we hypothesised", "was hypothesised", "the hypothesis", "the participant's", "this participant", "the participants'", "in this study", "in the present study", "in the current study", "this experiment", "this investigation", "our data", "our results", "these results", "the results show", "we found", "we measured", "/\\bparticipants?\\s+(?:were|was|completed|performed|had|showed)\\b/", "/\\b(?:was|were)\\s+(?:recorded|collected|calculated|measured|analysed|analyzed|instructed|recruited)\\b/",
         // the student's own reasoning or decisions
         "therefore", "thus", "this means", "this suggests", "points to", "priority", "prioritis*", "the decision", "I recommend", "is recommended", "in my view", "in this scenario", "the brief", "below", "as follows"],
       // A sentence starting like this, straight after a cited sentence, is treated as reasoning about that evidence.
       topicMaxWords: 12, // a short opening sentence followed immediately by a cited sentence is treated as a topic sentence
+      continueShare: 0.25, // a sentence sharing this much of its key words with the cited sentence before it is still discussing that source
+      groupAt: 3,         // this many uncited sentences in one paragraph become one feedback item
+      exampleNext: "^(?:for example|for instance|e\\.g\\.|in one study|one study|in a study|a study by|research by|studies by|this was (?:shown|found|reported)|this has been (?:shown|found|reported)|evidence from|[A-Z][A-Za-z'\\-]+(?:\\s+et\\s+al\\.?|\\s+(?:and|&)\\s+[A-Z][A-Za-z'\\-]+)?\\s*\\()",
       followOn: "^(?:this|these|that|those|such|it|they|their|its|therefore|thus|hence|so|consequently|as a result|accordingly|in other words|which|together|taken together|however|similarly|in contrast|by contrast|conversely|this suggests|this means)\\b",
       detected: "A statement presented as fact with no citation.",
       why: "Claims about physiology, performance or training need support from peer-reviewed evidence.",
@@ -802,18 +817,29 @@ const RULE_FNS = {
   },
   uncited(doc, r) { return eachSentence(doc, (s, j, p) => s.cited || (j > 0 && p.sentences[j - 1].cited) ? null : findTerm(s.text, r.terms)); },
   unsupported(doc, r) {
-    const follow = new RegExp(r.followOn, "i");
-    return eachSentence(doc, (s, j, p) => {
+    const follow = new RegExp(r.followOn, "i"), example = new RegExp(r.exampleNext, "i");
+    const stems = x => new Set(contentWords(x.replace(new RegExp(CONFIG.citationPattern, "g"), " ")).map(STEM));
+    const share = (a, b) => { const A = stems(a), B = stems(b); if (!A.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / A.size; };
+    const hits = eachSentence(doc, (s, j, p) => {
       if (!inSections(p, r.sections) || s.cited || s.words < r.minWords) return null;
       if (/\?\s*$/.test(s.text) || /:\s*$/.test(s.text)) return null;
       if (findTerm(s.text, r.exclude)) return null;
-      // reasoning about the evidence in the sentence before
-      const prev = p.sentences[j - 1];
-      if (prev && prev.cited && follow.test(norm(s.text).trim())) return null;
-      const next = p.sentences[j + 1];
-      if (j === 0 && next && next.cited && s.words <= r.topicMaxWords) return null;
+      const prev = p.sentences[j - 1], next = p.sentences[j + 1];
+      // still discussing the source cited in the sentence before
+      if (prev && prev.cited && (follow.test(norm(s.text).trim()) || share(s.text, prev.text) >= r.continueShare)) return null;
+      // the claim is supported straight away by the next sentence ("For example, Smith (2019) found...")
+      if (next && next.cited && (example.test(norm(next.text).trim()) || (j === 0 && s.words <= r.topicMaxWords))) return null;
       return "uncited";
     });
+    // several uncited sentences in one paragraph become one item, with every sentence still highlighted
+    const byP = {};
+    hits.forEach(h => (byP[h.p] = byP[h.p] || []).push(h));
+    const out = [];
+    Object.values(byP).forEach(list => {
+      if (list.length < r.groupAt) { list.forEach(h => out.push(h)); return; }
+      out.push({ p: list[0].p, s: list[0].s, also: list.slice(1).map(h => h.s), detected: `${list.length} sentences in this paragraph are statements with no citation.` });
+    });
+    return out;
   },
   reasoning(doc, r, sc) {
     const hits = [], terms = CONFIG.lists.reasoning.concat(sc.athleteTerms);
@@ -917,6 +943,7 @@ const RULE_FNS = {
   testLink(doc, r, sc) {
     const names = sc.testNames.concat(CONFIG.lists.testGeneric), link = CONFIG.lists.linkGeneric.concat(sc.issueTerms);
     return eachTestMention(doc, names, (p, m, j) => {
+      if (p.section === "methods") return null; // the aim states the purpose; methods describe the procedure
       const t = p.sentences.slice(Math.max(0, j - 1), j + 3).map(s => s.text).join(" ").split(m).join(" ");
       return findTerm(t, link) ? null : { s: j, match: m };
     });
@@ -989,7 +1016,7 @@ function negated(text, m) {
 function eachTestMention(doc, names, f) {
   const hits = [];
   body(doc).forEach(p => {
-    if (p.section && ["intro", "conclusion", "profile", "monitoring", "constraints"].includes(p.section)) return;
+    if (p.section && ["intro", "conclusion", "profile", "monitoring", "constraints", "results"].includes(p.section)) return;
     if (p.section !== "tests" && !findTerm(p.text, ["test*", "assess*", "protocol*"])) return;
     const seen = new Set();
     p.sentences.forEach((s, j) => {
@@ -1317,6 +1344,7 @@ function analyse(raw, level, opts) {
   CONFIG.thresholds = Object.assign({}, saved, (CONFIG.levels[level] || {}).thresholds);
   try {
     const doc = parseDoc(raw); classifySections(doc, part);
+    if (part && opts.section) doc.paras.forEach(p => { if (p.kind === "body") p.section = opts.section; });
     doc.part = part; doc.brief = brief;
     const items = [];
     CONFIG.rules.forEach(r => {
@@ -1327,7 +1355,7 @@ function analyse(raw, level, opts) {
       if (part && CONFIG.documentOnlyTypes.includes(r.type)) return;
       const fn = RULE_FNS[r.type]; if (!fn) return;
       fn(doc, r, sc).forEach(h => items.push({
-        ruleId: r.id, category: r.category, minLevel: r.minLevel, byBrief: !!(byBrief && r.minLevel > level), severity: r.severity, p: h.p, s: h.s,
+        ruleId: r.id, category: r.category, minLevel: r.minLevel, byBrief: !!(byBrief && r.minLevel > level), severity: r.severity, p: h.p, s: h.s, also: h.also || [],
         detected: h.detected || r.detected.replace("{match}", h.match || ""), why: msg(r, level, "why"), ask: msg(r, level, "ask").replace("{match}", h.match || ""), match: h.match
       }));
     });
@@ -1349,7 +1377,7 @@ function analyse(raw, level, opts) {
   const announce = m => { const l = $("#live"); l.textContent = ""; setTimeout(() => l.textContent = m, 30); };
 
   /* ---------- state ---------- */
-  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], crit: {}, critKey: null, prevSigs: null, prevText: "", prevKey: "", focus: null });
+  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, section: "", draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], crit: {}, critKey: null, prevSigs: null, prevText: "", prevKey: "", focus: null });
   let state = blank();
   try { const s = JSON.parse(localStorage.getItem(CONFIG.storageKey)); if (s && s.v === 1) state = Object.assign(blank(), s); } catch (e) {}
   let saveT;
@@ -1379,13 +1407,16 @@ function analyse(raw, level, opts) {
     $("#levelOpts").innerHTML = Object.entries(CONFIG.levels).map(([k, l]) =>
       `<label><input type="radio" name="level" value="${k}" ${+state.level === +k ? "checked" : ""}><span><strong>${esc(l.label)}. ${esc(l.focus)}</strong><small>${esc(l.blurb)}</small></span></label>`).join("");
     $$("#modeOpts input").forEach(i => i.checked = i.value === state.mode);
+    $("#cSection").innerHTML = CONFIG.extractSections.map(s => `<option value="${s.id}" ${(state.section || "") === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("");
+    $("#secWrap").hidden = state.mode !== "part";
   }
   $("#levelOpts").addEventListener("change", e => {
     state.level = +e.target.value; save();
     announce(CONFIG.levels[state.level].label + " selected.");
     if (last) run(true);
   });
-  $("#modeOpts").addEventListener("change", e => { state.mode = e.target.value; save(); });
+  $("#modeOpts").addEventListener("change", e => { state.mode = e.target.value; $("#secWrap").hidden = state.mode !== "part"; save(); });
+  $("#cSection").addEventListener("change", e => { state.section = e.target.value; save(); if (last) run(true); });
 
   /* ---------- file reading (all on this device) ---------- */
   function loadScript(url, sri, test) {
@@ -1489,7 +1520,7 @@ function analyse(raw, level, opts) {
   function run(quiet) {
     const text = $("#draft").value;
     if (!text.trim()) { if (!quiet) { announce("Paste or open some text first."); $("#draft").focus(); } return; }
-    const res = analyse(text, state.level, { mode: state.mode, brief: state.brief });
+    const res = analyse(text, state.level, { mode: state.mode, brief: state.brief, section: state.mode === "part" ? state.section : "" });
     res.items.forEach(it => it.sig = sigOf(it, res.doc));
     res.hidden = res.items.filter(it => state.dismissed[it.sig]);
     res.items = res.items.filter(it => !state.dismissed[it.sig]);
@@ -1518,7 +1549,7 @@ function analyse(raw, level, opts) {
     const cur = focusOn ? paras[state.focus.idx] : null;
     const shown = focusOn ? items.filter(it => it.p === cur.i) : items;
     const bySent = {}, byPara = {};
-    items.forEach(it => { if (it.p != null) { byPara[it.p] = (byPara[it.p] || 0) + 1; if (it.s != null) (bySent[it.p + "-" + it.s] = bySent[it.p + "-" + it.s] || []).push(it.n); } });
+    items.forEach(it => { if (it.p != null) { byPara[it.p] = (byPara[it.p] || 0) + 1; if (it.s != null) [it.s].concat(it.also || []).forEach(sj => (bySent[it.p + "-" + sj] = bySent[it.p + "-" + sj] || []).push(it.n)); } });
     const paraHtml = p => {
       const notes = items.filter(it => it.p === p.i && it.s == null).map(it => it.n);
       return `<p id="para-${p.i}"><span class="pnum">¶${p.n}${notes.length ? ` [${fnLinks(notes)}]` : ""}</span>${p.sentences.map((s, j) => {
@@ -1565,8 +1596,9 @@ function analyse(raw, level, opts) {
 
     const reasons = CONFIG.dismissReasons.map(r => `<option>${esc(r)}</option>`).join("");
     const fb = ordered.map(k => `<details class="cat" ${top.includes(k) || focusOn ? "open" : ""}><summary>${esc(cats[k].label)} (${groups[k].length})</summary>${groups[k].map(it => {
-      const where = it.p == null ? "Whole document" : `¶${paraNum(it.p)}${it.s != null ? ", sentence " + (it.s + 1) : ""}`;
-      const q = it.p != null && it.s != null ? doc.paras[it.p].sentences[it.s].text : null;
+      const sents = it.s != null ? [it.s].concat(it.also || []) : [];
+      const where = it.p == null ? "Whole document" : `¶${paraNum(it.p)}${sents.length ? (sents.length > 1 ? ", sentences " + sents.map(x => x + 1).join(", ") : ", sentence " + (it.s + 1)) : ""}`;
+      const q = it.p != null && it.s != null ? doc.paras[it.p].sentences[it.s].text + (sents.length > 1 ? ` (and ${sents.length - 1} more)` : "") : null;
       const link = it.p != null ? `<a href="#${it.s != null ? `s-${it.p}-${it.s}` : `para-${it.p}`}" data-jump>Show in text</a>` : "";
       return `<div class="fb" id="fb-${it.n}" tabindex="-1"><p><strong>[${it.n}] ${esc(where)}</strong> <span class="lvtag">${esc(tag(it))}</span>${it.isNew ? ' <span class="lvtag newtag">New since last check</span>' : ""} ${link}</p>${q ? `<q>${esc(q.length > 220 ? q.slice(0, 220) + "..." : q)}</q>` : ""}
         <p><strong>Detected.</strong> ${esc(it.detected)}</p><p><strong>Why it matters.</strong> ${esc(it.why)}</p><p><strong>Ask yourself.</strong> ${esc(it.ask)}</p>
