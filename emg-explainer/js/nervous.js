@@ -1,6 +1,6 @@
 // The Nervous System (Part 1 of Signal to Activation).
 // Big picture first, then down to one signal: why it matters -> the map -> brain and spinal cord -> the neuron ->
-// the action potential -> conduction speed -> the synapse -> sensing the body -> reflexes -> autonomic -> training -> put it in order.
+// the action potential -> conduction speed -> the synapse -> sensing the body -> reflexes -> motor pathways -> autonomic -> training -> put it in order.
 // Each step is a simplified, slowed-down animation drawn on an 800 x 500 canvas (same engine as origin.js), with
 // learning points, key points, an "Ask the room" question and a common mistake for teaching it in a lecture.
 // To change the order of the steps, reorder the ST list near the bottom of this file.
@@ -114,8 +114,8 @@ const S1 = (() => {
       + oops('Thinking integration only happens in the brain. The spinal cord integrates too, which is how reflexes work without waiting for the brain (step 9).')
       + stuck('<p><strong>How fast is fast?</strong> Even the best sprinters take a little over a tenth of a second to react to the gun, because the signal has to travel in, be processed and travel out again. That is why a reaction faster than 0.1 s counts as a false start in elite athletics (World Athletics, 2024): the nervous system cannot really go faster, so the athlete must have guessed.</p><p>The nervous system controls the speed, force and coordination of movement, it is how we learn new skills, and it adapts with training. Much of the strength gained in the first few weeks in the gym comes from the nervous system (step 11).</p>')
       + '<details class="stuck lect"><summary>Lecturer notes: running this as a lecture</summary><div>'
-      + '<p><strong>Session learning outcomes.</strong> By the end of the session, students should be able to:</p><ol><li>Describe how the nervous system is organised (CNS, PNS, somatic, autonomic)</li><li>Describe the structure and function of a neuron</li><li>Explain how an action potential is generated and why myelin speeds it up</li><li>Explain how a signal crosses a synapse</li><li>Describe the roles of muscle spindles and Golgi tendon organs in reflexes</li><li>Describe how the autonomic nervous system responds to exercise</li><li>Explain why early strength gains are mainly neural</li></ol>'
-      + '<p><strong>Session plan (2 hours).</strong> Teach the <a href="../nervous-system-deck/" target="_blank" rel="noopener">lecture slides</a> first (45 minutes), then students work through this resource (45 minutes), then they play the <a href="escape-room.html">escape room</a> (30 minutes).</p><table class="sum"><tr><th>Resource steps</th><th>Topic</th><th>Minutes</th></tr><tr><td>1 to 3</td><td>Functions, organisation, brain and spinal cord</td><td>8</td></tr><tr><td>4 to 6</td><td>Neuron, action potential, conduction speed</td><td>12</td></tr><tr><td>7</td><td>Synapse</td><td>5</td></tr><tr><td>8 to 9</td><td>Spindle and GTO sort, the scenarios, then reflexes</td><td>12</td></tr><tr><td>10 to 12</td><td>Autonomic, training and recap game</td><td>8</td></tr></table>'
+      + '<p><strong>Session learning outcomes.</strong> By the end of the session, students should be able to:</p><ol><li>Describe how the nervous system is organised (CNS, PNS, somatic, autonomic)</li><li>Describe the structure and function of a neuron</li><li>Explain how an action potential is generated and why myelin speeds it up</li><li>Explain how a signal crosses a synapse</li><li>Describe the roles of muscle spindles and Golgi tendon organs in reflexes</li><li>Describe the corticospinal and reticulospinal pathways from the motor cortex to the muscle</li><li>Describe how the autonomic nervous system responds to exercise</li><li>Explain why early strength gains are mainly neural</li></ol>'
+      + '<p><strong>Session plan (2 hours).</strong> Teach the <a href="../nervous-system-deck/" target="_blank" rel="noopener">lecture slides</a> first (45 minutes), then students work through this resource (45 minutes), then they play the <a href="escape-room.html">escape room</a> (30 minutes).</p><table class="sum"><tr><th>Resource steps</th><th>Topic</th><th>Minutes</th></tr><tr><td>1 to 3</td><td>Functions, organisation, brain and spinal cord</td><td>7</td></tr><tr><td>4 to 6</td><td>Neuron, action potential, conduction speed</td><td>11</td></tr><tr><td>7</td><td>Synapse</td><td>4</td></tr><tr><td>8 to 9</td><td>Spindle and GTO sort, the scenarios, then reflexes</td><td>10</td></tr><tr><td>10</td><td>Motor pathways (corticospinal and reticulospinal tracts)</td><td>6</td></tr><tr><td>11 to 13</td><td>Autonomic, training and recap game</td><td>7</td></tr></table>'
       + '<p><strong>Tips.</strong> Press <kbd>P</kbd> (or the Presenter view button) for a large diagram on the projector, and use the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys to change step. Use each quick check as a show-of-hands question. Step 5 has a step-by-step mode so you can talk through each voltage change. The videos are best set for independent study after the session.</p></div></details>'
       + chips(['Sensory input', 'Integration', 'Motor output', 'Stimulus', 'Response'])
       + say('<p>The nervous system detects a change with sensory receptors (input), the brain and spinal cord process it and decide what to do (integration), and motor neurons make muscles or glands respond (output).</p>'),
@@ -757,7 +757,144 @@ const S9 = (() => {
   };
 })();
 
-// ---------- 10. race day: the autonomic system ----------
+// ---------- 10. motor pathways: corticospinal and reticulospinal ----------
+const SMP = (() => {
+  let mode = 0, trained = false; const SP = 1.3;
+  const M = [300, 48], RF = [400, 192], MNR = [414, 404], MNL = [386, 404], INR = [408, 374], INL = [392, 374];
+  const CST = [M, [326, 96], [378, 146], [388, 200], [390, 232], [412, 254], [440, 284], [440, 352]];
+  const ANT = [[390, 232], [374, 252], [360, 284], [360, 350]];
+  const CR = [M, [326, 96], [372, 150], RF];
+  const RSR = [RF, [412, 262], [428, 292], [428, 352]], RSL = [RF, [388, 262], [372, 292], [372, 352]];
+  const AXR = [MNR, [452, 412], [522, 416]], AXL = [MNL, [348, 412], [280, 416]];
+  const COL = { cst: C.brain, rs: '#0f766e', inh: '#dc2626', mono: '#16a34a' };
+  const CY = [8, 8, 6, 6], MODES = [[0, 'Corticospinal'], [1, 'Reticulospinal'], [2, 'Brakes and boosters'], [3, 'Measure it (TMS)']];
+  function scene(x, lw) {
+    // brain, seen from the front
+    x.beginPath(); x.ellipse(400, 86, 200, 64, 0, 0, 7); x.fillStyle = '#eef2ff'; x.fill(); x.strokeStyle = C.brain; x.lineWidth = 2; x.stroke();
+    [[250, 70, 290, 50, 330, 76], [470, 76, 510, 50, 550, 70], [240, 108, 290, 92, 340, 116], [460, 116, 510, 92, 560, 108]].forEach((c) => { x.beginPath(); x.moveTo(c[0], c[1]); x.quadraticCurveTo(c[2], c[3], c[4], c[5]); x.strokeStyle = 'rgba(99,102,241,.3)'; x.lineWidth = 2; x.stroke(); });
+    line(x, [[400, 24], [400, 148]], 'rgba(99,102,241,.45)', 2);
+    txt(x, 'Left hemisphere', 300, 128, { size: 12, w: 700, align: 'center', col: '#3730a3' }); txt(x, 'Right hemisphere', 500, 128, { size: 12, w: 700, align: 'center', col: '#3730a3' });
+    tag(x, 'Left motor cortex', 254, 40, '#3730a3', 'right');
+    // brainstem
+    rr(x, 372, 140, 56, 124, 18, '#f5f5f4', '#a8a29e');
+    txt(x, 'Brainstem', 442, 166, { size: 12, w: 700, col: C.muted }); txt(x, 'Medulla (pyramids)', 442, 246, { size: 12, w: 700, col: C.muted });
+    for (let i = 0; i < 7; i++) dot(x, RF[0] - 12 + (i % 4) * 8, RF[1] - 6 + Math.floor(i / 4) * 12, 3, hexA(COL.rs, mode === 1 ? 0.9 : 0.35));
+    // spinal cord, seen from the front
+    rr(x, 350, 262, 100, 196, 22, '#f8fafc', '#94a3b8'); rr(x, 382, 270, 36, 180, 12, '#e7e5e4', null);
+    txt(x, 'Spinal cord', 340, 300, { size: 12, w: 700, align: 'right', col: C.muted });
+    txt(x, 'Ventral horn', 342, 372, { size: 11, w: 600, align: 'right', col: '#57534e' });
+    // muscles
+    const mus = (cx, lab, on) => { x.beginPath(); x.ellipse(cx, 418, 108, 24, 0, 0, 7); x.fillStyle = on ? '#ef4444' : '#fecaca'; x.fill(); x.strokeStyle = '#f87171'; x.lineWidth = 1.5; x.stroke(); txt(x, lab, cx, 386, { size: 12, w: 700, align: 'center', col: '#9f1239' }); };
+    return mus;
+  }
+  function legend(x) {
+    const rows = [[COL.cst, 'Corticospinal tract'], [COL.rs, 'Reticulospinal tract'], [C.inter, 'Spinal interneuron'], [C.mot, 'Alpha motor neuron'], [COL.inh, 'Brake (inhibition)'], [COL.mono, 'Booster (serotonin, noradrenaline)']];
+    rows.forEach(([c, l], i) => { line(x, [[36, 158 + i * 22], [58, 158 + i * 22]], c, 4); txt(x, l, 66, 163 + i * 22, { size: 12, w: 600 }); });
+  }
+  function emg(x, title, fn, axis) {
+    rr(x, 578, 236, 206, 126, 10, '#fff', '#cbd5e1');
+    txt(x, title, 590, 256, { size: 12, w: 700, col: '#1d4ed8' });
+    line(x, [[590, 304], [772, 304]], '#e5e7eb', 1);
+    x.beginPath(); for (let i = 0; i <= 180; i++) { const X = 591 + i, Y = 304 - clamp(fn(i / 180), -44, 44); i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.strokeStyle = '#1d4ed8'; x.lineWidth = 1.6; x.stroke();
+    if (axis) txt(x, axis, 681, 352, { size: 11, align: 'center', col: C.muted });
+  }
+  const spikes = (u, rate, amp, seed) => { let v = 0; const n = Math.floor(u * rate); for (let k = 0; k <= n; k++) { const d = (u * rate - k) * 6; if (d >= 0 && d < 1) v += amp * Math.sin(2 * Math.PI * d) * (1 + 0.25 * Math.sin(k * 7.3 + seed)); } return v; };
+  const NOTES = {
+    0: ['<p><strong>Corticospinal tract.</strong> An <strong>upper motor neuron</strong> in the left motor cortex sends its axon down through the brainstem. At the pyramids of the medulla about 90% of the fibres <strong>cross</strong> (decussate) and run down the <strong>lateral corticospinal tract</strong> on the other side. The rest stay on the same side (dashed) and mainly supply trunk muscles.</p><p>In the ventral horn the tract releases glutamate onto the <strong>alpha motor neuron</strong> (the lower motor neuron), directly or through an interneuron.</p>', '<p><strong>After training:</strong> a stronger, more excitable pathway, so more drive reaches the motor neurons and the EMG burst is bigger.</p>'],
+    1: ['<p><strong>Reticulospinal tract.</strong> The cortex also signals to the <strong>reticular formation</strong> in the brainstem (corticoreticular connections). Reticulospinal fibres run down <strong>both sides</strong> of the cord to interneurons and alpha motor neurons, so they act on muscles on both sides of the body. They help with posture and big, forceful efforts.</p>', '<p><strong>After training:</strong> work in monkeys suggests reticulospinal output grows with strength training, and it may explain part of the early strength gain (Glover and Baker, 2020).</p>'],
+    2: ['<p><strong>Brakes and boosters</strong> decide how hard the motor neuron fires. <strong>Brakes:</strong> intracortical inhibition (GABA interneurons in the cortex) and <strong>Renshaw cells</strong>, which the motor neuron excites through a side branch and which then inhibit it back. <strong>Boosters:</strong> serotonin and noradrenaline from the brainstem make the motor neuron more excitable through <strong>persistent inward currents</strong>, like turning up a volume knob (Heckman et al., 2008).</p>', '<p><strong>After training:</strong> less inhibition and more excitable motor neurons, so the motor neuron fires faster (rate coding) for the same command.</p>'],
+    3: ['<p><strong>Measure it.</strong> A <strong>TMS</strong> coil on the scalp gives a brief magnetic pulse that fires the motor cortex. The volley runs down the corticospinal tract and makes the muscle twitch. EMG records it as a <strong>motor evoked potential (MEP)</strong> about 25 to 30 ms later for a leg muscle. A bigger MEP means a more excitable pathway.</p>', '<p><strong>After training:</strong> the MEP is often bigger. TMS alone cannot say whether the change is in the cortex or the spinal cord, so it is combined with spinal tests such as the H-reflex (Di Lazzaro and Ziemann, 2013).</p>']
+  };
+  return {
+    title: 'Motor pathways',
+    controls: () => '<span class="lbl">Show:</span>' + pickBtns('mp', MODES, mode) + '<span class="lbl" style="margin-left:.6rem">Athlete:</span>' + pickBtns('tr', [[0, 'Untrained'], [1, 'Trained']], trained ? 1 : 0),
+    bind(el) { bindPick(el, 'mp', (v) => { mode = +v; restart(); }); bindPick(el, 'tr', (v) => { trained = v === '1'; }); },
+    note: () => '<h3>' + MODES[mode][1] + (trained ? ' (trained athlete)' : ' (untrained)') + '</h3>' + NOTES[mode][0] + (trained ? NOTES[mode][1] : '<p class="small"><strong>Ask:</strong> what do you think changes after a few weeks of strength training? Then click Trained.</p>'),
+    draw(x, t) {
+      const ph = (t / SP) % CY[mode], g = trained ? 1.4 : 1, lw = trained ? 5 : 3.2;
+      const mus = scene(x); legend(x);
+      let cap = '', onR = false, onL = false;
+      if (mode === 0) {
+        line(x, CST, hexA(COL.cst, 0.85), lw); line(x, ANT, hexA(COL.cst, 0.5), 2, [6, 5]);
+        line(x, [[440, 352], [418, 398]], hexA(COL.cst, 0.85), lw * 0.8); line(x, [[440, 344], INR], hexA(COL.cst, 0.85), lw * 0.8); line(x, [INR, MNR], C.inter, 2.5);
+        txt(x, 'about 90% cross', 362, 236, { size: 12, w: 700, align: 'right', col: COL.cst }); txt(x, 'Lateral tract', 456, 330, { size: 12, w: 700, col: COL.cst });
+        dot(x, ...INR, 6, C.inter); line(x, AXR, C.mot, 3.2); line(x, AXL, hexA(C.mot, 0.35), 2.4); dot(x, ...MNR, 8, C.mot); dot(x, ...MNL, 7, hexA(C.mot, 0.4));
+        dot(x, ...M, 9, COL.cst, ph < 0.8 ? 'rgba(99,102,241,.35)' : null);
+        if (ph > 0.8 && ph < 3.3) pulse(x, along(CST, seg(ph, 0.8, 3.3)), COL.cst);
+        if (ph > 3.3 && ph < 3.8) pulse(x, along([[440, 352], [418, 398]], seg(ph, 3.3, 3.8)), COL.cst);
+        if (ph > 3.3 && ph < 4.1) pulse(x, along([[440, 344], INR, MNR], seg(ph, 3.3, 4.1)), C.inter);
+        if (ph > 4.1 && ph < 5.0) pulse(x, along(AXR, seg(ph, 4.1, 5.0)), C.mot);
+        onR = ph > 5.0 && ph < 6.6;
+        cap = ph < 0.8 ? '1. An upper motor neuron in the left motor cortex fires' : ph < 2.0 ? '2. Its axon runs down through the brainstem' : ph < 2.6 ? '3. At the medulla about 90% of fibres cross to the other side' : ph < 3.3 ? '4. Down the lateral corticospinal tract' : ph < 4.1 ? '5. Glutamate onto the alpha motor neuron, directly or via an interneuron' : ph < 5.0 ? '6. The alpha (lower) motor neuron carries it out to the muscle' : ph < 6.6 ? '7. The muscle on the RIGHT side contracts' : 'The left motor cortex controls the right side of the body';
+        emg(x, 'EMG, right-side muscle', (u) => (onR ? spikes(u, 14, 26 * g, 1) * Math.min(1, (ph - 5.0) * 3) : 0), 'live');
+      } else if (mode === 1) {
+        line(x, CST, hexA(COL.cst, 0.18), 2.4);
+        line(x, CR, hexA(COL.rs, 0.85), lw * 0.8); line(x, RSR, hexA(COL.rs, 0.85), lw); line(x, RSL, hexA(COL.rs, 0.85), lw);
+        line(x, [[428, 352], INR, MNR], hexA(C.inter, 0.9), 2.5); line(x, [[372, 352], INL, MNL], hexA(C.inter, 0.9), 2.5);
+        txt(x, 'Reticular formation', 442, 206, { size: 12, w: 700, col: COL.rs }); txt(x, 'Both sides', 456, 330, { size: 12, w: 700, col: COL.rs });
+        dot(x, ...INR, 6, C.inter); dot(x, ...INL, 6, C.inter); line(x, AXR, C.mot, 3.2); line(x, AXL, C.mot, 3.2); dot(x, ...MNR, 8, C.mot); dot(x, ...MNL, 8, C.mot);
+        dot(x, ...M, 9, COL.cst, ph < 0.8 ? 'rgba(99,102,241,.35)' : null);
+        if (ph > 0.8 && ph < 1.8) pulse(x, along(CR, seg(ph, 0.8, 1.8)), COL.rs);
+        if (ph > 1.8 && ph < 2.4) dot(x, ...RF, 16, hexA(COL.rs, 0.25));
+        if (ph > 2.4 && ph < 3.6) { pulse(x, along(RSR, seg(ph, 2.4, 3.6)), COL.rs); pulse(x, along(RSL, seg(ph, 2.4, 3.6)), COL.rs); }
+        if (ph > 3.6 && ph < 4.2) { pulse(x, along([[428, 352], INR, MNR], seg(ph, 3.6, 4.2)), C.inter); pulse(x, along([[372, 352], INL, MNL], seg(ph, 3.6, 4.2)), C.inter); }
+        if (ph > 4.2 && ph < 5.0) { pulse(x, along(AXR, seg(ph, 4.2, 5.0)), C.mot); pulse(x, along(AXL, seg(ph, 4.2, 5.0)), C.mot); }
+        onR = onL = ph > 5.0 && ph < 6.6;
+        cap = ph < 0.8 ? '1. The motor cortex fires' : ph < 1.8 ? '2. It signals to the reticular formation in the brainstem' : ph < 2.4 ? '3. The reticular formation adds its own drive' : ph < 3.6 ? '4. Reticulospinal fibres run down BOTH sides of the cord' : ph < 4.2 ? '5. Mostly through interneurons to alpha motor neurons' : ph < 5.0 ? '6. Motor neurons fire on both sides' : ph < 6.6 ? '7. Muscles on both sides contract: posture and big efforts' : 'Reticulospinal: both sides, posture and forceful efforts';
+        emg(x, 'EMG, right-side muscle', (u) => (onR ? spikes(u, 12, 22 * g, 2) * Math.min(1, (ph - 5.0) * 3) : 0), 'live');
+      } else if (mode === 2) {
+        const rate = trained ? 22 : 14, inhA = trained ? 0.35 : 0.95, monoA = trained ? 0.95 : 0.55;
+        line(x, CST, hexA(COL.cst, 0.85), lw); line(x, [[440, 352], [418, 398]], hexA(COL.cst, 0.85), lw * 0.8);
+        line(x, AXR, C.mot, 3.2); dot(x, ...MNR, 8, C.mot); dot(x, ...M, 9, COL.cst);
+        for (let k = 0; k < 3; k++) { const u = ((t / SP) * 0.7 + k / 3) % 1; pulse(x, along(CST, u), COL.cst); }
+        // intracortical inhibition
+        line(x, [[338, 64], [312, 50]], hexA(COL.inh, inhA), 3); dot(x, 342, 66, 8, hexA(COL.inh, inhA)); txt(x, '−', 342, 71, { size: 15, w: 800, align: 'center', col: '#fff' });
+        txt(x, 'Intracortical inhibition (GABA)', 348, 26, { size: 12, w: 700, col: COL.inh });
+        // Renshaw loop
+        line(x, [[436, 412], [432, 440], [404, 444]], hexA(COL.inh, inhA), 2.5); line(x, [[404, 444], [408, 412]], hexA(COL.inh, inhA), 2.5); dot(x, 404, 444, 6, hexA(COL.inh, inhA));
+        txt(x, 'Renshaw cell', 340, 448, { size: 11, w: 700, align: 'right', col: COL.inh });
+        // monoamines drifting down from the brainstem
+        for (let i = 0; i < 16; i++) { const u = ((t / SP) * 0.25 + i / 16) % 1, X = 392 + 16 * Math.sin(i * 2.1 + u * 6), Y = 214 + u * 190; dot(x, X, Y, 3.4, hexA(COL.mono, monoA * (1 - u * 0.4))); }
+        txt(x, 'Serotonin and noradrenaline', 442, 206, { size: 12, w: 700, col: COL.mono });
+        const fire = ((t / SP) * rate / 3) % 1 < 0.18; if (fire) dot(x, ...MNR, 14, 'rgba(217,119,6,.3)');
+        onR = true;
+        txt(x, 'Motor neuron: about ' + rate + ' per second', 681, 226, { size: 12, w: 700, align: 'center', col: '#b45309' });
+        cap = trained ? 'Trained: weaker brakes, stronger boosters, faster firing' : 'Brakes (red) and boosters (green) set how hard the motor neuron fires';
+        emg(x, 'EMG, right-side muscle', (u) => spikes(u + (t / SP) * 0.5 % 1, rate / 1.6, 24 * (trained ? 1.15 : 1), 3), 'live');
+      } else {
+        const fired = ph > 0.5, lat = 27, amp = trained ? 40 : 28;
+        x.beginPath(); x.arc(286, 12, 12, 0, 7); x.arc(314, 12, 12, 0, 7); x.strokeStyle = '#334155'; x.lineWidth = 4; x.stroke(); txt(x, 'TMS coil', 352, 18, { size: 12, w: 700, col: '#334155' });
+        if (ph > 0.5 && ph < 0.9) { x.beginPath(); x.arc(300, 40, 12 + (ph - 0.5) * 80, 0, 7); x.strokeStyle = 'rgba(234,179,8,' + (1 - (ph - 0.5) / 0.4) + ')'; x.lineWidth = 3; x.stroke(); }
+        line(x, CST, hexA(COL.cst, 0.85), lw); line(x, [[440, 352], [418, 398]], hexA(COL.cst, 0.85), lw * 0.8); line(x, AXR, C.mot, 3.2); dot(x, ...MNR, 8, C.mot); dot(x, ...M, 9, COL.cst);
+        if (ph > 0.6 && ph < 1.9) pulse(x, along([...CST, [418, 398]], seg(ph, 0.6, 1.9)), COL.cst);
+        if (ph > 1.9 && ph < 2.6) pulse(x, along(AXR, seg(ph, 1.9, 2.6)), C.mot);
+        onR = ph > 2.6 && ph < 3.2;
+        const shown = clamp(seg(ph, 0.5, 3.4));
+        emg(x, 'EMG after the pulse (MEP)', (u) => { if (!fired || u > shown) return 0; const ms = u * 50; let v = ms < 1.2 ? 30 * Math.sin(ms * 5) * (1 - ms / 1.2) : 0; const d = (ms - lat) / 9; if (d > 0 && d < 1) v += amp * Math.sin(2 * Math.PI * d) * Math.sin(Math.PI * d) * 1.6; return v; }, '0 to 50 ms after the pulse');
+        if (ph > 3.4) txt(x, 'MEP ' + (trained ? 'bigger after training' : 'size = pathway excitability'), 681, 226, { size: 11, w: 700, align: 'center', col: '#1d4ed8' });
+        cap = ph < 0.5 ? 'A TMS coil sits over the left motor cortex' : ph < 1.9 ? '1. A magnetic pulse fires the motor cortex: a volley runs down the tract' : ph < 2.6 ? '2. The alpha motor neuron fires' : ph < 3.4 ? '3. The muscle twitches: EMG shows a motor evoked potential' : trained ? 'Trained: a bigger MEP for the same pulse' : 'Bigger MEP = more excitable corticospinal pathway';
+      }
+      mus(170, 'Left side of body', onL); mus(630, 'Right side of body', onR);
+      txt(x, 'alpha motor neuron', 456, 397, { size: 11, w: 700, col: '#b45309' });
+      caption(x, cap);
+    },
+    body: learn(['Describe the route from the motor cortex to the muscle, naming the upper and lower motor neurons', 'Explain why the left side of the brain controls the right side of the body', 'Compare the corticospinal and reticulospinal tracts', 'Describe the brakes and boosters that set how hard a motor neuron fires', 'Describe how TMS and EMG are used to test the pathway, and where strength training may change it'])
+      + '<p class="big">A voluntary movement needs at least two motor neurons in a row. An <strong>upper motor neuron</strong> in the motor cortex sends its axon down the <strong>corticospinal tract</strong>. In the spinal cord it passes the command to a <strong>lower motor neuron</strong>, the alpha motor neuron, which carries it out to the muscle.</p>'
+      + box('look', 'Try it', '<p>Start with <strong>Corticospinal</strong> and pause on the crossing. Then compare <strong>Reticulospinal</strong>, which reaches both sides. Use <strong>Brakes and boosters</strong> to show what sets how hard a motor neuron fires, then <strong>Measure it</strong> to show how researchers test the pathway. Switch between Untrained and Trained each time.</p>')
+      + NOW
+      + '<table class="sum"><tr><th>Pathway</th><th>Starts in</th><th>Crosses over?</th><th>Mainly controls</th></tr><tr><td>Lateral corticospinal</td><td>Motor cortex</td><td>Yes, about 90%, at the medulla</td><td>Skilled limb movements, especially the hands</td></tr><tr><td>Anterior corticospinal</td><td>Motor cortex</td><td>Not at the medulla (about 10%)</td><td>Trunk muscles</td></tr><tr><td>Reticulospinal</td><td>Brainstem (reticular formation), driven by the cortex</td><td>Reaches both sides</td><td>Posture and big, forceful efforts</td></tr></table>'
+      + keypts(['Motor cortex (<strong>upper motor neuron</strong>) &rarr; corticospinal tract &rarr; ventral horn &rarr; alpha motor neuron (<strong>lower motor neuron</strong>) &rarr; muscle.', 'About 90% of corticospinal fibres <strong>cross over (decussate)</strong> at the pyramids of the medulla, so the left motor cortex controls the right side of the body.', 'Corticospinal neurons release <strong>glutamate</strong>. A few synapse <strong>directly</strong> on alpha motor neurons (corticomotoneuronal connections, strongest for the hand); most work through <strong>spinal interneurons</strong>.', 'The <strong>reticulospinal tract</strong> runs from the brainstem to both sides of the cord and helps with posture and forceful, whole-body efforts.', '<strong>Brakes</strong>: intracortical inhibition (GABA) and Renshaw cells. <strong>Boosters</strong>: serotonin and noradrenaline, which amplify the motor neuron through persistent inward currents.', '<strong>TMS</strong> over the motor cortex gives a <strong>motor evoked potential (MEP)</strong> on the EMG, a measure of how excitable the corticospinal pathway is.'])
+      + box('key', 'Where might strength training change the pathway?', '<table class="sum"><tr><th>Level</th><th>Possible adaptation</th></tr><tr><td>Motor cortex</td><td>Less intracortical inhibition, stronger drive at the start of a contraction</td></tr><tr><td>Descending tracts</td><td>More excitable corticospinal pathway (bigger MEP) and more reticulospinal output</td></tr><tr><td>Spinal cord</td><td>Less inhibition from interneurons and Renshaw cells, more boost from serotonin and noradrenaline</td></tr><tr><td>Motor units</td><td>More recruited, firing faster and more together (step 12)</td></tr></table><p class="small">The start of a fast contraction seems to depend mostly on drive from the cortex; later force depends more on feedback from the muscle and its contractile properties. Much of the evidence comes from animals, and studies that combine TMS with motor unit recordings are still scarce (Škarabot et al., 2021).</p>')
+      + askRoom('A player has a small stroke affecting the left motor cortex. Which side of the body becomes weak, and why?', 'The right side. About 90% of corticospinal fibres cross over at the medulla, so the left motor cortex controls muscles on the right side of the body.')
+      + oops('Thinking the brain connects straight to the muscle. There are always at least two motor neurons in a row: the upper motor neuron in the brain and the lower (alpha) motor neuron in the spinal cord.')
+      + stuck('<p><strong>Separating brain from spinal cord.</strong> An MEP reflects the whole pathway: cortex, tract and motor neurons. Stimulating lower down, at the junction of the brainstem and spinal cord, or using the <strong>H-reflex</strong> (an electrically evoked stretch reflex) helps show whether a change is in the brain or the spinal cord (Di Lazzaro and Ziemann, 2013; Klomjai, Katz and Lackmy-Vallée, 2015).</p><p><strong>Interneurons.</strong> Excitatory spinal interneurons mostly use glutamate; inhibitory ones use GABA or glycine. The alpha motor neuron itself releases acetylcholine at the muscle (Part 2).</p>')
+      + chips(['Upper motor neuron', 'Lower motor neuron', 'Corticospinal tract', 'Decussation', 'Reticulospinal tract', 'Spinal interneuron', 'Renshaw cell', 'Intracortical inhibition', 'Persistent inward current', 'TMS and MEP'])
+      + say('<p>An upper motor neuron in the motor cortex sends its axon down the corticospinal tract. Most fibres cross at the medulla, so each side of the brain controls the opposite side of the body. In the ventral horn they excite the alpha motor neuron, directly or through interneurons, and it carries the command to the muscle. The reticulospinal tract from the brainstem reaches both sides and helps with posture and forceful efforts. Inhibition acts as a brake and serotonin and noradrenaline as boosters. TMS with EMG measures how excitable the pathway is.</p>'),
+    q: { q: 'The left motor cortex sends the command to kick a ball. Which leg kicks?', o: ['The right leg', 'The left leg', 'Both legs equally'], a: 0, why: 'About 90% of corticospinal fibres cross over at the medulla, so the left motor cortex controls the right side of the body.' }
+  };
+})();
+
+// ---------- 11. race day: the autonomic system ----------
 const S10 = (() => {
   let sym = 0.2, beat = 0; const PRE = [['Asleep', 0.05], ['On the start line', 0.7], ['Racing', 1], ['Ten minutes after', 0.3]];
   const tile = (x, X, Y, title, status, on) => { rr(x, X, Y, 236, 196, 14, '#fff', on ? '#be185d' : '#cbd5e1', on ? 2.2 : 1.4); txt(x, title, X + 118, Y + 24, { size: 15, w: 800, align: 'center' }); txt(x, status, X + 118, Y + 184, { size: 13, w: 600, align: 'center', col: on ? '#9d174d' : '#0f766e' }); };
@@ -797,7 +934,7 @@ const S10 = (() => {
   };
 })();
 
-// ---------- 11. training the nervous system ----------
+// ---------- 12. training the nervous system ----------
 const S11 = (() => {
   let wk = null; const WMAX = 24, GX0 = 100, GX1 = 730, GY0 = 410, GY1 = 70, MAXG = 45;
   const neural = (w) => 16 * (1 - Math.exp(-w / 2.6));
@@ -825,10 +962,10 @@ const S11 = (() => {
     body: learn(['Explain why early strength gains are mainly neural', 'Describe four neural adaptations to strength training', 'Explain how EMG lets us measure them'])
       + '<p class="big">Strength goes up within a few weeks of starting training, before muscles have had time to grow. Most of that early gain comes from the <strong>nervous system</strong> learning to use the muscle better (Moritani and deVries, 1979; Sale, 1988).</p>'
       + box('look', 'Try it', '<p>Press Play, or drag through the weeks. Compare the blue band (nervous system) with the orange band (muscle size) at week 4 and at week 20.</p>')
-      + keypts(['<strong>Recruit more motor units</strong>, including the big high-threshold ones.', '<strong>Fire them faster</strong> (higher discharge rate, called rate coding).', '<strong>Fire them more together</strong> (better synchronisation).', '<strong>Relax the opposite muscle</strong> more (less co-activation), and coordinate the movement better.', 'Early gains are mostly neural. Later gains come more from muscle growth.'])
+      + keypts(['<strong>Recruit more motor units</strong>, including the big high-threshold ones.', '<strong>Fire them faster</strong> (higher discharge rate, called rate coding).', '<strong>Fire them more together</strong> (better synchronisation).', '<strong>Relax the opposite muscle</strong> more (less co-activation), and coordinate the movement better.', '<strong>Change the pathway itself</strong>: less inhibition in the motor cortex and spinal cord, a more excitable corticospinal tract and more reticulospinal drive (step 10).', 'Early gains are mostly neural. Later gains come more from muscle growth.'])
       + askRoom('A novice&rsquo;s squat goes up 20% in four weeks, but their thigh measurement has not changed. Explain how.', 'The nervous system has adapted: more motor units recruited, firing faster and more together, with less resistance from the hamstrings and better technique. Muscle growth takes longer to show.')
       + oops('Thinking neural adaptation stops after a few weeks. It keeps going, especially when learning new or faster movements. It is just that muscle growth makes up more of the later gains.')
-      + stuck('<p>Motor unit studies have found more motor units recruited and higher firing rates after just four weeks of strength training (Del Vecchio et al., 2019). Exactly where in the nervous system these changes happen, brain, spinal cord or motor neuron, is still being worked out, and much of the evidence comes from animals (Škarabot et al., 2021).</p>')
+      + stuck('<p>Motor unit studies have found more motor units recruited and higher firing rates after just four weeks of strength training (Del Vecchio et al., 2019). Exactly where in the nervous system these changes happen, brain, spinal cord or motor neuron, is still being worked out, and much of the evidence comes from animals (Škarabot et al., 2021).</p><p><strong>Do you need to lift heavy?</strong> The biggest, high-threshold motor units are recruited last (Henneman&rsquo;s size principle). Heavy loads recruit them straight away, but light loads lifted to failure also recruit them as fatigue builds, with similar muscle fibre activation (Morton et al., 2019). Blood flow restriction can add to this, for example in rehabilitation.</p>')
       + box('eq', 'How do we know?', '<p>We cannot see neurons firing during a squat, but we can listen in. Every time a motor unit fires, its muscle fibres make a tiny electrical signal that a sensor on the skin can pick up. That is <strong>electromyography (EMG)</strong>. Part 2 shows exactly where that signal comes from.</p>')
       + chips(['Neural adaptation', 'Recruitment', 'Rate coding', 'Synchronisation', 'Co-activation', 'Hypertrophy'])
       + say('<p>In the first weeks of strength training, strength rises mainly because of the nervous system: more motor units are recruited, they fire faster and more together, and the opposite muscle relaxes more. Muscle growth contributes more later on.</p>'),
@@ -836,9 +973,9 @@ const S11 = (() => {
   };
 })();
 
-// ---------- 12. put it in order ----------
+// ---------- 13. put it in order ----------
 const S12 = (() => {
-  const CHAIN = ['Receptors in the ear detect the sound of the gun', 'A sensory neuron carries the signal to the brain', 'The brain recognises the gun and decides to go', 'The motor cortex sends the command down the spinal cord', 'An alpha motor neuron fires and the impulse jumps node to node along its axon', 'Neurotransmitter crosses the gap at the muscle', 'The muscle fibres contract and the sprinter drives out of the blocks'];
+  const CHAIN = ['Receptors in the ear detect the sound of the gun', 'A sensory neuron carries the signal to the brain', 'The brain recognises the gun and decides to go', 'The motor cortex sends the command down the corticospinal tract', 'An alpha motor neuron fires and the impulse jumps node to node along its axon', 'Neurotransmitter crosses the gap at the muscle', 'The muscle fibres contract and the sprinter drives out of the blocks'];
   let got = 0, order = [], miss = 0;
   const shuffle = () => { order = CHAIN.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } got = 0; miss = 0; };
   shuffle();
@@ -859,7 +996,7 @@ const S12 = (() => {
     body: learn(['Put the events from stimulus to response in order', 'Link each event to input, integration or output'])
       + '<p class="big">Can you follow one signal all the way from the starting gun to the first push out of the blocks?</p>'
       + box('look', 'Run it as a class', '<p>Ask students to call out the next step before you click it. A wrong click shakes, so the room can see when they are off track.</p>')
-      + box('short', 'Say it as a chant', '<p>Receptor &rarr; sensory neuron &rarr; brain &rarr; spinal cord &rarr; motor neuron &rarr; synapse &rarr; muscle.</p>')
+      + box('short', 'Say it as a chant', '<p>Receptor &rarr; sensory neuron &rarr; brain &rarr; corticospinal tract &rarr; alpha motor neuron &rarr; synapse &rarr; muscle.</p>')
       + askRoom('Which steps in this chain could training make faster or more effective?', 'Integration (recognising the gun and releasing the start sooner, through practice), recruiting and firing motor units faster (neural adaptation), and the muscle producing force more quickly. Conduction speed along the neurons does not really change.')
       + box('look', 'Now zoom in', '<p>Part 2 picks up at the motor neuron and slows the last few steps right down: how the message crosses to the muscle, how the muscle fibre fires, and what an EMG sensor actually picks up.</p>')
       + box('ask', 'Escape the Neuro Lab', '<p>Test everything from Part 1 in a top-down escape room. Walk room to room, solve the puzzles to find the door codes, and escape before the 30 minute lockdown ends. Best played in teams of three or four.</p><p style="margin:.6rem 0 .2rem"><a class="btn" href="escape-room.html">Play the escape room &rarr;</a></p>')
@@ -867,9 +1004,14 @@ const S12 = (() => {
       + '<details class="stuck"><summary>References</summary><div class="refs">'
       + '<p>Betts, J.G. et al. (2013) <em>Anatomy and physiology</em>. Houston, TX: OpenStax. Available at: <a href="https://openstax.org/books/anatomy-and-physiology/pages/12-1-basic-structure-and-function-of-the-nervous-system" target="_blank" rel="noopener">openstax.org</a> (Accessed: 8 December 2026).</p>'
       + '<p>Del Vecchio, A. et al. (2019) &lsquo;The increase in muscle force after 4 weeks of strength training is mediated by adaptations in motor unit recruitment and rate coding&rsquo;, <em>The Journal of Physiology</em>, 597(7), pp. 1873&ndash;1887.</p>'
+      + '<p>Di Lazzaro, V. and Ziemann, U. (2013) &lsquo;The contribution of transcranial magnetic stimulation in the functional evaluation of microcircuits in human motor cortex&rsquo;, <em>Frontiers in Neural Circuits</em>, 7, 18.</p>'
       + '<p>Dr Matt and Dr Mike (2019a) <em>Action potential | Neuron</em>. Available at: <a href="https://www.youtube.com/watch?v=BB0qVcp7FOQ" target="_blank" rel="noopener">YouTube</a> (Accessed: 8 December 2026).</p>'
       + '<p>Dr Matt and Dr Mike (2019b) <em>Synaptic transmission | Neuron</em>. Available at: <a href="https://www.youtube.com/watch?v=fhiJo1QYGtA" target="_blank" rel="noopener">YouTube</a> (Accessed: 8 December 2026).</p>'
+      + '<p>Glover, I.S. and Baker, S.N. (2020) &lsquo;Cortical, corticospinal, and reticulospinal contributions to strength training&rsquo;, <em>Journal of Neuroscience</em>, 40(30), pp. 5820&ndash;5832.</p>'
+      + '<p>Heckman, C.J. et al. (2008) &lsquo;Persistent inward currents in spinal motoneurons and their influence on human motoneuron firing patterns&rsquo;, <em>The Neuroscientist</em>, 14(3), pp. 264&ndash;275.</p>'
+      + '<p>Klomjai, W., Katz, R. and Lackmy-Vallée, A. (2015) &lsquo;Basic principles of transcranial magnetic stimulation (TMS) and repetitive TMS (rTMS)&rsquo;, <em>Annals of Physical and Rehabilitation Medicine</em>, 58(4), pp. 208&ndash;213.</p>'
       + '<p>Moritani, T. and deVries, H.A. (1979) &lsquo;Neural factors versus hypertrophy in the time course of muscle strength gain&rsquo;, <em>American Journal of Physical Medicine</em>, 58(3), pp. 115&ndash;130.</p>'
+      + '<p>Morton, R.W. et al. (2019) &lsquo;Muscle fibre activation is unaffected by load and repetition duration when resistance exercise is performed to task failure&rsquo;, <em>The Journal of Physiology</em>, 597(17), pp. 4601&ndash;4613.</p>'
       + '<p>Sale, D.G. (1988) &lsquo;Neural adaptation to resistance training&rsquo;, <em>Medicine and Science in Sports and Exercise</em>, 20(5 Suppl), pp. S135&ndash;S145.</p>'
       + '<p>Škarabot, J. et al. (2021) &lsquo;The knowns and unknowns of neural adaptations to resistance training&rsquo;, <em>European Journal of Applied Physiology</em>, 121(3), pp. 675&ndash;685.</p>'
       + '<p>World Athletics (2024) <em>Competition and technical rules</em>. Monaco: World Athletics.</p>'
@@ -879,7 +1021,7 @@ const S12 = (() => {
 
 // ---------- page ----------
 // Change the order of the steps here.
-const ST = [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12];
+const ST = [S1, S2, S3, S4, S5, S6, S7, S8, S9, SMP, S10, S11, S12];
 let cur = 0, T = 0, last = null, playing = true, lastNote = '';
 function restart() { T = 0; if (ST[cur].reset) ST[cur].reset(); }
 function bindVideos(root) {
