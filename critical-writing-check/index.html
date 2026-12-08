@@ -189,7 +189,7 @@ span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
 <div class="wrap">
 <div class="article">
 <header class="top" id="top">
-  <p class="pill">Sport and exercise science</p>
+  <p class="pill">Sport, exercise, therapy and rehabilitation</p>
   <h1>Critical Writing Check</h1>
   <p class="sub">Check a paragraph, a section or a whole draft for the patterns that separate description from critical writing, at your level of study.</p>
   <div class="toolbar">
@@ -208,6 +208,8 @@ span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
   <section class="card" style="margin-top:1rem" aria-labelledby="setup-h">
     <div class="band teal"><h2 id="setup-h"><span class="stepnum" aria-hidden="true">1</span>Set up</h2></div>
     <div class="body">
+      <label class="f" for="fieldSel" style="margin-top:0">Your subject area<span class="hint">Changes the wording of the feedback, for example "patient or client" instead of "athlete".</span></label>
+      <select id="fieldSel" style="max-width:24rem;margin-bottom:.8rem"></select>
       <fieldset style="border:0;padding:0;margin:0"><legend class="f" style="margin:0 0 .5rem">Your level of study</legend>
         <div class="levels" id="levelOpts"></div></fieldset>
       <details class="mini blue" id="briefPanel" style="margin-top:1rem"><summary><strong>Add your assessment brief (optional)</strong> <span class="muted" id="briefStatus"></span></summary>
@@ -282,7 +284,7 @@ const CONFIG = {
   levels: {
     4: { label: "Level 4", focus: "Is it supported and explained?", blurb: "Claims backed by sources, sources named, evidence explained in your own words.",
          thresholds: { citationChainRun: 3, hedgesPerSentence: 4 } },
-    5: { label: "Level 5", focus: "Is it applied?", blurb: "Evidence applied to athletes, sport contexts and practice, with the population in mind.",
+    5: { label: "Level 5", focus: "Is it applied?", blurb: "Evidence applied to athletes and real practice, with the population in mind.",
          thresholds: { citationChainRun: 2, hedgesPerSentence: 3 } },
     6: { label: "Level 6", focus: "Is it critical?", blurb: "Sources compared and weighed, limitations made specific, conclusions justified.",
          thresholds: { citationChainRun: 2, synthesisPer100Words: 0.3, synthesisParaMinCitations: 3, describeMinCitations: 1 } },
@@ -292,9 +294,20 @@ const CONFIG = {
   defaultLevel: 5,
   focusWeight: 1.5, // rules introduced at the student's own level count this much more in "top 3"
 
+  /* Subject areas. The rules are the same; feedback wording changes so "athlete" and "coach" fit the setting.
+     person / people replace "athlete" / "athletes"; lead replaces "coach"; setting replaces "sport" (not "return to sport"). */
+  fields: {
+    sport:  { label: "Sport performance and coaching", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "sport" },
+    rehab:  { label: "Sports therapy and rehabilitation", person: "patient or client", people: "patients or clients", lead: "clinician", leads: "clinicians", setting: "clinical practice" },
+    health: { label: "Exercise, health and physical activity", person: "participant or client", people: "participants or clients", lead: "practitioner", leads: "practitioners", setting: "exercise and health practice" },
+    sandc:  { label: "Strength and conditioning", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "training" },
+    general:{ label: "Other or mixed", person: "the person you are working with", people: "people", lead: "practitioner", leads: "practitioners", setting: "practice" }
+  },
+  defaultField: "sport",
+
   // Generic section detection. Headings matched first, then body keywords.
   sections: [
-    { id: "profile", label: "Athlete profile", criterion: null, heading: ["profile", "the athlete", "athlete background", "case study", "scenario"], body: [] },
+    { id: "profile", label: "Case profile", criterion: null, heading: ["profile", "the athlete", "athlete background", "case study", "scenario", "patient", "client", "presentation", "case history", "history", "subjective", "objective assessment", "assessment findings", "examination", "clinical reasoning"], body: [] },
     { id: "intro", label: "Introduction", criterion: null, heading: ["introduction", "background", "rationale"], body: ["this report", "this essay", "this assignment", "the aim of", "purpose of this"] },
     { id: "results", label: "Results", criterion: null, heading: ["results", "findings", "result"], body: ["/\\b(?:Table|Figure|Fig\\.)\\s*\\d/", "/±/", "/\\bp\\s*[<=>≤]\\s*0?\\.\\d/", "/\\bSD\\b/"] },
     { id: "methods", label: "Methods", criterion: null, heading: ["method*", "procedure*", "participants", "materials", "design", "data analysis", "statistical analysis", "protocol*"], body: ["participants were", "were recruited", "was measured", "were measured", "was recorded", "were recorded", "were asked", "were instructed", "informed consent", "ethical approval"] },
@@ -373,9 +386,9 @@ const CONFIG = {
     // "however" or "whereas" are deliberately NOT here: they connect sources but do not judge them.
     evaluative: ["more convincing", "less convincing", "more robust", "less robust", "robust", "stronger", "weaker", "limited by", "limitation*", "limited", "bias*", "confound*", "controlled for", "did not control", "not controlled", "design", "methodolog*", "small sample", "sample of", "generalis*", "applicab*", "transfer*", "may reflect", "might reflect", "could reflect", "may explain", "might explain", "could explain", "questionable", "caution", "should be interpreted", "conflicting", "inconsistent", "contradict*", "debate*", "unclear", "challenges", "undermines", "trustworth*", "more weight", "less weight", "quality", "rigour", "rigorous", "indicative", "established in", "strengths", "a strength", "weakness*", "inappropriate", "confidence", "credible", "plausib*", "overstat*", "understat*", "more reliable", "less reliable", "lower than", "higher than", "vary with", "varies with", "vary between", "depends on the method", "consistent finding", "points to", "matters less", "matters more", "cross-validat*", "validation", "not validated", "reliability of", "reduces the reliability", "reduce the reliability", "overestimat*", "underestimat*", "accuracy"],
     // Words that show evidence applied to sport and practice (Level 5 and above).
-    application: ["athlete*", "player*", "coach*", "practitioner*", "training", "programme*", "program", "client*", "team*", "squad", "competition*", "match*", "season", "in practice", "practical*", "applied", "prescri*", "session*", "performer*", "sprinter*", "rower*", "runner*", "cyclist*", "swimmer*", "patient*", "this population", "for this", "she", "her", "he", "his", "him", "they", "their"],
+    application: ["athlete*", "player*", "coach*", "practitioner*", "training", "programme*", "program", "client*", "team*", "squad", "competition*", "match*", "season", "in practice", "practical*", "applied", "prescri*", "session*", "performer*", "sprinter*", "rower*", "runner*", "cyclist*", "swimmer*", "patient*", "service user*", "clinician*", "therapist*", "rehabilitation", "return to sport", "return to play", "treatment", "intervention*", "prescription", "exercise programme", "this population", "for this", "she", "her", "he", "his", "him", "they", "their"],
     method: ["sample", "participants", "n =", "/\\bn\\s*=\\s*\\d/", "design", "randomi*", "control*", "cross-sectional", "longitudinal", "observational", "intervention", "method*", "protocol", "measure*", "reliab*", "valid*", "bias", "blind*", "power", "confound*", "statistic*", "effect size", "meta-analysis", "systematic review", "trained", "untrained", "elite", "recreational"],
-    evidence: ["ICC", "intraclass", "CV", "coefficient of variation", "typical error", "TE", "SWC", "smallest worthwhile", "SEM", "standard error of measurement", "reliab*", "valid*", "correlat*", "/\\br\\s*=/", "limits of agreement", "test-retest", "predict*"],
+    evidence: ["ICC", "intraclass", "CV", "coefficient of variation", "typical error", "TE", "SWC", "smallest worthwhile", "SEM", "standard error of measurement", "MDC", "minimal detectable change", "reliab*", "valid*", "correlat*", "/\\br\\s*=/", "limits of agreement", "test-retest", "predict*"],
     priority: ["priorit*", "most important", "primary", "first priority", "key limiter", "limiting factor", "limiter", "rank*", "secondary", "above all", "more important", "less important", "main focus", "takes precedence"],
     qualities: ["speed", "strength", "power", "endurance", "agility", "flexibility", "mobility", "aerobic capacity", "anaerobic capacity", "speed endurance", "repeated sprint ability", "aerobic fitness", "anaerobic fitness", "body composition", "stamina"],
     testGeneric: ["Wingate", "VO2max test", "vertical jump", "beep test", "multistage fitness test", "MSFT", "sprint test", "jump test", "strength test", "fitness test", "blood lactate", "lactate threshold", "incremental", "step test", "1RM"],
@@ -384,11 +397,11 @@ const CONFIG = {
 
   // Sport and exercise science word lists used by the population, test and application rules.
   sport: {
-    athleteTerms: ["athlete*", "player*", "coach*", "this population", "this group", "for this"],
-    matchTerms: ["female", "male", "women", "men", "elite", "professional", "sub-elite", "amateur", "recreational", "trained", "untrained", "youth", "junior", "masters"],
+    athleteTerms: ["athlete*", "player*", "coach*", "patient*", "client*", "service user*", "participant*", "this population", "this group", "for this"],
+    matchTerms: ["female", "male", "women", "men", "elite", "professional", "sub-elite", "amateur", "recreational", "trained", "untrained", "youth", "junior", "masters", "older adults", "adolescent*", "children", "sedentary", "healthy", "injured", "post-operative", "postoperative", "reconstructed", "chronic", "acute", "patients with", "people with", "clinical population", "community-dwelling"],
     eventTerms: [],
     issueTerms: ["performance", "fatigue", "injur*", "sprint*", "endurance", "aerobic", "anaerobic", "strength", "power", "speed", "match*", "race*", "competition"],
-    testNames: ["Yo-Yo", "30-15", "IFT", "intermittent fitness test", "repeated sprint", "RSA", "VO2max", "incremental treadmill", "lactate threshold", "Nordic", "NordBord", "isokinetic", "CMJ", "countermovement jump", "squat jump", "drop jump", "reactive strength", "IMTP", "isometric mid-thigh", "10 m sprint", "20 m sprint", "30 m sprint", "40 m sprint", "time trial", "2000 m", "step test", "ergometer", "Wingate", "force plate", "1RM", "DXA", "DEXA", "skinfold", "body composition", "submaximal", "heart rate recovery", "critical power", "FTP"]
+    testNames: ["Yo-Yo", "30-15", "IFT", "intermittent fitness test", "repeated sprint", "RSA", "VO2max", "incremental treadmill", "lactate threshold", "Nordic", "NordBord", "isokinetic", "CMJ", "countermovement jump", "squat jump", "drop jump", "reactive strength", "IMTP", "isometric mid-thigh", "10 m sprint", "20 m sprint", "30 m sprint", "40 m sprint", "time trial", "2000 m", "step test", "ergometer", "Wingate", "force plate", "1RM", "DXA", "DEXA", "skinfold", "body composition", "submaximal", "heart rate recovery", "critical power", "FTP", "goniomet*", "range of motion", "ROM", "dynamomet*", "limb symmetry index", "LSI", "hop test", "single-leg hop", "Y-balance", "SEBT", "star excursion", "VAS", "NPRS", "numeric pain rating", "pain scale", "LEFS", "KOOS", "IKDC", "DASH", "Oswestry", "PSFS", "ACL-RSI", "Tampa", "TUG", "timed up and go", "6-minute walk", "six-minute walk", "Berg balance", "SF-36", "FMS", "Lachman", "special test*", "manual muscle test*", "MMT", "Thomas test", "straight leg raise", "sit-to-stand", "grip strength", "outcome measure*"]
   },
 
   /* Rules. minLevel = the lowest level that runs the rule.
@@ -410,14 +423,15 @@ const CONFIG = {
       // is the student's own plan, signposting or application, or follows on from a cited sentence.
       sections: ["intro", "demands", "tests", "other"],
       minWords: 4,
-      exclude: ["this report", "this essay", "this assignment", "this section", "this paragraph", "will be", "would be", "will use", "will complete", "will undertake", "will be used", "could be used", "is planned", "I will", "we will", "I argue", "I would", "is recommended", "the athlete", "this athlete", "the player", "this player", "the client", "the coach", "coaches", "coaching team", "/\\b(?:her|his|she|he|him)\\b/", "their training", "/\\bwill\\b/", "/\\b(?:is|are)\\s+(?:measured|scheduled|selected|used|reported|tracked|recorded|repeated|prescribed|monitored|assessed|tested)\\b/",
+      exclude: ["this report", "this essay", "this assignment", "this section", "this paragraph", "will be", "would be", "will use", "will complete", "will undertake", "will be used", "could be used", "is planned", "I will", "we will", "I argue", "I would", "is recommended", "the athlete", "this athlete", "the player", "this player", "the client", "the coach", "/\\bathletes?'?s?\\s+coach/", "/\\b(?:her|his|she|he|him)\\b/", "their training", "/\\bwill\\b/", "/\\b(?:is|are)\\s+(?:measured|scheduled|selected|used|reported|tracked|recorded|repeated|prescribed|monitored|assessed|tested)\\b/",
         // the student's own data and procedure (lab reports)
-        "/\\b(?:Table|Figure|Fig\\.)\\s*\\d/", "/±/", "/\\bp\\s*[<=>≤]\\s*0?\\.\\d/", "/\\bSD\\b/", "the aim of", "the aims of", "this practical", "this lab", "this report aims", "it was hypothesised", "we hypothesised", "was hypothesised", "the hypothesis", "the participant's", "this participant", "the participants'", "in this study", "in the present study", "in the current study", "this experiment", "this investigation", "our data", "our results", "these results", "the results show", "we found", "we measured", "/\\bparticipants?\\s+(?:were|was|completed|performed|had|showed)\\b/", "/\\b(?:was|were)\\s+(?:recorded|collected|calculated|measured|analysed|analyzed|instructed|recruited)\\b/",
+        "/\\b(?:Table|Figure|Fig\\.)\\s*\\d/", "/±/", "/\\bp\\s*[<=>≤]\\s*0?\\.\\d/", "/\\bSD\\b/", "the patient", "this patient", "the client", "this client", "the service user", "patient reported", "reported pain", "on examination", "on assessment", "the aim of", "the aims of", "this practical", "this lab", "this report aims", "it was hypothesised", "we hypothesised", "was hypothesised", "the hypothesis", "the participant's", "this participant", "the participants'", "in this study", "in the present study", "in the current study", "this experiment", "this investigation", "our data", "our results", "these results", "the results show", "we found", "we measured", "/\\bparticipants?\\s+(?:were|was|completed|performed|had|showed)\\b/", "/\\b(?:was|were)\\s+(?:recorded|collected|calculated|measured|analysed|analyzed|instructed|recruited)\\b/",
         // the student's own reasoning or decisions
         "therefore", "thus", "this means", "this suggests", "points to", "priority", "prioritis*", "the decision", "I recommend", "is recommended", "in my view", "in this scenario", "the brief", "below", "as follows"],
       // A sentence starting like this, straight after a cited sentence, is treated as reasoning about that evidence.
       topicMaxWords: 12, // a short opening sentence followed immediately by a cited sentence is treated as a topic sentence
-      continueShare: 0.25, // a sentence sharing this much of its key words with the cited sentence before it is still discussing that source
+      continueShare: 0.25,
+      mustCite: ["recommended", "guideline*", "cut-off", "cutoff", "threshold of", "criteria", "normative", "norms", "benchmark"], // a sentence sharing this much of its key words with the cited sentence before it is still discussing that source
       groupAt: 3,         // this many uncited sentences in one paragraph become one feedback item
       exampleNext: "^(?:for example|for instance|e\\.g\\.|in one study|one study|in a study|a study by|research by|studies by|this was (?:shown|found|reported)|this has been (?:shown|found|reported)|evidence from|[A-Z][A-Za-z'\\-]+(?:\\s+et\\s+al\\.?|\\s+(?:and|&)\\s+[A-Z][A-Za-z'\\-]+)?\\s*\\()",
       followOn: "^(?:this|these|that|those|such|it|they|their|its|therefore|thus|hence|so|consequently|as a result|accordingly|in other words|which|together|taken together|however|similarly|in contrast|by contrast|conversely|this suggests|this means)\\b",
@@ -425,7 +439,7 @@ const CONFIG = {
       why: "Claims about physiology, performance or training need support from peer-reviewed evidence.",
       ask: "Is this your claim or the literature's? If it is the literature's, cite it. If it is your own conclusion, show the reasoning that gets you there." },
     { id: "reasoning", type: "reasoning", category: "reasoning", minLevel: 4, severity: 3,
-      byLevel: { 5: { why: "Evidence needs applying: what does it mean for the athlete, coach or practitioner?", ask: "Add a sentence: for this athlete or sport, this means..." },
+      byLevel: { 5: { why: "Evidence needs applying: what does it mean for the athlete, coach or practitioner?", ask: "Add a sentence: for this athlete, this means..." },
                  6: { why: "Explaining is not enough at Level 6. Say how far the evidence can be trusted and what follows from it.", ask: "How strong is this evidence, and what does it allow you to conclude for practice?" },
                  7: { why: "Explaining is not enough at Level 7. Say how far the evidence can be trusted and what follows from it.", ask: "What does this evidence allow you to conclude, and what would it take to change your conclusion?" } },
       detected: "This paragraph cites evidence but never explains what it means.",
@@ -471,7 +485,7 @@ const CONFIG = {
 
     { id: "methodsCite", type: "methodsCite", category: "methodsCite", minLevel: 4, severity: 2,
       // In Methods, the student's own procedure needs no citation, but anything established by someone else does.
-      sources: ["equation", "formula", "formulae", "nomogram", "scale", "guideline*", "criteria", "criterion", "standardised protocol", "standard protocol", "validated", "according to", "as described by", "described previously", "previously described", "as recommended", "recommendations of", "in line with", "following the", "adapted from", "based on the", "method of", "determined using", "calculated using", "estimated using", "predicted using", "was accepted when", "were accepted when", "was defined as", "were defined as", "Bruce", "Balke", "Siri", "Brozek", "Durnin", "Womersley", "Jackson", "Pollock", "Borg", "Wingate", "Yo-Yo", "30-15", "ACSM", "BASES", "Dmax", "OBLA", "ISAK", "PAR-Q"],
+      sources: ["equation", "formula", "formulae", "nomogram", "scale", "guideline*", "criteria", "criterion", "standardised protocol", "standard protocol", "validated", "according to", "as described by", "described previously", "previously described", "as recommended", "recommendations of", "in line with", "following the", "adapted from", "based on the", "method of", "determined using", "calculated using", "estimated using", "predicted using", "was accepted when", "were accepted when", "was defined as", "were defined as", "Bruce", "Balke", "Siri", "Brozek", "Durnin", "Womersley", "Jackson", "Pollock", "Borg", "Wingate", "Yo-Yo", "30-15", "ACSM", "BASES", "Dmax", "OBLA", "ISAK", "PAR-Q", "hop test", "Y-balance", "SEBT", "star excursion", "LEFS", "KOOS", "IKDC", "DASH", "Oswestry", "PSFS", "ACL-RSI", "Tampa", "timed up and go", "Berg balance", "SF-36", "Lachman", "Thomas test", "Kendall", "Oxford scale", "VAS", "NPRS", "Tegner", "Lysholm", "FMS", "NICE", "CSP", "outcome measure"],
       notSources: ["Table", "Figure", "Fig", "The", "This", "Participants", "Heart", "Blood", "Each", "All", "After", "Before", "During", "Data"],
       detected: "An established {match} is described without a source.",
       why: "Methods must let a reader check and repeat your work. Your own steps need no citation, but a protocol, equation, scale or criterion that someone else established does.",
@@ -497,14 +511,14 @@ const CONFIG = {
     { id: "application", type: "application", category: "application", minLevel: 5, severity: 3,
       byLevel: { 6: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete? What differences in population or setting limit it?" },
                  7: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete, what limits it, and how would you check whether it does?" } },
-      detected: "Evidence is discussed but not applied to an athlete, sport or practical setting.",
+      detected: "Evidence is discussed but not applied to an athlete or a practical setting.",
       why: "At Level 5 you are expected to apply understanding: show what the evidence means for athletes, coaches or practice.",
       ask: "So what for practice? Who does this affect, and what would a practitioner do differently because of it?" },
     { id: "population", type: "population", category: "population", minLevel: 5, severity: 2,
       sections: ["demands", "tests", "other"],
       units: ["%", "m", "km", "km·h", "km/h", "m·s", "m/s", "bpm", "b·min", "beats", "mmol", "mL", "ml", "L·min", "L/min", "W", "W·kg", "W/kg", "s", "min", "m·min"],
       descriptors: ["female", "male", "women*", "men*", "elite", "professional", "national", "international", "junior", "senior", "youth", "players", "sprinters", "rowers", "athletes", "amateur", "sub-elite", "trained", "untrained", "level", "recreational", "masters", "years", "aged", "sample", "cohort", "participants", "/\\bU\\d{2}\\b/"],
-      selfTerms: ["this athlete", "personal best"],
+      selfTerms: ["this athlete", "personal best", "the patient", "this patient", "the patient's", "the client", "this client", "the participant"],
       nameWords: ["sprint*", "test*", "trial*", "time trial", "event*", "race*", "sprinter*", "runner*", "running", "ergometer", "piece*", "split*", "is", "was"],
       detected: "A number (\"{match}\") with no population named nearby.",
       why: "Values differ by sex, level, sport and position. Applying a number means knowing whose number it is.",
@@ -571,10 +585,10 @@ const CONFIG = {
       ask: "So what? How does this limitation change how far you trust or apply the finding?" },
     { id: "binary", type: "binary", category: "binary", minLevel: 6, severity: 2,
       terms: ["significant*", "no effect", "had no effect", "found a difference", "no difference", "did not differ", "insignificant", "non-significant"],
-      magnitude: ["/\\b(?:d|g|r|ES|ICC|CV|TE)\\s*[=≈<>]/", "/\\d+(?:\\.\\d+)?\\s*%/", "±", "CI", "confidence interval", "effect size", "SWC", "smallest worthwhile", "trivial", "small", "moderate", "large", "/\\[X[^\\]]*\\]/"],
+      magnitude: ["/\\b(?:d|g|r|ES|ICC|CV|TE)\\s*[=≈<>]/", "/\\d+(?:\\.\\d+)?\\s*%/", "±", "CI", "confidence interval", "effect size", "SWC", "smallest worthwhile", "MCID", "MCIC", "MDC", "minimal clinically important", "minimal detectable change", "clinically meaningful", "clinically important", "trivial", "small", "moderate", "large", "/\\[X[^\\]]*\\]/"],
       detected: "\"{match}\" without saying how big the effect was.",
       why: "\"Significant\" says little about whether a change matters in practice. Avoid it in its everyday sense too.",
-      ask: "How big was the difference, with what uncertainty, and would it matter to an athlete?" },
+      ask: "How big was the difference, with what uncertainty, and is it larger than the smallest worthwhile change (or, in clinical work, the minimal clinically important difference)?" },
 
     // ---------- Level 7: rigorous ----------
     { id: "method", type: "methodEval", category: "method", minLevel: 7, severity: 3,
@@ -670,7 +684,7 @@ const CONFIG = {
      Fields use the same format as the brief boxes: one learning outcome or criterion per line, key terms separated by commas. */
   briefPresets: {
     sesh54: {
-      name: "SESH54 Needs analysis", level: 6,
+      name: "SESH54 Needs analysis", level: 6, field: "sport",
       fields: {
         wordMin: 1575, wordMax: 1925,
         los: "Critically evaluate the role of performance physiology in the assessment and development of athletic performance.\nApply theoretical knowledge of performance physiology to practical sport and exercise contexts.\nDesign, implement and interpret appropriate physiological assessments for a range of athletic populations.",
@@ -827,11 +841,11 @@ const RULE_FNS = {
   unsupported(doc, r) {
     const follow = new RegExp(r.followOn, "i"), example = new RegExp(r.exampleNext, "i");
     const stems = x => new Set(contentWords(x.replace(new RegExp(CONFIG.citationPattern, "g"), " ")).map(STEM));
-    const share = (a, b) => { const A = stems(a), B = stems(b); if (!A.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / A.size; };
+    const share = (a, b) => { const A = stems(a), B = stems(b); if (!A.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n < 2 ? 0 : n / A.size; }; // at least two shared key words
     const hits = eachSentence(doc, (s, j, p) => {
       if (!inSections(p, r.sections) || s.cited || s.words < r.minWords) return null;
       if (/\?\s*$/.test(s.text) || /:\s*$/.test(s.text)) return null;
-      if (findTerm(s.text, r.exclude)) return null;
+      if (findTerm(s.text, r.exclude) && !findTerm(s.text, r.mustCite)) return null;
       const prev = p.sentences[j - 1], next = p.sentences[j + 1];
       // still discussing the source cited in the sentence before
       if (prev && prev.cited && (follow.test(norm(s.text).trim()) || share(s.text, prev.text) >= r.continueShare)) return null;
@@ -876,6 +890,8 @@ const RULE_FNS = {
     return eachSentence(doc, (s, j, p) => {
       const m = findTerm(s.text, r.terms); if (!m) return null;
       if (r.unless && findTerm(s.text, r.unless)) return null;
+      const same = x => { const A = new Set(contentWords(s.text).map(STEM)); return contentWords(x.text).map(STEM).filter(w => A.has(w)).length >= 2; };
+      return (findTerm(s.text, r.near) || near(p, j, x => same(x) && findTerm(x.text, r.near))) ? m : null;
       return (findTerm(s.text, r.near) || near(p, j, x => findTerm(x.text, r.near))) ? m : null;
     });
   },
@@ -1032,7 +1048,9 @@ function eachTestMention(doc, names, f) {
       if (/^(It|Its|This|These|The test|However|Although)\b/.test(s.text) || /limitation/i.test(s.text)) return;
       const m = findTerm(s.text, names); if (!m || seen.has(m.toLowerCase())) return;
       seen.add(m.toLowerCase());
-      const h = f(p, m, j); if (h) hits.push({ p: p.i, ...h });
+      // show the whole word ("goniometer", not the stem "goniomet")
+      const whole = (norm(s.text).match(new RegExp(m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\\w-]*", "i")) || [m])[0];
+      const h = f(p, whole, j); if (h) hits.push({ p: p.i, ...h });
     });
   });
   return hits;
@@ -1327,13 +1345,21 @@ function assessmentLevel(doc, part, brief) {
   return out;
 }
 
+// Swaps sport wording for the chosen subject area ("athlete" -> "patient or client", "coach" -> "clinician").
+function personalise(s, field) {
+  const F = CONFIG.fields[field]; if (!s || !F || field === "sport") return s;
+  return String(s).replace(/\bathletes\b/g, F.people).replace(/\bAthletes\b/g, F.people.charAt(0).toUpperCase() + F.people.slice(1))
+    .replace(/\bathlete\b/g, F.person).replace(/\bAthlete\b/g, F.person.charAt(0).toUpperCase() + F.person.slice(1))
+    .replace(/\bcoaches\b/g, F.leads).replace(/\bcoach\b/g, F.lead)
+    .replace(/(?<!return to )\bsport\b(?! and exercise| science)/g, F.setting);
+}
 // Level-specific wording: the byLevel entry for the highest level at or below the student's, else the default.
 function msg(r, level, key) {
   const ks = Object.keys(r.byLevel || {}).map(Number).filter(k => k <= level && r.byLevel[k][key]).sort((a, b) => a - b);
   return ks.length ? r.byLevel[ks[ks.length - 1]][key] : r[key];
 }
 // Works out what kind of claim a sentence makes and the route to make it critical. Pure: no wording is generated.
-function claimRoute(text, level) {
+function claimRoute(text, level, field) {
   const C = CONFIG.critical, t = norm(text);
   // count sources, including grouped ones such as (Smith, 2019; Jones, 2020)
   const n = (t.match(new RegExp(CONFIG.citationPattern, "g")) || []).reduce((a, c) => a + (c[0] === "(" ? c.split(";").length : 1), 0);
@@ -1362,7 +1388,9 @@ function claimRoute(text, level) {
     if (feature.id === "causal") searches.push(core + " " + C.angles.causal);
     if (!findTerm(t, C.populationWords)) searches.push(core + " " + C.angles.population[0]);
   }
-  return { base, baseLabel: C.base[base].label, note: C.base[base].note, feature: feature.id, featureLabel: feature.label, steps, searches };
+  steps.forEach(s => { s.prompt = personalise(s.prompt, field); });
+  if (field === "rehab") searches.forEach((q, k) => { searches[k] = q.replace(/female athletes$/, "patients"); });
+  return { base, baseLabel: C.base[base].label, note: personalise(C.base[base].note, field), feature: feature.id, featureLabel: feature.label, steps, searches };
 }
 // level 4 to 7. opts.mode "part" checks an extract; opts.brief is the edited brief fields (or null).
 function analyse(raw, level, opts) {
@@ -1387,7 +1415,7 @@ function analyse(raw, level, opts) {
       const fn = RULE_FNS[r.type]; if (!fn) return;
       fn(doc, r, sc).forEach(h => items.push({
         ruleId: r.id, category: r.category, minLevel: r.minLevel, byBrief: !!(byBrief && r.minLevel > level), severity: r.severity, p: h.p, s: h.s, also: h.also || [],
-        detected: h.detected || r.detected.replace("{match}", h.match || ""), why: msg(r, level, "why"), ask: msg(r, level, "ask").replace("{match}", h.match || ""), match: h.match
+        detected: personalise(h.detected || r.detected.replace("{match}", h.match || ""), opts.field), why: personalise(msg(r, level, "why"), opts.field), ask: personalise(msg(r, level, "ask").replace("{match}", h.match || ""), opts.field), match: h.match
       }));
     });
     const assess = assessmentLevel(doc, part, brief);
@@ -1408,7 +1436,7 @@ function analyse(raw, level, opts) {
   const announce = m => { const l = $("#live"); l.textContent = ""; setTimeout(() => l.textContent = m, 30); };
 
   /* ---------- state ---------- */
-  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, section: "", draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], crit: {}, critKey: null, prevSigs: null, prevText: "", prevKey: "", focus: null });
+  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, section: "", field: "sport", draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], crit: {}, critKey: null, prevSigs: null, prevText: "", prevKey: "", focus: null });
   let state = blank();
   try { const s = JSON.parse(localStorage.getItem(CONFIG.storageKey)); if (s && s.v === 1) state = Object.assign(blank(), s); } catch (e) {}
   let saveT;
@@ -1438,6 +1466,8 @@ function analyse(raw, level, opts) {
     $("#levelOpts").innerHTML = Object.entries(CONFIG.levels).map(([k, l]) =>
       `<label><input type="radio" name="level" value="${k}" ${+state.level === +k ? "checked" : ""}><span><strong>${esc(l.label)}. ${esc(l.focus)}</strong><small>${esc(l.blurb)}</small></span></label>`).join("");
     $$("#modeOpts input").forEach(i => i.checked = i.value === state.mode);
+    $("#fieldSel").innerHTML = Object.entries(CONFIG.fields).map(([k, f]) => `<option value="${k}" ${(state.field || CONFIG.defaultField) === k ? "selected" : ""}>${esc(f.label)}</option>`).join("");
+    $$("#levelOpts small").forEach((el, k) => { el.textContent = personalise(Object.values(CONFIG.levels)[k].blurb, state.field); });
     $("#cSection").innerHTML = CONFIG.extractSections.map(s => `<option value="${s.id}" ${(state.section || "") === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("");
     $("#secWrap").hidden = state.mode !== "part";
   }
@@ -1446,6 +1476,7 @@ function analyse(raw, level, opts) {
     announce(CONFIG.levels[state.level].label + " selected.");
     if (last) run(true);
   });
+  $("#fieldSel").addEventListener("change", e => { state.field = e.target.value; save(); renderLevels(); announce(CONFIG.fields[state.field].label + " selected."); if (last) run(true); });
   $("#modeOpts").addEventListener("change", e => { state.mode = e.target.value; $("#secWrap").hidden = state.mode !== "part"; save(); });
   $("#cSection").addEventListener("change", e => { state.section = e.target.value; save(); if (last) run(true); });
 
@@ -1551,14 +1582,14 @@ function analyse(raw, level, opts) {
   function run(quiet) {
     const text = $("#draft").value;
     if (!text.trim()) { if (!quiet) { announce("Paste or open some text first."); $("#draft").focus(); } return; }
-    const res = analyse(text, state.level, { mode: state.mode, brief: state.brief, section: state.mode === "part" ? state.section : "" });
+    const res = analyse(text, state.level, { mode: state.mode, brief: state.brief, section: state.mode === "part" ? state.section : "", field: state.field || CONFIG.defaultField });
     res.items.forEach(it => it.sig = sigOf(it, res.doc));
     res.hidden = res.items.filter(it => state.dismissed[it.sig]);
     res.items = res.items.filter(it => !state.dismissed[it.sig]);
     res.items.forEach((it, k) => it.n = k + 1);
     const sigs = res.items.map(it => it.sig);
     // Compare with the previous check only when the text has changed and the settings have not.
-    const key = state.level + "|" + state.mode + "|" + JSON.stringify(state.brief);
+    const key = state.level + "|" + state.mode + "|" + state.field + "|" + JSON.stringify(state.brief);
     if (state.prevSigs && state.prevText && state.prevText !== text && state.prevKey === key) {
       const before = new Set(state.prevSigs), now = new Set(sigs);
       res.delta = { resolved: state.prevSigs.filter(s => !now.has(s) && !state.dismissed[s]).length, added: sigs.filter(s => !before.has(s)).length, kept: sigs.filter(s => before.has(s)).length };
@@ -1690,7 +1721,7 @@ function analyse(raw, level, opts) {
     let found = null, fp = null, fj = null;
     body(res.doc).forEach(p => p.sentences.forEach((s, j) => { if (!found && squash(s.text) === state.critKey) { found = s; fp = p; fj = j; } }));
     if (!found) return "";
-    const r = claimRoute(found.text, res.level), notes = (state.crit[state.critKey] || {}).steps || {};
+    const r = claimRoute(found.text, res.level, state.field), notes = (state.crit[state.critKey] || {}).steps || {};
     const nums = res.items.filter(it => it.p === fp.i && it.s === fj).map(it => it.n);
     const where = `¶${fp.n}, sentence ${fj + 1}${nums.length ? `, feedback item${nums.length > 1 ? "s" : ""} [${fnLinks(nums)}]` : ""}`;
     const ready = exampleReady(r, notes);
@@ -1741,7 +1772,7 @@ function analyse(raw, level, opts) {
     state.crit[state.critKey].steps[k] = e.target.value; save();
     const btn = $("#showExample"); if (!btn || !last) return;
     let s = null; body(last.doc).forEach(p => p.sentences.forEach(x => { if (!s && squash(x.text) === state.critKey) s = x; }));
-    const ok = s && exampleReady(claimRoute(s.text, last.level), state.crit[state.critKey].steps);
+    const ok = s && exampleReady(claimRoute(s.text, last.level, state.field), state.crit[state.critKey].steps);
     if (btn.disabled === !ok) return;
     btn.disabled = !ok;
     $("#exHint").textContent = ok ? "Your notes are complete. The example joins them into one paragraph so you can see the shape of a critical argument." : `Fill in every box (at least ${CONFIG.critical.example.minWords} words each) to unlock an example.`;
@@ -1814,7 +1845,7 @@ function analyse(raw, level, opts) {
     if (e.target.id === "critClose") { state.critKey = null; save(); renderResults(last); return; }
     if (e.target.id === "showExample") {
       let s = null; body(last.doc).forEach(p => p.sentences.forEach(x => { if (!s && squash(x.text) === state.critKey) s = x; }));
-      const r = claimRoute(s.text, last.level), notes = state.crit[state.critKey].steps;
+      const r = claimRoute(s.text, last.level, state.field), notes = state.crit[state.critKey].steps;
       $("#exampleBox").innerHTML = `<div class="example" tabindex="-1" id="exampleText"><p class="tight"><strong>An example built from your notes</strong></p>
         <p>${buildExample(r, notes)}</p>
         <p class="tight muted">This is your own thinking joined into a paragraph, with each part labelled. It shows the order a critical argument follows: evidence, comparison, judgement, application, decision. Rewrite it in your own words before it goes in your work, add the citations, and check it again.</p></div>`;
@@ -1852,7 +1883,7 @@ function analyse(raw, level, opts) {
   /* ---------- brief presets (link ?brief=key, or chosen in the brief panel) ---------- */
   function loadPreset(key, fromLink) {
     const pr = CONFIG.briefPresets[key]; if (!pr) return false;
-    state.brief = Object.assign({}, pr.fields); state.briefText = ""; if (pr.level) state.level = pr.level;
+    state.brief = Object.assign({}, pr.fields); state.briefText = ""; if (pr.level) state.level = pr.level; if (pr.field) state.field = pr.field;
     save(); renderLevels(); renderBrief();
     $("#briefMsg").textContent = `${pr.name} brief loaded${fromLink ? " from your link" : ""}. Level set to ${pr.level || state.level}.`;
     if (last) run(true);

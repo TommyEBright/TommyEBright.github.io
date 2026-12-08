@@ -6,7 +6,7 @@ var out = isNode ? console.log : print;
 var html = read("index.html");
 var cfg = html.slice(html.indexOf("const CONFIG"), html.indexOf("/* ===== CONFIG END"));
 var eng = html.slice(html.indexOf("/* ===== ENGINE START"), html.indexOf("/* ===== ENGINE END"));
-var api = (0, eval)("(function(){" + cfg + "\n" + eng + "\nreturn {analyse:analyse,claimRoute:claimRoute,parseBrief:parseBrief};})()");
+var api = (0, eval)("(function(){" + cfg + "\n" + eng + "\nreturn {analyse:analyse,claimRoute:claimRoute,parseBrief:parseBrief,personalise:personalise,CONFIG:CONFIG};})()");
 var P = {
   A: "High-intensity running declines late in female matches [REF: A] and [REF: B]. This suggests fatigue matters for midfielders, so this athlete's conditioning should target repeated efforts.",
   B: "High-intensity running declines late in female matches [REF: A]. However, players also run less in the second half [REF: B]. This suggests fatigue matters for this athlete.",
@@ -82,4 +82,17 @@ var mFlag = ["Participants completed the Bruce protocol on a treadmill.", "Lacta
 var mOk = ["The participant completed an incremental treadmill test starting at 10 km/h.", "Heart rate was recorded every 15 seconds.", "Blood samples were taken from the earlobe at the end of each stage.", "Body fat was estimated using the Siri equation (Siri, 1961).", "Participants rested for 10 minutes before testing began.", "Data were analysed in Excel and are shown in Table 1."];
 expect("Methods: uncited protocols, equations, scales, guidelines and criteria are flagged", mFlag.every(t => mc(t) === 1));
 expect("Methods: own procedure and cited sources are not flagged", mOk.every(t => mc(t) === 0));
+// ---------- other subject areas: rehabilitation and therapy ----------
+var rh = (L, field) => api.analyse(read("test-samples/rehab-case-mixed.txt"), L, { mode: "full", field: field });
+var r6 = rh(6, "rehab");
+expect("Rehab: the patient presentation section is read as the case profile, not uncited claims", !r6.items.some(i => i.ruleId === "unsupported" && i.p != null && r6.doc.paras[i.p].section === "profile"));
+expect("Rehab: outcome measures (LEFS, hop test) need a source in methods", r6.items.some(i => i.ruleId === "methodsCite"));
+expect("Rehab: \"below the recommended 90%\" about the patient still needs a source", r6.items.some(i => i.ruleId === "unsupported" && (i.also || []).concat(i.s).some(sj => /recommended/.test(r6.doc.paras[i.p].sentences[sj].text))));
+var asks = r => r.items.map(i => i.why + " " + i.ask).join(" ");
+var ap = (field) => api.analyse("Strength training improves tendon stiffness (Kubo et al., 2001). Eccentric loading reduces tendon pain (Alfredson et al., 1998).", 5, { mode: "part", field: field });
+expect("Rehab wording uses patient or client, not athlete", /patient or client/.test(asks(rh(5, "rehab")) + asks(ap("rehab"))) && !/\bathlete/.test(asks(ap("rehab"))));
+expect("Sport wording still says athlete", /athlete/.test(asks(ap("sport"))));
+expect("\"return to sport\" is never rewritten", api.personalise("before return to sport", "rehab") === "before return to sport");
+expect("MCID counts as a magnitude", !api.analyse("The LEFS score improved by 12 points, above the MCID (Binkley et al., 1999).", 6, { mode: "part", field: "rehab" }).items.some(i => i.ruleId === "binary"));
+expect("Rehab route prompts use patient or client", api.claimRoute("Eccentric loading reduces tendon pain.", 6, "rehab").steps.some(s => /patient or client/.test(s.prompt)));
 out(fails ? fails + " failed" : "all passed");

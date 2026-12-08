@@ -1,9 +1,12 @@
-# Critical Writing Check (sport and exercise science)
+# Critical Writing Check (sport, exercise, therapy and rehabilitation)
 
 A single-file, browser-only checker that looks for the absence of critical writing, levelled from Level 4 to Level 7, with an optional assessment brief.
 
 ## Privacy
 Everything runs in the browser. There is no AI, no server and no API calls, and no text is stored or sent anywhere. Text, brief and settings are kept in the browser's localStorage, and "Clear my data" removes them. Opening a .docx loads mammoth.js, and opening a PDF loads pdf.js, both from cdnjs with integrity hashes. The file itself never leaves the device.
+
+## Subject areas
+Students choose a subject area: Sport performance and coaching, Sports therapy and rehabilitation, Exercise, health and physical activity, Strength and conditioning, or Other or mixed. The rules are the same; the feedback wording changes ("athlete" becomes "patient or client", "coach" becomes "clinician", and so on). Wording is in `CONFIG.fields`; a brief preset can set `field`. The vocabulary covers clinical writing too: case profile sections (patient presentation, subjective, objective assessment), clinical outcome measures (LEFS, KOOS, hop tests, Y-balance, goniometry, dynamometry, NPRS and others), clinical populations, and the MCID / MDC as measures of magnitude. Patient data that leans on a guideline or threshold ("below the recommended 90%") still needs a source.
 
 ## Levels
 Each level runs every rule up to and including it.
