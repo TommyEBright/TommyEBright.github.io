@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Nervous System</title>
+<meta name="description" content="Lecture slides for the nervous system in sport: organisation, neurons, action potentials, synapses, proprioceptors, reflexes, the autonomic system and neural adaptations to training.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/deck.css?v=1">
+<style>
+  /* additions for this deck */
+  a.go { display: inline-flex; align-items: center; gap: 8px; font: 700 19px/1.1 var(--font); color: #fff; background: var(--teal); border-radius: 999px; padding: 9px 18px; text-decoration: none; }
+  a.go:hover { background: var(--teal-d); }
+  a.go.amber { background: var(--amber); color: var(--ink); }
+  .golink { position: absolute; right: 60px; bottom: 62px; z-index: 3; }
+  svg.fig { width: 100%; height: auto; display: block; }
+  svg.fig text { font-family: var(--font); }
+  svg.fig g[fill]:not([fill="none"]) text:not([fill]) { fill: inherit; }
+  .num { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; font-size: 19px; margin-right: 10px; flex: none; }
+  ol.nl { list-style: none; margin: 0; padding: 0; } ol.nl li { display: flex; align-items: flex-start; margin: 0 0 12px; font-size: 22px; line-height: 1.35; }
+  .tree { display: grid; grid-template-columns: 1fr 1.1fr 1.1fr 1.1fr; gap: 14px 18px; align-items: center; }
+  .tree { position: relative; } .tree .card { position: relative; z-index: 1; }
+  .tree svg.links { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; z-index: 0; }
+  .tree svg.links path { fill: none; stroke: #9fb3bb; stroke-width: 3; }
+  .tree .card { padding: 12px 16px; } .tree .card h3 { font-size: 23px; margin: 0 0 2px; } .tree .card p { font-size: 18px; margin: 0; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid3 .card h3 { font-size: 23px; } .grid3 .card p { font-size: 19px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 21px; }
+  table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  table.t th { background: var(--panel-2); font-size: 19px; }
+  .plan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 30px; }
+  .plan .card { min-height: 300px; } .plan .mins { font-size: 58px; font-weight: 800; color: var(--teal); line-height: 1; margin: 6px 0 10px; }
+  .task .prompt table.t { font-size: 22px; font-weight: 600; margin-top: 10px; }
+  .task .prompt table.t td, .task .prompt table.t th { padding: 6px 10px; }
+</style>
+</head>
+<body>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<main class="stage" aria-label="Lecture slides">
+
+<!-- 1 -->
+<section class="slide divider" data-title="The nervous system" data-time="1">
+  <div class="part">Sport and Exercise Science · Lecture</div>
+  <div class="big">The nervous system<br><span class="q">sense, decide, move</span></div>
+  <div class="sub">How the body detects a change, decides what to do and makes muscles respond, from the starting gun to the first push out of the blocks.</div>
+  <aside class="notes"><p>Welcome. Today runs in three parts: a 45 minute lecture using these slides, 45 minutes exploring the interactive resource in pairs, then a 30 minute escape room in teams.</p><p>Students can open the slides, the resource and the escape room on their own devices from Canvas.</p></aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="Today's session" data-time="1">
+  <header class="head"><h2>Today&rsquo;s session</h2><div class="kicker">Learn it, explore it, then prove it.</div></header>
+  <div class="body tall" style="top:150px">
+    <div class="plan">
+      <div class="card t-teal"><span class="tag">Part 1</span><div class="mins">45 min</div><h3>Lecture</h3><p>These slides: the big ideas, from the organisation of the nervous system to how training changes it.</p></div>
+      <div class="card t-amber"><span class="tag">Part 2</span><div class="mins">45 min</div><h3>Explore the resource</h3><p>In pairs, work through the twelve interactive steps. Slow animations, sorting tasks and quick checks.</p><p style="margin-top:12px"><a class="go" href="../emg-explainer/nervous-system.html#1" target="_blank" rel="noopener">Open the resource</a></p></div>
+      <div class="card t-red"><span class="tag">Part 3</span><div class="mins">30 min</div><h3>Escape room</h3><p>In teams of three or four, escape from the Neuro Lab before the lockdown ends.</p><p style="margin-top:12px"><a class="go amber" href="../emg-explainer/escape-room.html" target="_blank" rel="noopener">Open the escape room</a></p></div>
+    </div>
+    <p class="small" style="margin-top:22px">You will need one laptop or tablet per pair. Every slide with a <b>Explore it</b> button links to the matching step in the resource.</p>
+  </div>
+  <aside class="notes"><p>Set expectations: the lecture gives the framework, the resource lets them slow everything down and test themselves, and the escape room checks they can apply it under a bit of pressure.</p><p>Tell them the escape room covers every topic in today&rsquo;s lecture, so it pays to listen and to do the resource properly.</p></aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="Learning outcomes" data-time="1.5">
+  <header class="head"><h2>Learning outcomes</h2><div class="kicker">By the end of today you should be able to:</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:40px"><div class="col" style="flex:1.4"><ol class="plain" style="font-size:25px;line-height:1.4">
+    <li><b>Describe</b> how the nervous system is organised (CNS, PNS, somatic, autonomic).</li>
+    <li><b>Describe</b> the structure and function of a neuron.</li>
+    <li><b>Explain</b> how an action potential is generated and why myelin speeds it up.</li>
+    <li><b>Explain</b> how a signal crosses a synapse.</li>
+    <li><b>Describe</b> the roles of muscle spindles and Golgi tendon organs in reflexes.</li>
+    <li><b>Describe</b> how the autonomic nervous system responds to exercise.</li>
+    <li><b>Explain</b> why early strength gains are mainly neural.</li></ol></div>
+    <div class="col"><div class="card t-amber"><h3>Warm-up</h3><p style="font-size:24px">A sprinter hears the gun. List everything that has to happen in their body before their foot pushes on the block.</p><p class="small" style="margin-top:10px">Two minutes with the person next to you.</p></div><div data-widget="timer" data-seconds="120" style="margin-top:16px"></div></div></div></div>
+  <aside class="notes"><p>Run the warm-up. Collect answers on the board and keep them: you will put them in order at the end of the lecture, and the escape room finishes with the same chain.</p><p>Expect: ears hear it, the brain recognises it, a message goes down the spinal cord to the muscles, the muscles contract. Good answers mention nerves or neurons, the brain deciding, and the time it takes.</p></aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="Sense, decide, respond" data-time="2">
+  <header class="head"><h2>Three jobs of the nervous system</h2><div class="kicker">Every response in sport follows the same three stages.</div></header>
+  <div class="body tall" style="top:150px">
+    <div class="row" style="gap:20px;margin-top:20px">
+      <div class="col step"><div class="card t-aer" style="height:290px"><h3>1 · Sensory input</h3><p style="font-size:23px">Receptors detect a change (a <b>stimulus</b>) inside or outside the body.</p><p class="small" style="margin-top:14px">Sprint start: receptors in the ears hear the gun.</p></div></div>
+      <div class="col step"><div class="card t-pcr" style="height:290px"><h3>2 · Integration</h3><p style="font-size:23px">The brain and spinal cord interpret it and <b>decide</b> what to do.</p><p class="small" style="margin-top:14px">The brain recognises the gun and releases the start you have practised.</p></div></div>
+      <div class="col step"><div class="card t-fat" style="height:290px"><h3>3 · Motor output</h3><p style="font-size:23px">Motor neurons make <b>muscles</b> contract (or glands secrete).</p><p class="small" style="margin-top:14px">Leg and arm muscles drive the athlete out of the blocks.</p></div></div>
+    </div>
+    <div class="key step" style="margin-top:30px"><div class="lbl">Why it matters</div>Reaction time includes all three stages, so it can never be zero. A reaction faster than <b>0.1 s</b> counts as a false start in elite athletics (World Athletics, 2024).</div>
+  </div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#1" target="_blank" rel="noopener">Explore it: step 1</a>
+  <aside class="notes"><p>Reveal one stage at a time and map the warm-up answers onto them.</p><p>Ask: a goalkeeper saves a penalty. What is the input, the integration and the output? (Eyes track the ball; the brain predicts where it will go and picks a dive; muscles throw the body sideways.)</p><p>Point out that integration also happens in the spinal cord, which is how reflexes work (later in the lecture).</p></aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="How it is organised" data-time="2.5">
+  <header class="head"><h2>How the nervous system is organised</h2><div class="kicker">Two main parts, then the peripheral system splits by <b>direction</b> and then by <b>target</b>.</div></header>
+  <div class="body tall" style="top:150px">
+    <div class="tree" id="orgTree">
+      <svg class="links" aria-hidden="true"><path data-l="ns cns" class="step" data-step="a"/><path data-l="ns pns" class="step" data-step="b"/><path data-l="cns brain" class="step" data-step="a"/><path data-l="cns cord" class="step" data-step="a"/><path data-l="pns aff" class="step" data-step="c"/><path data-l="pns eff" class="step" data-step="c"/><path data-l="eff som" class="step" data-step="d"/><path data-l="eff aut" class="step" data-step="d"/></svg>
+      <div class="card t-teal" data-k="ns" style="grid-row:1 / span 5"><h3>Nervous system</h3><p>Sense, decide, respond</p></div>
+      <div class="card t-pcr step" data-step="a" data-k="cns" style="grid-row:1 / span 2"><h3>Central (CNS)</h3><p>Brain and spinal cord: processes and decides</p></div>
+      <div class="card step" data-step="a" data-k="brain" style="grid-column:3;grid-row:1"><h3>Brain</h3><p>Plans, decides, stores, controls</p></div>
+      <div class="card step" data-step="a" data-k="cord" style="grid-column:3;grid-row:2"><h3>Spinal cord</h3><p>Main cable, and reflexes</p></div>
+      <div class="card t-cho step" data-step="b" data-k="pns" style="grid-column:2;grid-row:3 / span 3"><h3>Peripheral (PNS)</h3><p>Every nerve outside the CNS</p></div>
+      <div class="card t-aer step" data-step="c" data-k="aff" style="grid-column:3;grid-row:3"><h3>Sensory (afferent)</h3><p>Signals <b>in</b> to the CNS</p></div>
+      <div class="card t-fat step" data-step="c" data-k="eff" style="grid-column:3;grid-row:4 / span 2"><h3>Motor (efferent)</h3><p>Commands <b>out</b> from the CNS</p></div>
+      <div class="card t-red step" data-step="d" data-k="som" style="grid-column:4;grid-row:4"><h3>Somatic</h3><p>Skeletal muscle, voluntary, e.g. a squat</p></div>
+      <div class="card t-gly step" data-step="d" data-k="aut" style="grid-column:4;grid-row:5"><h3>Autonomic</h3><p>Heart, smooth muscle, glands. <b>Sympathetic</b> and <b>parasympathetic</b></p></div>
+      <div class="key step" data-k="hook" style="grid-column:4;grid-row:1 / span 2;align-self:start;margin:0;font-size:24px"><div class="lbl">Memory hook</div><b>A</b>fferent <b>a</b>rrives at the CNS. <b>E</b>fferent <b>e</b>xits the CNS.</div>
+    </div>
+  </div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#2" target="_blank" rel="noopener">Explore it: step 2</a>
+  <aside class="notes"><p>Build the tree in four clicks: CNS, PNS, sensory and motor, then somatic and autonomic.</p><p>Common mistake: &ldquo;somatic means conscious&rdquo;. Reflexes and well-learned skills use somatic pathways without conscious thought. Somatic means the output goes to skeletal muscle.</p><p>Extra terms if asked: a bundle of axons is a <b>nerve</b> in the PNS and a <b>tract</b> in the CNS; a cluster of cell bodies is a <b>ganglion</b> in the PNS and a <b>nucleus</b> in the CNS.</p></aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="Sort it: which pathway?" data-time="2.5">
+  <header class="head"><h2>Which pathway is it?</h2><div class="kicker">Click an example, then the box it belongs in. Shout out your answer first.</div></header>
+  <div class="body tall" style="top:150px"><div data-widget="sort"><script type="application/json">{"bins": ["Afferent (sensory, in)", "Efferent: somatic (skeletal muscle)", "Efferent: autonomic (heart, smooth muscle, glands)"], "items": [["A stretch receptor in the hamstring signals the spinal cord", 0, "Arriving at the CNS from a receptor: afferent."], ["The quadriceps contract to kick a ball", 1, "Skeletal muscle, so somatic."], ["Heart rate rises on the start line", 2, "The heart is controlled by the autonomic system (sympathetic)."], ["The eyes track a ball in flight", 0, "Light receptors sending information in."], ["Sweating during a long run", 2, "Sweat glands are autonomic targets."], ["The knee-jerk reflex contracts the quadriceps", 1, "Automatic, but the target is skeletal muscle, so it is still somatic."], ["Pain receptors in the foot detect a stud", 0, "Afferent: information arriving at the CNS."], ["Digestion slows during a race", 2, "Smooth muscle of the gut: autonomic."], ["The calf muscles drive a sprint start", 1, "Skeletal muscle: somatic."]]}</script></div></div>
+  <aside class="notes"><p>Take answers from the room before clicking. The knee-jerk item catches people out: it is automatic, but it is still somatic because the target is skeletal muscle.</p></aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-title="The brain" data-time="1">
+  <header class="head"><h2>The brain</h2><div class="kicker">About 86 billion neurons. Different regions look after different jobs.</div></header>
+  <div class="body tall" style="top:150px">
+    <div class="grid3">
+      <div class="card t-pcr"><h3>Frontal lobe</h3><p>Plans and starts voluntary movement. The <b>motor cortex</b> is a strip at its back edge.</p><p class="small">Choosing a pass, starting the kick</p></div>
+      <div class="card t-aer"><h3>Parietal lobe</h3><p>Touch, pain and body position. The <b>sensory cortex</b> sits just behind the motor cortex.</p><p class="small">Feeling the ball on your foot</p></div>
+      <div class="card t-cho"><h3>Temporal lobe</h3><p>Hearing, language and memory.</p><p class="small">Hearing the gun or a team-mate&rsquo;s call</p></div>
+      <div class="card t-fat"><h3>Occipital lobe</h3><p>Vision.</p><p class="small">Tracking a ball in flight</p></div>
+      <div class="card t-gly"><h3>Cerebellum</h3><p>Coordination, balance and timing. Compares what you meant to do with what happened, and corrects it.</p><p class="small">A golf swing getting smoother</p></div>
+      <div class="card t-teal"><h3>Brain stem</h3><p>Links the brain to the spinal cord. The <b>medulla</b> controls heart rate, breathing and blood pressure.</p><p class="small">Breathing rising in a sprint</p></div>
+    </div>
+  </div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#3" target="_blank" rel="noopener">Explore it: step 3</a>
+  <aside class="notes"><p>Keep this brisk: the resource lets students click through each region. Ask: why might a concussed player show poor balance and timing? (Disrupted processing in regions that handle balance and coordination, including the cerebellum.)</p><p>The brain is also the emotional control centre, stores memories and maintains homeostasis.</p></aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="Spinal cord and spinal nerves" data-time="2">
+  <header class="head"><h2>The spinal cord and spinal nerves</h2><div class="kicker">The spinal cord is part of the CNS. Spinal nerves leaving it are part of the PNS.</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:36px">
+    <div class="col" style="flex:1">
+      <svg class="fig" viewBox="0 0 560 420" role="img" aria-label="Cross-section of the spinal cord with dorsal and ventral roots">
+        <ellipse cx="220" cy="210" rx="170" ry="150" fill="#f2f7f8" stroke="#7a8a91" stroke-width="3"/>
+        <path d="M200 120 C150 100 120 120 128 170 C135 200 190 195 200 205 C190 215 125 225 120 270 C118 310 160 320 200 295 L240 295 C280 320 322 310 320 270 C315 225 250 215 240 205 C250 195 305 200 312 170 C320 120 290 100 240 120 Z" fill="#cfc8c0"/>
+        <text x="220" y="214" text-anchor="middle" font-size="18" font-weight="700" fill="#57534e">grey matter</text>
+        <text x="220" y="345" text-anchor="middle" font-size="18" font-weight="700" fill="#4f626b">white matter</text>
+        <path d="M300 130 C360 90 420 80 540 80" fill="none" stroke="#1f8fc4" stroke-width="7"/>
+        <ellipse cx="420" cy="84" rx="26" ry="16" fill="#bfe3f5" stroke="#1f8fc4" stroke-width="3"/>
+        <path d="M300 290 C360 330 420 340 540 340" fill="none" stroke="#e08a2a" stroke-width="7"/>
+        <text x="420" y="50" text-anchor="middle" font-size="20" font-weight="800" fill="#1f8fc4">Dorsal root: sensory IN</text>
+        <text x="420" y="380" text-anchor="middle" font-size="20" font-weight="800" fill="#c06c10">Ventral root: motor OUT</text>
+        <text x="220" y="40" text-anchor="middle" font-size="16" fill="#7a8a91">back (dorsal, posterior)</text>
+        <text x="220" y="398" text-anchor="middle" font-size="16" fill="#7a8a91">front (ventral, anterior)</text>
+      </svg>
+    </div>
+    <div class="col" style="flex:1.05">
+      <div class="card t-teal"><h3>Inside the cord</h3><ul><li><b>Grey matter</b> (cell bodies) is the H in the middle; <b>white matter</b> (myelinated axons) surrounds it.</li><li>That is the opposite of the brain, where grey matter is on the outside.</li></ul></div>
+      <div class="card t-amber step" style="margin-top:14px"><h3>The nerves</h3><ul><li><b>31 pairs</b> of spinal nerves: 8 cervical, 12 thoracic, 5 lumbar, 5 sacral, 1 coccygeal. They leave through the intervertebral foramina.</li><li><b>12 pairs</b> of cranial nerves come straight from the brain.</li><li>Ones you will meet in anatomy: <b>femoral</b> (quadriceps), <b>sciatic</b>, which splits into the <b>tibial</b> and <b>common peroneal</b>, and the <b>median</b>, <b>radial</b>, <b>axillary</b> and <b>musculocutaneous</b> nerves in the arm.</li></ul></div>
+    </div>
+  </div></div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#3" target="_blank" rel="noopener">Explore it: step 3</a>
+  <aside class="notes"><p>Glossary: <b>dorsal</b> means posterior and <b>ventral</b> means anterior in the context of the nervous system.</p><p>Link to anatomy: every muscle in the muscle tables is supplied by a named peripheral nerve that leaves the spine at certain levels, for example the femoral nerve (L2 to L4) to the quadriceps.</p><p>Ask: a disc injury at L4/L5 presses on a nerve root. Why might the athlete feel pain or numbness down the leg? (The sciatic nerve is formed from those roots.)</p></aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="The neuron" data-time="2.5">
+  <header class="head"><h2>The neuron and its support cells</h2><div class="kicker">The neuron carries the signal one way: in at the dendrites, out at the terminals.</div></header>
+  <div class="body tall" style="top:140px">
+    <svg class="fig" viewBox="0 0 1320 330" role="img" aria-label="A myelinated motor neuron with its parts labelled">
+      <g stroke="#b45309" stroke-width="7" stroke-linecap="round" fill="none"><path d="M200 165 L90 90 L60 50"/><path d="M90 90 L50 100"/><path d="M190 175 L70 170 L30 150"/><path d="M200 190 L110 250 L80 290"/><path d="M110 250 L60 250"/><path d="M215 125 L190 60 L210 30"/></g>
+      <circle cx="230" cy="175" r="62" fill="#fde68a" stroke="#d97706" stroke-width="4"/><circle cx="230" cy="175" r="20" fill="#b45309"/>
+      <path d="M288 155 L345 168 L345 182 L288 195 Z" fill="#fbbf24"/>
+      <line x1="345" y1="175" x2="1150" y2="175" stroke="#b45309" stroke-width="9"/>
+      <g fill="#dbeafe" stroke="#60a5fa" stroke-width="3"><rect x="358" y="152" width="140" height="46" rx="22"/><rect x="516" y="152" width="140" height="46" rx="22"/><rect x="674" y="152" width="140" height="46" rx="22"/><rect x="832" y="152" width="140" height="46" rx="22"/><rect x="990" y="152" width="140" height="46" rx="22"/></g>
+      <g stroke="#b45309" stroke-width="6" fill="none"><path d="M1150 175 L1220 95"/><path d="M1150 175 L1240 175"/><path d="M1150 175 L1220 255"/></g>
+      <g fill="#fbbf24" stroke="#d97706" stroke-width="3"><circle cx="1228" cy="88" r="18"/><circle cx="1250" cy="175" r="18"/><circle cx="1228" cy="262" r="18"/></g>
+      <g font-size="23" font-weight="800">
+        <g class="step" data-step="1"><text x="20" y="28" fill="#92400e">Dendrites: receive</text></g>
+        <g class="step" data-step="2"><line x1="230" y1="240" x2="230" y2="290" stroke="#0b3a4c" stroke-width="2"/><text x="230" y="318" text-anchor="middle" fill="#0b3a4c">Cell body: adds up the inputs</text></g>
+        <g class="step" data-step="3"><line x1="318" y1="150" x2="330" y2="80" stroke="#0b3a4c" stroke-width="2"/><text x="300" y="66" fill="#0b3a4c">Axon hillock: fire or not?</text></g>
+        <g class="step" data-step="4"><line x1="745" y1="150" x2="745" y2="96" stroke="#1f8fc4" stroke-width="2"/><text x="745" y="84" text-anchor="middle" fill="#1f6fa0">Myelin sheath: insulation, faster signal</text><line x1="665" y1="200" x2="665" y2="262" stroke="#1f8fc4" stroke-width="2"/><text x="665" y="290" text-anchor="middle" fill="#1f6fa0">Node of Ranvier: the gaps</text></g>
+        <g class="step" data-step="5"><text x="1310" y="318" text-anchor="end" fill="#92400e">Axon terminals: release transmitter</text></g>
+      </g>
+    </svg>
+    <div class="row step" data-step="6" style="gap:18px;margin-top:10px">
+      <div class="card t-teal" style="flex:1"><h3>Three types of neuron</h3><p><b>Sensory</b> carry signals in; <b>motor</b> carry commands out to muscle; <b>interneurons</b> link neurons inside the CNS.</p></div>
+      <div class="card t-cho" style="flex:1.5"><h3>Neuroglia, the support cells</h3><p><b>Schwann cells</b> make myelin in the PNS and <b>oligodendrocytes</b> in the CNS. <b>Astrocytes</b> support neurons and the blood&ndash;brain barrier, <b>microglia</b> defend against infection, <b>ependymal cells</b> line the fluid spaces and <b>satellite cells</b> support cell bodies in ganglia.</p></div>
+    </div>
+  </div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#4" target="_blank" rel="noopener">Explore it: step 4</a>
+  <aside class="notes"><p>Reveal the parts in the order the signal travels. Students fill a two-column table, structure and function, in their notes.</p><p>Common mistake: &ldquo;nerve&rdquo; and &ldquo;neuron&rdquo; are not the same. A neuron is one cell; a nerve is a bundle of axons from many neurons.</p><p>Neurons are long-lived, generally cannot divide, and have a high demand for oxygen and glucose. Some motor axons run about a metre from the spine to the foot.</p></aside>
+</section>
+
+<!-- 10 -->
+<section class="slide divider" data-title="How a neuron signals" data-time="0.5">
+  <div class="part">Section 2</div>
+  <div class="big">How a neuron<br><span class="q">signals</span></div>
+  <div class="sub">The resting potential, the action potential, conduction speed and the synapse.</div>
+  <aside class="notes"><p>Signpost: this is the section most students find hardest, so go slowly and use the resource afterwards to replay each stage.</p></aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-title="Resting membrane potential" data-time="2">
+  <header class="head"><h2>The resting membrane potential</h2><div class="kicker">At rest the inside of a neuron is about <b>&minus;70 mV</b> compared with the outside.</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:36px">
+    <div class="col" style="flex:1">
+      <svg class="fig" viewBox="0 0 600 420" role="img" aria-label="Ions either side of a neuron membrane at rest">
+        <rect x="0" y="0" width="600" height="180" fill="#eef6fb"/><rect x="0" y="210" width="600" height="210" fill="#eef0fb"/><rect x="0" y="180" width="600" height="30" fill="#fcd34d"/>
+        <text x="16" y="34" font-size="22" font-weight="800" fill="#1e3a8a">Outside</text><text x="16" y="404" font-size="22" font-weight="800" fill="#3730a3">Inside: &minus;70 mV</text>
+        <g font-size="18" font-weight="800" fill="#fff">
+          <g fill="#2563eb"><circle cx="150" cy="70" r="20"/><circle cx="250" cy="120" r="20"/><circle cx="330" cy="60" r="20"/><circle cx="420" cy="130" r="20"/><circle cx="510" cy="70" r="20"/><circle cx="200" cy="150" r="20"/><circle cx="560" cy="140" r="20"/></g>
+          <g fill="#fff" text-anchor="middle"><text x="150" y="76">Na⁺</text><text x="250" y="126">Na⁺</text><text x="330" y="66">Na⁺</text><text x="420" y="136">Na⁺</text><text x="510" y="76">Na⁺</text><text x="200" y="156">Na⁺</text><text x="560" y="146">Na⁺</text></g>
+          <g fill="#0d9488"><circle cx="110" cy="260" r="20"/><circle cx="210" cy="320" r="20"/><circle cx="300" cy="250" r="20"/><circle cx="380" cy="340" r="20"/><circle cx="470" cy="270" r="20"/><circle cx="540" cy="340" r="20"/><circle cx="60" cy="330" r="20"/><circle cx="90" cy="120" r="20"/></g>
+          <g fill="#fff" text-anchor="middle"><text x="110" y="266">K⁺</text><text x="210" y="326">K⁺</text><text x="300" y="256">K⁺</text><text x="380" y="346">K⁺</text><text x="470" y="276">K⁺</text><text x="540" y="346">K⁺</text><text x="60" y="336">K⁺</text><text x="90" y="126">K⁺</text></g>
+        </g>
+        <rect x="270" y="172" width="54" height="46" rx="10" fill="#c4b5fd" stroke="#7c3aed" stroke-width="3"/><text x="297" y="202" text-anchor="middle" font-size="15" font-weight="800" fill="#4c1d95">pump</text>
+        <path d="M120 230 L120 150" stroke="#0d9488" stroke-width="4" marker-end="url(#ka)"/><defs><marker id="ka" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0d9488"/></marker></defs>
+        <text x="132" y="200" font-size="16" font-weight="700" fill="#0f766e">K⁺ leaks out</text>
+      </svg>
+    </div>
+    <div class="col" style="flex:1.05">
+      <ol class="nl">
+        <li class="step"><span class="num">1</span><span><b>Na⁺</b> is concentrated <b>outside</b>; <b>K⁺</b> is concentrated <b>inside</b>.</span></li>
+        <li class="step"><span class="num">2</span><span>At rest the membrane lets <b>K⁺ leak out</b> more easily than Na⁺ leaks in, taking positive charge out, so the inside is left negative.</span></li>
+        <li class="step"><span class="num">3</span><span>The <b>sodium&ndash;potassium pump</b> uses ATP to move <b>3 Na⁺ out and 2 K⁺ in</b>, keeping the gradients in place.</span></li>
+        <li class="step"><span class="num">4</span><span>The neuron is now <b>polarised</b> and ready to fire. Muscle fibres rest lower, at about &minus;90 mV.</span></li>
+      </ol>
+    </div>
+  </div></div>
+  <aside class="notes"><p>Keep the ionic explanation simple: two gradients (Na⁺ out, K⁺ in), a membrane that leaks K⁺, and a pump that maintains the gradients over time.</p><p>Ask: where is most of the sodium? Where is most of the potassium? Students will need this for every stage of the action potential.</p></aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-title="The action potential" data-time="4">
+  <header class="head"><h2>The action potential</h2><div class="kicker">Gates in the membrane open and close in sequence. Each stage is an ion moving.</div></header>
+  <div class="body tall" style="top:140px"><div class="row" style="gap:26px">
+    <div class="col" style="flex:1.25">
+      <svg class="fig" viewBox="0 0 900 470" role="img" aria-label="Graph of an action potential: voltage against time">
+        <g stroke="#e5eef0" stroke-width="2"><line x1="90" y1="61" x2="880" y2="61"/><line x1="90" y1="157" x2="880" y2="157"/><line x1="90" y1="318" x2="880" y2="318"/><line x1="90" y1="362" x2="880" y2="362"/><line x1="90" y1="391" x2="880" y2="391"/></g>
+        <line x1="90" y1="30" x2="90" y2="420" stroke="#4f626b" stroke-width="2"/><line x1="90" y1="420" x2="880" y2="420" stroke="#4f626b" stroke-width="2"/>
+        <g font-size="19" fill="#4f626b" text-anchor="end"><text x="80" y="67">+30</text><text x="80" y="163">0</text><text x="80" y="324">&minus;55</text><text x="80" y="368">&minus;70</text><text x="80" y="397">&minus;80</text></g>
+        <text x="30" y="230" font-size="19" fill="#4f626b" transform="rotate(-90 30 230)" text-anchor="middle">Voltage inside (mV)</text>
+        <text x="485" y="455" font-size="19" fill="#4f626b" text-anchor="middle">Time (about 2 ms in total)</text>
+        <line x1="90" y1="318" x2="880" y2="318" stroke="#f97316" stroke-width="3" stroke-dasharray="10 7"/><text x="875" y="308" font-size="19" font-weight="700" fill="#c2410c" text-anchor="end">Threshold</text>
+        <path d="M90 362 L240 362 C270 362 280 330 300 318 C318 300 330 90 355 62 C380 80 400 330 430 388 C450 400 520 368 620 362 L880 362" fill="none" stroke="#1d4ed8" stroke-width="6" stroke-linejoin="round"/>
+        <g font-size="20" font-weight="800" fill="#fff" text-anchor="middle">
+          <g class="step" data-step="1"><circle cx="160" cy="336" r="19" fill="#0b3a4c"/><text x="160" y="343">1</text></g>
+          <g class="step" data-step="2"><circle cx="268" cy="300" r="19" fill="#0b3a4c"/><text x="268" y="307">2</text></g>
+          <g class="step" data-step="3"><circle cx="300" cy="180" r="19" fill="#2563eb"/><text x="300" y="187">3</text></g>
+          <g class="step" data-step="4"><circle cx="420" cy="200" r="19" fill="#0d9488"/><text x="420" y="207">4</text></g>
+          <g class="step" data-step="5"><circle cx="440" cy="425" r="19" fill="#0b3a4c"/><text x="440" y="432">5</text></g>
+          <g class="step" data-step="6"><circle cx="680" cy="336" r="19" fill="#0b3a4c"/><text x="680" y="343">6</text></g>
+        </g>
+      </svg>
+    </div>
+    <div class="col" style="flex:1">
+      <ol class="nl" style="font-size:20px">
+        <li class="step" data-step="1"><span class="num">1</span><span><b>Rest</b> at &minus;70 mV.</span></li>
+        <li class="step" data-step="2"><span class="num">2</span><span>A <b>stimulus</b> lets a little Na⁺ in. If it reaches <b>threshold (&minus;55 mV)</b>&hellip;</span></li>
+        <li class="step" data-step="3"><span class="num" style="background:#2563eb">3</span><span><b>Depolarisation</b>: voltage-gated <b>Na⁺</b> channels fly open and Na⁺ rushes <b>in</b>, to about +30 mV.</span></li>
+        <li class="step" data-step="4"><span class="num" style="background:#0d9488">4</span><span><b>Repolarisation</b>: Na⁺ gates shut, <b>K⁺</b> gates open and K⁺ flows <b>out</b>.</span></li>
+        <li class="step" data-step="5"><span class="num">5</span><span><b>Hyperpolarisation</b>: K⁺ gates are slow to close, so it dips below rest. The <b>refractory period</b> keeps the signal moving one way.</span></li>
+        <li class="step" data-step="6"><span class="num">6</span><span>Back to <b>rest</b>. The pump keeps the gradients in place.</span></li>
+      </ol>
+    </div>
+  </div></div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#5" target="_blank" rel="noopener">Explore it: step 5, stage by stage</a>
+  <aside class="notes"><p>Go one stage per click and ask &ldquo;which ion, which direction?&rdquo; at each. Sodium in, then potassium out.</p><p>Common mistake: the sodium&ndash;potassium pump does <b>not</b> cause repolarisation. Repolarisation is K⁺ flowing out through gates, and it is fast. The pump works slowly in the background.</p><p>Graded potentials: small local changes at the dendrites and cell body that can be depolarising or hyperpolarising. They add up at the axon hillock; if they reach threshold, an action potential fires.</p><p>Option: open step 5 of the resource on the projector and step through it with the stage buttons.</p></aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="All or nothing" data-time="1.5">
+  <header class="head"><h2>All or nothing</h2><div class="kicker">If threshold is reached the neuron fires fully. If not, nothing happens. So how is a stronger signal sent?</div></header>
+  <div class="body tall" style="top:160px"><div class="row" style="gap:36px">
+    <div class="col" style="flex:1.2">
+      <svg class="fig" viewBox="0 0 700 380" role="img" aria-label="Spike trains for a weak and a strong stimulus">
+        <text x="0" y="40" font-size="22" font-weight="800" fill="#0b3a4c">Weak stimulus</text>
+        <path d="M0 150 L120 150 L126 60 L132 158 L138 150 L258 150 L264 60 L270 158 L276 150 L396 150 L402 60 L408 158 L414 150 L534 150 L540 60 L546 158 L552 150 L672 150 L678 60 L684 158 L690 150 L700 150" fill="none" stroke="#1d4ed8" stroke-width="4"/>
+        <text x="0" y="200" font-size="22" font-weight="800" fill="#0b3a4c">Strong stimulus</text>
+        <path transform="translate(0 30)" d="M0 300 L30 300 L36 210 L42 308 L48 300 L78 300 L84 210 L90 308 L96 300 L126 300 L132 210 L138 308 L144 300 L174 300 L180 210 L186 308 L192 300 L222 300 L228 210 L234 308 L240 300 L270 300 L276 210 L282 308 L288 300 L318 300 L324 210 L330 308 L336 300 L366 300 L372 210 L378 308 L384 300 L414 300 L420 210 L426 308 L432 300 L462 300 L468 210 L474 308 L480 300 L510 300 L516 210 L522 308 L528 300 L558 300 L564 210 L570 308 L576 300 L606 300 L612 210 L618 308 L624 300 L654 300 L660 210 L666 308 L672 300 L700 300" fill="none" stroke="#1d4ed8" stroke-width="4"/>
+        <text x="700" y="374" font-size="18" fill="#7a8a91" text-anchor="end">same height, more often</text>
+      </svg>
+    </div>
+    <div class="col">
+      <div class="card t-teal step"><h3>Frequency</h3><p>A stronger stimulus makes a neuron fire <b>more often</b>, not bigger. In muscle this is called <b>rate coding</b>.</p></div>
+      <div class="card t-amber step" style="margin-top:14px"><h3>Recruitment</h3><p>More neurons (more motor units) are brought in. Both ideas come back in Part 2 and in training adaptations.</p></div>
+    </div>
+  </div></div>
+  <aside class="notes"><p>Ask first: &ldquo;if every spike is the same size, how do you tell a light touch from a hard push?&rdquo; Take guesses, then reveal frequency and recruitment.</p><p>Use the &ldquo;Too small&rdquo; button in step 5 of the resource to show a stimulus that never reaches threshold.</p></aside>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="Faster signals" data-time="3">
+  <header class="head"><h2>Faster signals</h2><div class="kicker">Two things speed up conduction: a <b>wider axon</b> and a coat of <b>myelin</b>.</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:30px">
+    <div class="col">
+      <div class="card t-aer"><h3>Diameter</h3><p>A wider axon has less resistance to the current, so the signal spreads faster.</p></div>
+      <div class="card t-pcr" style="margin-top:14px"><h3>Myelin and saltatory conduction</h3><p>The action potential only fires at the <b>nodes of Ranvier</b>, so it <b>jumps</b> from node to node (Latin <i>saltare</i>, to jump). Myelin changes the speed, not the size.</p></div>
+      <table class="t" style="margin-top:14px"><tr><th>Fibre</th><th>Speed</th><th>1 m takes</th></tr><tr><td>Thick, myelinated (alpha motor neuron)</td><td>about 100 m/s</td><td>0.01 s</td></tr><tr><td>Thin, myelinated (sharp pain)</td><td>about 20 m/s</td><td>0.05 s</td></tr><tr><td>Thin, unmyelinated (dull ache)</td><td>about 1 m/s</td><td>1 s</td></tr></table>
+    </div>
+    <div class="col" style="flex:.85">
+      <div class="formula">time = distance &divide; speed</div>
+      <div class="card t-amber" style="margin-top:18px"><h3>Try it</h3><p style="font-size:23px">A signal travels <b>1.2 m</b> from the brain to the calf at <b>80 m/s</b>. How long does it take?</p></div>
+      <div class="key step" style="margin-top:14px"><div class="lbl">Answer</div>1.2 &divide; 80 = 0.015 s = <b>15 ms</b>. A sprinter&rsquo;s reaction is about 150 ms, so most of the time is spent sensing, deciding and building force, not travelling.</div>
+    </div>
+  </div></div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#6" target="_blank" rel="noopener">Explore it: step 6</a>
+  <aside class="notes"><p>Give 60 seconds for the calculation before revealing.</p><p>Stub your toe: the sharp first pain arrives on thin myelinated fibres, the slow ache later on unmyelinated ones.</p><p>In multiple sclerosis myelin is damaged, so signals slow or fail, affecting balance, coordination and strength.</p></aside>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-title="Crossing the synapse" data-time="3">
+  <header class="head"><h2>Crossing the synapse</h2><div class="kicker">Neurons do not touch. The signal crosses the gap as a chemical: electrical, chemical, electrical.</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:30px">
+    <div class="col" style="flex:1.1">
+      <ol class="nl">
+        <li class="step"><span class="num">1</span><span>The action potential reaches the <b>axon terminal</b>.</span></li>
+        <li class="step"><span class="num">2</span><span><b>Calcium (Ca²⁺)</b> gates open and calcium flows in.</span></li>
+        <li class="step"><span class="num">3</span><span>Calcium makes <b>vesicles</b> fuse and release <b>neurotransmitter</b>.</span></li>
+        <li class="step"><span class="num">4</span><span>It <b>diffuses</b> across the synaptic cleft (about 0.5 ms delay).</span></li>
+        <li class="step"><span class="num">5</span><span>It binds to <b>receptors</b> on the next cell and ion channels open.</span></li>
+      </ol>
+    </div>
+    <div class="col">
+      <div class="card t-cho step"><h3>Excitatory</h3><p>e.g. <b>glutamate</b>: Na⁺ flows in, the next neuron moves <b>towards</b> threshold.</p></div>
+      <div class="card t-red step" data-step="i" style="margin-top:12px"><h3>Inhibitory</h3><p>e.g. <b>GABA</b>: Cl⁻ flows in, the next neuron moves <b>away</b> from threshold.</p></div>
+      <div class="key step" style="margin-top:12px"><div class="lbl">Summation</div>Each neuron adds up all its excitatory and inhibitory inputs. At a muscle (the <b>neuromuscular junction</b>) the transmitter is always <b>acetylcholine</b>.</div>
+    </div>
+  </div></div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#7" target="_blank" rel="noopener">Explore it: step 7</a>
+  <aside class="notes"><p>Ask: caffeine blocks receptors for adenosine, which normally makes neurons less excitable. What might it do, and why do athletes use it? (Removes a brake, so neurons fire more easily: more alert, effort feels easier.)</p><p>Inhibition matters in sport: when the quadriceps contract, inhibitory signals help the hamstrings relax so they do not fight the movement.</p></aside>
+</section>
+
+<!-- 16 -->
+<section class="slide divider" data-title="Sensing, reflexes and control" data-time="0.5">
+  <div class="part">Section 3</div>
+  <div class="big">Sensing, reflexes<br><span class="q">and control</span></div>
+  <div class="sub">Receptors, muscle spindles and Golgi tendon organs, reflex arcs, the autonomic system and training.</div>
+  <aside class="notes"><p>Signpost: we now apply the signalling ideas to movement.</p></aside>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-title="Receptors" data-time="1">
+  <header class="head"><h2>Receptors send the input</h2><div class="kicker">Sensory receptors are in the skin, organs, blood vessels, muscles and tendons.</div></header>
+  <div class="body tall" style="top:150px">
+    <div class="grid3">
+      <div class="card t-aer"><h3>Proprioceptors</h3><p>Muscle length, tension and joint position: muscle spindles, Golgi tendon organs, joint receptors.</p></div>
+      <div class="card t-red"><h3>Nociceptors</h3><p>Tissue damage, sending danger signals.</p></div>
+      <div class="card t-fat"><h3>Thermoreceptors</h3><p>Temperature, important in exercise in the heat.</p></div>
+      <div class="card t-cho"><h3>Chemoreceptors</h3><p>Blood chemistry, such as CO₂ and pH, which drive breathing.</p></div>
+      <div class="card t-pcr"><h3>Baroreceptors</h3><p>Blood pressure in the large arteries.</p></div>
+      <div class="card t-teal"><h3>Special senses</h3><p>Vision, hearing and balance (the inner ear).</p></div>
+    </div>
+    <div class="row step" style="gap:18px;margin-top:18px">
+      <div class="myth" style="flex:1"><b>Myth.</b> Pain is simply an input from the body.</div>
+      <div class="fact" style="flex:1.4"><b>Better.</b> Nociceptors send danger signals, but <b>pain is produced by the brain</b> after weighing them up. That is why pain can occur without damage, and damage without pain.</div>
+    </div>
+  </div>
+  <aside class="notes"><p>Ask the room to name a receptor that is active right now in a seated lecture (proprioceptors in the back and neck, baroreceptors, chemoreceptors).</p><p>The pain point helps later with injury and rehabilitation modules.</p></aside>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-title="Muscle spindles and GTOs" data-time="3">
+  <header class="head"><h2>Muscle spindles and Golgi tendon organs</h2><div class="kicker">Two proprioceptors that protect the muscle and the tendon, using reflexes in the spinal cord.</div></header>
+  <div class="body tall" style="top:140px">
+    <svg class="fig" viewBox="0 0 1320 250" role="img" aria-label="A muscle with a spindle inside the belly and a Golgi tendon organ in the tendon">
+      <rect x="20" y="80" width="56" height="150" rx="14" fill="#e7e5e4" stroke="#a8a29e" stroke-width="3"/><rect x="1244" y="80" width="56" height="150" rx="14" fill="#e7e5e4" stroke="#a8a29e" stroke-width="3"/>
+      <line x1="76" y1="155" x2="190" y2="155" stroke="#d6d3d1" stroke-width="22" stroke-linecap="round"/><line x1="900" y1="155" x2="1244" y2="155" stroke="#d6d3d1" stroke-width="22" stroke-linecap="round"/>
+      <ellipse cx="545" cy="155" rx="370" ry="85" fill="#fecaca" stroke="#b91c1c" stroke-width="3"/>
+      <g stroke="rgba(127,29,29,.25)" stroke-width="3"><line x1="240" y1="110" x2="850" y2="110"/><line x1="200" y1="135" x2="890" y2="135"/><line x1="200" y1="178" x2="890" y2="178"/><line x1="240" y1="203" x2="850" y2="203"/></g>
+      <ellipse cx="545" cy="156" rx="150" ry="17" fill="#dbeafe" stroke="#0284c7" stroke-width="3"/>
+      <g fill="none" stroke="#0284c7" stroke-width="2.5"><ellipse cx="505" cy="156" rx="5" ry="10"/><ellipse cx="520" cy="156" rx="5" ry="10"/><ellipse cx="535" cy="156" rx="5" ry="10"/><ellipse cx="550" cy="156" rx="5" ry="10"/><ellipse cx="565" cy="156" rx="5" ry="10"/><ellipse cx="580" cy="156" rx="5" ry="10"/></g>
+      <g fill="none" stroke="#15803d" stroke-width="3"><ellipse cx="1000" cy="155" rx="6" ry="14"/><ellipse cx="1018" cy="155" rx="6" ry="14"/><ellipse cx="1036" cy="155" rx="6" ry="14"/><ellipse cx="1054" cy="155" rx="6" ry="14"/></g>
+      <line x1="545" y1="139" x2="545" y2="30" stroke="#0284c7" stroke-width="5"/><line x1="1027" y1="140" x2="1027" y2="30" stroke="#15803d" stroke-width="5"/>
+      <text x="560" y="50" font-size="22" font-weight="800" fill="#0369a1">Ia fibre to the spinal cord</text><text x="1040" y="50" font-size="22" font-weight="800" fill="#15803d">Ib fibre to the spinal cord</text>
+      <text x="545" y="200" font-size="20" font-weight="800" fill="#0369a1" text-anchor="middle" dy="0">Spindle (in parallel, inside the muscle)</text>
+      <text x="1027" y="205" font-size="20" font-weight="800" fill="#15803d" text-anchor="middle">GTO (in series, in the tendon)</text>
+    </svg>
+    <div class="row" style="gap:18px;margin-top:10px">
+      <div class="card t-aer step" style="flex:1"><h3>Muscle spindle</h3><ul><li>Senses <b>length</b> and how <b>fast</b> it is stretched.</li><li>Ia fibre synapses <b>directly</b> on the alpha motor neuron, so the stretched muscle <b>contracts</b> (stretch reflex). The opposite muscle relaxes (<b>reciprocal inhibition</b>).</li><li><b>Gamma motor neurons</b> keep it taut and sensitive.</li></ul></div>
+      <div class="card t-cho step" style="flex:1"><h3>Golgi tendon organ</h3><ul><li>Senses <b>tension</b> (force).</li><li>Ib fibre excites an <b>inhibitory interneuron</b>, which inhibits the alpha motor neuron, so the muscle <b>relaxes</b> (<b>autogenic inhibition</b>). The opposite muscle is excited.</li><li>Protects the <b>tendon</b>; used in PNF stretching.</li></ul></div>
+    </div>
+  </div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#8" target="_blank" rel="noopener">Explore it: step 8</a>
+  <aside class="notes"><p>Key contrast: spindle = stretch, contract. GTO = tension, relax.</p><p>Ask: why are slow, held stretches used in a cool-down rather than bouncing ones? (Fast stretch makes spindles fire hard and trigger the stretch reflex, so the muscle contracts against the stretch.)</p><p>In the resource, students sort 15 cards into spindle, GTO or both before watching the animation of a landing, a slow stretch, a heavy lift and a PNF stretch.</p></aside>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-title="Reflex arcs" data-time="3">
+  <header class="head"><h2>The reflex arc</h2><div class="kicker">A fast, automatic response organised in the spinal cord, without waiting for the brain.</div></header>
+  <div class="body tall" style="top:140px"><div class="row" style="gap:26px">
+    <div class="col" style="flex:1.3">
+      <svg class="fig" viewBox="0 0 860 460" role="img" aria-label="Reflex arc: receptor, sensory neuron, spinal cord, motor neuron, muscle">
+        <ellipse cx="200" cy="190" rx="160" ry="135" fill="#f2f7f8" stroke="#7a8a91" stroke-width="3"/>
+        <path d="M185 110 C140 92 112 110 118 152 C124 180 175 176 185 186 C175 196 116 206 112 246 C110 282 148 292 185 270 L215 270 C252 292 290 282 288 246 C284 206 225 196 215 186 C225 176 276 180 282 152 C288 110 260 92 215 110 Z" fill="#cfc8c0"/>
+        <path d="M790 360 C790 250 560 90 420 92 C340 94 300 120 250 140" fill="none" stroke="#1f8fc4" stroke-width="7"/>
+        <ellipse cx="420" cy="92" rx="26" ry="16" fill="#bfe3f5" stroke="#1f8fc4" stroke-width="3"/>
+        <path d="M250 140 L215 185" stroke="#7b55b8" stroke-width="7"/><circle cx="215" cy="190" r="12" fill="#7b55b8"/>
+        <path d="M215 200 L240 240 C330 300 520 320 700 360" fill="none" stroke="#e08a2a" stroke-width="7"/>
+        <ellipse cx="720" cy="385" rx="130" ry="42" fill="#fecaca" stroke="#b91c1c" stroke-width="3"/>
+        <ellipse cx="790" cy="382" rx="34" ry="8" fill="#dbeafe" stroke="#0284c7" stroke-width="2"/>
+        <g font-size="20" font-weight="800" fill="#fff" text-anchor="middle">
+          <g class="step" data-step="1"><circle cx="830" cy="330" r="19" fill="#0b3a4c"/><text x="830" y="337">1</text></g>
+          <g class="step" data-step="2"><circle cx="560" cy="140" r="19" fill="#1f8fc4"/><text x="560" y="147">2</text></g>
+          <g class="step" data-step="3"><circle cx="150" cy="190" r="19" fill="#7b55b8"/><text x="150" y="197">3</text></g>
+          <g class="step" data-step="4"><circle cx="470" cy="290" r="19" fill="#e08a2a"/><text x="470" y="297">4</text></g>
+          <g class="step" data-step="5"><circle cx="660" cy="440" r="19" fill="#b91c1c"/><text x="660" y="447">5</text></g>
+        </g>
+        <text x="200" y="350" text-anchor="middle" font-size="18" fill="#4f626b">spinal cord</text>
+      </svg>
+    </div>
+    <div class="col">
+      <ol class="nl" style="font-size:20px">
+        <li class="step" data-step="1"><span class="num">1</span><span><b>Receptor</b> detects the stimulus (e.g. a muscle spindle).</span></li>
+        <li class="step" data-step="2"><span class="num" style="background:#1f8fc4">2</span><span><b>Sensory neuron</b> carries it in through the dorsal root.</span></li>
+        <li class="step" data-step="3"><span class="num" style="background:#7b55b8">3</span><span><b>Integration centre</b> in the grey matter.</span></li>
+        <li class="step" data-step="4"><span class="num" style="background:#e08a2a">4</span><span><b>Motor neuron</b> carries the response out through the ventral root.</span></li>
+        <li class="step" data-step="5"><span class="num" style="background:#b91c1c">5</span><span><b>Effector</b> (the muscle) responds.</span></li>
+      </ol>
+      <table class="t step" style="font-size:19px;margin-top:6px"><tr><th></th><th>Knee jerk</th><th>Withdrawal</th></tr><tr><td>Synapses</td><td>One (<b>monosynaptic</b>)</td><td>Several (<b>polysynaptic</b>)</td></tr><tr><td>Speed</td><td>Fastest</td><td>A little slower</td></tr><tr><td>Extra</td><td>Reciprocal inhibition of the hamstrings</td><td><b>Crossed extensor</b>: the other leg straightens</td></tr></table>
+    </div>
+  </div></div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#9" target="_blank" rel="noopener">Explore it: step 9</a>
+  <aside class="notes"><p>The diagram shows the withdrawal-style arc with an interneuron (purple). In the knee jerk the sensory neuron synapses directly on the motor neuron.</p><p>Ask: why does the brain not need to be involved in pulling your foot off a stud? (Speed. The spinal cord responds first; the brain is told just after, which is when you feel the pain.)</p><p>Reflexes are still somatic: the target is skeletal muscle.</p></aside>
+</section>
+
+<!-- 20 -->
+<section class="slide" data-title="The autonomic system" data-time="2">
+  <header class="head"><h2>Race day and the autonomic system</h2><div class="kicker">You do not decide to raise your heart rate. Two branches act like an accelerator and a brake.</div></header>
+  <div class="body tall" style="top:150px">
+    <table class="t" style="font-size:22px">
+      <tr><th>Target</th><th>Sympathetic (fight or flight)</th><th>Parasympathetic (rest and digest)</th></tr>
+      <tr class="step" data-step="1"><td>Heart</td><td>Rate and force up</td><td>Rate down (vagus nerve)</td></tr>
+      <tr class="step" data-step="1"><td>Airways</td><td>Widen</td><td>Narrow</td></tr>
+      <tr class="step" data-step="2"><td>Blood flow</td><td>Sent to working muscles</td><td>More to the gut</td></tr>
+      <tr class="step" data-step="2"><td>Digestion</td><td>Slows</td><td>Active</td></tr>
+      <tr class="step" data-step="3"><td>Pupils and sweat</td><td>Pupils widen, sweating rises</td><td>Pupils narrow</td></tr>
+    </table>
+    <div class="key step" style="margin-top:20px"><div class="lbl">Key points</div>Most organs get both (<b>dual innervation</b>), and both are always active: the <b>balance</b> shifts. Heart rate rises on the start line before moving (an <b>anticipatory</b> response), and the parasympathetic system brings it back down afterwards.</div>
+  </div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#10" target="_blank" rel="noopener">Explore it: step 10</a>
+  <aside class="notes"><p>Ask: why might a big meal just before a race cause stomach discomfort? (Blood is sent away from the gut and digestion slows.)</p><p>Heart rate recovery and heart rate variability are used to monitor training because they reflect how quickly the parasympathetic system takes back control.</p></aside>
+</section>
+
+<!-- 21 -->
+<section class="slide" data-title="Training the nervous system" data-time="3">
+  <header class="head"><h2>Training the nervous system</h2><div class="kicker">Strength rises within weeks, before muscles have had time to grow.</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:30px">
+    <div class="col" style="flex:1.15">
+      <svg class="fig" viewBox="0 0 760 420" role="img" aria-label="Stacked graph: neural adaptations dominate early strength gains, hypertrophy later">
+        <path d="M70 340 L70.0 340.0 L76.9 329.9 L83.8 320.7 L90.6 312.4 L97.5 304.8 L104.4 297.9 L111.2 291.7 L118.1 286.0 L125.0 280.9 L131.9 276.2 L138.8 271.9 L145.6 268.1 L152.5 264.5 L159.4 261.4 L166.2 258.5 L173.1 255.8 L180.0 253.4 L186.9 251.3 L193.8 249.3 L200.6 247.5 L207.5 245.9 L214.4 244.4 L221.2 243.1 L228.1 241.9 L235.0 240.7 L241.9 239.7 L248.8 238.8 L255.6 238.0 L262.5 237.2 L269.4 236.6 L276.2 235.9 L283.1 235.4 L290.0 234.9 L296.9 234.4 L303.8 234.0 L310.6 233.6 L317.5 233.2 L324.4 232.9 L331.2 232.6 L338.1 232.4 L345.0 232.1 L351.9 231.9 L358.8 231.7 L365.6 231.5 L372.5 231.4 L379.4 231.2 L386.2 231.1 L393.1 231.0 L400.0 230.9 L406.9 230.8 L413.8 230.7 L420.6 230.6 L427.5 230.5 L434.4 230.5 L441.2 230.4 L448.1 230.3 L455.0 230.3 L461.9 230.2 L468.8 230.2 L475.6 230.2 L482.5 230.1 L489.4 230.1 L496.2 230.1 L503.1 230.0 L510.0 230.0 L516.9 230.0 L523.8 230.0 L530.6 230.0 L537.5 229.9 L544.4 229.9 L551.2 229.9 L558.1 229.9 L565.0 229.9 L571.9 229.9 L578.8 229.9 L585.6 229.9 L592.5 229.9 L599.4 229.8 L606.2 229.8 L613.1 229.8 L620.0 229.8 L626.9 229.8 L633.8 229.8 L640.6 229.8 L647.5 229.8 L654.4 229.8 L661.2 229.8 L668.1 229.8 L675.0 229.8 L681.9 229.8 L688.8 229.8 L695.6 229.8 L702.5 229.8 L709.4 229.8 L716.2 229.8 L723.1 229.8 L730.0 229.8 L730 340 Z" fill="rgba(99,102,241,.6)"/>
+        <path d="M70.0 340.0 L76.9 329.6 L83.8 320.1 L90.6 311.3 L97.5 303.4 L104.4 296.0 L111.2 289.3 L118.1 283.1 L125.0 277.4 L131.9 272.1 L138.8 267.2 L145.6 262.6 L152.5 258.3 L159.4 254.2 L166.2 250.4 L173.1 246.8 L180.0 243.3 L186.9 240.0 L193.8 236.8 L200.6 233.6 L207.5 230.5 L214.4 227.5 L221.2 224.5 L228.1 221.5 L235.0 218.5 L241.9 215.4 L248.8 212.4 L255.6 209.3 L262.5 206.1 L269.4 202.8 L276.2 199.5 L283.1 196.1 L290.0 192.6 L296.9 189.0 L303.8 185.4 L310.6 181.6 L317.5 177.8 L324.4 173.9 L331.2 170.0 L338.1 165.9 L345.0 161.9 L351.9 157.7 L358.8 153.6 L365.6 149.4 L372.5 145.3 L379.4 141.1 L386.2 137.0 L393.1 133.0 L400.0 128.9 L406.9 125.0 L413.8 121.1 L420.6 117.4 L427.5 113.7 L434.4 110.2 L441.2 106.8 L448.1 103.5 L455.0 100.3 L461.9 97.3 L468.8 94.4 L475.6 91.7 L482.5 89.1 L489.4 86.6 L496.2 84.3 L503.1 82.1 L510.0 80.1 L516.9 78.2 L523.8 76.3 L530.6 74.7 L537.5 73.1 L544.4 71.6 L551.2 70.3 L558.1 69.0 L565.0 67.8 L571.9 66.7 L578.8 65.7 L585.6 64.8 L592.5 63.9 L599.4 63.1 L606.2 62.4 L613.1 61.7 L620.0 61.1 L626.9 60.5 L633.8 60.0 L640.6 59.5 L647.5 59.1 L654.4 58.6 L661.2 58.3 L668.1 57.9 L675.0 57.6 L681.9 57.3 L688.8 57.0 L695.6 56.8 L702.5 56.6 L709.4 56.4 L716.2 56.2 L723.1 56.0 L730.0 55.8 L730.0 229.8 L723.1 229.8 L716.2 229.8 L709.4 229.8 L702.5 229.8 L695.6 229.8 L688.8 229.8 L681.9 229.8 L675.0 229.8 L668.1 229.8 L661.2 229.8 L654.4 229.8 L647.5 229.8 L640.6 229.8 L633.8 229.8 L626.9 229.8 L620.0 229.8 L613.1 229.8 L606.2 229.8 L599.4 229.8 L592.5 229.9 L585.6 229.9 L578.8 229.9 L571.9 229.9 L565.0 229.9 L558.1 229.9 L551.2 229.9 L544.4 229.9 L537.5 229.9 L530.6 230.0 L523.8 230.0 L516.9 230.0 L510.0 230.0 L503.1 230.0 L496.2 230.1 L489.4 230.1 L482.5 230.1 L475.6 230.2 L468.8 230.2 L461.9 230.2 L455.0 230.3 L448.1 230.3 L441.2 230.4 L434.4 230.5 L427.5 230.5 L420.6 230.6 L413.8 230.7 L406.9 230.8 L400.0 230.9 L393.1 231.0 L386.2 231.1 L379.4 231.2 L372.5 231.4 L365.6 231.5 L358.8 231.7 L351.9 231.9 L345.0 232.1 L338.1 232.4 L331.2 232.6 L324.4 232.9 L317.5 233.2 L310.6 233.6 L303.8 234.0 L296.9 234.4 L290.0 234.9 L283.1 235.4 L276.2 235.9 L269.4 236.6 L262.5 237.2 L255.6 238.0 L248.8 238.8 L241.9 239.7 L235.0 240.7 L228.1 241.9 L221.2 243.1 L214.4 244.4 L207.5 245.9 L200.6 247.5 L193.8 249.3 L186.9 251.3 L180.0 253.4 L173.1 255.8 L166.2 258.5 L159.4 261.4 L152.5 264.5 L145.6 268.1 L138.8 271.9 L131.9 276.2 L125.0 280.9 L118.1 286.0 L111.2 291.7 L104.4 297.9 L97.5 304.8 L90.6 312.4 L83.8 320.7 L76.9 329.9 L70.0 340.0 Z" fill="rgba(234,88,12,.55)"/>
+        <line x1="70" y1="340" x2="730" y2="340" stroke="#4f626b" stroke-width="2"/><line x1="70" y1="30" x2="70" y2="340" stroke="#4f626b" stroke-width="2"/>
+        <g font-size="17" fill="#4f626b" text-anchor="middle"><text x="70" y="364">0</text><text x="180" y="364">4</text><text x="290" y="364">8</text><text x="400" y="364">12</text><text x="510" y="364">16</text><text x="620" y="364">20</text><text x="730" y="364">24</text></g>
+        <text x="400" y="394" font-size="18" fill="#4f626b" text-anchor="middle">Weeks of strength training</text>
+        <text x="30" y="185" font-size="18" fill="#4f626b" text-anchor="middle" transform="rotate(-90 30 185)">Strength gain</text>
+        <rect x="92" y="40" width="300" height="70" rx="10" fill="#fff" stroke="#d2dfe2"/><rect x="106" y="54" width="18" height="18" fill="rgba(99,102,241,.8)"/><text x="134" y="69" font-size="18" font-weight="700" fill="#1d2b33">Nervous system</text><rect x="106" y="82" width="18" height="18" fill="rgba(234,88,12,.75)"/><text x="134" y="97" font-size="18" font-weight="700" fill="#1d2b33">Bigger muscles</text>
+        <text x="730" y="414" font-size="14" fill="#7a8a91" text-anchor="end">Illustrative, after Moritani and deVries (1979) and Sale (1988)</text>
+      </svg>
+    </div>
+    <div class="col">
+      <ol class="nl" style="font-size:21px">
+        <li class="step"><span class="num">1</span><span><b>Recruit</b> more motor units, including the big high-threshold ones.</span></li>
+        <li class="step"><span class="num">2</span><span><b>Fire them faster</b> (rate coding).</span></li>
+        <li class="step"><span class="num">3</span><span>Fire them <b>more together</b> (synchronisation).</span></li>
+        <li class="step"><span class="num">4</span><span><b>Relax the opposite muscle</b> more (less co-activation) and coordinate the movement better.</span></li>
+      </ol>
+      <div class="key step"><div class="lbl">Motor learning</div>&ldquo;Nerves that fire together wire together.&rdquo; Practice builds <b>motor programs</b>, so skilled movements need less conscious control. More motor units and higher firing rates have been measured after only four weeks (Del Vecchio et al., 2019).</div>
+    </div>
+  </div></div>
+  <a class="go golink" href="../emg-explainer/nervous-system.html#11" target="_blank" rel="noopener">Explore it: step 11</a>
+  <aside class="notes"><p>Ask: a novice&rsquo;s squat goes up 20% in four weeks but their thigh girth has not changed. Explain. (Neural adaptations: recruitment, rate coding, synchronisation, less co-activation, better technique.)</p><p>Neural adaptation does not stop after a few weeks; muscle growth simply contributes more of the later gains. Where in the nervous system these changes happen is still being worked out (&Scaron;karabot et al., 2021).</p><p>Bridge to Parts 2 and 3: we can measure this with EMG.</p></aside>
+</section>
+
+<!-- 22 -->
+<section class="slide" data-title="Check your understanding" data-time="1.5">
+  <header class="head"><h2>Check your understanding</h2><div class="kicker">Answer on your own first, then click.</div></header>
+  <div class="body tall" style="top:140px"><div data-widget="quiz" data-cols="3"><script type="application/json">[{"q": "Which two structures make up the CNS?", "options": ["Brain and spinal cord", "Sciatic and femoral nerves", "Sympathetic and parasympathetic branches"], "answer": 0, "why": "Everything outside the brain and spinal cord is peripheral."}, {"q": "Which ion rushing in causes depolarisation?", "options": ["Na⁺", "K⁺", "Cl⁻"], "answer": 0, "why": "Na⁺ in depolarises; K⁺ out repolarises."}, {"q": "Why is a myelinated axon faster?", "options": ["The signal jumps from node to node", "The action potential is bigger", "It uses more neurotransmitter"], "answer": 0, "why": "Saltatory conduction. Myelin changes speed, not size."}, {"q": "What triggers transmitter release at a synapse?", "options": ["Calcium flowing in", "Potassium flowing out", "The pump"], "answer": 0, "why": "Ca²⁺ entry makes the vesicles fuse."}, {"q": "A very heavy lift makes the muscle relax a little. Which receptor?", "options": ["Golgi tendon organ", "Muscle spindle", "Nociceptor"], "answer": 0, "why": "GTO senses tension and causes autogenic inhibition."}, {"q": "Early strength gains in novices are mainly due to…", "options": ["Neural adaptations", "Bigger muscle fibres", "Stronger bones"], "answer": 0, "why": "Muscle growth takes weeks to show; the nervous system adapts first."}]</script></div></div>
+  <aside class="notes"><p>Show of hands for each question before clicking. Any question with a split room is worth thirty seconds of explanation.</p></aside>
+</section>
+
+<!-- 23 -->
+<section class="slide" data-title="From gun to push" data-time="1.5">
+  <header class="head"><h2>Back to the starting gun</h2><div class="kicker">Put the warm-up answers in order. Which stage is each step?</div></header>
+  <div class="body tall" style="top:150px">
+    <ol class="nl" style="font-size:24px">
+      <li class="step"><span class="num" style="background:#1f8fc4">1</span><span>Receptors in the ear detect the gun <span class="tag">input</span></span></li>
+      <li class="step"><span class="num" style="background:#1f8fc4">2</span><span>A sensory neuron carries the signal to the brain <span class="tag">input</span></span></li>
+      <li class="step"><span class="num" style="background:#7b55b8">3</span><span>The brain recognises the gun and decides to go <span class="tag">integration</span></span></li>
+      <li class="step"><span class="num" style="background:#e08a2a">4</span><span>The motor cortex sends the command down the spinal cord <span class="tag">output</span></span></li>
+      <li class="step"><span class="num" style="background:#e08a2a">5</span><span>An alpha motor neuron fires; the impulse jumps node to node <span class="tag">output</span></span></li>
+      <li class="step"><span class="num" style="background:#e08a2a">6</span><span>Acetylcholine crosses the neuromuscular junction <span class="tag">output</span></span></li>
+      <li class="step"><span class="num" style="background:#e08a2a">7</span><span>The muscle fibres contract and the sprinter drives out <span class="tag">output</span></span></li>
+    </ol>
+  </div>
+  <aside class="notes"><p>Ask the room to call out the next step before each reveal. This is the same chain as step 12 of the resource and the final lock of the escape room, so it is worth getting secure.</p><p>Ask: which of these steps could training make faster? (Integration through practice, and recruiting and firing motor units; conduction speed itself barely changes.)</p></aside>
+</section>
+
+<!-- 24 -->
+<section class="slide task" data-title="Your turn: explore the resource" data-time="0">
+  <div class="badge">YOUR TURN</div><div class="who" style="left:290px">In pairs · 45 minutes</div>
+  <div class="prompt">Work through the interactive resource
+    <table class="t">
+      <tr><th>Steps</th><th>Focus</th><th>Time</th></tr>
+      <tr><td>1 to 3</td><td>Functions, the map, brain and spinal cord</td><td>8 min</td></tr>
+      <tr><td>4 to 6</td><td>Neuron, action potential stage by stage, speed calculation</td><td>12 min</td></tr>
+      <tr><td>7</td><td>The synapse: excitatory and inhibitory</td><td>5 min</td></tr>
+      <tr><td>8 to 9</td><td>Sort spindle and GTO cards, run the scenarios, reflexes</td><td>12 min</td></tr>
+      <tr><td>10 to 12</td><td>Race day, training, put it in order</td><td>8 min</td></tr>
+    </table>
+    <p class="small" style="margin-top:10px;font-weight:600">Answer every quick check, and use &ldquo;Say it in your own words&rdquo; to test each other.</p>
+  </div>
+  <div class="tools"><div data-widget="timer" data-seconds="2700"></div><a class="go" href="../emg-explainer/nervous-system.html#1" target="_blank" rel="noopener">Open the resource</a></div>
+  <aside class="notes"><p>Circulate. The places students most often get stuck are step 5 (which ion moves when) and step 8 (spindle versus GTO). Use the sort task in step 8 as a check-in point at about 30 minutes.</p></aside>
+</section>
+
+<!-- 25 -->
+<section class="slide task" data-title="Escape the Neuro Lab" data-time="0">
+  <div class="badge">ESCAPE</div><div class="who">Teams of 3 or 4 · 30 minutes</div>
+  <div class="prompt">Lockdown at the Neuro Lab
+    <ul>
+      <li>Seven rooms, one for each part of today.</li>
+      <li>Solve the puzzles to find each room&rsquo;s code digits.</li>
+      <li>Wrong answers cost 30 seconds. Three hints per team.</li>
+      <li>Codes change every game: share understanding, not codes.</li>
+    </ul>
+  </div>
+  <div class="tools"><div data-widget="timer" data-seconds="1800"></div><a class="go amber" href="../emg-explainer/escape-room.html" target="_blank" rel="noopener">Open the escape room</a></div>
+  <aside class="notes"><p>Write team names, times, mistakes and hints on the board as teams finish. Finish with the debrief on the end screen, which lists the key points from each room.</p></aside>
+</section>
+
+<!-- 26 -->
+<section class="slide" data-title="References" data-time="0">
+  <header class="head"><h2>References and further reading</h2></header>
+  <div class="body tall" style="top:130px;font-size:19px;line-height:1.45">
+    <p>Betts, J.G. et al. (2013) <i>Anatomy and physiology</i>. Houston, TX: OpenStax. Section 12.1.</p>
+    <p>Del Vecchio, A. et al. (2019) &lsquo;The increase in muscle force after 4 weeks of strength training is mediated by adaptations in motor unit recruitment and rate coding&rsquo;, <i>The Journal of Physiology</i>, 597(7), pp. 1873&ndash;1887.</p>
+    <p>McArdle, W.D., Katch, F.I. and Katch, V.L. (2007) <i>Exercise physiology: energy, nutrition and human performance</i>. 6th edn. Baltimore, MD: Lippincott Williams and Wilkins.</p>
+    <p>Moritani, T. and deVries, H.A. (1979) &lsquo;Neural factors versus hypertrophy in the time course of muscle strength gain&rsquo;, <i>American Journal of Physical Medicine</i>, 58(3), pp. 115&ndash;130.</p>
+    <p>Sale, D.G. (1988) &lsquo;Neural adaptation to resistance training&rsquo;, <i>Medicine and Science in Sports and Exercise</i>, 20(5 Suppl), pp. S135&ndash;S145.</p>
+    <p>&Scaron;karabot, J. et al. (2021) &lsquo;The knowns and unknowns of neural adaptations to resistance training&rsquo;, <i>European Journal of Applied Physiology</i>, 121(3), pp. 675&ndash;685.</p>
+    <p>Wilmore, J.H., Costill, D.L. and Kenney, W.L. (2008) <i>Physiology of sport and exercise</i>. 4th edn. Champaign, IL: Human Kinetics.</p>
+    <p>World Athletics (2024) <i>Competition and technical rules</i>. Monaco: World Athletics.</p>
+    <p class="small" style="margin-top:16px">Interactive resource: <a href="../emg-explainer/nervous-system.html">The Nervous System (Part 1)</a>. Videos: Dr Matt and Dr Mike (2019) <i>Action potential</i> and <i>Synaptic transmission</i>, YouTube.</p>
+  </div>
+  <aside class="notes"><p>Recommended reading for after the session: Wilmore, Costill and Kenney, chapter 3, and OpenStax section 12.1.</p></aside>
+</section>
+
+</main>
+
+<div class="progress" aria-hidden="true"></div>
+<nav class="hud" aria-label="Slide controls">
+  <button type="button" data-act="prev" aria-label="Previous">‹ Prev</button>
+  <span class="count" aria-live="off"></span>
+  <button type="button" data-act="next" aria-label="Next">Next ›</button>
+  <button type="button" data-act="overview">Overview</button>
+  <button type="button" data-act="presenter">Presenter view</button>
+  <button type="button" data-act="full">Full screen</button>
+  <button type="button" data-act="help" aria-label="Help">?</button>
+</nav>
+<div class="blackout" aria-hidden="true"></div>
+
+<div class="overlay" id="overview" role="dialog" aria-label="All slides">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>All slides</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+  <div class="ov-grid"></div>
+</div>
+
+<div class="overlay" id="help" role="dialog" aria-label="Help">
+  <div class="help-box">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Presenting this deck</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next reveal or next slide (clickers work)</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Back</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Presenter view: notes, timer, next slide (opens a second window; drag it to your laptop screen)</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Overview of all slides</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
+      <tr><td><kbd>B</kbd> or <kbd>.</kbd></td><td>Black screen</td></tr>
+      <tr><td>Type a number, then <kbd>Enter</kbd></td><td>Jump to that slide</td></tr>
+    </table>
+    <p><a href="?handout" target="_blank" rel="noopener">Open the handout with speaker notes</a> (print or save it as a PDF).</p>
+  </div>
+</div>
+
+<script>
+  // Marjon band label on every content slide
+  document.querySelectorAll('.slide:not(.divider)').forEach(function (s) {
+    var b = document.createElement('div'); b.className = 'brand'; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = 'Plymouth Marjon University <span>The Nervous System</span>'; s.appendChild(b);
+  });
+</script>
+<script src="assets/viz-core.js?v=1"></script>
+<script src="assets/w-nerv.js?v=1"></script>
+<script src="assets/deck.js?v=1"></script>
+<script>
+(function () {
+  function draw() {
+    var t = document.getElementById('orgTree'); if (!t) return;
+    var box = function (k) { var e = t.querySelector('[data-k="' + k + '"]'); return { l: e.offsetLeft, r: e.offsetLeft + e.offsetWidth, m: e.offsetTop + e.offsetHeight / 2 }; };
+    t.querySelectorAll('svg.links path').forEach(function (p) {
+      var ab = p.getAttribute('data-l').split(' '), a = box(ab[0]), b = box(ab[1]), mx = (a.r + b.l) / 2;
+      p.setAttribute('d', 'M' + a.r + ' ' + a.m + ' H' + mx + ' V' + b.m + ' H' + b.l);
+    });
+  }
+  window.addEventListener('load', draw); window.addEventListener('resize', draw);
+  if (document.fonts) document.fonts.ready.then(draw);
+  draw();
+})();
+</script>
+</body>
+</html>

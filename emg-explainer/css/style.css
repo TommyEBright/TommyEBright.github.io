@@ -141,3 +141,21 @@ body.present .graphwrap { height: min(76vh, 820px); }
 body.present main { max-width: none; }
 body.present header.top p, body.present .foot { display: none; }
 .jbtn[aria-pressed=true] { background: #facc15; color: #0f172a; border-color: #facc15; }
+/* Part 1 step 8: sorting task above the animation */
+.pre { padding: .8rem 1rem .6rem; border-bottom: 2px dashed #cbd5e1; }
+.pre[hidden] { display: none; }
+.prehead { display: flex; align-items: center; gap: .6rem; } .prehead h3 { margin: 0; font-size: 1.05rem; flex: 1; }
+.prehead .tag, .pre .tag { background: #0f172a; color: #fff; border-radius: 999px; padding: .1rem .6rem; font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.spool { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 2.2rem; align-items: center; }
+.schip { font: inherit; font-size: .82rem; line-height: 1.25; text-align: left; background: #fff; border: 2px solid #cbd5e1; border-radius: .5rem; padding: .3rem .55rem; cursor: pointer; }
+.schip:hover { border-color: #0f172a; } .schip.sel { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.3); }
+.schip.ok { display: block; cursor: default; border-color: #bbf7d0; background: #f0fdf4; margin-top: .3rem; font-size: .78rem; }
+.sbins { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: .5rem; margin-top: .6rem; }
+.sbin { font: inherit; text-align: left; vertical-align: top; background: #f8fafc; border: 2px solid; border-radius: .7rem; padding: .5rem .6rem; min-height: 5.5rem; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; }
+.sbin:hover { background: #fff; }
+.snote { margin: .5rem 0 .3rem; font-size: .9rem; min-height: 1.3rem; }
+.srow { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .4rem; } .srow .grow { flex: 1; }
+details.cmpd { margin-top: .4rem; } details.cmpd summary { cursor: pointer; font-weight: 700; font-size: .9rem; }
+table.cmp { font-size: .82rem; } table.cmp td:first-child { font-weight: 700; white-space: nowrap; } table.cmp td:last-child { white-space: normal; }
+body.present .schip { font-size: .95rem; } body.present .sbin { min-height: 7rem; }
+.graphcard.has-pre { position: static; }

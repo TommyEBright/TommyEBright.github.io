@@ -115,7 +115,7 @@ const S1 = (() => {
       + stuck('<p><strong>How fast is fast?</strong> Even the best sprinters take a little over a tenth of a second to react to the gun, because the signal has to travel in, be processed and travel out again. That is why a reaction faster than 0.1 s counts as a false start in elite athletics (World Athletics, 2024): the nervous system cannot really go faster, so the athlete must have guessed.</p><p>The nervous system controls the speed, force and coordination of movement, it is how we learn new skills, and it adapts with training. Much of the strength gained in the first few weeks in the gym comes from the nervous system (step 11).</p>')
       + '<details class="stuck lect"><summary>Lecturer notes: running this as a lecture</summary><div>'
       + '<p><strong>Session learning outcomes.</strong> By the end of the session, students should be able to:</p><ol><li>Describe how the nervous system is organised (CNS, PNS, somatic, autonomic)</li><li>Describe the structure and function of a neuron</li><li>Explain how an action potential is generated and why myelin speeds it up</li><li>Explain how a signal crosses a synapse</li><li>Describe the roles of muscle spindles and Golgi tendon organs in reflexes</li><li>Describe how the autonomic nervous system responds to exercise</li><li>Explain why early strength gains are mainly neural</li></ol>'
-      + '<p><strong>Suggested timings (about 60 minutes).</strong></p><table class="sum"><tr><th>Steps</th><th>Topic</th><th>Minutes</th></tr><tr><td>1 to 3</td><td>Functions, organisation, brain and spinal cord</td><td>12</td></tr><tr><td>4 to 6</td><td>Neuron, action potential, conduction speed</td><td>16</td></tr><tr><td>7</td><td>Synapse</td><td>6</td></tr><tr><td>8 to 9</td><td>Proprioceptors and reflexes</td><td>12</td></tr><tr><td>10</td><td>Autonomic</td><td>5</td></tr><tr><td>11 to 12</td><td>Training and recap game</td><td>9</td></tr></table>'
+      + '<p><strong>Session plan (2 hours).</strong> Teach the <a href="../nervous-system-deck/" target="_blank" rel="noopener">lecture slides</a> first (45 minutes), then students work through this resource (45 minutes), then they play the <a href="escape-room.html">escape room</a> (30 minutes).</p><table class="sum"><tr><th>Resource steps</th><th>Topic</th><th>Minutes</th></tr><tr><td>1 to 3</td><td>Functions, organisation, brain and spinal cord</td><td>8</td></tr><tr><td>4 to 6</td><td>Neuron, action potential, conduction speed</td><td>12</td></tr><tr><td>7</td><td>Synapse</td><td>5</td></tr><tr><td>8 to 9</td><td>Spindle and GTO sort, the scenarios, then reflexes</td><td>12</td></tr><tr><td>10 to 12</td><td>Autonomic, training and recap game</td><td>8</td></tr></table>'
       + '<p><strong>Tips.</strong> Press <kbd>P</kbd> (or the Presenter view button) for a large diagram on the projector, and use the <kbd>&larr;</kbd> <kbd>&rarr;</kbd> keys to change step. Use each quick check as a show-of-hands question. Step 5 has a step-by-step mode so you can talk through each voltage change. The videos are best set for independent study after the session.</p></div></details>'
       + chips(['Sensory input', 'Integration', 'Motor output', 'Stimulus', 'Response'])
       + say('<p>The nervous system detects a change with sensory receptors (input), the brain and spinal cord process it and decide what to do (integration), and motor neurons make muscles or glands respond (output).</p>'),
@@ -544,18 +544,69 @@ const S8 = (() => {
   // each scenario gives stretch (0..1) and voluntary force (0..1) over time, plus what to say at each moment
   const SCN = {
     quick: { n: 'Quick stretch (landing)', cyc: 10, st: (t) => 0.05 + 0.5 * ease(seg(t, 1.2, 1.5)) * (1 - ease(seg(t, 6.5, 8))), f: () => 0.08,
-      say: (t) => (t < 1.2 ? ['Ready', 'The muscle is relaxed. The spindle still fires a little all the time, keeping the brain informed.'] : t < 1.9 ? ['Fast stretch!', 'Landing suddenly stretches the muscle. The spindle senses the <strong>speed</strong> of stretch and fires a big burst.'] : t < 3.6 ? ['Stretch reflex', 'The burst reaches the spinal cord and excites the motor neuron directly. The <strong>same muscle contracts</strong> to resist the stretch and protect it.'] : t < 6.5 ? ['Holding the stretch', 'Once the stretch stops changing, spindle firing settles to a steady level that reports the new <strong>length</strong>.'] : ['Released', 'The muscle shortens again and the spindle quietens down.']) },
+      say: (t) => (t < 1.2 ? ['Ready', 'The muscle is relaxed. The spindle still fires a little all the time, keeping the CNS informed. Its own <strong>gamma motor neurons</strong> keep it taut so it stays sensitive.'] : t < 1.9 ? ['Fast stretch!', 'Landing suddenly stretches the muscle. The spindle senses the <strong>speed</strong> of stretch and fires a big burst along its fast <strong>type Ia</strong> sensory fibre (blue).'] : t < 3.6 ? ['Stretch reflex', 'In the spinal cord the Ia fibre synapses <strong>directly</strong> on the <strong>alpha motor neuron</strong> (one synapse, so monosynaptic). The <strong>same muscle contracts</strong> to resist the stretch. At the same time the opposite muscle is told to relax: <strong>reciprocal inhibition</strong>.'] : t < 6.5 ? ['Holding the stretch', 'Once the stretch stops changing, spindle firing settles to a steady level that reports the new <strong>length</strong>.'] : ['Released', 'The muscle shortens again and the spindle quietens down.']) },
     slow: { n: 'Slow stretch (cool-down)', cyc: 13, st: (t) => 0.05 + 0.65 * seg(t, 1, 6) * (1 - ease(seg(t, 9.5, 11))), f: () => 0.05,
-      say: (t) => (t < 1 ? ['Ready', 'Relaxed muscle, spindle ticking over.'] : t < 6 ? ['Slow stretch', 'The muscle lengthens slowly. Spindle firing rises gently with <strong>length</strong>, but there is no big burst because the stretch is slow.'] : t < 9.5 ? ['Holding it', 'Firing stays steady. It never crosses the level that triggers a strong reflex, so the muscle stays relaxed and can be stretched.'] : ['Released', 'Back to resting length.']) },
+      say: (t) => (t < 1 ? ['Ready', 'Relaxed muscle, spindle ticking over.'] : t < 6 ? ['Slow stretch', 'The muscle lengthens slowly. Spindle firing rises gently with <strong>length</strong>, but there is no big burst because the stretch is slow. Compare the spindle firing lines with the quick stretch.'] : t < 9.5 ? ['Holding it', 'Firing stays steady. It never crosses the level that triggers a strong reflex, so the muscle stays relaxed and can be stretched.'] : ['Released', 'Back to resting length.']) },
     heavy: { n: 'Heavy lift (tension)', cyc: 12, st: () => 0.15, f: (t) => 0.1 + 0.9 * ease(seg(t, 1, 4.5)) * (1 - ease(seg(t, 8, 9.5))),
-      say: (t) => (t < 1 ? ['Ready', 'Light contraction, little tension in the tendon. The GTO is quiet.'] : t < 4.5 ? ['Pulling harder', 'As force rises, the tendon is pulled tight and the <strong>GTO</strong> fires faster. It senses <strong>tension</strong>, not length.'] : t < 8 ? ['GTO says ease off', 'At very high tension the GTO, through an inhibitory interneuron, <strong>inhibits the motor neuron</strong>. The muscle is told to relax a little, protecting the tendon.'] : ['Lowering the load', 'Tension drops and the GTO goes quiet.']) },
+      say: (t) => (t < 1 ? ['Ready', 'Light contraction, little tension in the tendon. The GTO is quiet.'] : t < 4.5 ? ['Pulling harder', 'As force rises, the tendon is pulled tight and the <strong>GTO</strong> fires faster along its <strong>type Ib</strong> sensory fibre (green). It senses <strong>tension</strong>, not length: notice the stretch gauge barely moves.'] : t < 8 ? ['GTO says ease off', 'In the spinal cord the Ib fibre excites an <strong>inhibitory interneuron</strong> (purple), which <strong>inhibits the alpha motor neuron</strong> of the same muscle. This is <strong>autogenic inhibition</strong>: the muscle relaxes a little, protecting the tendon. The opposite muscle is excited.'] : ['Lowering the load', 'Tension drops and the GTO goes quiet.']) },
     pnf: { n: 'PNF stretch', cyc: 15, st: (t) => 0.05 + 0.5 * ease(seg(t, 0.8, 3)) + 0.3 * ease(seg(t, 8, 10.2)) - 0.8 * ease(seg(t, 13, 14.2)), f: (t) => 0.05 + 0.75 * ease(seg(t, 3.8, 5)) * (1 - ease(seg(t, 7, 7.6))),
-      say: (t) => (t < 3 ? ['1. Stretch', 'A partner takes the hamstring into a stretch. The spindle reports the length.'] : t < 3.8 ? ['Hold', 'Hold at the point of mild tension.'] : t < 7.6 ? ['2. Push (isometric)', 'The athlete pushes against the partner without moving. Tension rises, so the <strong>GTO fires</strong> and sends an inhibitory message to the muscle.'] : t < 10.2 ? ['3. Relax and stretch further', 'The athlete relaxes and the partner takes the limb further. Helped by that inhibition (and getting used to the stretch), the range is now bigger.'] : t < 13 ? ['Hold', 'Hold the new range.'] : ['Release', 'Back to resting length.']) },
+      say: (t) => (t < 3 ? ['1. Stretch', 'A partner takes the hamstring into a stretch. The spindle reports the length.'] : t < 3.8 ? ['Hold', 'Hold at the point of mild tension.'] : t < 7.6 ? ['2. Push (isometric)', 'The athlete pushes against the partner without moving. Tension rises, so the <strong>GTO fires</strong> (Ib) and, through the interneuron, inhibits the muscle (autogenic inhibition).'] : t < 10.2 ? ['3. Relax and stretch further', 'The athlete relaxes and the partner takes the limb further. Helped by that inhibition (and getting used to the stretch), the range is now bigger.'] : t < 13 ? ['Hold', 'Hold the new range.'] : ['Release', 'Back to resting length.']) },
     free: { n: 'Try it yourself', cyc: 1e9, st: () => fs, f: () => ff, say: () => ['Your turn', 'Drag the sliders. Try a quick stretch, then a slow one, then a hard contraction.'] }
   };
   let sc = 'quick', fs = 0.2, ff = 0.1, tt = 0, now = 0, lastS = null, vel = 0, reflex = 0, inhib = 0, acc = [0, 0, 0];
   const spikes = [[], [], []], trav = []; const lastTrav = [0, 0, 0];
   const CX = 110, CY = 92, cyM = 262;
+
+  // Part A: sorting task shown above the animation (taught first)
+  const CARDS = [
+    ['Lies in parallel with the muscle fibres, inside the muscle belly', 0, 'Spindles sit alongside the ordinary muscle fibres, so they are stretched whenever the muscle is stretched.'],
+    ['Lies in series with the muscle fibres, where the muscle joins the tendon', 1, 'The GTO sits at the muscle&ndash;tendon junction, so it feels every pull the muscle puts on the tendon.'],
+    ['Detects a change in muscle length', 0, 'Length is the spindle&rsquo;s job.'],
+    ['Detects how fast the muscle is being stretched', 0, 'Spindles respond most to fast stretch, which is why bouncing stretches trigger a reflex.'],
+    ['Detects tension (force) in the tendon', 1, 'The GTO senses tension, not length.'],
+    ['Sends signals on fast type Ia sensory fibres', 0, 'Ia fibres are among the fastest sensory fibres in the body.'],
+    ['Sends signals on type Ib sensory fibres', 1, 'The GTO uses Ib fibres.'],
+    ['Makes the stretched muscle contract (stretch reflex)', 0, 'The Ia fibre synapses directly on the alpha motor neuron: one synapse.'],
+    ['Makes the contracting muscle relax (autogenic inhibition)', 1, 'The Ib fibre excites an inhibitory interneuron, which inhibits the alpha motor neuron.'],
+    ['Has its own gamma motor neurons to keep it taut and sensitive', 0, 'Gamma motor neurons tighten the spindle as the muscle shortens, so it never goes slack.'],
+    ['Protects the muscle from being over-stretched', 0, 'Contracting against a sudden stretch protects the muscle.'],
+    ['Protects the tendon from too much tension', 1, 'Relaxing the muscle under very high tension protects the tendon.'],
+    ['A proprioceptor that sends information in to the CNS', 2, 'Both are proprioceptors carried on afferent (sensory) fibres.'],
+    ['Can produce a reflex in the spinal cord without waiting for the brain', 2, 'Both reflexes are organised in the spinal cord, and the brain is told afterwards.'],
+    ['Also changes the opposite (antagonist) muscle', 2, 'Spindle: the antagonist relaxes (reciprocal inhibition). GTO: the antagonist is excited.']
+  ];
+  const BINS = [['Muscle spindle', '#0284c7'], ['Golgi tendon organ', '#15803d'], ['Both', '#7c3aed']];
+  const SUMTAB = '<table class="sum cmp"><tr><th></th><th>Muscle spindle</th><th>Golgi tendon organ (GTO)</th></tr>'
+    + '<tr><td>Where</td><td>Inside the muscle belly, <strong>in parallel</strong> with the fibres</td><td>At the muscle&ndash;tendon junction, <strong>in series</strong> with the fibres</td></tr>'
+    + '<tr><td>Senses</td><td><strong>Length</strong>, and how <strong>fast</strong> it is stretched</td><td><strong>Tension</strong> (force)</td></tr>'
+    + '<tr><td>Sensory fibre</td><td>Type Ia (very fast)</td><td>Type Ib</td></tr>'
+    + '<tr><td>Pathway</td><td>Ia synapses directly on the alpha motor neuron (monosynaptic)</td><td>Ib excites an inhibitory interneuron, which inhibits the alpha motor neuron</td></tr>'
+    + '<tr><td>Response</td><td>The stretched muscle <strong>contracts</strong> (stretch reflex)</td><td>The muscle <strong>relaxes</strong> (autogenic inhibition)</td></tr>'
+    + '<tr><td>Opposite muscle</td><td>Relaxes (reciprocal inhibition)</td><td>Is excited</td></tr>'
+    + '<tr><td>Protects</td><td>The muscle from over-stretching</td><td>The tendon from too much tension</td></tr>'
+    + '<tr><td>In sport</td><td>Landing, ankle roll, ballistic stretching</td><td>Maximal lifts, PNF stretching</td></tr></table>';
+  let placed = {}, pick = null;
+  const ORDER = [3, 12, 1, 8, 5, 10, 14, 0, 6, 11, 2, 9, 13, 4, 7];
+  function pre(el) {
+    const left = ORDER.filter((i) => placed[i] === undefined), done = !left.length;
+    el.innerHTML = '<div class="prehead"><span class="tag">Part A</span><h3>Sort it first: spindle, GTO or both?</h3><span class="muted small">' + (CARDS.length - left.length) + ' of ' + CARDS.length + '</span></div>'
+      + '<p class="small muted" style="margin:.1rem 0 .5rem">Click a card, then click the box it belongs in. Do it in pairs before you watch the animation.</p>'
+      + '<div class="spool">' + left.map((i) => '<button type="button" class="schip' + (pick === i ? ' sel' : '') + '" data-k="' + i + '">' + CARDS[i][0] + '</button>').join('') + (done ? '<span class="small" style="color:#15803d;font-weight:700">All sorted. Now compare with the table below.</span>' : '') + '</div>'
+      + '<div class="sbins">' + BINS.map(([n, col], b) => '<button type="button" class="sbin" data-b="' + b + '" style="border-color:' + col + '"><strong style="color:' + col + '">' + n + '</strong>' + CARDS.map((c, i) => (placed[i] === b ? '<span class="schip ok">' + c[0] + '</span>' : '')).join('') + '</button>').join('') + '</div>'
+      + '<p class="snote" id="snote">' + (el.dataset.msg || '&nbsp;') + '</p>'
+      + (done ? '<details class="cmpd" open><summary>The answer table</summary>' + SUMTAB + '</details>' : '<details class="cmpd"><summary>Lecturer: show the answer table</summary>' + SUMTAB + '</details>')
+      + '<div class="srow"><button type="button" class="btn ghost" id="sreset">Reset the cards</button>' + (done ? '' : '<button type="button" class="btn ghost" id="sall">Place all the cards</button>') + '<span class="grow"></span><span class="small muted"><strong>Part B</strong>: then watch it happen in the animation below &darr;</span></div>';
+    el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { pick = +b.dataset.k; el.dataset.msg = 'Where does <strong>' + CARDS[pick][0].toLowerCase() + '</strong> go?'; pre(el); }));
+    el.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => {
+      if (pick === null) { el.dataset.msg = 'Click a card first.'; return pre(el); }
+      const bin = +b.dataset.b;
+      if (CARDS[pick][1] === bin) { placed[pick] = bin; el.dataset.msg = '<strong>Yes.</strong> ' + CARDS[pick][2]; pick = null; }
+      else el.dataset.msg = '<strong>Not there.</strong> Think again: ' + (CARDS[pick][1] === 2 ? 'could it be true of both?' : 'is it about length or tension?');
+      pre(el);
+    }));
+    el.querySelector('#sreset').onclick = () => { placed = {}; pick = null; el.dataset.msg = ''; pre(el); };
+    const all = el.querySelector('#sall'); if (all) all.onclick = () => { CARDS.forEach((c, i) => (placed[i] = c[1])); pick = null; el.dataset.msg = 'All cards placed.'; pre(el); };
+  }
   const rates = (st, f) => [6 + 55 * st + Math.min(170, 240 * Math.max(0, vel)), 2 + 120 * Math.max(0, f - 0.1)];
   const geo = (st) => { const L = 360 + 130 * st, M0 = 170, M1 = M0 + L; return { L, M0, M1, sx: (M0 + M1) / 2, gx: M1 + 42 }; };
   const paths = (g) => ({
@@ -565,6 +616,7 @@ const S8 = (() => {
   });
   return {
     title: 'Sensing your body',
+    pre,
     reset() { tt = 0; reflex = 0; inhib = 0; lastS = null; },
     controls: () => '<span class="lbl">Scenario:</span>' + pickBtns('sc', Object.entries(SCN).map(([k, v]) => [k, v.n]), sc)
       + (sc === 'free' ? '<label class="lbl" for="sl1">Stretch</label><input type="range" id="sl1" min="0" max="100" value="' + Math.round(fs * 100) + '"><label class="lbl" for="sl2">Contract</label><input type="range" id="sl2" min="0" max="100" value="' + Math.round(ff * 100) + '">' : ''),
@@ -593,7 +645,7 @@ const S8 = (() => {
       x.beginPath(); x.ellipse(CX, CY, 30, 34, 0, 0, 7); x.fillStyle = '#e7e5e4'; x.fill();
       txt(x, 'Spinal cord', CX, 26, { size: 13, w: 700, align: 'center', col: C.muted });
       // inhibitory interneuron
-      dot(x, CX + 20, CY + 4, 7, C.inter); if (inhib > 0.05) { txt(x, '−', CX + 34, CY + 10, { size: 22, w: 800, col: '#dc2626' }); }
+      if (inhib > 0.05) dot(x, CX + 20, CY + 4, 7 + 6 * inhib, hexA(C.inter, 0.25 * inhib)); dot(x, CX + 20, CY + 4, 7, C.inter); if (inhib > 0.05) { txt(x, '−', CX + 34, CY + 10, { size: 22, w: 800, col: '#dc2626' }); }
       dot(x, CX + 10, CY + 24, 8, C.mot);
       // bones, tendons, muscle
       rr(x, 30, cyM - 70, 40, 140, 10, '#e7e5e4', '#a8a29e'); rr(x, g.M1 + 84, cyM - 70, 40, 140, 10, '#e7e5e4', '#a8a29e');
@@ -612,13 +664,14 @@ const S8 = (() => {
       tag(x, 'GTO (in the tendon)', g.gx, cyM + 96, '#15803d', 'center');
       // nerve paths with travelling signals
       line(x, P.sp, C.sens, 2.5); line(x, P.gt, '#15803d', 2.5); line(x, P.mo, inhib > 0.3 ? '#fcd34d' : C.mot, 2.5);
-      txt(x, 'from the spindle', 270, 140, { size: 11, w: 700, col: C.sens }); txt(x, 'from the GTO', 330, 104, { size: 11, w: 700, col: '#15803d' }); txt(x, 'motor neuron', 186, 222, { size: 11, w: 700, col: C.mot, align: 'right' });
+      txt(x, 'Ia fibre from the spindle', 262, 142, { size: 11, w: 700, col: C.sens }); txt(x, 'Ib fibre from the GTO', 178, 68, { size: 11, w: 700, col: '#15803d' }); txt(x, 'alpha motor neuron', 226, 200, { size: 11, w: 700, col: C.mot });
+      dot(x, 10, 160, 4, C.inter); txt(x, 'inhibitory interneuron', 17, 164, { size: 10, w: 700, col: C.inter });
       const cols = [C.sens, '#15803d', C.mot];
       trav.forEach((v) => { const u = (now - v.t0) / 0.7; if (u <= 1) dot(x, ...along(PL[v.i], u), 4.5, cols[v.i]); });
       // gauges
       [['Stretch', st, C.sens], ['Tension', tens, '#15803d']].forEach(([l, v, col], i) => { const X = 470 + i * 160; txt(x, l, X, 30, { size: 12, w: 700, col }); rr(x, X, 38, 130, 14, 7, '#f1f5f9', '#cbd5e1', 1); rr(x, X, 38, Math.max(8, 130 * clamp(v)), 14, 7, col); });
       // response
-      const resp = inhib > 0.3 ? ['Relax this muscle', 'GTO inhibits the motor neuron (protects the tendon)', '#be123c'] : reflex > 0.3 ? ['Contract this muscle', 'Stretch reflex from the spindle (protects the muscle)', '#b45309'] : ['No reflex', 'Just keeping the brain informed', C.muted];
+      const resp = inhib > 0.3 ? ['Relax this muscle', 'Autogenic inhibition (GTO, Ib, via interneuron)', '#be123c'] : reflex > 0.3 ? ['Contract this muscle', 'Stretch reflex (spindle, Ia, one synapse)', '#b45309'] : ['No reflex', 'Just keeping the CNS informed', C.muted];
       rr(x, 456, 64, 330, 58, 10, '#fff', resp[2], 2); txt(x, 'Spinal cord says: ' + resp[0], 468, 88, { size: 14, w: 800, col: resp[2] }); txt(x, resp[1], 468, 110, { size: 12, col: C.muted });
       // spike trains
       [['Spindle', C.sens, 392, 0], ['GTO', '#15803d', 428, 1]].forEach(([l, col, y, i]) => {
@@ -629,16 +682,15 @@ const S8 = (() => {
       txt(x, 'Each line = one action potential sent to the spinal cord', 410, 456, { size: 11, col: C.muted, align: 'center' });
       const [h] = S.say(t); caption(x, S.n + ': ' + h);
     },
-    body: learn(['Describe where muscle spindles and Golgi tendon organs are, and what each detects', 'Explain the reflex each one triggers', 'Apply this to landing, stretching and lifting'])
+    body: learn(['Describe where muscle spindles and Golgi tendon organs are, and what each detects', 'Explain the reflex pathway each one uses, including the fibres and neurons involved', 'Apply this to landing, stretching and lifting'])
       + '<p class="big">To control movement, the CNS needs to know what each muscle is doing. <strong>Proprioceptors</strong> are sensors in muscles, tendons and joints. The two that matter most here are the <strong>muscle spindle</strong> (stretch sensor) and the <strong>Golgi tendon organ</strong> (tension sensor).</p>'
-      + box('look', 'Teach it with the scenarios', '<p>Work through the scenarios in order: <strong>Quick stretch</strong>, <strong>Slow stretch</strong>, <strong>Heavy lift</strong>, then <strong>PNF</strong>. Watch three things: the gauges (stretch and tension), the firing lines at the bottom, and the &ldquo;Spinal cord says&rdquo; box. The box below explains each moment.</p>')
+      + box('look', 'Teach it in two parts', '<ol class="steps"><li><strong>Part A, sort it (about 5 minutes).</strong> In pairs, students sort the cards above the animation into spindle, GTO or both. Then open the answer table and go through it.</li><li><strong>Part B, watch it (about 8 minutes).</strong> Run the scenarios in order: <strong>Quick stretch</strong>, <strong>Slow stretch</strong>, <strong>Heavy lift</strong>, then <strong>PNF</strong>. Pause on each message below and point to the gauges, the coloured pathways and the &ldquo;Spinal cord says&rdquo; box.</li></ol>')
       + NOW
-      + '<table class="sum"><tr><th></th><th>Muscle spindle</th><th>Golgi tendon organ (GTO)</th></tr><tr><td>Where</td><td>Inside the muscle belly, alongside the fibres</td><td>In the tendon, where it joins the muscle</td></tr><tr><td>Senses</td><td>Length, and <strong>how fast</strong> it is being stretched</td><td>Tension (force)</td></tr><tr><td>Reflex</td><td>Contract the stretched muscle (stretch reflex), relax the opposite one</td><td>Relax the muscle (autogenic inhibition), activate the opposite one</td></tr><tr><td>Protects</td><td>The muscle from over-stretching</td><td>The tendon from too much tension</td></tr><tr><td>In sport</td><td>Landing, quick changes of direction, ankle roll</td><td>Very heavy lifts, PNF stretching</td></tr></table>'
-      + keypts(['Spindle = <strong>stretch</strong> sensor &rarr; <strong>contract</strong>. GTO = <strong>tension</strong> sensor &rarr; <strong>relax</strong>.', 'Spindles respond most to <strong>fast</strong> stretches. A slow stretch gives a gentle, steady signal and little reflex.', 'Both send signals in along sensory (afferent) neurons and the spinal cord responds without waiting for the brain.', '<strong>PNF stretching</strong> uses the GTO: stretch, push isometrically, relax, stretch further.'])
+      + keypts(['<strong>Where</strong>: the spindle lies <strong>in parallel</strong> with the fibres inside the muscle; the GTO lies <strong>in series</strong> at the muscle&ndash;tendon junction.', '<strong>Stretch reflex</strong>: a fast stretch makes the spindle fire on its <strong>Ia</strong> fibre, which synapses <strong>directly</strong> on the <strong>alpha motor neuron</strong> (monosynaptic), so the same muscle contracts.', '<strong>Reciprocal inhibition</strong>: at the same time the opposite muscle is inhibited, so it does not fight the movement.', '<strong>Speed matters</strong>: spindles respond most to <em>fast</em> stretch. A slow stretch gives a gentle, steady signal and little reflex.', '<strong>Gamma motor neurons</strong> keep the spindle taut as the muscle shortens, so it stays sensitive.', '<strong>Autogenic inhibition</strong>: high tension makes the GTO fire on its <strong>Ib</strong> fibre, which excites an <strong>inhibitory interneuron</strong>; this inhibits the alpha motor neuron, so the muscle relaxes and the tendon is protected.', 'Both reflexes run through the <strong>spinal cord</strong>; the brain is informed and can override them.'])
       + askRoom('Why are slow, held stretches used in a cool-down rather than fast, bouncing (ballistic) stretches?', 'Fast stretches make the spindles fire hard and trigger the stretch reflex, so the muscle contracts against the stretch. Slow stretches keep spindle firing low, so the muscle stays relaxed and can lengthen.')
       + oops('Putting the GTO in the muscle belly, or saying it senses length. It sits at the muscle&ndash;tendon junction and senses <strong>tension</strong>. The spindle, inside the muscle, senses length.')
-      + stuck('<p><strong>The names of the fibres.</strong> Spindles send signals on fast <strong>type Ia</strong> sensory fibres, GTOs on <strong>type Ib</strong> fibres. Spindles also have their own small motor supply (<strong>gamma motor neurons</strong>) that keeps them sensitive as the muscle shortens.</p><p>Other receptors matter too: joint receptors sense joint angle, free nerve endings sense touch, pain and temperature, and baroreceptors and chemoreceptors in blood vessels sense blood pressure and blood chemistry.</p>')
-      + chips(['Proprioceptor', 'Muscle spindle', 'Golgi tendon organ', 'Stretch reflex', 'Autogenic inhibition', 'PNF'])
+      + stuck('<p><strong>Inside the spindle.</strong> A spindle is a capsule of small <strong>intrafusal</strong> fibres. Their middle cannot contract but can stretch, and that is where the Ia sensory ending wraps around. The ordinary working fibres are called <strong>extrafusal</strong>. When the alpha motor neuron fires, the gamma motor neurons fire too (<strong>alpha&ndash;gamma co-activation</strong>), so the spindle shortens with the muscle.</p><p><strong>PNF.</strong> Much of the extra range after PNF stretching is now thought to come from a greater tolerance of the stretch, not only from autogenic inhibition.</p><p>Other receptors matter too: joint receptors sense joint angle, free nerve endings sense touch, pain and temperature, and baroreceptors and chemoreceptors in blood vessels sense blood pressure and blood chemistry.</p>')
+      + chips(['Proprioceptor', 'Muscle spindle', 'Golgi tendon organ', 'Ia and Ib fibres', 'Alpha motor neuron', 'Gamma motor neuron', 'Stretch reflex', 'Reciprocal inhibition', 'Autogenic inhibition', 'PNF'])
       + say('<p>Muscle spindles sit inside the muscle and sense its length and how fast it is being stretched. A fast stretch triggers the stretch reflex, making the muscle contract. Golgi tendon organs sit in the tendon and sense tension. High tension makes the muscle relax, protecting the tendon.</p>'),
     q: { q: 'During a very heavy lift the tension in a tendon gets extremely high. Which sensor responds, and what does it do?', o: ['GTO: relaxes the muscle', 'Spindle: contracts the muscle', 'GTO: contracts the muscle'], a: 0, why: 'The Golgi tendon organ senses tension and, through an inhibitory interneuron, tells the muscle to relax, which helps protect the tendon.' }
   };
@@ -858,6 +910,8 @@ function render() {
     b.classList.add(k === q.a ? 'right' : 'wrong'); fb.hidden = false; fb.innerHTML = (k === q.a ? '<strong>Yes.</strong> ' : '<strong>Not quite.</strong> ') + q.why;
   }));
   bindVideos($('stepBody')); lastNote = '';
+  $('pre').hidden = !st.pre; if (st.pre) st.pre($('pre'));
+  $('wrap').closest('.graphcard').classList.toggle('has-pre', !!st.pre);
   $('wrap').hidden = !!st.board; $('ctrls').hidden = !!st.board; $('board').hidden = !st.board;
   $('cv').style.cursor = st.click ? 'pointer' : 'default';
   if (st.board) st.paint($('board')); else refreshCtrls();
