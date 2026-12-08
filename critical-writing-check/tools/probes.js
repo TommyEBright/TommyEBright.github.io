@@ -91,8 +91,23 @@ expect("Rehab: \"below the recommended 90%\" about the patient still needs a sou
 var asks = r => r.items.map(i => i.why + " " + i.ask).join(" ");
 var ap = (field) => api.analyse("Strength training improves tendon stiffness (Kubo et al., 2001). Eccentric loading reduces tendon pain (Alfredson et al., 1998).", 5, { mode: "part", field: field });
 expect("Rehab wording uses patient or client, not athlete", /patient or client/.test(asks(rh(5, "rehab")) + asks(ap("rehab"))) && !/\bathlete/.test(asks(ap("rehab"))));
-expect("Sport wording still says athlete", /athlete/.test(asks(ap("sport"))));
+expect("Sport wording still says athlete", /athlete/.test(asks(ap("physiology"))));
 expect("\"return to sport\" is never rewritten", api.personalise("before return to sport", "rehab") === "before return to sport");
 expect("MCID counts as a magnitude", !api.analyse("The LEFS score improved by 12 points, above the MCID (Binkley et al., 1999).", 6, { mode: "part", field: "rehab" }).items.some(i => i.ruleId === "binary"));
 expect("Rehab route prompts use patient or client", api.claimRoute("Eccentric loading reduces tendon pain.", 6, "rehab").steps.some(s => /patient or client/.test(s.prompt)));
+// ---------- the seven disciplines ----------
+expect("Seven disciplines across three programmes", ["physiology", "biomechanics", "psychology", "nutrition", "sandc", "therapy", "rehab"].every(k => api.CONFIG.fields[k]) && new Set(Object.values(api.CONFIG.fields).map(f => f.programme)).size >= 3);
+var meth = (t) => api.analyse(t, 4, { mode: "part", section: "methods" }).items.filter(i => i.ruleId === "methodsCite").length;
+expect("Biomechanics: uncited filter and cut-off are flagged", meth("Marker trajectories were filtered with a fourth-order low-pass Butterworth filter at 6 Hz.") === 1);
+expect("Psychology: uncited inventory and thematic analysis are flagged", meth("Participants completed the Competitive State Anxiety Inventory-2.") === 1 && meth("Interviews were analysed using reflexive thematic analysis.") === 1);
+expect("Psychology: cited thematic analysis is not flagged", meth("Interviews were analysed using reflexive thematic analysis (Braun and Clarke, 2019).") === 0);
+expect("Nutrition: uncited food diary and RMR equation are flagged", meth("Energy intake was assessed using a three-day weighed food diary.") === 1 && meth("Resting metabolic rate was estimated using the Harris-Benedict equation.") === 1);
+var res = (t) => api.analyse(t, 6, { mode: "part", section: "results" }).items.filter(i => i.ruleId === "unsupported").length;
+expect("Psychology: interview quotes in results are not asked for citations", res("Three themes were generated. Participant 4 described feeling frozen before penalties. \"I just wanted it to be over,\" said Participant 2.") === 0);
+var unc = (t) => api.analyse(t, 4, { mode: "part" }).items.filter(i => i.ruleId === "unsupported").length;
+expect("Uncited claims caught in psychology, nutrition and biomechanics", unc("Imagery improves free-throw accuracy in basketball players.") === 1 && unc("Low energy availability impairs bone health in female athletes.") === 1 && unc("Greater knee valgus during landing increases ACL injury risk.") === 1);
+var w = f => api.personalise("Is the evidence from athletes like yours, and what would a coach do?", f);
+expect("Wording: therapy and rehab say patient or client and clinician", /patients or clients/.test(w("therapy")) && /clinician/.test(w("rehab")));
+expect("Wording: biomechanics says performers, nutrition says clients", /performers/.test(w("biomechanics")) && /clients/.test(w("nutrition")));
+expect("Wording: physiology and S&C keep athlete and coach", w("physiology") === w("sandc") && /athletes/.test(w("physiology")));
 out(fails ? fails + " failed" : "all passed");

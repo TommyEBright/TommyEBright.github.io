@@ -189,7 +189,7 @@ span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
 <div class="wrap">
 <div class="article">
 <header class="top" id="top">
-  <p class="pill">Sport, exercise, therapy and rehabilitation</p>
+  <p class="pill">Sport and Exercise Science, Sports Therapy, Sports Rehabilitation</p>
   <h1>Critical Writing Check</h1>
   <p class="sub">Check a paragraph, a section or a whole draft for the patterns that separate description from critical writing, at your level of study.</p>
   <div class="toolbar">
@@ -208,7 +208,7 @@ span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
   <section class="card" style="margin-top:1rem" aria-labelledby="setup-h">
     <div class="band teal"><h2 id="setup-h"><span class="stepnum" aria-hidden="true">1</span>Set up</h2></div>
     <div class="body">
-      <label class="f" for="fieldSel" style="margin-top:0">Your subject area<span class="hint">Changes the wording of the feedback, for example "patient or client" instead of "athlete".</span></label>
+      <label class="f" for="fieldSel" style="margin-top:0">Your discipline<span class="hint">Grouped by programme. It changes the wording of the feedback, for example "patient or client" instead of "athlete" in sports therapy and rehabilitation.</span></label>
       <select id="fieldSel" style="max-width:24rem;margin-bottom:.8rem"></select>
       <fieldset style="border:0;padding:0;margin:0"><legend class="f" style="margin:0 0 .5rem">Your level of study</legend>
         <div class="levels" id="levelOpts"></div></fieldset>
@@ -297,13 +297,18 @@ const CONFIG = {
   /* Subject areas. The rules are the same; feedback wording changes so "athlete" and "coach" fit the setting.
      person / people replace "athlete" / "athletes"; lead replaces "coach"; setting replaces "sport" (not "return to sport"). */
   fields: {
-    sport:  { label: "Sport performance and coaching", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "sport" },
-    rehab:  { label: "Sports therapy and rehabilitation", person: "patient or client", people: "patients or clients", lead: "clinician", leads: "clinicians", setting: "clinical practice" },
-    health: { label: "Exercise, health and physical activity", person: "participant or client", people: "participants or clients", lead: "practitioner", leads: "practitioners", setting: "exercise and health practice" },
-    sandc:  { label: "Strength and conditioning", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "training" },
-    general:{ label: "Other or mixed", person: "the person you are working with", people: "people", lead: "practitioner", leads: "practitioners", setting: "practice" }
+    physiology:   { programme: "Sport and Exercise Science", label: "Physiology", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "sport" },
+    biomechanics: { programme: "Sport and Exercise Science", label: "Biomechanics", person: "athlete or performer", people: "athletes or performers", lead: "coach", leads: "coaches", setting: "sport" },
+    psychology:   { programme: "Sport and Exercise Science", label: "Psychology", person: "athlete", people: "athletes", lead: "coach or practitioner", leads: "coaches or practitioners", setting: "sport" },
+    nutrition:    { programme: "Sport and Exercise Science", label: "Nutrition", person: "athlete or client", people: "athletes or clients", lead: "practitioner", leads: "practitioners", setting: "sport" },
+    sandc:        { programme: "Sport and Exercise Science", label: "Strength and conditioning", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "training" },
+    therapy:      { programme: "Sports Therapy", label: "Sports therapy", person: "patient or client", people: "patients or clients", lead: "clinician", leads: "clinicians", setting: "clinical practice" },
+    rehab:        { programme: "Sports Rehabilitation", label: "Sports rehabilitation", person: "patient or client", people: "patients or clients", lead: "clinician", leads: "clinicians", setting: "rehabilitation" },
+    general:      { programme: "Other", label: "Other or mixed", person: "the person you are working with", people: "people", lead: "practitioner", leads: "practitioners", setting: "practice" }
   },
-  defaultField: "sport",
+  defaultField: "physiology",
+  // older saved choices map to the new disciplines
+  fieldAliases: { sport: "physiology", health: "physiology" },
 
   // Generic section detection. Headings matched first, then body keywords.
   sections: [
@@ -398,10 +403,10 @@ const CONFIG = {
   // Sport and exercise science word lists used by the population, test and application rules.
   sport: {
     athleteTerms: ["athlete*", "player*", "coach*", "patient*", "client*", "service user*", "participant*", "this population", "this group", "for this"],
-    matchTerms: ["female", "male", "women", "men", "elite", "professional", "sub-elite", "amateur", "recreational", "trained", "untrained", "youth", "junior", "masters", "older adults", "adolescent*", "children", "sedentary", "healthy", "injured", "post-operative", "postoperative", "reconstructed", "chronic", "acute", "patients with", "people with", "clinical population", "community-dwelling"],
+    matchTerms: ["female", "male", "women", "men", "elite", "professional", "sub-elite", "amateur", "recreational", "trained", "untrained", "youth", "junior", "masters", "older adults", "adolescent*", "children", "sedentary", "healthy", "injured", "post-operative", "postoperative", "reconstructed", "chronic", "acute", "patients with", "people with", "clinical population", "community-dwelling", "novice", "expert", "skilled", "high-anxious", "low-anxious", "vegetarian", "vegan"],
     eventTerms: [],
     issueTerms: ["performance", "fatigue", "injur*", "sprint*", "endurance", "aerobic", "anaerobic", "strength", "power", "speed", "match*", "race*", "competition"],
-    testNames: ["Yo-Yo", "30-15", "IFT", "intermittent fitness test", "repeated sprint", "RSA", "VO2max", "incremental treadmill", "lactate threshold", "Nordic", "NordBord", "isokinetic", "CMJ", "countermovement jump", "squat jump", "drop jump", "reactive strength", "IMTP", "isometric mid-thigh", "10 m sprint", "20 m sprint", "30 m sprint", "40 m sprint", "time trial", "2000 m", "step test", "ergometer", "Wingate", "force plate", "1RM", "DXA", "DEXA", "skinfold", "body composition", "submaximal", "heart rate recovery", "critical power", "FTP", "goniomet*", "range of motion", "ROM", "dynamomet*", "limb symmetry index", "LSI", "hop test", "single-leg hop", "Y-balance", "SEBT", "star excursion", "VAS", "NPRS", "numeric pain rating", "pain scale", "LEFS", "KOOS", "IKDC", "DASH", "Oswestry", "PSFS", "ACL-RSI", "Tampa", "TUG", "timed up and go", "6-minute walk", "six-minute walk", "Berg balance", "SF-36", "FMS", "Lachman", "special test*", "manual muscle test*", "MMT", "Thomas test", "straight leg raise", "sit-to-stand", "grip strength", "outcome measure*"]
+    testNames: ["motion capture", "force plate", "EMG", "electromyograph*", "inventory", "questionnaire", "food diary", "24-hour recall", "Yo-Yo", "30-15", "IFT", "intermittent fitness test", "repeated sprint", "RSA", "VO2max", "incremental treadmill", "lactate threshold", "Nordic", "NordBord", "isokinetic", "CMJ", "countermovement jump", "squat jump", "drop jump", "reactive strength", "IMTP", "isometric mid-thigh", "10 m sprint", "20 m sprint", "30 m sprint", "40 m sprint", "time trial", "2000 m", "step test", "ergometer", "Wingate", "force plate", "1RM", "DXA", "DEXA", "skinfold", "body composition", "submaximal", "heart rate recovery", "critical power", "FTP", "goniomet*", "range of motion", "ROM", "dynamomet*", "limb symmetry index", "LSI", "hop test", "single-leg hop", "Y-balance", "SEBT", "star excursion", "VAS", "NPRS", "numeric pain rating", "pain scale", "LEFS", "KOOS", "IKDC", "DASH", "Oswestry", "PSFS", "ACL-RSI", "Tampa", "TUG", "timed up and go", "6-minute walk", "six-minute walk", "Berg balance", "SF-36", "FMS", "Lachman", "special test*", "manual muscle test*", "MMT", "Thomas test", "straight leg raise", "sit-to-stand", "grip strength", "outcome measure*"]
   },
 
   /* Rules. minLevel = the lowest level that runs the rule.
@@ -485,7 +490,15 @@ const CONFIG = {
 
     { id: "methodsCite", type: "methodsCite", category: "methodsCite", minLevel: 4, severity: 2,
       // In Methods, the student's own procedure needs no citation, but anything established by someone else does.
-      sources: ["equation", "formula", "formulae", "nomogram", "scale", "guideline*", "criteria", "criterion", "standardised protocol", "standard protocol", "validated", "according to", "as described by", "described previously", "previously described", "as recommended", "recommendations of", "in line with", "following the", "adapted from", "based on the", "method of", "determined using", "calculated using", "estimated using", "predicted using", "was accepted when", "were accepted when", "was defined as", "were defined as", "Bruce", "Balke", "Siri", "Brozek", "Durnin", "Womersley", "Jackson", "Pollock", "Borg", "Wingate", "Yo-Yo", "30-15", "ACSM", "BASES", "Dmax", "OBLA", "ISAK", "PAR-Q", "hop test", "Y-balance", "SEBT", "star excursion", "LEFS", "KOOS", "IKDC", "DASH", "Oswestry", "PSFS", "ACL-RSI", "Tampa", "timed up and go", "Berg balance", "SF-36", "Lachman", "Thomas test", "Kendall", "Oxford scale", "VAS", "NPRS", "Tegner", "Lysholm", "FMS", "NICE", "CSP", "outcome measure"],
+      sources: ["equation", "formula", "formulae", "nomogram", "scale", "guideline*", "criteria", "criterion", "standardised protocol", "standard protocol", "validated", "according to", "as described by", "described previously", "previously described", "as recommended", "recommendations of", "in line with", "following the", "adapted from", "based on the", "method of", "determined using", "calculated using", "estimated using", "predicted using", "was accepted when", "were accepted when", "was defined as", "were defined as", "Bruce", "Balke", "Siri", "Brozek", "Durnin", "Womersley", "Jackson", "Pollock", "Borg", "Wingate", "Yo-Yo", "30-15", "ACSM", "BASES", "Dmax", "OBLA", "ISAK", "PAR-Q", "hop test", "Y-balance", "SEBT", "star excursion", "LEFS", "KOOS", "IKDC", "DASH", "Oswestry", "PSFS", "ACL-RSI", "Tampa", "timed up and go", "Berg balance", "SF-36", "Lachman", "Thomas test", "Kendall", "Oxford scale", "VAS", "NPRS", "Tegner", "Lysholm", "FMS", "NICE", "CSP", "outcome measure",
+        // biomechanics
+        "Butterworth", "low-pass filter", "high-pass filter", "cut-off frequency", "cutoff frequency", "residual analysis", "Winter", "cardan", "Euler", "Plug-in Gait", "Helen Hayes", "CAST", "marker set", "ISB", "inverse dynamics", "normalised to", "normalized to",
+        // psychology
+        "inventory", "questionnaire", "CSAI", "POMS", "TEOSQ", "PANAS", "SAS-2", "MRF", "ACSQ", "SMS", "BRUMS", "CD-RISC", "Likert", "thematic analysis", "IPA", "interpretative phenomenological", "grounded theory", "content analysis", "framework analysis", "member check*",
+        // nutrition
+        "food diary", "food record", "24-hour recall", "24 h recall", "food frequency questionnaire", "FFQ", "Harris-Benedict", "Schofield", "Mifflin", "Cunningham", "Katch-McArdle", "doubly labelled water", "energy availability was calculated",
+        // strength and conditioning
+        "RPE-based", "RIR", "velocity-based", "1RM prediction", "Epley", "Brzycki", "reactive strength index", "RSI"],
       notSources: ["Table", "Figure", "Fig", "The", "This", "Participants", "Heart", "Blood", "Each", "All", "After", "Before", "During", "Data"],
       detected: "An established {match} is described without a source.",
       why: "Methods must let a reader check and repeat your work. Your own steps need no citation, but a protocol, equation, scale or criterion that someone else established does.",
@@ -684,7 +697,7 @@ const CONFIG = {
      Fields use the same format as the brief boxes: one learning outcome or criterion per line, key terms separated by commas. */
   briefPresets: {
     sesh54: {
-      name: "SESH54 Needs analysis", level: 6, field: "sport",
+      name: "SESH54 Needs analysis", level: 6, field: "physiology",
       fields: {
         wordMin: 1575, wordMax: 1925,
         los: "Critically evaluate the role of performance physiology in the assessment and development of athletic performance.\nApply theoretical knowledge of performance physiology to practical sport and exercise contexts.\nDesign, implement and interpret appropriate physiological assessments for a range of athletic populations.",
@@ -1123,7 +1136,10 @@ Object.assign(RULE_FNS, {
         if (!named || r.notSources.includes(named[1])) return;
         m = named[0];
       }
-      const kind = /equation|formula|nomogram|Siri|Brozek|Durnin|Womersley|Jackson|Pollock/i.test(m) ? "equation or formula"
+      const kind = /equation|formula|nomogram|Siri|Brozek|Durnin|Womersley|Jackson|Pollock|Harris|Schofield|Mifflin|Cunningham|Katch|Epley|Brzycki/i.test(m) ? "equation or formula"
+        : /filter|cut-?off frequency|residual|Butterworth|Winter|cardan|Euler|inverse dynamics|normali[sz]ed/i.test(m) ? "processing method"
+        : /inventory|questionnaire|CSAI|POMS|TEOSQ|PANAS|SAS-2|MRF|ACSQ|SMS|BRUMS|CD-RISC|Likert|food diary|food record|recall|FFQ/i.test(m) ? "questionnaire or recording tool"
+        : /thematic|IPA|phenomenolog|grounded theory|content analysis|framework analysis|member check/i.test(m) ? "analysis approach"
         : /scale|Borg/i.test(m) ? "scale"
         : /criteri|accepted when|defined as|Dmax|OBLA/i.test(m) ? "criterion or definition"
         : /guideline|recommend|ACSM|BASES|ISAK|PAR-Q|in line with|according to/i.test(m) ? "guideline or procedure"
@@ -1389,7 +1405,7 @@ function claimRoute(text, level, field) {
     if (!findTerm(t, C.populationWords)) searches.push(core + " " + C.angles.population[0]);
   }
   steps.forEach(s => { s.prompt = personalise(s.prompt, field); });
-  if (field === "rehab") searches.forEach((q, k) => { searches[k] = q.replace(/female athletes$/, "patients"); });
+  if (field === "rehab" || field === "therapy") searches.forEach((q, k) => { searches[k] = q.replace(/female athletes$/, "patients"); });
   return { base, baseLabel: C.base[base].label, note: personalise(C.base[base].note, field), feature: feature.id, featureLabel: feature.label, steps, searches };
 }
 // level 4 to 7. opts.mode "part" checks an extract; opts.brief is the edited brief fields (or null).
@@ -1436,9 +1452,11 @@ function analyse(raw, level, opts) {
   const announce = m => { const l = $("#live"); l.textContent = ""; setTimeout(() => l.textContent = m, 30); };
 
   /* ---------- state ---------- */
-  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, section: "", field: "sport", draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], crit: {}, critKey: null, prevSigs: null, prevText: "", prevKey: "", focus: null });
+  const blank = () => ({ v: 1, level: CONFIG.defaultLevel, mode: "part", theme: null, section: "", field: "physiology", draft: "", briefText: "", brief: null, dismissed: {}, notes: [], points: [], crit: {}, critKey: null, prevSigs: null, prevText: "", prevKey: "", focus: null });
   let state = blank();
   try { const s = JSON.parse(localStorage.getItem(CONFIG.storageKey)); if (s && s.v === 1) state = Object.assign(blank(), s); } catch (e) {}
+  if (CONFIG.fieldAliases[state.field]) state.field = CONFIG.fieldAliases[state.field];
+  if (!CONFIG.fields[state.field]) state.field = CONFIG.defaultField;
   let saveT;
   function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(state)); } catch (e) {} }, 250); }
   let last = null; // last result, re-rendered when the level changes
@@ -1466,7 +1484,9 @@ function analyse(raw, level, opts) {
     $("#levelOpts").innerHTML = Object.entries(CONFIG.levels).map(([k, l]) =>
       `<label><input type="radio" name="level" value="${k}" ${+state.level === +k ? "checked" : ""}><span><strong>${esc(l.label)}. ${esc(l.focus)}</strong><small>${esc(l.blurb)}</small></span></label>`).join("");
     $$("#modeOpts input").forEach(i => i.checked = i.value === state.mode);
-    $("#fieldSel").innerHTML = Object.entries(CONFIG.fields).map(([k, f]) => `<option value="${k}" ${(state.field || CONFIG.defaultField) === k ? "selected" : ""}>${esc(f.label)}</option>`).join("");
+    const groups = {};
+    Object.entries(CONFIG.fields).forEach(([k, f]) => (groups[f.programme] = groups[f.programme] || []).push([k, f]));
+    $("#fieldSel").innerHTML = Object.entries(groups).map(([prog, list]) => `<optgroup label="${esc(prog)}">${list.map(([k, f]) => `<option value="${k}" ${(state.field || CONFIG.defaultField) === k ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</optgroup>`).join("");
     $$("#levelOpts small").forEach((el, k) => { el.textContent = personalise(Object.values(CONFIG.levels)[k].blurb, state.field); });
     $("#cSection").innerHTML = CONFIG.extractSections.map(s => `<option value="${s.id}" ${(state.section || "") === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("");
     $("#secWrap").hidden = state.mode !== "part";
