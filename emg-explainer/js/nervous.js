@@ -541,20 +541,40 @@ const S7 = (() => {
 
 // ---------- 8. sensing your body: spindles and GTOs ----------
 const S8 = (() => {
-  // each scenario gives stretch (0..1) and voluntary force (0..1) over time, plus what to say at each moment
+  // Each scenario gives stretch (0..1) and voluntary force (0..1) over time. ph lists its phases in order:
+  // [end time, heading, what is happening, teaching point, question for the room]. A phase starts where the last one ended.
   const SCN = {
-    quick: { n: 'Quick stretch (landing)', cyc: 10, st: (t) => 0.05 + 0.5 * ease(seg(t, 1.2, 1.5)) * (1 - ease(seg(t, 6.5, 8))), f: () => 0.08,
-      say: (t) => (t < 1.2 ? ['Ready', 'The muscle is relaxed. The spindle still fires a little all the time, keeping the CNS informed. Its own <strong>gamma motor neurons</strong> keep it taut so it stays sensitive.'] : t < 1.9 ? ['Fast stretch!', 'Landing suddenly stretches the muscle. The spindle senses the <strong>speed</strong> of stretch and fires a big burst along its fast <strong>type Ia</strong> sensory fibre (blue).'] : t < 3.6 ? ['Stretch reflex', 'In the spinal cord the Ia fibre synapses <strong>directly</strong> on the <strong>alpha motor neuron</strong> (one synapse, so monosynaptic). The <strong>same muscle contracts</strong> to resist the stretch. At the same time the opposite muscle is told to relax: <strong>reciprocal inhibition</strong>.'] : t < 6.5 ? ['Holding the stretch', 'Once the stretch stops changing, spindle firing settles to a steady level that reports the new <strong>length</strong>.'] : ['Released', 'The muscle shortens again and the spindle quietens down.']) },
-    slow: { n: 'Slow stretch (cool-down)', cyc: 13, st: (t) => 0.05 + 0.65 * seg(t, 1, 6) * (1 - ease(seg(t, 9.5, 11))), f: () => 0.05,
-      say: (t) => (t < 1 ? ['Ready', 'Relaxed muscle, spindle ticking over.'] : t < 6 ? ['Slow stretch', 'The muscle lengthens slowly. Spindle firing rises gently with <strong>length</strong>, but there is no big burst because the stretch is slow. Compare the spindle firing lines with the quick stretch.'] : t < 9.5 ? ['Holding it', 'Firing stays steady. It never crosses the level that triggers a strong reflex, so the muscle stays relaxed and can be stretched.'] : ['Released', 'Back to resting length.']) },
-    heavy: { n: 'Heavy lift (tension)', cyc: 12, st: () => 0.15, f: (t) => 0.1 + 0.9 * ease(seg(t, 1, 4.5)) * (1 - ease(seg(t, 8, 9.5))),
-      say: (t) => (t < 1 ? ['Ready', 'Light contraction, little tension in the tendon. The GTO is quiet.'] : t < 4.5 ? ['Pulling harder', 'As force rises, the tendon is pulled tight and the <strong>GTO</strong> fires faster along its <strong>type Ib</strong> sensory fibre (green). It senses <strong>tension</strong>, not length: notice the stretch gauge barely moves.'] : t < 8 ? ['GTO says ease off', 'In the spinal cord the Ib fibre excites an <strong>inhibitory interneuron</strong> (purple), which <strong>inhibits the alpha motor neuron</strong> of the same muscle. This is <strong>autogenic inhibition</strong>: the muscle relaxes a little, protecting the tendon. The opposite muscle is excited.'] : ['Lowering the load', 'Tension drops and the GTO goes quiet.']) },
-    pnf: { n: 'PNF stretch', cyc: 15, st: (t) => 0.05 + 0.5 * ease(seg(t, 0.8, 3)) + 0.3 * ease(seg(t, 8, 10.2)) - 0.8 * ease(seg(t, 13, 14.2)), f: (t) => 0.05 + 0.75 * ease(seg(t, 3.8, 5)) * (1 - ease(seg(t, 7, 7.6))),
-      say: (t) => (t < 3 ? ['1. Stretch', 'A partner takes the hamstring into a stretch. The spindle reports the length.'] : t < 3.8 ? ['Hold', 'Hold at the point of mild tension.'] : t < 7.6 ? ['2. Push (isometric)', 'The athlete pushes against the partner without moving. Tension rises, so the <strong>GTO fires</strong> (Ib) and, through the interneuron, inhibits the muscle (autogenic inhibition).'] : t < 10.2 ? ['3. Relax and stretch further', 'The athlete relaxes and the partner takes the limb further. Helped by that inhibition (and getting used to the stretch), the range is now bigger.'] : t < 13 ? ['Hold', 'Hold the new range.'] : ['Release', 'Back to resting length.']) },
-    free: { n: 'Try it yourself', cyc: 1e9, st: () => fs, f: () => ff, say: () => ['Your turn', 'Drag the sliders. Try a quick stretch, then a slow one, then a hard contraction.'] }
+    quick: { n: 'Quick stretch (landing)', cyc: 10, st: (t) => 0.05 + 0.5 * ease(seg(t, 1.2, 1.5)) * (1 - ease(seg(t, 6.5, 8))), f: () => 0.08, ph: [
+      [1.2, 'Ready', 'The muscle is relaxed. The spindle still fires a little all the time, keeping the CNS informed. Its own <strong>gamma motor neurons</strong> keep it taut so it stays sensitive.', 'A spindle is never silent. This steady background firing is why muscles have <strong>tone</strong> even at rest.', 'Why would a slack spindle be a problem in the middle of a movement?'],
+      [1.9, 'Fast stretch', 'Landing suddenly stretches the muscle. The spindle senses the <strong>speed</strong> of stretch and fires a big burst along its fast <strong>type Ia</strong> sensory fibre (blue).', 'Spindles report <strong>how fast</strong> the muscle is stretched (the dynamic response) as well as how far. Type Ia fibres are large and myelinated, so the message travels very fast.', 'Look at the spindle spike train. Why is the burst so much bigger than in the slow stretch?'],
+      [3.6, 'Stretch reflex', 'In the spinal cord the Ia fibre synapses <strong>directly</strong> on the <strong>alpha motor neuron</strong> (one synapse, so monosynaptic). The <strong>same muscle contracts</strong> to resist the stretch. At the same time the opposite muscle is told to relax: <strong>reciprocal inhibition</strong>.', 'One synapse makes this the fastest reflex in the body. The stretched muscle contracts and its antagonist relaxes, so the two do not fight each other.', 'Where does this reflex help in sport? Think about landing, plyometrics and the stretch&ndash;shortening cycle.'],
+      [6.5, 'Holding the stretch', 'Once the stretch stops changing, spindle firing settles to a steady level that reports the new <strong>length</strong>.', 'When the stretch stops, the burst fades and the spindle gives a steady <strong>static response</strong> that reports length only.', 'Is the CNS now being told about speed or about length?'],
+      [10, 'Released', 'The muscle shortens again and the spindle quietens down.', 'Gamma motor neurons tighten the spindle as the muscle shortens, so it is ready for the next stretch.', '']] },
+    slow: { n: 'Slow stretch (cool-down)', cyc: 13, st: (t) => 0.05 + 0.65 * seg(t, 1, 6) * (1 - ease(seg(t, 9.5, 11))), f: () => 0.05, ph: [
+      [1, 'Ready', 'Relaxed muscle, spindle ticking over.', 'Same starting point as the quick stretch, a low steady background firing.', ''],
+      [6, 'Slow stretch', 'The muscle lengthens slowly. Spindle firing rises gently with <strong>length</strong>, but there is no big burst because the stretch is slow. Compare the spindle firing lines with the quick stretch.', 'Firing rises with length (the static response), but the stretch is too slow for a big dynamic burst.', 'Compare this spike train with the quick stretch. What is different, and why?'],
+      [9.5, 'Holding it', 'Firing stays steady. It never crosses the level that triggers a strong reflex, so the muscle stays relaxed and can be stretched.', 'Firing stays below the level that triggers a strong stretch reflex, so the muscle stays relaxed. This is why static stretches are slow and held.', 'Why are fast, bouncing (ballistic) stretches less useful for gaining range in a cool-down?'],
+      [13, 'Released', 'Back to resting length.', 'The muscle returns to resting length and spindle firing returns to its background level.', '']] },
+    heavy: { n: 'Heavy lift (tension)', cyc: 12, st: () => 0.15, f: (t) => 0.1 + 0.9 * ease(seg(t, 1, 4.5)) * (1 - ease(seg(t, 8, 9.5))), ph: [
+      [1, 'Ready', 'Light contraction, little tension in the tendon. The GTO is quiet.', 'The GTO sits <strong>in series</strong> with the muscle fibres, at the muscle&ndash;tendon junction, so it feels the pull that the fibres put on the tendon.', ''],
+      [4.5, 'Pulling harder', 'As force rises, the tendon is pulled tight and the <strong>GTO</strong> fires faster along its <strong>type Ib</strong> sensory fibre (green). It senses <strong>tension</strong>, not length. Notice the stretch gauge barely moves.', 'GTO firing rises with <strong>tension</strong>. The muscle length hardly changes, which shows the GTO senses force, not length.', 'Why can a GTO fire during an isometric contraction, when the muscle does not change length?'],
+      [8, 'GTO says ease off', 'In the spinal cord the Ib fibre excites an <strong>inhibitory interneuron</strong> (purple), which <strong>inhibits the alpha motor neuron</strong> of the same muscle. This is <strong>autogenic inhibition</strong>, so the muscle relaxes a little, protecting the tendon. The opposite muscle is excited.', 'Autogenic inhibition needs an interneuron, so it uses at least two synapses (polysynaptic). It acts as a brake on force in the same muscle.', 'Is this reflex faster or slower than the stretch reflex? Explain why using the number of synapses.'],
+      [12, 'Lowering the load', 'Tension drops and the GTO goes quiet.', 'As tension falls the GTO goes quiet and the brake is released.', '']] },
+    pnf: { n: 'PNF stretch', cyc: 15, st: (t) => 0.05 + 0.5 * ease(seg(t, 0.8, 3)) + 0.3 * ease(seg(t, 8, 10.2)) - 0.8 * ease(seg(t, 13, 14.2)), f: (t) => 0.05 + 0.75 * ease(seg(t, 3.8, 5)) * (1 - ease(seg(t, 7, 7.6))), ph: [
+      [3, 'Stretch', 'A partner takes the hamstring into a stretch. The spindle reports the length.', 'Contract&ndash;relax PNF starts with a passive stretch to the point of mild tension.', ''],
+      [3.8, 'Hold', 'Hold at the point of mild tension.', 'The spindle settles to a steady static response.', ''],
+      [7.6, 'Push (isometric)', 'The athlete pushes against the partner without moving. Tension rises, so the <strong>GTO fires</strong> (Ib) and, through the interneuron, inhibits the muscle (autogenic inhibition).', 'The isometric push raises tendon tension without changing length, so the GTO fires and the stretched muscle is inhibited.', 'Which sensor is doing the work in this phase, and what does it sense?'],
+      [10.2, 'Relax and stretch further', 'The athlete relaxes and the partner takes the limb further. Helped by that inhibition (and getting used to the stretch), the range is now bigger.', 'Range increases. Autogenic inhibition is the traditional explanation, but much of the gain is now thought to come from a greater <strong>tolerance of stretch</strong> (Sharman, Cresswell and Riek, 2006).', 'If the inhibition only lasts a moment, what else might explain the extra range?'],
+      [13, 'Hold', 'Hold the new range.', 'The spindle now reports a longer length.', ''],
+      [15, 'Release', 'Back to resting length.', 'The muscle returns to resting length.', '']] },
+    free: { n: 'Try it yourself', cyc: 1e9, st: () => fs, f: () => ff, ph: [[1e9, 'Your turn', 'Drag the sliders. Try a quick stretch, then a slow one, then a hard contraction.', 'Fast stretch, spindle and stretch reflex. High tension, GTO and autogenic inhibition.', 'Can you make the spindle fire hard without the GTO firing at all?']] }
   };
+  const phaseAt = (S, t) => { const i = S.ph.findIndex((p) => t < p[0]); return i < 0 ? S.ph.length - 1 : i; };
+  const phStart = (S, i) => (i ? S.ph[i - 1][0] : 0);
+  // view: 'smooth' plays each scenario on a loop; 'phase' plays one phase in slow motion, then pauses at its end.
+  let view = 'smooth', pi = 0, held = false;
   let sc = 'quick', fs = 0.2, ff = 0.1, tt = 0, now = 0, lastS = null, vel = 0, reflex = 0, inhib = 0, acc = [0, 0, 0];
-  const spikes = [[], [], []], trav = []; const lastTrav = [0, 0, 0];
+  const spikes = [[], [], []], trav = []; const lastTrav = [0, 0, 0], K = {};
   const CX = 110, CY = 92, cyM = 262;
 
   // Part A: sorting task shown above the animation (taught first)
@@ -607,6 +627,29 @@ const S8 = (() => {
     el.querySelector('#sreset').onclick = () => { placed = {}; pick = null; el.dataset.msg = ''; pre(el); };
     const all = el.querySelector('#sall'); if (all) all.onclick = () => { CARDS.forEach((c, i) => (placed[i] = c[1])); pick = null; el.dataset.msg = 'All cards placed.'; pre(el); };
   }
+  function clearSim() { tt = 0; reflex = 0; inhib = 0; lastS = null; vel = 0; acc = [0, 0, 0]; spikes.forEach((a) => (a.length = 0)); trav.length = 0; held = false; }
+  // One step of the simulation: stretch and force from the scenario, spindle and GTO firing, reflexes and travelling signals.
+  function sim(dt) {
+    tt += dt; now += dt; const S = SCN[sc], t = tt % S.cyc, st = S.st(t), f = S.f(t);
+    if (lastS === null) lastS = st; vel = dt > 0 ? lerp(vel, (st - lastS) / Math.max(dt, 0.001), 0.2) : vel; lastS = st;
+    const r = rates(st, f);
+    reflex = r[0] > 110 ? Math.min(1, reflex + dt * 4) : Math.max(0, reflex - dt * 0.9);
+    inhib = r[1] > 95 ? Math.min(1, inhib + dt * 2) : Math.max(0, inhib - dt * 1.5);
+    const act = clamp(f + 0.55 * reflex - 0.3 * inhib);
+    r.push(3 + 70 * act);
+    const g = geo(st), P = paths(g), PL = [P.sp, P.gt, P.mo];
+    r.forEach((rt, i) => { acc[i] += rt * dt; while (acc[i] >= 1) { acc[i] -= 1; spikes[i].push(now); if (now - lastTrav[i] > 0.09) { lastTrav[i] = now; trav.push({ i, t0: now }); } } spikes[i] = spikes[i].filter((s) => now - s < 4); });
+    while (trav.length && now - trav[0].t0 > 0.7) trav.shift();
+    K.st = st; K.f = f; K.act = act; K.r = r;
+  }
+  // Go to the start of phase i: replay the scenario quickly up to that point so the reflex state is right.
+  function jump(i) {
+    const S = SCN[sc]; pi = clamp(i, 0, S.ph.length - 1); clearSim();
+    const start = phStart(S, pi); while (tt < start - 1e-6) sim(Math.min(1 / 60, start - tt));
+    held = false;
+  }
+  // Clicking a phase in the NOW box switches to phase-by-phase view at that phase.
+  document.addEventListener('click', (e) => { const b = e.target.closest('#nowNote [data-ph]'); if (!b || ST[cur].title !== 'Sensing your body' || sc === 'free') return; view = 'phase'; jump(+b.dataset.ph); refreshCtrls(); });
   const rates = (st, f) => [6 + 55 * st + Math.min(170, 240 * Math.max(0, vel)), 2 + 120 * Math.max(0, f - 0.1)];
   const geo = (st) => { const L = 360 + 130 * st, M0 = 170, M1 = M0 + L; return { L, M0, M1, sx: (M0 + M1) / 2, gx: M1 + 42 }; };
   const paths = (g) => ({
@@ -617,29 +660,35 @@ const S8 = (() => {
   return {
     title: 'Sensing your body',
     pre,
-    reset() { tt = 0; reflex = 0; inhib = 0; lastS = null; },
+    reset() { if (view === 'phase' && sc !== 'free') jump(pi); else clearSim(); },
     controls: () => '<span class="lbl">Scenario:</span>' + pickBtns('sc', Object.entries(SCN).map(([k, v]) => [k, v.n]), sc)
-      + (sc === 'free' ? '<label class="lbl" for="sl1">Stretch</label><input type="range" id="sl1" min="0" max="100" value="' + Math.round(fs * 100) + '"><label class="lbl" for="sl2">Contract</label><input type="range" id="sl2" min="0" max="100" value="' + Math.round(ff * 100) + '">' : ''),
+      + (sc === 'free' ? '<label class="lbl" for="sl1">Stretch</label><input type="range" id="sl1" min="0" max="100" value="' + Math.round(fs * 100) + '"><label class="lbl" for="sl2">Contract</label><input type="range" id="sl2" min="0" max="100" value="' + Math.round(ff * 100) + '">'
+        : '<span class="lbl">View:</span>' + pickBtns('vw', [['smooth', 'Smooth animation'], ['phase', 'Phase by phase']], view)
+          + (view === 'phase' ? '<button type="button" class="btn ghost" id="phb"' + (pi ? '' : ' disabled') + '>&larr; Phase</button><output id="pho">Phase ' + (pi + 1) + ' of ' + SCN[sc].ph.length + '</output><button type="button" class="btn" id="phn"' + (pi < SCN[sc].ph.length - 1 ? '' : ' disabled') + '>Next phase &rarr;</button><button type="button" class="btn ghost" id="phr">Replay phase</button>' : '')),
     bind(el) {
-      bindPick(el, 'sc', (v) => { const was = sc; sc = v; tt = 0; reflex = 0; inhib = 0; if ((was === 'free') !== (v === 'free')) refreshCtrls(); });
+      bindPick(el, 'sc', (v) => { sc = v; pi = 0; if (view === 'phase' && v !== 'free') jump(0); else clearSim(); refreshCtrls(); });
+      bindPick(el, 'vw', (v) => { view = v; if (v === 'phase') jump(phaseAt(SCN[sc], tt % SCN[sc].cyc)); held = false; refreshCtrls(); });
       const a = el.querySelector('#sl1'), b = el.querySelector('#sl2'); if (a) { a.oninput = () => (fs = a.value / 100); b.oninput = () => (ff = b.value / 100); }
+      const pb = el.querySelector('#phb'), pn = el.querySelector('#phn'), pr = el.querySelector('#phr');
+      if (pb) pb.onclick = () => { jump(pi - 1); refreshCtrls(); };
+      if (pn) pn.onclick = () => { jump(pi + 1); refreshCtrls(); };
+      if (pr) pr.onclick = () => jump(pi);
     },
     tick(dt) {
-      tt += dt; now += dt; const S = SCN[sc], t = tt % S.cyc, st = S.st(t), f = S.f(t);
-      if (lastS === null) lastS = st; vel = lerp(vel, (st - lastS) / Math.max(dt, 0.001), 0.2); lastS = st;
-      const r = rates(st, f);
-      reflex = r[0] > 110 ? Math.min(1, reflex + dt * 4) : Math.max(0, reflex - dt * 0.9);
-      inhib = r[1] > 95 ? Math.min(1, inhib + dt * 2) : Math.max(0, inhib - dt * 1.5);
-      const act = clamp(f + 0.55 * reflex - 0.3 * inhib);
-      r.push(3 + 70 * act);
-      const g = geo(st), P = paths(g), PL = [P.sp, P.gt, P.mo];
-      r.forEach((rt, i) => { acc[i] += rt * dt; while (acc[i] >= 1) { acc[i] -= 1; spikes[i].push(now); if (now - lastTrav[i] > 0.09) { lastTrav[i] = now; trav.push({ i, t0: now }); } } spikes[i] = spikes[i].filter((s) => now - s < 4); });
-      while (trav.length && now - trav[0].t0 > 0.7) trav.shift();
-      this._st = st; this._f = f; this._act = act; this._r = r; this._P = PL;
+      if (view !== 'phase' || sc === 'free') return sim(dt);
+      if (held) return;
+      const S = SCN[sc], end = S.ph[pi][0], speed = Math.min(1, (end - phStart(S, pi)) / 2.5);
+      let d = dt * speed; if (tt + d >= end - 1e-4) { d = Math.max(0, end - 1e-4 - tt); held = true; }
+      sim(d);
     },
-    note() { const S = SCN[sc], [h, b] = S.say(tt % S.cyc); return '<h3>' + S.n + ': ' + h + '</h3><p>' + b + '</p>'; },
+    note() {
+      const S = SCN[sc], t = tt % S.cyc, i = view === 'phase' && sc !== 'free' ? pi : phaseAt(S, t), p = S.ph[i];
+      const strip = S.ph.length > 1 ? '<div class="phs">' + S.ph.map((q, k) => '<button type="button" data-ph="' + k + '" class="' + (k === i ? 'on' : k < i ? 'done' : '') + '">' + (k + 1) + '. ' + q[1] + '</button>').join('') + '</div>' : '';
+      return strip + '<h3>' + S.n + (S.ph.length > 1 ? ', phase ' + (i + 1) + ' of ' + S.ph.length + ', ' + p[1] : '') + '</h3><p>' + p[2] + '</p><p class="tp"><strong>Teaching point.</strong> ' + p[3] + '</p>' + (p[4] ? '<p class="tq"><strong>Ask.</strong> ' + p[4] + '</p>' : '')
+        + (view === 'phase' && held ? '<p class="small muted">End of this phase. Press <strong>Next phase</strong>, or click any phase above.</p>' : '');
+    },
     draw(x) {
-      const S = SCN[sc], t = tt % S.cyc, st = this._st ?? S.st(t), act = this._act ?? S.f(t), r = this._r || [...rates(st, S.f(t)), 3], g = geo(st), P = paths(g), PL = [P.sp, P.gt, P.mo];
+      const S = SCN[sc], t = tt % S.cyc, st = K.st ?? S.st(t), act = K.act ?? S.f(t), r = K.r || [...rates(st, S.f(t)), 3], g = geo(st), P = paths(g), PL = [P.sp, P.gt, P.mo];
       // spinal cord
       x.beginPath(); x.ellipse(CX, CY, 64, 54, 0, 0, 7); x.fillStyle = '#f8fafc'; x.fill(); x.strokeStyle = '#94a3b8'; x.lineWidth = 1.5; x.stroke();
       x.beginPath(); x.ellipse(CX, CY, 30, 34, 0, 0, 7); x.fillStyle = '#e7e5e4'; x.fill();
@@ -680,11 +729,11 @@ const S8 = (() => {
         txt(x, Math.round(r[i]) + '/s', 760, y + 5, { size: 12, w: 700, col, align: 'right' });
       });
       txt(x, 'Each line = one action potential sent to the spinal cord', 410, 456, { size: 11, col: C.muted, align: 'center' });
-      const [h] = S.say(t); caption(x, S.n + ': ' + h);
+      const i = view === 'phase' && sc !== 'free' ? pi : phaseAt(S, t); caption(x, (S.ph.length > 1 ? (i + 1) + '. ' : '') + S.ph[i][1] + (view === 'phase' && held ? ' (paused at the end of this phase)' : ''));
     },
     body: learn(['Describe where muscle spindles and Golgi tendon organs are, and what each detects', 'Explain the reflex pathway each one uses, including the fibres and neurons involved', 'Apply this to landing, stretching and lifting'])
       + '<p class="big">To control movement, the CNS needs to know what each muscle is doing. <strong>Proprioceptors</strong> are sensors in muscles, tendons and joints. The two that matter most here are the <strong>muscle spindle</strong> (stretch sensor) and the <strong>Golgi tendon organ</strong> (tension sensor).</p>'
-      + box('look', 'Teach it in two parts', '<ol class="steps"><li><strong>Part A, sort it (about 5 minutes).</strong> In pairs, students sort the cards above the animation into spindle, GTO or both. Then open the answer table and go through it.</li><li><strong>Part B, watch it (about 8 minutes).</strong> Run the scenarios in order: <strong>Quick stretch</strong>, <strong>Slow stretch</strong>, <strong>Heavy lift</strong>, then <strong>PNF</strong>. Pause on each message below and point to the gauges, the coloured pathways and the &ldquo;Spinal cord says&rdquo; box.</li></ol>')
+      + box('look', 'Teach it in two parts', '<ol class="steps"><li><strong>Part A, sort it (about 5 minutes).</strong> In pairs, students sort the cards above the animation into spindle, GTO or both. Then open the answer table and go through it.</li><li><strong>Part B, watch it (about 8 minutes).</strong> Run the scenarios in order: <strong>Quick stretch</strong>, <strong>Slow stretch</strong>, <strong>Heavy lift</strong>, then <strong>PNF</strong>. Choose <strong>Phase by phase</strong> to play one phase at a time in slow motion; it pauses at the end of each phase so you can use its teaching point and question. Point to the gauges, the coloured pathways and the &ldquo;Spinal cord says&rdquo; box. Switch back to <strong>Smooth animation</strong> to see the whole scenario flow.</li></ol>')
       + NOW
       + keypts(['<strong>Where</strong>: the spindle lies <strong>in parallel</strong> with the fibres inside the muscle; the GTO lies <strong>in series</strong> at the muscle&ndash;tendon junction.', '<strong>Stretch reflex</strong>: a fast stretch makes the spindle fire on its <strong>Ia</strong> fibre, which synapses <strong>directly</strong> on the <strong>alpha motor neuron</strong> (monosynaptic), so the same muscle contracts.', '<strong>Reciprocal inhibition</strong>: at the same time the opposite muscle is inhibited, so it does not fight the movement.', '<strong>Speed matters</strong>: spindles respond most to <em>fast</em> stretch. A slow stretch gives a gentle, steady signal and little reflex.', '<strong>Gamma motor neurons</strong> keep the spindle taut as the muscle shortens, so it stays sensitive.', '<strong>Autogenic inhibition</strong>: high tension makes the GTO fire on its <strong>Ib</strong> fibre, which excites an <strong>inhibitory interneuron</strong>; this inhibits the alpha motor neuron, so the muscle relaxes and the tendon is protected.', 'Both reflexes run through the <strong>spinal cord</strong>; the brain is informed and can override them.'])
       + askRoom('Why are slow, held stretches used in a cool-down rather than fast, bouncing (ballistic) stretches?', 'Fast stretches make the spindles fire hard and trigger the stretch reflex, so the muscle contracts against the stretch. Slow stretches keep spindle firing low, so the muscle stays relaxed and can lengthen.')
@@ -1013,6 +1062,7 @@ const S12 = (() => {
       + '<p>Moritani, T. and deVries, H.A. (1979) &lsquo;Neural factors versus hypertrophy in the time course of muscle strength gain&rsquo;, <em>American Journal of Physical Medicine</em>, 58(3), pp. 115&ndash;130.</p>'
       + '<p>Morton, R.W. et al. (2019) &lsquo;Muscle fibre activation is unaffected by load and repetition duration when resistance exercise is performed to task failure&rsquo;, <em>The Journal of Physiology</em>, 597(17), pp. 4601&ndash;4613.</p>'
       + '<p>Sale, D.G. (1988) &lsquo;Neural adaptation to resistance training&rsquo;, <em>Medicine and Science in Sports and Exercise</em>, 20(5 Suppl), pp. S135&ndash;S145.</p>'
+      + '<p>Sharman, M.J., Cresswell, A.G. and Riek, S. (2006) &lsquo;Proprioceptive neuromuscular facilitation stretching: mechanisms and clinical implications&rsquo;, <em>Sports Medicine</em>, 36(11), pp. 929&ndash;939.</p>'
       + '<p>Škarabot, J. et al. (2021) &lsquo;The knowns and unknowns of neural adaptations to resistance training&rsquo;, <em>European Journal of Applied Physiology</em>, 121(3), pp. 675&ndash;685.</p>'
       + '<p>World Athletics (2024) <em>Competition and technical rules</em>. Monaco: World Athletics.</p>'
       + '</div></details>'
