@@ -250,7 +250,7 @@ const S4 = (() => {
     },
     body: '<p class="big">As the pulse ripples along a fibre, it makes a tiny electrical change that spreads out to the skin. The sensor has two contacts and records the <strong>difference</strong> between them.</p>'
       + '<ol class="steps"><li>The pulse passes under contact 1, then contact 2.</li><li>The difference between them swings one way, then the other: a spike.</li><li>All the fibres in a motor unit fire together, so their spikes add up.</li><li>Lots of motor units fire at different times, so their spikes overlap. That messy overlap is the <strong>raw EMG</strong>.</li></ol>'
-      + box('look', 'Try it', '<p>Watch one motor unit first, then switch to lots. Now make the skin and fat thicker. The signal shrinks, which is why raw µV can&rsquo;t be compared between people. We fix that by normalising to an MVIC (Part 2).</p>')
+      + box('look', 'Try it', '<p>Watch one motor unit first, then switch to lots. Now make the skin and fat thicker. The signal shrinks, which is why raw µV can&rsquo;t be compared between people. We fix that by normalising to an MVIC (Part 3).</p>')
       + box('short', 'In short', '<p>The sensor listens to the pulses passing underneath it. Many overlapping pulses make the raw signal.</p>')
       + chips(['Two contacts (bipolar)', 'Motor unit action potential', 'Interference pattern', 'Raw EMG'])
       + stuck('<p>Anything both contacts hear equally (e.g. mains hum or the heartbeat) cancels out when one is subtracted from the other. That only works if the contacts sit <em>along</em> the fibres, which is why SENIAM says to line the sensor&rsquo;s arrow up with the muscle.</p>')
@@ -397,7 +397,7 @@ const S7 = (() => {
     body: '<p class="big">Can you rebuild the whole chain from the brain to the EMG signal?</p>'
       + box('short', 'Say it as a chant', '<p>Brain &rarr; spinal cord &rarr; alpha motor neuron &rarr; acetylcholine &rarr; action potential &rarr; sensor &rarr; calcium &rarr; force.</p>')
       + box('look', 'And remember', '<p>EMG tells you how hard the nervous system is shouting, not how strong the muscle is. More motor units, firing faster, give a bigger signal.</p>')
-      + '<p>Next, see how that messy raw signal is cleaned up into something you can measure.</p><a class="btn" href="./">Part 2: Signal to activation &rarr;</a>'
+      + '<p>Next, see how that messy raw signal is cleaned up into something you can measure.</p><a class="btn" href="./">Part 3: Signal to activation &rarr;</a>'
   };
 })();
 

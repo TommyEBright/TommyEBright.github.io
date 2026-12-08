@@ -1,5 +1,11 @@
 # Signal to Activation
 
+Three parts, linked by the buttons in the header:
+
+1. `nervous-system.html` (`js/nervous.js`): The Nervous System. Sport-focused introduction adapted from the SESC53 nervous system lectures: why it matters, CNS and PNS, brain and spinal cord, the neuron, the action potential, conduction speed, the synapse, spindles and GTOs, reflexes, the autonomic system, neural adaptations to training, and an ordering game. Embeds two Dr Matt and Dr Mike videos (action potential, synaptic transmission) with jump-to buttons. Reorder steps by editing the `ST` list near the end of `js/nervous.js`.
+2. `origin.html` (`js/origin.js`): Where the Signal Comes From.
+3. `index.html` (`js/app.js`): Signal to Activation, described below.
+
 A step-by-step explanation of how raw surface EMG becomes a linear envelope, %MVIC and onsets, for first-year students (and as a recap in Years 2 and 3). Companion to EMG Analysis (`../emg-analyser/`), in the same way Force to Motion partners Force Analysis and Position to Motion partners Kinematic Analysis.
 
 Runs in the browser, works offline once loaded, nothing is uploaded.

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Nervous System</title>
+<meta name="description" content="How the nervous system senses, decides and moves the body in sport, one step at a time. Part 1 of Signal to Activation.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.2.0">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">The Nervous System</h1>
+    <p>How the body senses, decides and moves, one step at a time.</p>
+  </div></div>
+  <nav class="jumps" aria-label="Parts">
+    <a class="jbtn" href="nervous-system.html" aria-current="page">Part 1: The nervous system</a>
+    <a class="jbtn" href="origin.html">Part 2: Where it comes from</a>
+    <a class="jbtn" href="./">Part 3: Signal to activation</a>
+  </nav>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+
+  <div class="layout">
+    <section class="card graphcard">
+      <div class="graphwrap" id="wrap">
+        <canvas id="cv" aria-label="Animated diagram for this step"></canvas>
+      </div>
+      <div class="ctrls" id="ctrls"></div>
+      <div class="board" id="board" hidden></div>
+    </section>
+
+    <section class="card stepcard">
+      <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot muted small">Part 1 of Signal to Activation. The diagrams are simplified and slowed right down. When you are ready, follow the signal into the muscle in <a href="origin.html">Part 2</a>, see how the raw signal is processed in <a href="./">Part 3</a>, then analyse your own EMG in <a href="../emg-analyser/">EMG Analysis</a>. Videos by Dr Matt and Dr Mike (YouTube); further reading in OpenStax <a href="https://openstax.org/books/anatomy-and-physiology/pages/12-1-basic-structure-and-function-of-the-nervous-system" target="_blank" rel="noopener">Anatomy and Physiology, section 12.1</a>. Built by Dr Tommy Bright, Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/nervous.js?v=1.0.0"></script>
+<script src="../feedback.js" defer></script>
+</body>
+</html>
