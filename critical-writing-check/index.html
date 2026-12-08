@@ -236,7 +236,7 @@ span.cs.sel,mark.hl.sel{outline:2px dashed var(--plum)}
           <label><input type="radio" name="cmode" value="part"> A paragraph or section</label>
           <label><input type="radio" name="cmode" value="full"> My full draft <span class="muted">(adds word count and structure checks)</span></label>
         </div></fieldset>
-      <div id="secWrap"><label class="f" for="cSection">Which part of your work is it from?<span class="hint">Methods and results report your own procedure and data, so they are not checked for citations.</span></label>
+      <div id="secWrap"><label class="f" for="cSection">Which part of your work is it from?<span class="hint">Results report your own data, so they are not asked for citations. In Methods, your own steps need none, but named protocols, equations, scales and criteria do.</span></label>
         <select id="cSection" style="max-width:24rem"></select></div>
       <label class="f" for="draft">Your text<span class="hint">One paragraph per line. For a full draft, put headings on their own lines. Anything after a "References" heading is ignored.</span></label>
       <textarea id="draft" class="big"></textarea>
@@ -304,7 +304,7 @@ const CONFIG = {
     { id: "conclusion", label: "Conclusion", criterion: null, heading: ["conclusion*", "summary", "recommendation*", "next steps"], body: ["in conclusion", "to conclude", "in summary", "overall"] }
   ],
   structureRequired: ["intro", "conclusion"],
-  // Section choices offered when checking an extract ("" lets the tool estimate). Methods and results need no citations for own data.
+  // Section choices offered when checking an extract ("" lets the tool estimate). Results need no citations; in Methods only established sources do.
   extractSections: [
     { id: "", label: "Let the tool work it out" }, { id: "intro", label: "Introduction" }, { id: "demands", label: "Main body or discussion" },
     { id: "methods", label: "Methods" }, { id: "results", label: "Results" }, { id: "tests", label: "Test selection" },
@@ -360,6 +360,7 @@ const CONFIG = {
     settled:     { label: "Finding presented as settled", order: 17 },
     refs:        { label: "Citation and reference list mismatch", order: 2 },
     presentation:{ label: "Presentation slips", order: 3 },
+    methodsCite: { label: "Method source not cited", order: 4 },
     relvalid:    { label: "Reliability used as evidence of validity", order: 13 },
     retest:      { label: "Re-test timing not stated", order: 14 }
   },
@@ -468,6 +469,13 @@ const CONFIG = {
       why: "Every in-text citation needs a matching reference, and every reference should be cited. Mismatches are easy to miss and easy to fix.",
       ask: "Check the spelling of the name and the year in both places. Is the source missing, or cited under a different year?" },
 
+    { id: "methodsCite", type: "methodsCite", category: "methodsCite", minLevel: 4, severity: 2,
+      // In Methods, the student's own procedure needs no citation, but anything established by someone else does.
+      sources: ["equation", "formula", "formulae", "nomogram", "scale", "guideline*", "criteria", "criterion", "standardised protocol", "standard protocol", "validated", "according to", "as described by", "described previously", "previously described", "as recommended", "recommendations of", "in line with", "following the", "adapted from", "based on the", "method of", "determined using", "calculated using", "estimated using", "predicted using", "was accepted when", "were accepted when", "was defined as", "were defined as", "Bruce", "Balke", "Siri", "Brozek", "Durnin", "Womersley", "Jackson", "Pollock", "Borg", "Wingate", "Yo-Yo", "30-15", "ACSM", "BASES", "Dmax", "OBLA", "ISAK", "PAR-Q"],
+      notSources: ["Table", "Figure", "Fig", "The", "This", "Participants", "Heart", "Blood", "Each", "All", "After", "Before", "During", "Data"],
+      detected: "An established {match} is described without a source.",
+      why: "Methods must let a reader check and repeat your work. Your own steps need no citation, but a protocol, equation, scale or criterion that someone else established does.",
+      ask: "Where does this come from? Cite the original source, and say if you changed it." },
     { id: "presentation", type: "presentation", category: "presentation", minLevel: 4, severity: 1,
       detected: "{match}",
       why: "Small slips distract the reader and can make the tool misread where sentences start and end.",
@@ -1081,6 +1089,29 @@ Object.assign(RULE_FNS, {
       if (!name || !year) return;
       if (!cited.some(c => c.name.toLowerCase() === name.toLowerCase() && c.year === year)) hits.push({ p: null, s: null, detected: r.detectedUnused.replace("{match}", name + " " + year) });
     });
+    return hits;
+  },
+  // Methods: established protocols, equations, scales and criteria need a source; own procedure does not.
+  methodsCite(doc, r) {
+    const hits = [];
+    body(doc).filter(p => p.section === "methods").forEach(p => p.sentences.forEach((s, j) => {
+      if (s.cited) return;
+      const next = p.sentences[j + 1];
+      if (next && next.cited && /^(?:this|these|it|the|they)\b/i.test(norm(next.text).trim())) return;
+      let m = findTerm(s.text, r.sources);
+      if (!m) {
+        // a named protocol, test or equation ("Astrand test"): capitalised, not the first word of the sentence
+        const named = norm(s.text).slice(1).match(/\b([A-Z][a-z]+)\s+(?:protocol|test|equation|scale|method|formula)\b/);
+        if (!named || r.notSources.includes(named[1])) return;
+        m = named[0];
+      }
+      const kind = /equation|formula|nomogram|Siri|Brozek|Durnin|Womersley|Jackson|Pollock/i.test(m) ? "equation or formula"
+        : /scale|Borg/i.test(m) ? "scale"
+        : /criteri|accepted when|defined as|Dmax|OBLA/i.test(m) ? "criterion or definition"
+        : /guideline|recommend|ACSM|BASES|ISAK|PAR-Q|in line with|according to/i.test(m) ? "guideline or procedure"
+        : "protocol or method";
+      hits.push({ p: p.i, s: j, match: kind });
+    }));
     return hits;
   },
   // Missing space after a full stop, and double spaces. Uses the paragraph as typed.
