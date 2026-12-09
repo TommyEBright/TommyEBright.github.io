@@ -297,9 +297,9 @@ const CONFIG = {
   /* Subject areas. The rules are the same; feedback wording changes so "athlete" and "coach" fit the setting.
      person / people replace "athlete" / "athletes"; lead replaces "coach"; setting replaces "sport" (not "return to sport"). */
   fields: {
-    physiology:   { programme: "Sport and Exercise Science", label: "Physiology", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "sport" },
+    physiology:   { programme: "Sport and Exercise Science", label: "Physiology", person: "athlete or participant", people: "athletes or participants", lead: "coach", leads: "coaches", setting: "sport" },
     biomechanics: { programme: "Sport and Exercise Science", label: "Biomechanics", person: "athlete or performer", people: "athletes or performers", lead: "coach", leads: "coaches", setting: "sport" },
-    psychology:   { programme: "Sport and Exercise Science", label: "Psychology", person: "athlete", people: "athletes", lead: "coach or practitioner", leads: "coaches or practitioners", setting: "sport" },
+    psychology:   { programme: "Sport and Exercise Science", label: "Psychology", person: "athlete or participant", people: "athletes or participants", lead: "coach or practitioner", leads: "coaches or practitioners", setting: "sport" },
     nutrition:    { programme: "Sport and Exercise Science", label: "Nutrition", person: "athlete or client", people: "athletes or clients", lead: "practitioner", leads: "practitioners", setting: "sport" },
     sandc:        { programme: "Sport and Exercise Science", label: "Strength and conditioning", person: "athlete", people: "athletes", lead: "coach", leads: "coaches", setting: "training" },
     therapy:      { programme: "Sports Therapy", label: "Sports therapy", person: "patient or client", people: "patients or clients", lead: "clinician", leads: "clinicians", setting: "clinical practice" },
@@ -360,7 +360,7 @@ const CONFIG = {
     overclaim:   { label: "Overclaiming", order: 6 },
     hedge:       { label: "Over-hedging", order: 7 },
     secondary:   { label: "Secondary citing", order: 8 },
-    application: { label: "Not applied to sport or practice", order: 9 },
+    application: { label: "Not applied to practice", order: 9 },
     population:  { label: "Missing population context", order: 10 },
     normative:   { label: "Unmatched comparison data", order: 11 },
     energy:      { label: "Energy-system certainty", order: 12 },
@@ -375,6 +375,8 @@ const CONFIG = {
     method:      { label: "Methods not evaluated", order: 21 },
     uncertainty: { label: "Effect without uncertainty", order: 22 },
     single:      { label: "Conclusion resting on one study", order: 23 },
+    rci:         { label: "Correlation without its 95% CI", order: 20 },
+    pvalue:      { label: "p value without size or uncertainty", order: 20 },
     settled:     { label: "Finding presented as settled", order: 17 },
     refs:        { label: "Citation and reference list mismatch", order: 2 },
     presentation:{ label: "Presentation slips", order: 3 },
@@ -441,10 +443,10 @@ const CONFIG = {
       exampleNext: "^(?:for example|for instance|e\\.g\\.|in one study|one study|in a study|a study by|research by|studies by|this was (?:shown|found|reported)|this has been (?:shown|found|reported)|evidence from|[A-Z][A-Za-z'\\-]+(?:\\s+et\\s+al\\.?|\\s+(?:and|&)\\s+[A-Z][A-Za-z'\\-]+)?\\s*\\()",
       followOn: "^(?:this|these|that|those|such|it|they|their|its|therefore|thus|hence|so|consequently|as a result|accordingly|in other words|which|together|taken together|however|similarly|in contrast|by contrast|conversely|this suggests|this means)\\b",
       detected: "A statement presented as fact with no citation.",
-      why: "Claims about physiology, performance or training need support from peer-reviewed evidence.",
+      why: "Claims about the body, behaviour, performance, health or treatment need support from peer-reviewed evidence.",
       ask: "Is this your claim or the literature's? If it is the literature's, cite it. If it is your own conclusion, show the reasoning that gets you there." },
     { id: "reasoning", type: "reasoning", category: "reasoning", minLevel: 4, severity: 3,
-      byLevel: { 5: { why: "Evidence needs applying: what does it mean for the athlete, coach or practitioner?", ask: "Add a sentence: for this athlete, this means..." },
+      byLevel: { 5: { why: "Evidence needs applying: what does it mean for the athlete and for practice?", ask: "Add a sentence: for this athlete, this means..." },
                  6: { why: "Explaining is not enough at Level 6. Say how far the evidence can be trusted and what follows from it.", ask: "How strong is this evidence, and what does it allow you to conclude for practice?" },
                  7: { why: "Explaining is not enough at Level 7. Say how far the evidence can be trusted and what follows from it.", ask: "What does this evidence allow you to conclude, and what would it take to change your conclusion?" } },
       detected: "This paragraph cites evidence but never explains what it means.",
@@ -462,7 +464,7 @@ const CONFIG = {
       byLevel: { 6: { ask: "What would a sceptical reader say? Match your certainty to the design of the studies behind the claim." } },
       terms: ["proves", "proven", "prove that", "clearly", "definitely", "undoubtedly", "it is well known", "well established that", "all studies", "always", "never", "guarantees", "guarantee", "without doubt", "certainly", "obviously"],
       detected: "Certainty word \"{match}\".",
-      why: "Evidence in sport and exercise science is rarely certain, and depends on who was studied.",
+      why: "Evidence in your field is rarely certain, and depends on who was studied and how.",
       ask: "How strong is the evidence really? Try \"indicates\" or \"is consistent with\"." },
     { id: "hedge", type: "hedge", category: "hedge", minLevel: 4, severity: 1,
       terms: ["may", "might", "could", "possibly", "perhaps", "potentially", "appears to", "seems", "seem to", "somewhat", "slightly", "to some extent", "arguably", "it is possible", "likely", "unlikely", "probably"],
@@ -508,24 +510,40 @@ const CONFIG = {
       why: "Small slips distract the reader and can make the tool misread where sentences start and end.",
       ask: "Read the sentence aloud. Is the spacing and punctuation right?" },
 
+    // Statistics, every level and every discipline.
+    { id: "rci", type: "coOccur", category: "rci", minLevel: 4, severity: 2, sentenceOnly: true,
+      groups: [["/\\br\\s*[=≈]\\s*[-−–]?\\s*(?:0?\\.\\d+|1(?:\\.0+)?\\b|\\[X[^\\]]*\\])/", "/\\b[Rr](?:2|²)\\s*=\\s*0?\\.\\d/", "correlation coefficient of"]],
+      unless: ["CI", "confidence interval", "credible interval", "HPD", "highest posterior density", "/95\\s*%/", "/\\[\\s*[-−–]?0?\\.\\d+\\s*[,;]\\s*[-−–]?0?\\.\\d+\\s*\\]/"],
+      detected: "A correlation (\"{match}\") reported without its 95% confidence interval.",
+      why: "An r value from one sample is only an estimate. Its 95% confidence interval shows the range of plausible values, and with small samples that range can run from trivial to very large.",
+      ask: "What is the 95% CI for this r (for example r = [value], 95% CI [lower] to [upper])? Does the lower end of the interval still support your point?" },
+    { id: "pvalue", type: "coOccur", category: "pvalue", minLevel: 4, severity: 2,
+      groups: [["/\\bp\\s*[<=>≤≥]\\s*0?\\.\\d/", "p-value*", "p value*"]],
+      unless: ["mean", "means", "/\\bM\\s*=/", "±", "SD", "SE", "standard deviation", "effect size", "/\\b(?:d|g|r|ES|OR|RR|η2|ηp2|ω2|eta)\\s*=/", "η", "CI", "confidence interval", "credible interval", "HPD", "highest posterior density", "/\\d+(?:\\.\\d+)?\\s*%\\s+(?:increase|decrease|improvement|reduction|change|difference|higher|lower)/", "/\\[X[^\\]]*\\]/"],
+      // a neighbouring sentence only counts if it gives the descriptives (another result's r or d does not)
+      nearUnless: ["mean", "means", "±", "SD", "standard deviation", "/\\bM\\s*=/"],
+      detected: "A p value (\"{match}\") without a mean, effect size or interval.",
+      why: "A p value only says how surprising the data would be if there were no effect. It says nothing about how big or how precise the effect is, or whether it matters in practice.",
+      ask: "Report the means (± SD), an effect size, and its 95% confidence interval (or a credible or HPD interval if the analysis was Bayesian). Would an effect of that size matter in practice?" },
+
     // ---------- Level 5: applied to sport and practice ----------
     { id: "relvalid", type: "relAsValid", category: "relvalid", minLevel: 5, severity: 3,
       reliability: ["typical error", "ICC", "intraclass", "CV", "coefficient of variation", "test-retest", "reliab*", "SEM", "standard error of measurement"],
       validity: ["valid*", "criterion", "correlat*", "predict*", "/\\br\\s*=/", "agreement with", "gold standard"],
       detected: "Validity is claimed straight after evidence that only shows reliability.",
       why: "Reliability says a test gives similar results each time. Validity says it measures what you think it measures. One does not show the other.",
-      ask: "What evidence shows the test measures what matters for performance (for example a correlation with race time), and in whom?" },
+      ask: "What evidence shows the test measures what matters (for example its relationship with performance, function, wellbeing or a clinical outcome), and in whom?" },
     { id: "retest", type: "retestTiming", category: "retest", minLevel: 5, severity: 2,
       retest: ["re-test*", "retest*", "repeat*", "reassess*", "re-assess*", "test again", "tested again", "regular*", "throughout", "interval*", "monitor*"],
       when: ["every", "weekly", "fortnightly", "monthly", "each week", "/\\b(?:in|at|by|from)\\s+week\\s+\\d/", "/\\bweeks?\\s+\\d/", "/\\b\\d+\\s*(?:-|\\u2013)?\\s*(?:weeks?|days?)\\s+(?:apart|later|after|before|into)/", "/\\b(?:after|before)\\s+(?:the\\s+)?(?:regatta|competition|championships?|block|taper)/", "/\\bbaseline\\b/"],
       detected: "The monitoring section mentions re-testing but never says when.",
-      why: "A monitoring plan needs dates or intervals set against the competition calendar, and long enough for change to show.",
-      ask: "In which weeks will you re-test, and why then, given the competitions and how long the adaptation takes?" },
+      why: "A monitoring plan needs dates or intervals set against the timeline (competitions, treatment or rehabilitation stages, or programme length), and long enough for change to show.",
+      ask: "When will you re-test, and why then, given the timeline and how long the change you expect takes?" },
     { id: "application", type: "application", category: "application", minLevel: 5, severity: 3,
-      byLevel: { 6: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete? What differences in population or setting limit it?" },
-                 7: { why: "Applying evidence critically means asking whether it transfers: were the participants, sport and setting like yours?", ask: "Does this evidence transfer to your athlete, what limits it, and how would you check whether it does?" } },
+      byLevel: { 6: { why: "Applying evidence critically means asking whether it transfers: were the participants, setting and task like yours?", ask: "Does this evidence transfer to your athlete? What differences in population or setting limit it?" },
+                 7: { why: "Applying evidence critically means asking whether it transfers: were the participants, setting and task like yours?", ask: "Does this evidence transfer to your athlete, what limits it, and how would you check whether it does?" } },
       detected: "Evidence is discussed but not applied to an athlete or a practical setting.",
-      why: "At Level 5 you are expected to apply understanding: show what the evidence means for athletes, coaches or practice.",
+      why: "At Level 5 you are expected to apply understanding: show what the evidence means for athletes and for practice.",
       ask: "So what for practice? Who does this affect, and what would a practitioner do differently because of it?" },
     { id: "population", type: "population", category: "population", minLevel: 5, severity: 2,
       sections: ["demands", "tests", "other"],
@@ -534,15 +552,15 @@ const CONFIG = {
       selfTerms: ["this athlete", "personal best", "the patient", "this patient", "the patient's", "the client", "this client", "the participant"],
       nameWords: ["sprint*", "test*", "trial*", "time trial", "event*", "race*", "sprinter*", "runner*", "running", "ergometer", "piece*", "split*", "is", "was"],
       detected: "A number (\"{match}\") with no population named nearby.",
-      why: "Values differ by sex, level, sport and position. Applying a number means knowing whose number it is.",
+      why: "Values differ by sex, age, level, injury or health status, and setting. Applying a number means knowing whose number it is.",
       ask: "Whose data is this? Does that group match the athletes you are writing about?" },
     { id: "normative", type: "normative", category: "normative", minLevel: 5, severity: 2, skipNegated: true,
       terms: ["normative", "norms", "norm values", "above average", "below average", "percentile", "typical values", "reference values", "compared with elite", "compared to elite", "benchmark*"],
       detected: "A comparison (\"{match}\") with no matching population named.",
-      why: "Norms from a different sex, level or sport can lead to the wrong conclusion.",
+      why: "Norms from a different sex, age, level or population can lead to the wrong conclusion.",
       ask: "Which group do these norms come from, and does it match your athlete?" },
     { id: "testEvidence", type: "testEvidence", category: "testEvidence", minLevel: 5, severity: 3,
-      byLevel: { 6: { ask: "Is the test reliable enough to detect the change you expect? Compare its typical error with the smallest worthwhile change." } },
+      byLevel: { 6: { ask: "Is the test reliable enough to detect the change you expect? Compare its typical error with the smallest worthwhile change (or the minimal clinically important difference)." } },
       detected: "Test named (\"{match}\") without reliability or validity evidence nearby.",
       why: "Applying a test well means knowing how much its result varies from day to day, and what it really measures.",
       ask: "What is the test's reliability (ICC, CV or typical error) and validity, and in whom was that shown?" },
@@ -554,12 +572,12 @@ const CONFIG = {
       systemTerms: ["aerobic", "anaerobic", "glycolytic", "glycolysis", "phosphocreatine", "PCr", "ATP-PC", "phosphagen", "oxidative", "energy system*", "energy contribution"],
       variability: ["estimat*", "vary", "varies", "variation", "range*", "depend*", "method*", "approximately", "around", "about", "~", "between", "differ*", "model*", "up to", "roughly"],
       detected: "A single energy-system percentage (\"{match}\") stated as fact.",
-      why: "Energy-system contributions are estimates that depend on method, athlete and event.",
+      why: "Energy-system contributions are estimates that depend on the method, the people studied and the event or task.",
       ask: "How was this estimated, in whom, and do other methods give different values?" },
     { id: "priority", type: "prioritisation", category: "priority", minLevel: 5, severity: 1,
       detectedDoc: "Little language that ranks what matters most.",
       detectedList: "Several qualities listed without saying which matters most (\"{match}\").",
-      why: "Applied work involves choices. Treating everything as equally important does not help a coach.",
+      why: "Applied work involves choices. Treating everything as equally important does not help anyone decide what to do first.",
       ask: "Which matters most for this athlete or context, and why?" },
 
     // ---------- Level 6: critical ----------
@@ -580,7 +598,7 @@ const CONFIG = {
       byLevel: { 7: { ask: "Where sources disagree, what in their methods might explain it, and which result do you trust more?" } },
       detected: "Few words that compare or connect sources ({match}).",
       why: "Without \"however\", \"whereas\" or \"consistent with\", sources sit side by side rather than in conversation.",
-      ask: "Where do your sources agree or disagree, and why might they differ (participants, methods, sport)?" },
+      ask: "Where do your sources agree or disagree, and why might they differ (participants, methods, measures, setting)?" },
     { id: "causal", type: "near", category: "causal", minLevel: 6, severity: 2,
       terms: ["leads to", "lead to", "led to", "causes", "caused", "cause", "results in", "resulted in", "improves", "improved", "increases", "reduces", "drives", "is responsible for", "determines"],
       near: ["associat*", "correlat*", "relationship", "linked", "related to", "cross-sectional", "observational", "predict*"],
@@ -598,7 +616,7 @@ const CONFIG = {
       ask: "So what? How does this limitation change how far you trust or apply the finding?" },
     { id: "binary", type: "binary", category: "binary", minLevel: 6, severity: 2,
       terms: ["significant*", "no effect", "had no effect", "found a difference", "no difference", "did not differ", "insignificant", "non-significant"],
-      magnitude: ["/\\b(?:d|g|r|ES|ICC|CV|TE)\\s*[=≈<>]/", "/\\d+(?:\\.\\d+)?\\s*%/", "±", "CI", "confidence interval", "effect size", "SWC", "smallest worthwhile", "MCID", "MCIC", "MDC", "minimal clinically important", "minimal detectable change", "clinically meaningful", "clinically important", "trivial", "small", "moderate", "large", "/\\[X[^\\]]*\\]/"],
+      magnitude: ["/\\b(?:d|g|r|ES|ICC|CV|TE)\\s*[=≈<>]/", "/\\bp\\s*[<=>≤≥]\\s*0?\\.\\d/", "/\\d+(?:\\.\\d+)?\\s*%/", "±", "CI", "confidence interval", "credible interval", "HPD", "effect size", "SWC", "smallest worthwhile", "MCID", "MCIC", "MDC", "minimal clinically important", "minimal detectable change", "clinically meaningful", "clinically important", "trivial", "small", "moderate", "large", "/\\[X[^\\]]*\\]/"],
       detected: "\"{match}\" without saying how big the effect was.",
       why: "\"Significant\" says little about whether a change matters in practice. Avoid it in its everyday sense too.",
       ask: "How big was the difference, with what uncertainty, and is it larger than the smallest worthwhile change (or, in clinical work, the minimal clinically important difference)?" },
@@ -610,8 +628,8 @@ const CONFIG = {
       ask: "What kind of study was it, with whom, and how does its design limit the conclusion?" },
 
     { id: "uncertainty", type: "coOccur", category: "uncertainty", minLevel: 7, severity: 2, sentenceOnly: true,
-      groups: [["/\b(?:d|g|ES|r|OR|RR)\s*=\s*[-\d\[]/", "effect size of", "/\d+(?:\.\d+)?\s*%\s+(?:improvement|increase|decrease|reduction|change|difference)/"]],
-      unless: ["CI", "confidence interval", "credible interval", "±", "interval", "SD", "standard deviation", "range", "uncertain*", "precision", "/\[X[^\]]*\]\s*(?:to|-|–)/"],
+      groups: [["/\\b(?:d|g|ES|OR|RR)\\s*=\\s*[-\\d\\[]/", "effect size of", "/\\d+(?:\\.\\d+)?\\s*%\\s+(?:improvement|increase|decrease|reduction|change|difference)/"]],
+      unless: ["CI", "confidence interval", "credible interval", "HPD", "highest posterior density", "±", "interval", "SD", "standard deviation", "range", "uncertain*", "precision", "/\\[X[^\\]]*\\]\\s*(?:to|-|–)/"],
       detected: "An effect (\"{match}\") reported without its uncertainty.",
       why: "One number hides how precise it is. A wide interval can include effects too small to matter.",
       ask: "What is the confidence interval, and does its lower end still matter in practice?" },
@@ -637,7 +655,7 @@ const CONFIG = {
       uncited: { label: "An uncited claim", note: "Nothing in this sentence shows where the claim comes from.",
         find: "Find a peer-reviewed study that tests this claim directly. Note who the participants were and whether they are like your athlete." },
       single: { label: "A claim resting on one study", note: "One study is a starting point, not a settled answer.",
-        find: "Find a second study on the same question, ideally with different participants (sex, level, sport) or a stronger design. A systematic review or meta-analysis is a good place to look." },
+        find: "Find a second study on the same question, ideally with different participants (sex, age, level, sport or clinical group) or a stronger design. A systematic review or meta-analysis is a good place to look." },
       multi: { label: "A claim with several sources", note: "You already cite more than one source, which is a good start.",
         find: "Check you have read each source yourself, then look for a study that disagrees or found a smaller effect." },
       own: { label: "Your own point", note: "This reads as your reasoning or plan rather than a claim from the literature.",
@@ -1019,7 +1037,7 @@ const RULE_FNS = {
     return eachSentence(doc, (s, j, p) => {
       const ms = r.groups.map(g => findTerm(s.text, g));
       if (ms.some(x => !x)) return null;
-      if (findTerm(s.text, r.unless) || (!r.sentenceOnly && near(p, j, x => findTerm(x.text, r.unless)))) return null;
+      if (findTerm(s.text, r.unless) || (!r.sentenceOnly && near(p, j, x => findTerm(x.text, r.nearUnless || r.unless)))) return null;
       return ms.join(" ... ");
     });
   },
@@ -1367,6 +1385,7 @@ function personalise(s, field) {
   return String(s).replace(/\bathletes\b/g, F.people).replace(/\bAthletes\b/g, F.people.charAt(0).toUpperCase() + F.people.slice(1))
     .replace(/\bathlete\b/g, F.person).replace(/\bAthlete\b/g, F.person.charAt(0).toUpperCase() + F.person.slice(1))
     .replace(/\bcoaches\b/g, F.leads).replace(/\bcoach\b/g, F.lead)
+    .replace(/\b((?:\w+ )?(?:participants?|clients?|practitioners?|performers?|patients?)) or \1\b/g, "$1").replace(/\b(\w+) or (\w+) or \2\b/g, "$1 or $2")
     .replace(/(?<!return to )\bsport\b(?! and exercise| science)/g, F.setting);
 }
 // Level-specific wording: the byLevel entry for the highest level at or below the student's, else the default.

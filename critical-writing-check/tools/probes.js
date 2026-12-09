@@ -109,5 +109,16 @@ expect("Uncited claims caught in psychology, nutrition and biomechanics", unc("I
 var w = f => api.personalise("Is the evidence from athletes like yours, and what would a coach do?", f);
 expect("Wording: therapy and rehab say patient or client and clinician", /patients or clients/.test(w("therapy")) && /clinician/.test(w("rehab")));
 expect("Wording: biomechanics says performers, nutrition says clients", /performers/.test(w("biomechanics")) && /clients/.test(w("nutrition")));
-expect("Wording: physiology and S&C keep athlete and coach", w("physiology") === w("sandc") && /athletes/.test(w("physiology")));
+expect("Wording: physiology and psychology say athletes or participants; S&C keeps athletes and coach", /athletes or participants/.test(w("physiology")) && /athletes or participants/.test(w("psychology")) && /athletes like yours, and what would a coach/.test(w("sandc")));
+expect("Wording never doubles up (\"or participants or participants\")", Object.keys(api.CONFIG.fields).every(f => !/\b(\w+) or \1\b|or (\w+) or \2\b/.test(api.personalise("Which study, with which athletes or participants, and what would the athlete, coach or practitioner do?", f))));
+// ---------- statistics ----------
+var st = (t, L) => api.analyse(t, L || 4, { mode: "part" }).items.map(i => i.ruleId);
+expect("r without a 95% CI is flagged at every level", [4, 5, 6, 7].every(L => st("Sprint time was related to jump height (r = -0.78) in academy players (Smith, 2020).", L).includes("rci")));
+expect("r written as r=–0.73 or R² = 0.41 is flagged", st("The test predicted time, with r=–0.73 (Otter et al., 2015).").includes("rci") && st("Body mass explained performance (R² = 0.41) in rowers (Jones, 2018).").includes("rci"));
+expect("r with a 95% CI or bracketed interval is not flagged", !st("Sprint time was related to jump height (r = -0.78, 95% CI -0.90 to -0.55) (Smith, 2020).").includes("rci") && !st("Grip strength correlated with function (r = 0.62 [0.41, 0.77]) in older adults (Lee, 2019).").includes("rci"));
+expect("p value on its own is questioned", st("Anxiety was lower after the imagery intervention (p < 0.05) (Brown, 2021).").includes("pvalue"));
+expect("p value is still questioned when only a different result's r is nearby", api.analyse("Self-confidence was related to performance (r = 0.48). Anxiety was lower after the imagery intervention (p < 0.05).", 4, { mode: "part", section: "results" }).items.some(i => i.ruleId === "pvalue"));
+expect("p value with means, effect size, CI or HPD is not questioned", !st("Anxiety fell from 24.1 ± 3.2 to 19.8 ± 2.9 after imagery (p = 0.01) (Brown, 2021).").includes("pvalue") && !st("Pain decreased (p = 0.03, d = 0.62, 95% CI 0.10 to 1.14) (Green, 2020).").includes("pvalue") && !st("Strength rose by 8 kg (p = 0.02, 95% HPD 3 to 13 kg) (Hall, 2022).").includes("pvalue"));
+expect("\"significant (p < .05)\" gives one item, not two", st("There was a significant improvement in jump height (p < 0.05) (Hall, 2022).", 6).filter(x => x === "pvalue" || x === "binary").length === 1);
+expect("Level 7 effect size without CI works (d = 0.4)", st("Caffeine improved time-trial performance (d = 0.4) in trained cyclists (Grgic, 2019).", 7).includes("uncertainty"));
 out(fails ? fails + " failed" : "all passed");
