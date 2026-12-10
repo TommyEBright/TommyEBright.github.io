@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Load Monitor | Dr Matthew Ellis</title>
+<meta name="description" content="Analyse GPS external load by session, player and week, add optional session RPE, and build one-page reports for staff. Runs entirely in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('tlm_theme'); } catch (e) {}
+  var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if (!t) t = framed ? 'light' : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+/* =====================================================================
+   DESIGN SYSTEM
+   Brand: Midnight #101820 · Deep teal #1F4E5A · Aqua #5B9BA6 · Amber #E9A23B · Ivory #F6F3EE
+   Every colour, radius and font used below comes from these tokens.
+   ===================================================================== */
+:root {
+  --midnight: #101820; --teal: #1F4E5A; --aqua: #5B9BA6; --amber: #E9A23B; --ivory: #F6F3EE;
+
+  /* Light theme: warm ivory editorial */
+  --bg: #F6F3EE;
+  --surface: #FFFFFF;
+  --surface-2: #FAF8F4;
+  --surface-3: #F1EDE6;
+  --border: #E4DFD6;
+  --border-strong: #CFC7BA;
+  --text: #101820;
+  --text-2: #3E4A53;
+  --text-3: #6A747C;
+  --accent: #1F4E5A;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(31, 78, 90, 0.08);
+  --accent-2: #5B9BA6;
+  --amber-ink: #9A6213;
+  --amber-soft: rgba(233, 162, 59, 0.16);
+  --danger: #A8432F;
+  --danger-soft: rgba(168, 67, 47, 0.09);
+  --ok: #2F6E57;
+  --ok-soft: rgba(47, 110, 87, 0.10);
+  --focus: #5B9BA6;
+
+  /* Chart tokens */
+  --c-trace: #101820;
+  --c-model: #1F4E5A;
+  --c-obs: #E9A23B;
+  --c-grid: #ECE7DF;
+  --c-axis: #8A9198;
+  --c-band-hi: rgba(168, 67, 47, 0.10);
+  --c-band-mid: rgba(233, 162, 59, 0.14);
+  --c-cum: #5B9BA6;
+  --z1: #D5E3E6; --z2: #A3C6CC; --z3: #5B9BA6; --z4: #E9A23B; --z5: #B8513A;
+
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-lg: 12px;
+  --font-head: 'Manrope', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --shadow: 0 1px 2px rgba(16, 24, 32, 0.04);
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+:root[data-theme="dark"] {
+  /* Dark theme: midnight laboratory */
+  --bg: #0B1218;
+  --surface: #101820;
+  --surface-2: #131E27;
+  --surface-3: #18252F;
+  --border: #22313C;
+  --border-strong: #31424F;
+  --text: #ECF0F2;
+  --text-2: #B3BEC5;
+  --text-3: #808D96;
+  --accent: #6FB0BB;
+  --accent-ink: #0B1218;
+  --accent-soft: rgba(111, 176, 187, 0.12);
+  --accent-2: #8CC3CC;
+  --amber-ink: #F0B65E;
+  --amber-soft: rgba(233, 162, 59, 0.14);
+  --danger: #E3836F;
+  --danger-soft: rgba(227, 131, 111, 0.12);
+  --ok: #6CC39A;
+  --ok-soft: rgba(108, 195, 154, 0.12);
+  --focus: #8CC3CC;
+
+  --c-trace: #E3E9EC;
+  --c-model: #6FB0BB;
+  --c-obs: #E9A23B;
+  --c-grid: #1C2932;
+  --c-axis: #6E7C86;
+  --c-band-hi: rgba(227, 131, 111, 0.13);
+  --c-band-mid: rgba(233, 162, 59, 0.11);
+  --c-cum: #8CC3CC;
+  --z1: #26414A; --z2: #33616B; --z3: #5B9BA6; --z4: #E9A23B; --z5: #D9694F;
+  --shadow: none;
+}
+
+/* =====================================================================
+   BASE
+   ===================================================================== */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 400 14.5px/1.55 var(--font-body);
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  transition: background-color .25s var(--ease), color .25s var(--ease);
+}
+h1, h2, h3, h4 { font-family: var(--font-head); color: var(--text); margin: 0; letter-spacing: -0.01em; }
+a { color: var(--accent); text-underline-offset: 2px; }
+p { margin: 0 0 10px; }
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.label { font: 600 10.5px/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.muted { color: var(--text-3); }
+.hidden { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.shell { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+@media (max-width: 640px) { .shell { padding: 0 14px; } }
+
+/* =====================================================================
+   MASTHEAD
+   ===================================================================== */
+.masthead { border-bottom: 1px solid var(--border); background: var(--surface); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.crumbs { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--text-3); flex-wrap: wrap; }
+.crumbs a { color: var(--text-2); text-decoration: none; }
+.crumbs a:hover { color: var(--accent); }
+.crumbs .sep { opacity: .5; }
+.tools { display: flex; gap: 8px; align-items: center; }
+
+.titleblock { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; padding: 28px 0 26px; align-items: end; }
+@media (max-width: 900px) { .titleblock { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px 0; } }
+.eyebrow { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.tag { font: 500 11px/1 var(--font-mono); padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text-2); background: var(--surface-2); }
+.tag.accent { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+.tag.amber { border-color: transparent; background: var(--amber-soft); color: var(--amber-ink); }
+.titleblock h1 { font-weight: 800; font-size: clamp(30px, 4.2vw, 46px); line-height: 1.04; letter-spacing: -0.025em; }
+.titleblock h1 span { color: var(--accent); }
+.titleblock .lede { margin: 12px 0 0; max-width: 620px; color: var(--text-2); font-size: 15px; }
+.meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-2); }
+.meta div { padding: 10px 12px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0 -1px -1px 0; min-width: 0; }
+.meta dt { margin: 0 0 4px; }
+.meta dd { margin: 0; font: 500 13px/1.3 var(--font-mono); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; font: 600 13px/1 var(--font-body); padding: 9px 13px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+  cursor: pointer; text-decoration: none; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); color: var(--accent-ink); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+.btn.ghost:hover { background: var(--surface-3); color: var(--text); }
+.btn.danger { color: var(--danger); }
+.btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.btn.sm { padding: 6px 10px; font-size: 12px; }
+.btn.icon { padding: 8px; width: 36px; height: 36px; justify-content: center; }
+.btn svg { width: 15px; height: 15px; flex: none; }
+
+/* Export menu */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 230px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 6px; box-shadow: 0 12px 32px -12px rgba(16,24,32,.28); }
+.menu-list button { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: center; background: none; border: 0; padding: 9px 10px; border-radius: 6px; font: 500 13px var(--font-body); color: var(--text); cursor: pointer; text-align: left; }
+.menu-list button:hover:not(:disabled) { background: var(--surface-3); }
+.menu-list button:disabled { opacity: .4; cursor: not-allowed; }
+.menu-list .ext { font: 500 11px var(--font-mono); color: var(--text-3); }
+
+/* =====================================================================
+   SECTION NAV
+   ===================================================================== */
+.secnav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--border); }
+.secnav .shell { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.secnav .shell::-webkit-scrollbar { display: none; }
+.tab {
+  position: relative; display: inline-flex; align-items: baseline; gap: 8px; padding: 14px 14px 13px; border: 0; background: none; cursor: pointer;
+  font: 600 13.5px/1 var(--font-head); color: var(--text-3); white-space: nowrap; transition: color .15s var(--ease);
+}
+.tab .n { font: 500 11px var(--font-mono); color: var(--text-3); }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); }
+.tab[aria-selected="true"] .n { color: var(--accent); }
+.tab::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); transform: scaleX(0); transition: transform .2s var(--ease); }
+.tab[aria-selected="true"]::after { transform: scaleX(1); }
+
+/* =====================================================================
+   LAYOUT AND PANELS
+   ===================================================================== */
+main { padding: 28px 0 56px; }
+.view { display: none; animation: fade .25s var(--ease); }
+.view.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .view { animation: none; } * { transition: none !important; } }
+
+.view-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+.view-head h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.view-head p { margin: 6px 0 0; color: var(--text-2); max-width: 720px; }
+.step-no { font: 500 12px var(--font-mono); color: var(--accent); margin-bottom: 6px; }
+
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+.span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+@media (max-width: 1020px) { .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; } }
+.stack { display: grid; gap: 16px; min-width: 0; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.card-head h3 { font-size: 14.5px; font-weight: 700; }
+.card-head .sub { font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+.card-body { padding: 18px; }
+.card-body.tight { padding: 0; }
+.card-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+@media (min-width: 1021px) { .sticky { position: sticky; top: 64px; } }
+
+/* Forms */
+.fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field label { font: 600 11px/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.field label .opt { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-3); opacity: .8; }
+.field input, .field select, .field textarea {
+  width: 100%; font: 400 14px var(--font-body); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); padding: 9px 11px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.field input[type="number"] { font-family: var(--font-mono); }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field .hint { font-size: 12px; color: var(--text-3); }
+.field input.err { border-color: var(--danger); background: var(--danger-soft); }
+fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+fieldset legend { padding: 0; margin-bottom: 10px; }
+.divider { height: 1px; background: var(--border); margin: 18px 0; border: 0; }
+
+/* Segmented control */
+.seg { display: inline-flex; background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; gap: 2px; }
+.seg button { border: 0; background: none; padding: 6px 10px; border-radius: 6px; font: 600 12px var(--font-body); color: var(--text-3); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+
+/* Callouts */
+.callout { display: grid; grid-template-columns: 3px 1fr; gap: 12px; padding: 11px 14px 11px 0; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13.5px; color: var(--text-2); margin: 0 0 10px; }
+.callout::before { content: ""; border-radius: 3px 0 0 3px; background: var(--accent-2); }
+.callout.warn::before { background: var(--amber); }
+.callout.err::before { background: var(--danger); }
+.callout.ok::before { background: var(--ok); }
+.callout strong { color: var(--text); }
+
+/* Upload */
+.drop {
+  border: 1.5px dashed var(--border-strong); border-radius: var(--radius); padding: 20px; text-align: center; cursor: pointer; background: var(--surface-2);
+  transition: border-color .15s var(--ease), background-color .15s var(--ease);
+}
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { font-family: var(--font-head); font-size: 14px; }
+.drop .small { font-size: 12px; color: var(--text-3); margin: 4px 0 0; }
+.file-chip { display: flex; gap: 10px; align-items: center; margin-top: 10px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: 12.5px; text-align: left; }
+.file-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.file-chip.loading .dot { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.file-chip .name { font-weight: 600; color: var(--text); word-break: break-all; }
+.file-chip .sub { font: 11.5px var(--font-mono); color: var(--text-3); }
+
+/* Metric cards */
+.metrics { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 13px; min-width: 0; position: relative; }
+.metric .label { display: flex; justify-content: space-between; gap: 6px; }
+.metric .value { font: 500 30px/1.1 var(--font-mono); letter-spacing: -0.03em; margin-top: 8px; color: var(--text); }
+.metric .value .u { font: 500 12px var(--font-mono); color: var(--text-3); margin-left: 5px; letter-spacing: 0; }
+.metric .note { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+.metric.hero { padding: 18px 18px 16px; }
+.metric.hero .value { font-size: 40px; }
+.metric.hero::before { content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.metric.hero.amber::before { background: var(--amber); }
+.metrics.compact { grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); }
+@media (max-width: 520px) { .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.metrics.compact .metric { padding: 11px 13px; }
+.metrics.compact .metric .value { font-size: 20px; margin-top: 6px; }
+
+/* Guideline bar: shows where a single value sits against a weekly guideline band */
+.guide { margin-top: 12px; }
+.guide .track { position: relative; height: 6px; background: var(--surface-3); border-radius: 99px; overflow: visible; }
+.guide .band { position: absolute; top: -3px; bottom: -3px; background: var(--accent-soft); border: 1px dashed var(--accent-2); border-radius: 4px; }
+.guide .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--accent); transition: width .5s var(--ease); }
+.guide.amber .fill { background: var(--amber); }
+.guide .cap { display: flex; justify-content: space-between; font: 11px var(--font-mono); color: var(--text-3); margin-top: 7px; gap: 8px; }
+
+/* Equation display */
+.equation { font: 500 clamp(17px, 2.2vw, 22px)/1.3 var(--font-mono); color: var(--text); padding: 18px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); text-align: center; overflow-x: auto; white-space: nowrap; }
+.equation sup { font-size: .62em; vertical-align: .9em; }
+.equation .k { color: var(--accent); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.data { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+table.data th { position: sticky; top: 0; background: var(--surface-2); text-align: left; padding: 10px 12px; font: 600 10.5px/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.data th.sortable { cursor: pointer; user-select: none; }
+table.data th.sortable:hover { color: var(--text); }
+table.data th .arrow { font-family: var(--font-mono); margin-left: 4px; opacity: .35; }
+table.data th[aria-sort="ascending"] .arrow, table.data th[aria-sort="descending"] .arrow { opacity: 1; color: var(--accent); }
+table.data td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text-2); }
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data tbody tr { transition: background-color .12s var(--ease); }
+table.data tbody tr:hover { background: var(--surface-2); }
+table.data .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+table.data th.num { text-align: right; }
+table.data .strong { color: var(--text); font-weight: 600; }
+table.data input, table.data select { font: 13px var(--font-body); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 7px; }
+table.data input[type="number"] { width: 78px; font-family: var(--font-mono); text-align: right; }
+table.data .resid-pos { color: var(--amber-ink); } table.data .resid-neg { color: var(--accent); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 600 11px/1 var(--font-body); padding: 5px 8px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.amber { background: var(--amber-soft); color: var(--amber-ink); }
+.pill.danger { background: var(--danger-soft); color: var(--danger); }
+.pill.accent { background: var(--accent-soft); color: var(--accent); }
+.pill.plain::before { display: none; }
+
+/* Charts */
+.chart-box { position: relative; }
+.chart-box canvas { display: block; width: 100%; height: 320px; }
+.chart-box.short canvas { height: 240px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-2); padding: 12px 18px 0; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.legend i.dot { width: 8px; height: 8px; border-radius: 50%; }
+.legend i.box { width: 12px; height: 10px; border-radius: 2px; }
+.tooltip {
+  position: absolute; pointer-events: none; z-index: 20; min-width: 150px; padding: 9px 11px; border-radius: var(--radius-sm);
+  background: var(--midnight); color: #F6F3EE; font: 12px/1.45 var(--font-body); box-shadow: 0 10px 24px -10px rgba(0,0,0,.45);
+  opacity: 0; transform: translateY(3px); transition: opacity .12s var(--ease), transform .12s var(--ease);
+}
+:root[data-theme="dark"] .tooltip { background: #F6F3EE; color: #101820; }
+.tooltip.show { opacity: 1; transform: none; }
+.tooltip .t-title { font: 600 11px var(--font-mono); opacity: .7; margin-bottom: 4px; }
+.tooltip .t-row { display: flex; justify-content: space-between; gap: 14px; }
+.tooltip .t-row b { font: 500 12px var(--font-mono); }
+
+/* Zone bars */
+.zones { display: grid; gap: 10px; }
+.zone .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; }
+.zone .row .num { font-family: var(--font-mono); color: var(--text); }
+.zone .row .w { font: 11px var(--font-mono); color: var(--text-3); }
+.zone .bar { height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+.zone .bar div { height: 100%; border-radius: 99px; transition: width .5s var(--ease); }
+.stackbar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--surface-3); margin: 4px 0 14px; }
+.stackbar div { height: 100%; transition: width .5s var(--ease); }
+
+/* Interpretation panel: three levels of explanation */
+.interp .levels { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.interp .levels button { border: 0; background: none; padding: 12px 8px; margin: 0 4px; font: 600 12.5px var(--font-head); color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.interp .levels button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.interp .level { display: none; padding: 16px 18px; font-size: 13.5px; color: var(--text-2); }
+.interp .level.active { display: block; }
+.interp .level p:last-child { margin-bottom: 0; }
+.interp .level ul { margin: 0; padding-left: 18px; }
+.interp .level li { margin-bottom: 6px; }
+.interp code, .methods code { font: 12.5px var(--font-mono); background: var(--surface-3); padding: 1px 5px; border-radius: 4px; color: var(--text); }
+
+/* Empty states */
+.empty { display: grid; place-items: center; text-align: center; padding: 44px 24px; color: var(--text-3); }
+.empty .glyph { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-3); color: var(--accent); margin-bottom: 14px; }
+.empty .glyph svg { width: 24px; height: 24px; }
+.empty h4 { font-size: 15.5px; margin-bottom: 6px; color: var(--text); }
+.empty p { max-width: 380px; margin: 0 auto 14px; font-size: 13.5px; }
+
+/* Methods page */
+.methods h3 { font-size: 17px; font-weight: 700; margin: 0 0 10px; }
+.methods p, .methods li { color: var(--text-2); }
+.formula { font: 500 14px var(--font-mono); padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); overflow-x: auto; white-space: nowrap; margin: 10px 0 14px; color: var(--text); }
+.refs { padding-left: 18px; }
+.refs li { margin-bottom: 8px; font-size: 13px; }
+.flow { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); counter-reset: s; }
+.flow div { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: 13.5px; color: var(--text-2); }
+.flow b { display: block; font: 700 13.5px var(--font-head); color: var(--text); margin-bottom: 4px; }
+.flow b::before { counter-increment: s; content: "0" counter(s) "  "; font: 500 12px var(--font-mono); color: var(--accent); }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); background: var(--midnight); color: var(--ivory); padding: 11px 16px; border-radius: var(--radius-sm); font-size: 13px; opacity: 0; pointer-events: none; transition: all .2s var(--ease); z-index: 100; max-width: calc(100vw - 28px); }
+:root[data-theme="dark"] .toast { background: var(--ivory); color: var(--midnight); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Footer */
+.site-foot { border-top: 1px solid var(--border); padding: 22px 0 28px; font-size: 12.5px; color: var(--text-3); }
+.site-foot .shell { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.site-foot a { color: var(--text-2); text-decoration: none; margin-right: 16px; }
+
+/* Embedded in Canvas: drop the site chrome, keep the tool */
+body.embed .crumbs .site, body.embed .site-foot, body.embed #site-nav-block { display: none; }
+body.embed .titleblock { padding: 18px 0; }
+body.embed .titleblock h1 { font-size: clamp(24px, 3.4vw, 32px); }
+body.embed .titleblock .lede { display: none; }
+body.embed main { padding-top: 20px; }
+.only-embed { display: none; }
+body.embed .only-embed { display: inline-flex; }
+</style>
+</head>
+<body>
+<style>
+/* Load monitor additions */
+.pagebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 14px; padding-bottom: 12px; }
+.secnav .ctxbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-top: 9px; padding-bottom: 10px; border-top: 1px solid var(--border); overflow: visible; }
+.ctxbar label { font: 600 10.5px var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.ctxbar select { font: 500 13.5px var(--font-body); padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); max-width: 100%; }
+.ctxbar .seg { margin-left: 4px; }
+.next-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); }
+.next-row .spacer { flex: 1; }
+table.data td.cell-hi { background: rgba(31, 78, 90, .14); color: var(--text); }
+table.data td.cell-vhi { background: rgba(31, 78, 90, .28); color: var(--text); font-weight: 600; }
+table.data td.cell-lo { background: rgba(233, 162, 59, .16); color: var(--text); }
+table.data td.cell-vlo { background: rgba(233, 162, 59, .34); color: var(--text); font-weight: 600; }
+:root[data-theme="dark"] table.data td.cell-hi { background: rgba(111,176,187,.16); }
+:root[data-theme="dark"] table.data td.cell-vhi { background: rgba(111,176,187,.32); }
+table.data td.cell-na { color: var(--text-3); }
+table.data tr.excluded td { opacity: .5; }
+#squad-table td:first-child, #player-tbody td:nth-child(2), #week-tbody td:first-child, #ratio-tbody td:first-child, #rpe-tbody td:first-child { white-space: nowrap; }
+table.data input[type="text"].wide { width: 150px; text-align: left; font-family: var(--font-body); }
+table.data select.sm { font: 13px var(--font-body); padding: 4px 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 99px; background: var(--surface-2); cursor: pointer; user-select: none; }
+.chip-check input { margin: 0; accent-color: var(--accent); }
+.chip-check.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.heat td.num { min-width: 70px; }
+.legend-scale { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-3); padding: 10px 18px; }
+.legend-scale span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-scale i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.flag-list { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text-2); }
+.flag-list li { margin-bottom: 6px; }
+.notes-box { width: 100%; min-height: 80px; font: 14px var(--font-body); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 10px 12px; resize: vertical; }
+.report-sheet { background: #fff; color: #101820; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px 32px; max-width: 900px; margin: 0 auto; }
+.report-sheet h2 { font: 800 24px var(--font-head); margin: 0 0 4px; color: #101820; }
+.report-sheet h3 { font: 700 15px var(--font-head); margin: 18px 0 8px; color: #101820; }
+.report-sheet .rmeta { font-size: 12.5px; color: #555; margin-bottom: 14px; }
+.report-sheet p, .report-sheet li { font-size: 13.5px; color: #222; }
+.report-sheet .rtable { overflow-x: auto; }
+.report-sheet table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.report-sheet td:first-child { white-space: nowrap; }
+.report-sheet th { text-align: left; font: 700 10.5px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #555; border-bottom: 2px solid #101820; padding: 6px 8px; }
+.report-sheet td { border-bottom: 1px solid #ddd; padding: 6px 8px; color: #222; }
+.report-sheet td.num, .report-sheet th.num { text-align: right; font-family: var(--font-mono); }
+.report-sheet td.hi { background: #e3edf0; } .report-sheet td.vhi { background: #c7dbe1; font-weight: 700; }
+.report-sheet td.lo { background: #fbf0dd; } .report-sheet td.vlo { background: #f5dcb0; font-weight: 700; }
+.report-sheet .rchart canvas { width: 100%; height: 260px; display: block; }
+.report-sheet .rfoot { margin-top: 18px; font-size: 11px; color: #777; border-top: 1px solid #ddd; padding-top: 8px; }
+.summary-text { font: 13px/1.6 var(--font-mono); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; white-space: pre-wrap; color: var(--text); }
+@media print {
+  body * { visibility: hidden !important; }
+  #report-sheet, #report-sheet * { visibility: visible !important; }
+  #report-sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; padding: 0; max-width: none; }
+  @page { size: A4; margin: 14mm; }
+  .report-sheet .rtable { overflow: visible; }
+}
+</style>
+
+<header class="masthead">
+  <div class="shell">
+    <div class="topbar">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a class="site" href="../index.html">Dr Matthew Ellis</a><span class="sep site">/</span>
+        <a class="site" href="../teaching.html">Teaching &amp; Learning</a><span class="sep site">/</span>
+        <span>Load monitoring tools</span>
+        <a class="only-embed" href="https://tommyebright.github.io/Matt%20Examples/load-monitor.html" target="_blank" rel="noopener" style="margin-left:6px;">Open full screen ↗</a>
+      </nav>
+      <div class="tools">
+        <details class="menu" id="export-menu">
+          <summary class="btn sm" aria-label="Export">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Export
+          </summary>
+          <div class="menu-list" role="menu">
+            <button type="button" role="menuitem" data-export="session">Session table <span class="ext">.csv</span></button>
+            <button type="button" role="menuitem" data-export="all">All data, one row per player and session <span class="ext">.csv</span></button>
+            <button type="button" role="menuitem" data-export="project">Save project to reopen later <span class="ext">.json</span></button>
+            <button type="button" role="menuitem" data-export="chart">Charts on this page <span class="ext">.png</span></button>
+          </div>
+        </details>
+        <button class="btn icon" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="i-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z"/></svg>
+          <svg class="i-sun hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="titleblock">
+      <div>
+        <div class="eyebrow"><span class="tag accent">GPS</span><span class="tag">External load</span><span class="tag">Internal load optional</span></div>
+        <h1>Team Load <span>Monitor</span></h1>
+        <p class="lede">Drop in GPS exports, review each session and each player, track weekly load, add session RPE if you collect it, then build reports to share with staff. Everything runs in your browser and no data leave your device.</p>
+      </div>
+      <dl class="meta" aria-label="Dataset summary">
+        <div><dt class="label">Sessions</dt><dd id="meta-sessions">0</dd></div>
+        <div><dt class="label">Players</dt><dd id="meta-players">0</dd></div>
+        <div><dt class="label">Date range</dt><dd id="meta-range">–</dd></div>
+        <div><dt class="label">Rows</dt><dd id="meta-rows">0</dd></div>
+        <div><dt class="label">Internal load</dt><dd id="meta-internal">Off</dd></div>
+        <div><dt class="label">Last change</dt><dd id="meta-updated">–</dd></div>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<nav class="secnav" aria-label="Monitor sections">
+  <div class="shell" role="tablist">
+    <button class="tab" role="tab" data-tab="data" aria-selected="true" aria-controls="tab-data"><span class="n">01</span>Data</button>
+    <button class="tab" role="tab" data-tab="session" aria-selected="false" aria-controls="tab-session"><span class="n">02</span>Session</button>
+    <button class="tab" role="tab" data-tab="player" aria-selected="false" aria-controls="tab-player"><span class="n">03</span>Player</button>
+    <button class="tab" role="tab" data-tab="week" aria-selected="false" aria-controls="tab-week"><span class="n">04</span>Weekly load</button>
+    <button class="tab" role="tab" data-tab="internal" aria-selected="false" aria-controls="tab-internal"><span class="n">05</span>Internal load <span class="muted" style="font-weight:500;">(optional)</span></button>
+    <button class="tab" role="tab" data-tab="report" aria-selected="false" aria-controls="tab-report"><span class="n">06</span>Reports</button>
+  </div>
+  <div class="shell ctxbar" id="ctxbar">
+    <label for="ctx-session">Session</label><select id="ctx-session"></select>
+    <label for="ctx-split">Part</label><select id="ctx-split"></select>
+    <label for="ctx-player">Player</label><select id="ctx-player"></select>
+    <span class="seg" role="group" aria-label="Values shown as">
+      <button type="button" data-norm="total" aria-pressed="true">Totals</button>
+      <button type="button" data-norm="p90" aria-pressed="false">Per 90 min</button>
+    </span>
+  </div>
+</nav>
+
+<main class="shell">
+  <div id="storage-warning" class="callout warn hidden"><span><strong>Storage is full or blocked in this browser.</strong> The monitor still works, but data will not be remembered after you close the tab. Use Export, then Save project, and reopen it later from tab 01.</span></div>
+
+  <!-- 01 DATA -->
+  <section class="view active" id="tab-data" role="tabpanel" aria-labelledby="h-data">
+    <div class="view-head">
+      <div>
+        <div class="step-no">01 / 06</div>
+        <h2 id="h-data">Data</h2>
+        <p>Add GPS exports as .xlsx or .csv, one file per session or several sessions in one file. Rows are grouped by session, player and part (whole session, halves and so on). Check the sessions and players, then move on.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="load-example" type="button">Load example data</button>
+        <label class="btn" for="project-file" style="cursor:pointer;">Open saved project</label>
+        <input type="file" id="project-file" accept=".json,application/json" class="sr-only">
+        <button class="btn ghost danger" id="clear-all" type="button">Clear everything</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="span-5 stack">
+        <div class="card">
+          <div class="card-head"><div><h3>Add GPS exports</h3><div class="sub">Drop files or click to browse</div></div></div>
+          <div class="card-body">
+            <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add GPS export files">
+              <strong>Drop GPS exports here</strong>
+              <p class="small">or click to browse · .xlsx .xls .csv · several at once</p>
+              <input type="file" id="gps-file" accept=".csv,.txt,.tsv,.xlsx,.xls" multiple hidden>
+            </div>
+            <div id="file-log"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Columns found</h3><div class="sub">Metrics read from your exports</div></div></div>
+          <div class="card-body" id="mapping-box"><p class="muted" style="margin:0;">Add a file to see which metrics were recognised.</p></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Settings</h3><div class="sub">How metrics are defined in this squad</div></div></div>
+          <div class="card-body">
+            <div class="fields">
+              <div class="field"><label for="set-hsr">High-speed running</label><select id="set-hsr"><option value="4">Speed zones 4 and 5</option><option value="3">Speed zones 3 to 5</option><option value="5">Speed zone 5 only</option></select></div>
+              <div class="field"><label for="set-acc">Hard accelerations and decelerations</label><select id="set-acc"><option value="3">Above 3 m·s⁻²</option><option value="2">Above 2 m·s⁻²</option><option value="4">Above 4 m·s⁻²</option></select></div>
+              <div class="field"><label for="set-band">Colour a value when it differs from the player's usual by</label><select id="set-band"><option value="10">10% or more</option><option value="15">15% or more</option><option value="20">20% or more</option></select></div>
+              <div class="field"><label for="set-zones">Speed zone labels <span class="opt">optional</span></label><input type="text" id="set-zones" placeholder="e.g. Z4 = 19.8 to 25.2 km/h"><span class="hint">Shown on reports so staff know what the zones mean</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="span-7 stack">
+        <div class="card">
+          <div class="card-head"><div><h3>Sessions</h3><div class="sub">Set the type so matches and training are compared fairly</div></div></div>
+          <div class="card-body tight table-wrap">
+            <table class="data" id="sess-table">
+              <thead><tr><th>Date</th><th>Session</th><th>Type</th><th>Day code</th><th class="num">Players</th><th>Parts</th><th></th></tr></thead>
+              <tbody id="sess-tbody"></tbody>
+            </table>
+            <div class="empty" id="data-empty">
+              <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></div>
+              <h4>No sessions yet</h4>
+              <p>Drop a GPS export on the left, open a saved project, or load the example data to explore the monitor.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Players</h3><div class="sub">Positions group the reports. Untick a player to leave them out of team averages</div></div></div>
+          <div class="card-body tight table-wrap">
+            <table class="data">
+              <thead><tr><th>Include</th><th>Player</th><th>Position</th><th class="num">Sessions</th><th class="num">Fastest recorded <span class="muted">km·h⁻¹</span></th><th class="num" title="Used for top speed as a percentage of max. Leave blank to use the fastest recorded once a player has three sessions">Max speed for % <span class="muted">km·h⁻¹</span></th></tr></thead>
+              <tbody id="player-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="next-row"><span class="spacer"></span><button class="btn primary" type="button" data-goto="session">Next: Session →</button></div>
+  </section>
+
+  <!-- 02 SESSION -->
+  <section class="view" id="tab-session" role="tabpanel" aria-labelledby="h-session">
+    <div class="view-head">
+      <div>
+        <div class="step-no">02 / 06</div>
+        <h2 id="h-session">Session</h2>
+        <p>The squad's output for the session and part chosen in the bar above. Colours compare each value with that player's usual for the same session type.</p>
+      </div>
+    </div>
+    <div class="metrics" id="sess-cards" style="margin-bottom:16px;"></div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head">
+        <div><h3 id="sess-table-title">Squad table</h3><div class="sub" id="sess-table-sub">Select a column heading to sort</div></div>
+        <div class="seg" role="group" aria-label="Colour cells by">
+          <button type="button" data-colour="player" aria-pressed="true">vs player's usual</button>
+          <button type="button" data-colour="squad" aria-pressed="false">vs squad today</button>
+          <button type="button" data-colour="none" aria-pressed="false">No colour</button>
+        </div>
+      </div>
+      <div class="card-body tight table-wrap"><table class="data" id="squad-table"><thead id="squad-thead"></thead><tbody id="squad-tbody"></tbody><tfoot id="squad-tfoot"></tfoot></table></div>
+      <div class="legend-scale" id="colour-legend"></div>
+    </div>
+    <div class="grid">
+      <div class="span-7 card">
+        <div class="card-head"><div><h3>By player</h3><div class="sub">Dashed line shows the squad mean</div></div>
+          <div style="display:flex;gap:8px;align-items:center;"><label class="sr-only" for="sess-metric">Metric</label><select id="sess-metric" class="btn sm" style="font-weight:500;"></select><button class="btn sm" type="button" data-png="sess-chart">PNG</button></div></div>
+        <div class="chart-box tall card-body"><canvas id="sess-chart" role="img" aria-label="Bar chart of the selected metric for each player"></canvas><div class="tooltip" id="sess-tip"></div></div>
+      </div>
+      <div class="span-5 stack">
+        <div class="card">
+          <div class="card-head"><div><h3>First half against second half</h3><div class="sub" id="halves-sub">Metres per minute</div></div><button class="btn sm" type="button" data-png="halves-chart">PNG</button></div>
+          <div class="chart-box card-body"><canvas id="halves-chart" role="img" aria-label="First and second half metres per minute for each player"></canvas><div class="tooltip" id="halves-tip"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Points to note</h3><div class="sub">Generated from the data; check before sharing</div></div></div>
+          <div class="card-body"><ul class="flag-list" id="sess-flags"></ul></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Session notes</h3><div class="sub">Context for reports, saved with the session</div></div></div>
+          <div class="card-body"><label class="sr-only" for="sess-notes">Session notes</label><textarea class="notes-box" id="sess-notes" placeholder="e.g. Heavy pitch, two players managed after illness"></textarea></div>
+        </div>
+      </div>
+    </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="data">← Data</button><span class="spacer"></span><button class="btn primary" type="button" data-goto="player">Next: Player →</button></div>
+  </section>
+
+  <!-- 03 PLAYER -->
+  <section class="view" id="tab-player" role="tabpanel" aria-labelledby="h-player">
+    <div class="view-head">
+      <div>
+        <div class="step-no">03 / 06</div>
+        <h2 id="h-player">Player</h2>
+        <p>One player across every session, for the player chosen in the bar above. Use it for individual feedback and to spot changes over time.</p>
+      </div>
+    </div>
+    <div class="metrics" id="player-cards" style="margin-bottom:16px;"></div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head"><div><h3 id="player-chart-title">Trend</h3><div class="sub">Bars are sessions coloured by type; the line is the rolling mean of the last four</div></div>
+        <div style="display:flex;gap:8px;align-items:center;"><label class="sr-only" for="player-metric">Metric</label><select id="player-metric" class="btn sm" style="font-weight:500;"></select><button class="btn sm" type="button" data-png="player-chart">PNG</button></div></div>
+      <div class="chart-box tall card-body"><canvas id="player-chart" role="img" aria-label="The selected metric for this player in each session"></canvas><div class="tooltip" id="player-tip"></div></div>
+      <div class="legend" id="player-legend" style="padding:0 18px 14px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>Every session</h3><div class="sub">Whole-session values</div></div></div>
+      <div class="card-body tight table-wrap"><table class="data"><thead id="player-thead"></thead><tbody id="player-tbody2"></tbody></table></div>
+    </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="session">← Session</button><span class="spacer"></span><button class="btn primary" type="button" data-goto="week">Next: Weekly load →</button></div>
+  </section>
+
+  <!-- 04 WEEK -->
+  <section class="view" id="tab-week" role="tabpanel" aria-labelledby="h-week">
+    <div class="view-head">
+      <div>
+        <div class="step-no">04 / 06</div>
+        <h2 id="h-week">Weekly load</h2>
+        <p>Totals for each Monday to Sunday week. The second table shows a week's training as a multiple of the player's average match, a common way to plan how much running happens between games.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;"><label class="label" for="week-metric" style="margin:0;">Metric</label><select id="week-metric" class="btn sm" style="font-weight:500;"></select></div>
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head"><div><h3 id="week-title">Weekly totals</h3><div class="sub">Darker cells are higher for that player; the change column compares the last two weeks</div></div></div>
+      <div class="card-body tight table-wrap"><table class="data heat"><thead id="week-thead"></thead><tbody id="week-tbody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3 id="ratio-title">Training as a multiple of match</h3><div class="sub" id="ratio-sub">Training sessions only, divided by the player's average match value</div></div></div>
+      <div class="card-body tight table-wrap"><table class="data"><thead id="ratio-thead"></thead><tbody id="ratio-tbody"></tbody></table></div>
+    </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="player">← Player</button><span class="spacer"></span><button class="btn primary" type="button" data-goto="internal">Next: Internal load →</button></div>
+  </section>
+
+  <!-- 05 INTERNAL -->
+  <section class="view" id="tab-internal" role="tabpanel" aria-labelledby="h-internal">
+    <div class="view-head">
+      <div>
+        <div class="step-no">05 / 06</div>
+        <h2 id="h-internal">Internal load <span class="muted" style="font-weight:600;">optional</span></h2>
+        <p>If staff collect session RPE (CR-10, about 30 minutes after the session), enter it here. Session RPE load = RPE × minutes. Heart rate zones are used automatically when an export contains real heart rate data.</p>
+      </div>
+      <label class="chip-check" id="int-toggle-wrap"><input type="checkbox" id="int-toggle"> Use internal load in reports</label>
+    </div>
+    <div class="grid">
+      <div class="span-5 card">
+        <div class="card-head"><div><h3>Session RPE</h3><div class="sub" id="rpe-sub">For the session in the bar above</div></div></div>
+        <div class="card-body tight table-wrap"><table class="data"><thead><tr><th>Player</th><th class="num">RPE <span class="muted">0 to 10</span></th><th class="num">Minutes</th><th class="num">sRPE <span class="muted">AU</span></th></tr></thead><tbody id="rpe-tbody"></tbody></table></div>
+        <details class="card-foot" style="display:block;">
+          <summary style="cursor:pointer;font:600 12.5px var(--font-body);color:var(--text-2);">Paste names and RPE from a sheet</summary>
+          <div class="field" style="margin-top:10px;"><label for="rpe-paste" class="sr-only">Pasted RPE</label><textarea id="rpe-paste" rows="4" placeholder="Player 01	6&#10;Player 02	7" style="font-family:var(--font-mono);font-size:13px;"></textarea></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="btn sm" id="rpe-paste-btn" type="button">Use pasted RPE</button></div>
+        </details>
+      </div>
+      <div class="span-7 stack">
+        <div class="card">
+          <div class="card-head"><div><h3>Internal against external</h3><div class="sub">Players in red sit well above the line: their effort was higher than their running suggests. Hover a point for details</div></div>
+            <div style="display:flex;gap:8px;align-items:center;"><label class="sr-only" for="int-metric">External metric</label><select id="int-metric" class="btn sm" style="font-weight:500;"></select><button class="btn sm" type="button" data-png="int-chart">PNG</button></div></div>
+          <div class="chart-box tall card-body"><canvas id="int-chart" role="img" aria-label="Scatter plot of session RPE load against an external load metric"></canvas><div class="tooltip" id="int-tip"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Heart rate</h3><div class="sub">Time in heart rate zones from the export</div></div></div>
+          <div class="card-body" id="hr-box"></div>
+        </div>
+      </div>
+    </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="week">← Weekly load</button><span class="spacer"></span><button class="btn primary" type="button" data-goto="report">Next: Reports →</button></div>
+  </section>
+
+  <!-- 06 REPORTS -->
+  <section class="view" id="tab-report" role="tabpanel" aria-labelledby="h-report">
+    <div class="view-head">
+      <div>
+        <div class="step-no">06 / 06</div>
+        <h2 id="h-report">Reports</h2>
+        <p>Build a one-page report for staff. Pick the report and the metrics, check the wording, then print it as a PDF or copy the summary into a message.</p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="span-4 stack">
+        <div class="card">
+          <div class="card-head"><div><h3>Build the report</h3></div></div>
+          <div class="card-body">
+            <div class="fields">
+              <div class="field full"><label for="rep-type">Report</label>
+                <select id="rep-type">
+                  <option value="coach">Session summary for coaches</option>
+                  <option value="full">Session detail for performance staff</option>
+                  <option value="player">Player feedback</option>
+                  <option value="week">Weekly load</option>
+                </select></div>
+              <div class="field full"><label for="rep-title">Title</label><input type="text" id="rep-title" placeholder="Filled in automatically"></div>
+              <div class="field full"><label for="rep-author">Prepared by <span class="opt">optional</span></label><input type="text" id="rep-author" placeholder="e.g. Performance team"></div>
+            </div>
+            <hr class="divider">
+            <div class="label" style="margin-bottom:8px;">Metrics to include</div>
+            <div class="chips" id="rep-metrics"></div>
+          </div>
+          <div class="card-foot">
+            <button class="btn" id="rep-copy" type="button">Copy summary text</button>
+            <button class="btn primary" id="rep-print" type="button">Print or save as PDF</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Summary for a message</h3><div class="sub">Plain text for email or a staff group chat</div></div></div>
+          <div class="card-body"><div class="summary-text" id="rep-summary"></div></div>
+        </div>
+      </div>
+      <div class="span-8">
+        <div class="report-sheet" id="report-sheet"></div>
+      </div>
+    </div>
+    <div class="next-row"><button class="btn" type="button" data-goto="internal">← Internal load</button><span class="spacer"></span></div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="shell">
+    <div><a href="../index.html">Home</a><a href="../teaching.html">Teaching &amp; Learning</a><a href="trimp.html">Training Load Calculator</a></div>
+    <div class="mono">Runs in your browser · no data leave your device</div>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ======================================================================
+   SET-UP
+   ====================================================================== */
+var KEY = 'tlm_v1';
+var params = new URLSearchParams(location.search);
+var inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+if (params.get('embed') === '1' || (inFrame && params.get('embed') !== '0')) document.body.classList.add('embed');
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return s == null ? '' : String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmt(v, dp) { if (v == null || !isFinite(v)) return '–'; return Number(v).toLocaleString('en-GB', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function num(v) { if (typeof v === 'number') return v; if (v == null) return NaN; var s = String(v).trim(); if (s === '' || s === '-') return NaN; if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.'); return Number(s.replace(/,/g, '')); }
+function mean(a) { a = a.filter(isFinite); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }
+function sd(a) { a = a.filter(isFinite); if (a.length < 2) return NaN; var m = mean(a); return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1)); }
+function median(a) { a = a.filter(isFinite).sort(function (x, y) { return x - y; }); if (!a.length) return NaN; var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function download(name, data, type) { var blob = data instanceof Blob ? data : new Blob([data], { type: type || 'text/plain' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); }
+function toCsv(rows) { return rows.map(function (r) { return r.map(function (c) { var s = c == null ? '' : String(c); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','); }).join('\r\n'); }
+var toastT; function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2800); }
+function today() { return new Date().toISOString().slice(0, 10); }
+function stamp() { var d = new Date(); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+function niceDate(iso) { if (!iso) return '–'; var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
+function shortDate(iso) { if (!iso) return '–'; var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+
+/* ======================================================================
+   STATE
+   ====================================================================== */
+var S = {
+  rows: [],            // { sid, player, split, f: {...canonical fields} }
+  sessions: {},        // sid -> { sid, title, date, type, code, notes }
+  players: {},         // name -> { pos, include, vmax }
+  rpe: {},             // sid -> { player: { rpe, min } }
+  settings: { hsr: 4, acc: 3, band: 10, zones: '', internal: false },
+  ui: { sid: null, split: '__whole', player: null, norm: 'total', colour: 'player', sessMetric: 'hsr', playerMetric: 'dist', weekMetric: 'dist', intMetric: 'pl', repType: 'coach', repMetrics: null, sortKey: null, sortDir: -1 },
+  columns: []          // names of recognised metric fields, for the mapping box
+};
+var storageOk = true;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { storageOk = false; $('storage-warning').classList.remove('hidden'); }
+  $('meta-updated').textContent = stamp();
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY); if (!raw) return;
+    var d = JSON.parse(raw);
+    ['rows', 'sessions', 'players', 'rpe', 'columns'].forEach(function (k) { if (d[k]) S[k] = d[k]; });
+    if (d.settings) Object.keys(S.settings).forEach(function (k) { if (d.settings[k] != null) S.settings[k] = d.settings[k]; });
+    if (d.ui) Object.keys(S.ui).forEach(function (k) { if (d.ui[k] !== undefined) S.ui[k] = d.ui[k]; });
+  } catch (e) { storageOk = false; $('storage-warning').classList.remove('hidden'); }
+}
+
+/* ======================================================================
+   METRICS
+   ====================================================================== */
+// kind: sum (scales per 90), rate (already per minute), max (peak), none
+var METRICS = [
+  { id: 'dur', label: 'Duration', short: 'Mins', unit: '', dp: 0, kind: 'none' },
+  { id: 'dist', label: 'Total distance', short: 'Distance', unit: 'm', dp: 0, kind: 'sum' },
+  { id: 'mpm', label: 'Metres per minute', short: 'm/min', unit: '', dp: 1, kind: 'rate' },
+  { id: 'hsr', label: 'High-speed running', short: 'HSR', unit: 'm', dp: 0, kind: 'sum' },
+  { id: 'z5', label: 'Speed zone 5 distance', short: 'Zone 5', unit: 'm', dp: 0, kind: 'sum' },
+  { id: 'sprint', label: 'Sprint distance', short: 'Sprint', unit: 'm', dp: 0, kind: 'sum' },
+  { id: 'vmax', label: 'Top speed', short: 'Top speed', unit: 'km/h', dp: 1, kind: 'max' },
+  { id: 'pctmax', label: 'Top speed as % of max', short: '% max', unit: '%', dp: 0, kind: 'max' },
+  { id: 'acc', label: 'Hard accelerations', short: 'Acc', unit: '', dp: 0, kind: 'sum' },
+  { id: 'dec', label: 'Hard decelerations', short: 'Dec', unit: '', dp: 0, kind: 'sum' },
+  { id: 'accdec', label: 'Hard accelerations and decelerations', short: 'Acc + dec', unit: '', dp: 0, kind: 'sum' },
+  { id: 'pl', label: 'Player Load', short: 'Load', unit: 'AU', dp: 0, kind: 'sum' },
+  { id: 'plmin', label: 'Player Load per minute', short: 'Load/min', unit: 'AU/min', dp: 2, kind: 'rate' },
+  { id: 'pp', label: 'Power plays', short: 'Power plays', unit: '', dp: 0, kind: 'sum' },
+  { id: 'impacts', label: 'Impacts', short: 'Impacts', unit: '', dp: 0, kind: 'sum' },
+  { id: 'pscore', label: 'Power score', short: 'Power score', unit: 'W/kg', dp: 2, kind: 'rate' },
+  { id: 'wr', label: 'Work ratio', short: 'Work ratio', unit: '', dp: 1, kind: 'rate' },
+  { id: 'kcal', label: 'Energy', short: 'kcal', unit: 'kcal', dp: 0, kind: 'sum' },
+  { id: 'hr85', label: 'Time at or above 85% HRmax', short: '≥85% HRmax', unit: 'min', dp: 1, kind: 'sum', internal: true },
+  { id: 'rpe', label: 'Session RPE', short: 'RPE', unit: 'CR-10', dp: 1, kind: 'none', internal: true },
+  { id: 'srpe', label: 'Session RPE load', short: 'sRPE', unit: 'AU', dp: 0, kind: 'sum', internal: true }
+];
+var M = {}; METRICS.forEach(function (m) { M[m.id] = m; });
+var DEFAULT_TABLE = ['dur', 'dist', 'mpm', 'hsr', 'sprint', 'vmax', 'pctmax', 'acc', 'dec', 'pl'];
+var DEFAULT_COACH = ['dur', 'dist', 'hsr', 'sprint', 'pctmax', 'accdec'];
+
+function has(f, k) { return f && f[k] != null && isFinite(f[k]); }
+function binSum(f, prefix, thr) { var s = 0, any = false; Object.keys(f).forEach(function (k) { if (k.indexOf(prefix) === 0) { var lo = +k.slice(prefix.length); if (lo >= thr && isFinite(f[k])) { s += f[k]; any = true; } } }); return any ? s : NaN; }
+function anyBin(f, prefix) { return Object.keys(f).some(function (k) { return k.indexOf(prefix) === 0; }); }
+var PMAX = null, REC = {};
+function clearCache() { PMAX = null; REC = {}; }
+function playerMax(name) {
+  var p = S.players[name]; if (p && p.vmax > 0) return p.vmax;
+  if (!PMAX) {
+    PMAX = {}; var n = {};
+    S.rows.forEach(function (r) { if (has(r.f, 'vmax_ms')) { var v = r.f.vmax_ms * 3.6; if (!(PMAX[r.player] >= v)) PMAX[r.player] = v; (n[r.player] = n[r.player] || {})[r.sid] = 1; } });
+    // a recorded max is only a fair reference once a player has three sessions
+    Object.keys(PMAX).forEach(function (k) { if (Object.keys(n[k]).length < 3) PMAX[k] = NaN; });
+  }
+  return PMAX[name] != null ? PMAX[name] : NaN;
+}
+function hrValid(f) { return ['hr60', 'hr75', 'hr85', 'hr96'].some(function (k) { return f[k] > 0; }); }
+
+// Metric values for one record (whole session or one part)
+function values(r) {
+  var f = r.f, v = {};
+  v.dur = f.dur_s / 60;
+  v.dist = f.dist_m;
+  v.mpm = has(f, 'mpm') ? f.mpm : v.dist / v.dur;
+  if (anyBin(f, 'sz')) { var h = 0, any = false; for (var z = S.settings.hsr; z <= 5; z++) if (has(f, 'sz' + z)) { h += f['sz' + z]; any = true; } v.hsr = any ? h : NaN; v.z5 = has(f, 'sz5') ? f.sz5 : NaN; }
+  else { v.hsr = has(f, 'hsr_m') ? f.hsr_m : NaN; v.z5 = NaN; }
+  v.sprint = f.sprint_m;
+  v.vmax = has(f, 'vmax_ms') ? f.vmax_ms * 3.6 : NaN;
+  var pm = playerMax(r.player); v.pctmax = v.vmax / pm * 100;
+  v.acc = anyBin(f, 'a') ? binSum(f, 'a', S.settings.acc) : (has(f, 'acc_n') ? f.acc_n : NaN);
+  v.dec = anyBin(f, 'd') ? binSum(f, 'd', S.settings.acc) : (has(f, 'dec_n') ? f.dec_n : NaN);
+  v.accdec = (isFinite(v.acc) || isFinite(v.dec)) ? (v.acc || 0) + (v.dec || 0) : NaN;
+  v.pl = f.pl; v.plmin = v.pl / v.dur;
+  v.pp = f.pp; v.impacts = f.impacts; v.pscore = f.pscore; v.wr = f.wr; v.kcal = f.kcal;
+  v.hr85 = hrValid(f) ? ((f.hr85 || 0) + (f.hr96 || 0)) / 60 : NaN;
+  var rp = S.rpe[r.sid] && S.rpe[r.sid][r.player];
+  if (rp && isFinite(rp.rpe)) { v.rpe = rp.rpe; v.srpe = rp.rpe * (isFinite(rp.min) ? rp.min : v.dur); } else { v.rpe = NaN; v.srpe = NaN; }
+  Object.keys(v).forEach(function (k) { if (v[k] === undefined) v[k] = NaN; });
+  return v;
+}
+function shown(v, id) { var m = M[id]; if (!m) return NaN; if (S.ui.norm === 'p90' && m.kind === 'sum' && v.dur > 0) return v[id] / v.dur * 90; return v[id]; }
+function available() {
+  var out = {};
+  S.rows.forEach(function (r) { var v = values(r); METRICS.forEach(function (m) { if (!out[m.id] && isFinite(v[m.id])) out[m.id] = true; }); });
+  return METRICS.filter(function (m) { return out[m.id] && !(m.internal && !S.settings.internal); }).map(function (m) { return m.id; });
+}
+var AV = [];
+
+/* ======================================================================
+   IMPORT
+   ====================================================================== */
+var xlsxPromise = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!xlsxPromise) xlsxPromise = new Promise(function (res, rej) {
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = function () { res(window.XLSX); }; s.onerror = function () { xlsxPromise = null; rej(new Error('Excel support could not load. Save the sheet as CSV and try again.')); };
+    document.head.appendChild(s);
+  });
+  return xlsxPromise;
+}
+function parseCsv(text) {
+  text = text.replace(/^﻿/, '');
+  var first = text.split(/\r?\n/)[0] || '', sep = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? '\t' : ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',');
+  var rows = [], row = [], cur = '', q = false;
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+}
+function readFile(file) {
+  if (/\.xlsx?$/i.test(file.name)) {
+    return Promise.all([loadXlsx(), file.arrayBuffer()]).then(function (a) {
+      var wb = a[0].read(a[1], { type: 'array' });
+      var all = [];
+      wb.SheetNames.forEach(function (n) { var rows = a[0].utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); if (rows.length > 1) all.push(rows); });
+      return all;
+    });
+  }
+  return file.text().then(function (t) { return [parseCsv(t)]; });
+}
+
+// Header recognition. Each entry: [canonical key, test, unit hint]
+function norm(h) { return String(h || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function mapHeaders(hdr) {
+  var map = {}, rec = [];
+  hdr.forEach(function (raw, i) {
+    var h = norm(raw), m;
+    function set(k, extra) { if (map[k] == null) { map[k] = { i: i, h: raw, x: extra }; rec.push(k); } }
+    if (!h) return;
+    if (/^(session( title| name)?|activity( name)?|session)$/.test(h)) set('session');
+    else if (/^(player( name)?|athlete( name)?|name)$/.test(h)) set('player');
+    else if (/^(split( name)?|period( name)?|drill( name)?)$/.test(h)) set('split');
+    else if (/^tags?$/.test(h)) set('tags');
+    else if (/^(split start time|start time|session start|date)$/.test(h)) set('start');
+    else if (/^(position|pos)$/.test(h)) set('pos');
+    else if (/^(duration|total duration|total time)/.test(h)) set('dur', /min/.test(h) ? 'min' : '');
+    else if (/^(total )?distance( \((km|m)\))?$/.test(h)) set('dist', /km/.test(h) ? 'km' : 'm');
+    else if (/^sprint distance/.test(h)) set('sprint', /km/.test(h) ? 'km' : 'm');
+    else if (/^(high speed running|hsr)( distance)?( \((km|m)\))?$/.test(h)) set('hsr', /km/.test(h) ? 'km' : 'm');
+    else if (/^power plays$/.test(h)) set('pp');
+    else if (/^energy/.test(h)) set('kcal');
+    else if (/^impacts$/.test(h)) set('impacts');
+    else if (/^(total )?player ?load$/.test(h)) set('pl');
+    else if (/^(top|max|maximum) (speed|velocity)/.test(h)) set('vmax', /km/.test(h) ? 'kmh' : 'ms');
+    else if (/^distance per min/.test(h) || /^m\/min$/.test(h)) set('mpm');
+    else if (/^power score/.test(h)) set('pscore');
+    else if (/^work ratio/.test(h)) set('wr');
+    else if (/^max dec/.test(h)) set('maxdec');
+    else if (/^max acc/.test(h)) set('maxacc');
+    else if ((m = h.match(/^distance in speed zone (\d)/))) set('sz' + m[1], /km/.test(h) ? 'km' : 'm');
+    else if ((m = h.match(/^accelerations? zone count: (>?)\s*(\d+(\.\d+)?)/))) set('a' + (+m[2]));
+    else if ((m = h.match(/^decelerations? zone count: (>?)\s*(\d+(\.\d+)?)/))) set('d' + (+m[2]));
+    else if ((m = h.match(/^time in hr load zone (\d+)%/))) set('hr' + (+m[1]));
+    else if (/^(accelerations|acc count|total accelerations)$/.test(h)) set('acc_n');
+    else if (/^(decelerations|dec count|total decelerations)$/.test(h)) set('dec_n');
+  });
+  return { map: map, rec: rec };
+}
+var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+function toDate(v, title) {
+  var d = null, n = num(v);
+  if (isFinite(n) && n > 20000 && n < 80000) d = new Date(Math.round((n - 25569) * 86400000));
+  else if (v instanceof Date) d = v;
+  else if (typeof v === 'string' && v.trim()) {
+    var s = v.trim(), m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+    if (m) d = new Date(Date.UTC(+(m[3].length === 2 ? '20' + m[3] : m[3]), +m[2] - 1, +m[1]));
+    else { var t = Date.parse(s); if (isFinite(t)) d = new Date(t); }
+  }
+  if (!d && title) {
+    var t2 = norm(title), mm = t2.match(new RegExp('(' + MONTHS.join('|') + ')\\s+(\\d{1,2}),?\\s+(\\d{4})')), m2 = t2.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+    if (mm) d = new Date(Date.UTC(+mm[3], MONTHS.indexOf(mm[1]), +mm[2]));
+    else if (m2) d = new Date(Date.UTC(+(m2[3].length === 2 ? '20' + m2[3] : m2[3]), +m2[2] - 1, +m2[1]));
+  }
+  return d && isFinite(d.getTime()) ? d : null;
+}
+function durSeconds(v, hint, all) {
+  if (typeof v === 'string' && v.indexOf(':') >= 0) { var p = v.split(':').map(Number); var s = 0; p.forEach(function (x) { s = s * 60 + x; }); return s; }
+  var n = num(v); if (!isFinite(n)) return NaN;
+  if (hint === 'min') return n * 60;
+  if (n > 0 && n < 1 && all) return n * 86400;            // Excel time fraction
+  return all && all.medianDur > 300 ? n : n * 60;          // seconds if typical values are large
+}
+function classify(title, tags) {
+  var t = (title || '') + ' ' + (tags || ''), code = '';
+  var m = t.match(/\bMD\s?([-+])\s?(\d)\b/i);
+  if (m) code = 'MD' + m[1] + m[2];
+  if (/\b(game|match|fixture)\b/i.test(t) || /\bMD\b(?!\s?[-+]\s?\d)/.test(t)) return { type: 'match', code: code || 'MD' };
+  return { type: 'training', code: code };
+}
+function isWhole(split) { return /^(all|whole|session|total|full)( session)?$/i.test(String(split || '').trim()) || !String(split || '').trim(); }
+
+function ingest(table, fileName) {
+  // find the header row: the first row that names a player column
+  var hi = -1, mh = null;
+  for (var i = 0; i < Math.min(table.length, 15); i++) { var t = mapHeaders(table[i]); if (t.map.player && (t.map.dist || t.map.dur)) { hi = i; mh = t; break; } }
+  if (hi < 0) return { ok: false, msg: 'No header row with a player column and distance or duration was found.' };
+  var map = mh.map, body = table.slice(hi + 1);
+  var durs = body.map(function (r) { return num(r[map.dur ? map.dur.i : -1]); }).filter(isFinite);
+  var ctx = { medianDur: median(durs) };
+  var added = 0, replaced = 0, sids = {};
+  body.forEach(function (r) {
+    function g(k) { return map[k] ? r[map[k].i] : undefined; }
+    var player = String(g('player') == null ? '' : g('player')).trim(); if (!player) return;
+    var title = String(g('session') || fileName.replace(/\.[^.]+$/, '')).trim();
+    var split = String(g('split') == null ? '' : g('split')).trim() || 'all';
+    var d = toDate(g('start'), title), iso = d ? d.toISOString().slice(0, 10) : '';
+    var sid = title + '|' + iso;
+    if (!S.sessions[sid]) { var c = classify(title, g('tags')); S.sessions[sid] = { sid: sid, title: title, date: iso, type: c.type, code: c.code, notes: '' }; }
+    sids[sid] = 1;
+    var f = {};
+    f.dur_s = durSeconds(g('dur'), map.dur && map.dur.x, ctx);
+    if (map.dist) f.dist_m = num(g('dist')) * (map.dist.x === 'km' ? 1000 : 1);
+    if (map.sprint) f.sprint_m = num(g('sprint')) * (map.sprint.x === 'km' ? 1000 : 1);
+    if (map.hsr) f.hsr_m = num(g('hsr')) * (map.hsr.x === 'km' ? 1000 : 1);
+    if (map.vmax) f.vmax_ms = num(g('vmax')) / (map.vmax.x === 'kmh' ? 3.6 : 1);
+    ['pp', 'kcal', 'impacts', 'pl', 'mpm', 'pscore', 'wr', 'maxdec', 'maxacc', 'acc_n', 'dec_n'].forEach(function (k) { if (map[k]) f[k] = num(g(k)); });
+    Object.keys(map).forEach(function (k) {
+      if (/^sz\d$/.test(k)) f[k] = num(g(k)) * (map[k].x === 'km' ? 1000 : 1);
+      else if (/^[ad]\d/.test(k) || /^hr\d/.test(k)) f[k] = num(g(k));
+    });
+    if (!isFinite(f.dur_s) || f.dur_s <= 0) return;
+    if (!S.players[player]) S.players[player] = { pos: map.pos ? String(g('pos') || '') : '', include: true, vmax: null };
+    var idx = -1; for (var j = 0; j < S.rows.length; j++) { var x = S.rows[j]; if (x.sid === sid && x.player === player && x.split === split) { idx = j; break; } }
+    var rec = { sid: sid, player: player, split: split, f: f };
+    if (idx >= 0) { S.rows[idx] = rec; replaced++; } else { S.rows.push(rec); added++; }
+  });
+  mh.rec.forEach(function (k) { if (S.columns.indexOf(k) < 0) S.columns.push(k); });
+  var ks = Object.keys(sids);
+  if (ks.length) S.ui.sid = ks.sort(function (a, b) { return S.sessions[b].date.localeCompare(S.sessions[a].date); })[0];
+  return { ok: true, added: added, replaced: replaced, sessions: ks.length };
+}
+function handleFiles(files) {
+  var list = Array.prototype.slice.call(files || []); if (!list.length) return;
+  var log = $('file-log');
+  list.forEach(function (file) {
+    var chip = document.createElement('div'); chip.className = 'file-chip loading';
+    chip.innerHTML = '<span class="dot"></span><div><div class="name">' + esc(file.name) + '</div><div class="sub">Reading…</div></div>';
+    log.prepend(chip);
+    readFile(file).then(function (tables) {
+      var msg = [], ok = false;
+      tables.forEach(function (t) { var r = ingest(t, file.name); if (r.ok) { ok = true; msg.push(r.added + ' rows added' + (r.replaced ? ', ' + r.replaced + ' replaced' : '') + ' · ' + r.sessions + ' session' + (r.sessions === 1 ? '' : 's')); } else msg.push(r.msg); });
+      chip.classList.remove('loading'); if (!ok) chip.querySelector('.dot').style.background = 'var(--danger)';
+      chip.querySelector('.sub').textContent = msg.join(' · ');
+      if (ok) { S.ui.split = '__whole'; refreshAll(); save(); toast(file.name + ' added'); }
+    }).catch(function (e) { chip.classList.remove('loading'); chip.querySelector('.dot').style.background = 'var(--danger)'; chip.querySelector('.sub').textContent = e.message; });
+  });
+}
+
+/* ======================================================================
+   EXAMPLE DATA (synthetic: no real players)
+   ====================================================================== */
+function exampleData() {
+  var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function nrm(m, s) { var u = 1 - rnd(), v = rnd(); return m + s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  var pos = ['GK', 'CB', 'CB', 'FB', 'FB', 'CM', 'CM', 'CM', 'W', 'W', 'ST', 'ST', 'CB', 'W'];
+  var trait = { GK: [55, .15, .1, .5], CB: [95, .8, .7, .8], FB: [104, 1.2, 1.2, 1.1], CM: [110, 1.0, .8, 1.1], W: [106, 1.35, 1.5, 1.2], ST: [100, 1.1, 1.2, 1.0] };
+  var players = pos.map(function (p, i) { return { name: 'Player ' + (i < 9 ? '0' : '') + (i + 1), pos: p, vmax: nrm(p === 'GK' ? 24 : 27.5, 1.2), k: nrm(1, .06), sub: i >= 12 }; });
+  var plan = [['MD-4', 1, 70, .78, .55, .55, 1.35], ['MD-3', 2, 60, .85, .95, .9, .9], ['MD-1', 4, 40, .65, .25, .2, .5], ['MD', 5, 95, 1, 1, 1, 1]];
+  var rows = [], sessions = {}, rpe = {}, base = Date.UTC(2026, 9, 12);
+  for (var w = 0; w < 4; w++) plan.forEach(function (pl) {
+    var date = new Date(base + (w * 7 + pl[1]) * 86400000).toISOString().slice(0, 10), isM = pl[0] === 'MD';
+    var title = (isM ? 'Match v Opponent ' + String.fromCharCode(65 + w) : 'Training ' + pl[0]) + ' ' + date;
+    var sid = title + '|' + date; sessions[sid] = { sid: sid, title: title, date: date, type: isM ? 'match' : 'training', code: pl[0], notes: '' }; rpe[sid] = {};
+    players.forEach(function (p) {
+      if (!isM && p.pos === 'GK' && pl[0] === 'MD-3') return;
+      var t = trait[p.pos], mins = isM ? (p.sub ? nrm(28, 5) : (p.pos === 'GK' ? 95 : nrm(93, 3))) : nrm(pl[2], 3);
+      var mpm = nrm(t[0] * pl[3] * p.k * (isM && p.sub ? 1.08 : 1), 4);
+      var dist = mpm * mins, hsr = Math.max(0, nrm(dist * .055 * t[1] * pl[4], 60)), spr = Math.max(0, nrm(hsr * .25 * t[2], 20));
+      var vm = Math.min(p.vmax, nrm(p.vmax * (pl[0] === 'MD-1' ? .82 : pl[0] === 'MD-4' ? .86 : .94), .8)) / 3.6;
+      var acc = Math.max(0, Math.round(nrm(mins * .35 * t[3] * pl[5], 4))), dec = Math.max(0, Math.round(nrm(mins * .38 * t[3] * pl[5], 4)));
+      function rec(split, frac, fade) {
+        var d = dist * frac * fade, h = hsr * frac * fade;
+        var f = { dur_s: mins * 60 * frac, dist_m: d, sprint_m: spr * frac * fade, vmax_ms: vm * (fade < 1 ? .98 : 1), pl: d * .043 * pl[6], pp: Math.round(nrm(mins * .5 * t[1] * frac, 3)), impacts: Math.round(Math.max(0, nrm(2 * frac, 1.5))), kcal: d * .118,
+          sz1: d * .12, sz2: d * .55, sz3: d * .33 - h, sz4: h * .93, sz5: h * .07, a0: Math.round(acc * 7), a1: Math.round(acc * 3), a2: Math.round(acc * 1.3), a3: Math.round(acc * .8 * frac), a4: Math.round(acc * .2 * frac), d0: Math.round(dec * 6), d1: Math.round(dec * 3), d2: Math.round(dec * 1.2), d3: Math.round(dec * .75 * frac), d4: Math.round(dec * .25 * frac), hr0: mins * 60 * frac, hr60: 0, hr75: 0, hr85: 0, hr96: 0 };
+        f.mpm = f.dist_m / (f.dur_s / 60);
+        rows.push({ sid: sid, player: p.name, split: split, f: f });
+      }
+      rec('all', 1, 1);
+      if (isM && !p.sub) { rec('1st.half', .5, 1.03); rec('2nd.half', .5, .97); }
+      rpe[sid][p.name] = { rpe: Math.max(1, Math.min(10, Math.round(nrm(isM ? 7.5 : pl[0] === 'MD-1' ? 3.5 : pl[0] === 'MD-3' ? 6.5 : 5.5, .8)))), min: Math.round(mins) };
+    });
+  });
+  var pl = {}; players.forEach(function (p) { pl[p.name] = { pos: p.pos, include: p.pos !== 'GK', vmax: null }; });
+  return { rows: rows, sessions: sessions, players: pl, rpe: rpe };
+}
+
+/* ======================================================================
+   SELECTION HELPERS
+   ====================================================================== */
+function sessionList() { return Object.keys(S.sessions).map(function (k) { return S.sessions[k]; }).sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }); }
+function playerList() { return Object.keys(S.players).sort(function (a, b) { return a.localeCompare(b); }); }
+function splitsOf(sid) { var s = {}; S.rows.forEach(function (r) { if (r.sid === sid && !isWhole(r.split)) s[r.split] = 1; }); return Object.keys(s).sort(); }
+// One record per player for a session and part. "__whole" uses the whole-session row, or combines parts if none exists.
+function recordsFor(sid, split) {
+  var ck = sid + '\u0001' + split; if (REC[ck]) return REC[ck].slice();
+  var by = {};
+  S.rows.forEach(function (r) { if (r.sid !== sid) return; (by[r.player] = by[r.player] || []).push(r); });
+  var out = [];
+  Object.keys(by).forEach(function (p) {
+    var list = by[p], r = null;
+    if (split === '__whole') {
+      r = list.filter(function (x) { return isWhole(x.split); })[0];
+      if (!r) r = combine(list);
+    } else r = list.filter(function (x) { return x.split === split; })[0];
+    if (r) out.push(r);
+  });
+  REC[ck] = out; return out.slice();
+}
+var MAXF = { vmax_ms: 1, maxacc: 1, maxdec: 1 }, RATEF = { mpm: 1, pscore: 1, wr: 1 };
+function combine(list) {
+  var f = {}, durT = 0; list.forEach(function (r) { durT += r.f.dur_s || 0; });
+  list.forEach(function (r) {
+    Object.keys(r.f).forEach(function (k) {
+      var v = r.f[k]; if (!isFinite(v)) return;
+      if (MAXF[k]) f[k] = Math.max(f[k] == null ? -Infinity : f[k], v);
+      else if (RATEF[k]) f[k] = (f[k] || 0) + v * (r.f.dur_s || 0) / (durT || 1);
+      else f[k] = (f[k] || 0) + v;
+    });
+  });
+  if (isFinite(f.dist_m) && f.dur_s) f.mpm = f.dist_m / (f.dur_s / 60);
+  return { sid: list[0].sid, player: list[0].player, split: '__whole', f: f };
+}
+function wholeRecords() { var out = []; sessionList().forEach(function (s) { out = out.concat(recordsFor(s.sid, '__whole')); }); return out; }
+// The player's usual value: mean over other sessions of the same type (and same part)
+function usual(player, sid, split, id) {
+  var type = S.sessions[sid] && S.sessions[sid].type, vals = [];
+  sessionList().forEach(function (s) {
+    if (s.sid === sid || s.type !== type) return;
+    var r = recordsFor(s.sid, split).filter(function (x) { return x.player === player; })[0];
+    if (r) { var v = shown(values(r), id); if (isFinite(v)) vals.push(v); }
+  });
+  return vals.length >= 2 ? mean(vals) : NaN;
+}
+function included(name) { return !S.players[name] || S.players[name].include !== false; }
+
+/* ======================================================================
+   THEME AND TABS
+   ====================================================================== */
+(function theme() {
+  function icon() { var dark = document.documentElement.getAttribute('data-theme') === 'dark'; document.querySelector('#theme-toggle .i-moon').classList.toggle('hidden', dark); document.querySelector('#theme-toggle .i-sun').classList.toggle('hidden', !dark); }
+  $('theme-toggle').addEventListener('click', function () { var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', n); try { localStorage.setItem('tlm_theme', n); } catch (e) {} icon(); redrawAll(); renderReport(); });
+  icon();
+})();
+var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab')), current = 'data';
+function showTab(name, focus) {
+  current = name;
+  tabs.forEach(function (t) { var on = t.dataset.tab === name; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+  document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'tab-' + name); });
+  renderCurrent();
+}
+tabs.forEach(function (t, i) {
+  t.addEventListener('click', function () { showTab(t.dataset.tab); });
+  t.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); showTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length].dataset.tab, true); } });
+});
+document.addEventListener('click', function (e) { var g = e.target.closest('[data-goto]'); if (!g) return; showTab(g.dataset.goto); var nav = document.querySelector('.secnav'); window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 4, behavior: 'smooth' }); });
+
+/* ======================================================================
+   CHART ENGINE
+   ====================================================================== */
+var charts = {};
+function setupCanvas(cv, h) {
+  if (h) cv.style.height = h + 'px';
+  var dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, hh = cv.clientHeight || 300;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr);
+  var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hh);
+  return { ctx: ctx, W: w, H: hh };
+}
+function niceStep(range, target) { if (!(range > 0)) return 1; var raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag; }
+function pal(printing) {
+  if (printing) return { grid: '#e3e3e3', text: '#222', text2: '#333', text3: '#666', accent: '#1F4E5A', accent2: '#5B9BA6', amber: '#E9A23B', danger: '#A8432F', surface: '#fff', ink: '#101820', grey: '#9aa3a8' };
+  return { grid: cssVar('--c-grid'), text: cssVar('--text'), text2: cssVar('--text-2'), text3: cssVar('--text-3'), accent: cssVar('--accent'), accent2: cssVar('--accent-2'), amber: cssVar('--amber'), danger: cssVar('--danger'), surface: cssVar('--surface'), ink: cssVar('--text'), grey: cssVar('--border-strong') };
+}
+var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', SANS = '500 12px Inter, system-ui, sans-serif';
+function registerChart(id, tipId, draw, hit) {
+  charts[id] = { draw: draw, hit: hit, hover: null };
+  var cv = $(id), tip = $(tipId); if (cv.dataset.bound) return; cv.dataset.bound = '1';
+  cv.addEventListener('mousemove', function (e) {
+    var c = charts[id]; if (!c || !c.hit) return;
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = c.hit(x, y);
+    var changed = (c.hover && c.hover.key) !== (h && h.key); c.hover = h; if (changed) c.draw();
+    if (!h) { tip.classList.remove('show'); return; }
+    tip.innerHTML = h.html;
+    var box = cv.parentElement.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    var left = (r.left - box.left) + x + 14, top = (r.top - box.top) + y - th - 10;
+    if (left + tw > box.width - 4) left = (r.left - box.left) + x - tw - 14; if (top < 4) top = (r.top - box.top) + y + 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = top + 'px'; tip.classList.add('show');
+  });
+  cv.addEventListener('mouseleave', function () { var c = charts[id]; if (c) { c.hover = null; c.draw(); } tip.classList.remove('show'); });
+}
+function redrawAll() { Object.keys(charts).forEach(function (k) { var cv = $(k); if (cv && cv.offsetParent) charts[k].draw(); }); }
+var rT; window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { redrawAll(); }, 120); });
+function tipRows(title, rows) { return '<div class="t-title">' + esc(title) + '</div>' + rows.map(function (r) { return '<div class="t-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join(''); }
+function emptyMsg(ctx, W, H, msg, c) { ctx.font = SANS; ctx.fillStyle = c.text3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H / 2); }
+function exportPng(id) { var cv = $(id); if (!cv || !cv.offsetParent) return; var o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; var c = o.getContext('2d'); c.fillStyle = cssVar('--surface'); c.fillRect(0, 0, o.width, o.height); c.drawImage(cv, 0, 0); o.toBlob(function (b) { download(id + '_' + today() + '.png', b); }); }
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-png]'); if (b) exportPng(b.dataset.png); });
+
+// Horizontal bars, one row per item, with an optional mean line
+function hbar(cv, items, o, hover, printing) {
+  var g = setupCanvas(cv, Math.max(180, items.length * (o.groups ? 34 : 26) + 46)), ctx = g.ctx, W = g.W, H = g.H, c = pal(printing), hits = [];
+  if (!items.length) { emptyMsg(ctx, W, H, o.empty || 'No data', c); return hits; }
+  ctx.font = SANS; var nameW = Math.min(150, Math.max.apply(null, items.map(function (d) { return ctx.measureText(d.label).width; })) + 14);
+  var L = nameW + 6, R = W - 58, T = 8, B = H - 26;
+  var vals = []; items.forEach(function (d) { (o.groups ? d.values : [d.value]).forEach(function (v) { if (isFinite(v)) vals.push(v); }); });
+  var hi = Math.max.apply(null, vals.concat([o.mean || 0, 0])); if (!(hi > 0)) hi = 1;
+  var step = niceStep(hi, 5); hi = Math.ceil(hi / step) * step;
+  var X = function (v) { return L + v / hi * (R - L); }, rowH = (B - T) / items.length;
+  ctx.font = MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (var v = 0; v <= hi + 1e-9; v += step) { ctx.strokeStyle = c.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(v) + .5, T); ctx.lineTo(X(v) + .5, B); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(v, step < 1 ? 1 : 0), X(v), B + 6); }
+  items.forEach(function (d, i) {
+    var yc = T + rowH * (i + .5), list = o.groups ? d.values : [d.value], n = list.length, bh = Math.min(16, rowH * .7 / n);
+    list.forEach(function (val, j) {
+      if (!isFinite(val)) return;
+      var y = yc - (n * bh) / 2 + j * bh;
+      ctx.fillStyle = o.groups ? o.groups[j].color(c) : (d.color ? d.color(c) : c.accent);
+      if (hover && hover.key === d.label) ctx.globalAlpha = .75;
+      ctx.fillRect(L, y + 1, Math.max(1, X(val) - L), bh - 2); ctx.globalAlpha = 1;
+      ctx.font = MONO; ctx.fillStyle = c.text; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(val, o.dp), X(val) + 5, y + bh / 2);
+    });
+    ctx.font = SANS; ctx.fillStyle = c.text2; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(d.label, L - 8, yc);
+    hits.push({ key: d.label, top: yc - rowH / 2, bot: yc + rowH / 2, html: d.tip });
+  });
+  if (isFinite(o.mean)) { ctx.strokeStyle = c.amber; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(o.mean) + .5, T); ctx.lineTo(X(o.mean) + .5, B); ctx.stroke(); ctx.setLineDash([]); ctx.font = MONO; ctx.fillStyle = c.text2; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; }
+  return hits;
+}
+
+/* ======================================================================
+   CONTEXT BAR
+   ====================================================================== */
+function fillContext() {
+  var ss = sessionList(), sel = $('ctx-session');
+  if (!S.ui.sid || !S.sessions[S.ui.sid]) S.ui.sid = ss.length ? ss[ss.length - 1].sid : null;
+  sel.innerHTML = ss.length ? ss.slice().reverse().map(function (s) { return '<option value="' + esc(s.sid) + '">' + esc(shortDate(s.date) + ' · ' + s.title + (s.code ? ' (' + s.code + ')' : '')) + '</option>'; }).join('') : '<option>No sessions yet</option>';
+  if (S.ui.sid) sel.value = S.ui.sid;
+  var sp = S.ui.sid ? splitsOf(S.ui.sid) : [];
+  if (S.ui.split !== '__whole' && sp.indexOf(S.ui.split) < 0) S.ui.split = '__whole';
+  $('ctx-split').innerHTML = '<option value="__whole">Whole session</option>' + sp.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+  $('ctx-split').value = S.ui.split;
+  var pl = playerList(); if (!S.ui.player || pl.indexOf(S.ui.player) < 0) S.ui.player = pl[0] || null;
+  $('ctx-player').innerHTML = pl.length ? pl.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('') : '<option>No players yet</option>';
+  if (S.ui.player) $('ctx-player').value = S.ui.player;
+  document.querySelectorAll('[data-norm]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.norm === S.ui.norm ? 'true' : 'false'); });
+}
+$('ctx-session').addEventListener('change', function () { S.ui.sid = this.value; S.ui.split = '__whole'; fillContext(); renderCurrent(); save(); });
+$('ctx-split').addEventListener('change', function () { S.ui.split = this.value; renderCurrent(); save(); });
+$('ctx-player').addEventListener('change', function () { S.ui.player = this.value; renderCurrent(); save(); });
+document.querySelectorAll('[data-norm]').forEach(function (b) { b.addEventListener('click', function () { S.ui.norm = b.dataset.norm; fillContext(); renderCurrent(); save(); }); });
+
+function metricSelect(id, key, filter) {
+  var sel = $(id), opts = AV.filter(filter || function () { return true; });
+  if (opts.indexOf(S.ui[key]) < 0) S.ui[key] = opts[0];
+  sel.innerHTML = opts.map(function (m) { return '<option value="' + m + '">' + esc(M[m].label) + '</option>'; }).join('');
+  sel.value = S.ui[key];
+}
+['sess-metric:sessMetric', 'player-metric:playerMetric', 'week-metric:weekMetric', 'int-metric:intMetric'].forEach(function (p) {
+  var a = p.split(':'); $(a[0]).addEventListener('change', function () { S.ui[a[1]] = this.value; renderCurrent(); save(); });
+});
+function sp(u) { return u ? ' ' + u : ''; }
+function unitTxt(id) { var m = M[id], u = m.unit; if (S.ui.norm === 'p90' && m.kind === 'sum') u = (u ? u + ' ' : '') + 'per 90'; return u; }
+
+/* ======================================================================
+   01 DATA
+   ====================================================================== */
+var LABEL = { session: 'Session', player: 'Player', split: 'Split or part', tags: 'Tags', start: 'Start time', pos: 'Position', dur: 'Duration', dist: 'Distance', sprint: 'Sprint distance', hsr: 'High-speed running', pp: 'Power plays', kcal: 'Energy', impacts: 'Impacts', pl: 'Player Load', vmax: 'Top speed', mpm: 'Distance per minute', pscore: 'Power score', wr: 'Work ratio', maxdec: 'Max deceleration', maxacc: 'Max acceleration', acc_n: 'Accelerations', dec_n: 'Decelerations' };
+function renderData() {
+  var ss = sessionList();
+  $('data-empty').classList.toggle('hidden', ss.length > 0);
+  $('sess-tbody').innerHTML = ss.slice().reverse().map(function (s) {
+    var recs = recordsFor(s.sid, '__whole'), sp = splitsOf(s.sid);
+    return '<tr data-sid="' + esc(s.sid) + '"><td class="mono" style="white-space:nowrap;">' + shortDate(s.date) + '</td><td class="strong">' + esc(s.title) + '</td>' +
+      '<td><select class="sm" data-sf="type"><option value="match"' + (s.type === 'match' ? ' selected' : '') + '>Match</option><option value="training"' + (s.type === 'training' ? ' selected' : '') + '>Training</option><option value="other"' + (s.type === 'other' ? ' selected' : '') + '>Other</option></select></td>' +
+      '<td><input type="text" data-sf="code" value="' + esc(s.code) + '" style="width:70px;font-family:var(--font-body);text-align:left;" aria-label="Day code"></td>' +
+      '<td class="num">' + recs.length + '</td><td class="muted" style="font-size:12px;">' + (sp.length ? esc(sp.join(', ')) : 'whole only') + '</td>' +
+      '<td><button class="btn ghost sm" type="button" data-delsid="' + esc(s.sid) + '" aria-label="Remove session">✕</button></td></tr>';
+  }).join('');
+  $('player-tbody').innerHTML = playerList().map(function (n) {
+    var p = S.players[n], cnt = sessionList().filter(function (s) { return recordsFor(s.sid, '__whole').some(function (r) { return r.player === n; }); }).length;
+    var best = NaN; S.rows.forEach(function (r) { if (r.player === n && has(r.f, 'vmax_ms') && !(best >= r.f.vmax_ms * 3.6)) best = r.f.vmax_ms * 3.6; });
+    return '<tr data-pl="' + esc(n) + '"' + (p.include === false ? ' class="excluded"' : '') + '><td><input type="checkbox" data-pf="include"' + (p.include !== false ? ' checked' : '') + ' aria-label="Include ' + esc(n) + ' in team averages"></td><td class="strong">' + esc(n) + '</td>' +
+      '<td><input type="text" data-pf="pos" value="' + esc(p.pos || '') + '" style="width:70px;font-family:var(--font-body);text-align:left;" aria-label="Position"></td><td class="num">' + cnt + '</td><td class="num">' + fmt(best, 1) + '</td>' +
+      '<td class="num"><input type="number" step="0.1" data-pf="vmax" value="' + (p.vmax > 0 ? p.vmax : '') + '" placeholder="auto" aria-label="Max speed for percentages"></td></tr>';
+  }).join('');
+  var box = $('mapping-box');
+  if (!S.columns.length) { box.innerHTML = '<p class="muted" style="margin:0;">Add a file to see which metrics were recognised.</p>'; }
+  else {
+    var named = S.columns.filter(function (k) { return LABEL[k]; }).map(function (k) { return LABEL[k]; });
+    var zones = S.columns.filter(function (k) { return /^sz/.test(k); }).length, ac = S.columns.filter(function (k) { return /^a\d/.test(k); }).length, dc = S.columns.filter(function (k) { return /^d\d/.test(k); }).length, hr = S.columns.filter(function (k) { return /^hr\d/.test(k); }).length;
+    if (zones) named.push(zones + ' speed zones'); if (ac) named.push(ac + ' acceleration bands'); if (dc) named.push(dc + ' deceleration bands'); if (hr) named.push(hr + ' heart rate zones');
+    var hrOk = S.rows.some(function (r) { return hrValid(r.f); });
+    box.innerHTML = '<div class="chips">' + named.map(function (n) { return '<span class="pill accent">' + esc(n) + '</span>'; }).join('') + '</div>' +
+      (hr && !hrOk ? '<div class="callout warn" style="margin:12px 0 0;"><span><strong>No usable heart rate data.</strong> All recorded time sits in the lowest heart rate zone, which usually means no strap was paired. Internal load can still come from session RPE in tab 05.</span></div>' : '');
+  }
+  $('set-hsr').value = S.settings.hsr; $('set-acc').value = S.settings.acc; $('set-band').value = S.settings.band; $('set-zones').value = S.settings.zones || '';
+}
+$('sess-tbody').addEventListener('change', function (e) { var el = e.target.closest('[data-sf]'); if (!el) return; var sid = el.closest('tr').dataset.sid; S.sessions[sid][el.dataset.sf] = el.value; fillContext(); save(); });
+$('sess-tbody').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-delsid]'); if (!b) return; var sid = b.dataset.delsid;
+  if (!confirm('Remove ' + S.sessions[sid].title + ' and its data?')) return;
+  S.rows = S.rows.filter(function (r) { return r.sid !== sid; }); delete S.sessions[sid]; delete S.rpe[sid];
+  var used = {}; S.rows.forEach(function (r) { used[r.player] = 1; }); Object.keys(S.players).forEach(function (p) { if (!used[p]) delete S.players[p]; });
+  refreshAll(); save();
+});
+$('player-tbody').addEventListener('change', function (e) {
+  var el = e.target.closest('[data-pf]'); if (!el) return; var n = el.closest('tr').dataset.pl, k = el.dataset.pf;
+  S.players[n][k] = k === 'include' ? el.checked : k === 'vmax' ? (num(el.value) > 0 ? num(el.value) : null) : el.value;
+  el.closest('tr').classList.toggle('excluded', S.players[n].include === false); clearCache(); save();
+});
+[['set-hsr', 'hsr', true], ['set-acc', 'acc', true], ['set-band', 'band', true], ['set-zones', 'zones', false]].forEach(function (a) {
+  $(a[0]).addEventListener(a[2] ? 'change' : 'input', function () { S.settings[a[1]] = a[2] ? +this.value : this.value; save(); });
+});
+var drop = $('drop'), gpsFile = $('gps-file');
+drop.addEventListener('click', function () { gpsFile.click(); });
+drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gpsFile.click(); } });
+gpsFile.addEventListener('change', function () { handleFiles(this.files); this.value = ''; });
+['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+drop.addEventListener('drop', function (e) { handleFiles(e.dataTransfer.files); });
+$('load-example').addEventListener('click', function () {
+  if (S.rows.length && !confirm('Replace the current data with the example data?')) return;
+  var ex = exampleData(); S.rows = ex.rows; S.sessions = ex.sessions; S.players = ex.players; S.rpe = ex.rpe;
+  S.columns = ['session', 'player', 'split', 'start', 'dur', 'dist', 'sprint', 'pp', 'kcal', 'impacts', 'pl', 'vmax', 'mpm', 'sz1', 'sz2', 'sz3', 'sz4', 'sz5', 'a0', 'a1', 'a2', 'a3', 'a4', 'd0', 'd1', 'd2', 'd3', 'd4', 'hr0', 'hr60', 'hr75', 'hr85', 'hr96'];
+  S.ui.sid = null; S.ui.split = '__whole'; S.ui.player = null; refreshAll(); save(); toast('Example data loaded: 16 sessions for 14 made-up players');
+});
+$('clear-all').addEventListener('click', function () {
+  if (!S.rows.length || !confirm('Remove all sessions, players, RPE and notes from this browser?')) return;
+  S.rows = []; S.sessions = {}; S.players = {}; S.rpe = {}; S.columns = []; S.ui.sid = null; S.ui.player = null; $('file-log').innerHTML = ''; refreshAll(); save();
+});
+$('project-file').addEventListener('change', function () {
+  var f = this.files && this.files[0]; if (!f) return; this.value = '';
+  f.text().then(function (t) {
+    var d = JSON.parse(t); if (!d || !Array.isArray(d.rows)) throw new Error('bad');
+    ['rows', 'sessions', 'players', 'rpe', 'columns'].forEach(function (k) { if (d[k]) S[k] = d[k]; });
+    if (d.settings) Object.keys(S.settings).forEach(function (k) { if (d.settings[k] != null) S.settings[k] = d.settings[k]; });
+    S.ui.sid = null; refreshAll(); save(); toast('Project opened');
+  }).catch(function () { toast('That file is not a saved project'); });
+});
+
+/* ======================================================================
+   02 SESSION
+   ====================================================================== */
+function tableMetrics() { return DEFAULT_TABLE.filter(function (m) { return AV.indexOf(m) >= 0; }).concat(S.settings.internal ? ['rpe', 'srpe'].filter(function (m) { return AV.indexOf(m) >= 0; }) : []); }
+function cellClass(v, ref, mode, sdv) {
+  if (!isFinite(v) || !isFinite(ref)) return '';
+  if (mode === 'squad') { if (!(sdv > 0)) return ''; var z = (v - ref) / sdv; return z >= 2 ? 'cell-vhi' : z >= 1 ? 'cell-hi' : z <= -2 ? 'cell-vlo' : z <= -1 ? 'cell-lo' : ''; }
+  if (!(ref > 0)) return '';
+  var d = (v - ref) / ref * 100, b = S.settings.band;
+  return d >= 2 * b ? 'cell-vhi' : d >= b ? 'cell-hi' : d <= -2 * b ? 'cell-vlo' : d <= -b ? 'cell-lo' : '';
+}
+function sessionRows() {
+  if (!S.ui.sid) return [];
+  return recordsFor(S.ui.sid, S.ui.split).map(function (r) { return { r: r, v: values(r) }; });
+}
+var sessHits = [], halvesHits = [];
+function renderSession() {
+  var rows = sessionRows(), s = S.sessions[S.ui.sid], tm = tableMetrics();
+  if (!s) { $('sess-cards').innerHTML = ''; $('squad-thead').innerHTML = ''; $('squad-tbody').innerHTML = '<tr><td class="muted" style="padding:18px;">Add data in tab 01 first.</td></tr>'; $('squad-tfoot').innerHTML = ''; $('sess-flags').innerHTML = ''; drawSess(); drawHalves(); return; }
+  $('sess-table-title').textContent = s.title + ' · ' + (S.ui.split === '__whole' ? 'whole session' : S.ui.split);
+  $('sess-table-sub').textContent = niceDate(s.date) + ' · ' + (s.type === 'match' ? 'Match' : s.type === 'training' ? 'Training' : 'Other') + (s.code ? ' (' + s.code + ')' : '') + ' · ' + rows.length + ' players · select a heading to sort';
+  var inc = rows.filter(function (x) { return included(x.r.player); });
+  // cards
+  var cardIds = ['dist', 'mpm', 'hsr', 'sprint', 'pctmax', 'accdec', 'pl'].filter(function (m) { return AV.indexOf(m) >= 0; }).slice(0, 6);
+  $('sess-cards').innerHTML = cardIds.map(function (id) {
+    var vals = inc.map(function (x) { return shown(x.v, id); }).filter(isFinite), m = M[id];
+    return '<div class="metric"><div class="label"><span>' + esc(m.label) + '</span></div><div class="value">' + fmt(mean(vals), m.dp) + '<span class="u">' + esc(unitTxt(id)) + '</span></div><div class="note">squad mean · range ' + (vals.length ? fmt(Math.min.apply(null, vals), m.dp) + ' to ' + fmt(Math.max.apply(null, vals), m.dp) : '–') + '</div></div>';
+  }).join('');
+  // table
+  var sk = S.ui.sortKey && (tm.indexOf(S.ui.sortKey) >= 0 || S.ui.sortKey === 'name' || S.ui.sortKey === 'pos') ? S.ui.sortKey : null;
+  rows.sort(function (a, b) {
+    if (!sk) return (S.players[a.r.player].pos || '').localeCompare(S.players[b.r.player].pos || '') || a.r.player.localeCompare(b.r.player);
+    if (sk === 'name') return a.r.player.localeCompare(b.r.player) * -S.ui.sortDir;
+    if (sk === 'pos') return (S.players[a.r.player].pos || '').localeCompare(S.players[b.r.player].pos || '') * -S.ui.sortDir;
+    var va = shown(a.v, sk), vb = shown(b.v, sk); return ((isFinite(va) ? va : -1e12) - (isFinite(vb) ? vb : -1e12)) * S.ui.sortDir;
+  });
+  function th(k, lab, numc, title) { return '<th class="sortable' + (numc ? ' num' : '') + '" data-sort="' + k + '" aria-sort="' + (sk === k ? (S.ui.sortDir > 0 ? 'ascending' : 'descending') : 'none') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + lab + ' <span class="arrow">↕</span></th>'; }
+  $('squad-thead').innerHTML = '<tr>' + th('name', 'Player') + th('pos', 'Pos.') + tm.map(function (id) { return th(id, esc(M[id].short) + (unitTxt(id) ? ' <span class="muted">' + esc(unitTxt(id)) + '</span>' : ''), true, M[id].label); }).join('') + '</tr>';
+  var mode = S.ui.colour, stats = {};
+  tm.forEach(function (id) { var vals = inc.map(function (x) { return shown(x.v, id); }); stats[id] = { m: mean(vals), s: sd(vals) }; });
+  $('squad-tbody').innerHTML = rows.map(function (x) {
+    var p = x.r.player;
+    return '<tr' + (included(p) ? '' : ' class="excluded" title="Left out of team averages"') + '><td class="strong">' + esc(p) + '</td><td>' + esc(S.players[p].pos || '') + '</td>' + tm.map(function (id) {
+      var v = shown(x.v, id), cls = mode === 'none' || id === 'dur' ? '' : mode === 'squad' ? cellClass(v, stats[id].m, 'squad', stats[id].s) : cellClass(v, usual(p, S.ui.sid, S.ui.split, id), 'player');
+      return '<td class="num ' + cls + '">' + fmt(v, M[id].dp) + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  $('squad-tfoot').innerHTML = '<tr><td class="strong">Squad mean</td><td></td>' + tm.map(function (id) { return '<td class="num strong">' + fmt(stats[id].m, M[id].dp) + '</td>'; }).join('') + '</tr>';
+  $('colour-legend').innerHTML = mode === 'none' ? '' : mode === 'squad'
+    ? '<span><i style="background:rgba(31,78,90,.28)"></i>2 SD or more above squad</span><span><i style="background:rgba(31,78,90,.14)"></i>1 SD above</span><span><i style="background:rgba(233,162,59,.16)"></i>1 SD below</span><span><i style="background:rgba(233,162,59,.34)"></i>2 SD or more below</span>'
+    : '<span><i style="background:rgba(31,78,90,.28)"></i>' + 2 * S.settings.band + '% or more above usual</span><span><i style="background:rgba(31,78,90,.14)"></i>' + S.settings.band + '% above</span><span><i style="background:rgba(233,162,59,.16)"></i>' + S.settings.band + '% below</span><span><i style="background:rgba(233,162,59,.34)"></i>' + 2 * S.settings.band + '% or more below</span><span>Usual = the player\'s mean for other ' + (s.type === 'match' ? 'matches' : 'sessions of this type') + '. Blank cells have fewer than two to compare with</span>';
+  document.querySelectorAll('[data-colour]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.colour === mode ? 'true' : 'false'); });
+  metricSelect('sess-metric', 'sessMetric', function (m) { return m !== 'dur'; });
+  $('sess-notes').value = s.notes || '';
+  $('sess-flags').innerHTML = flags(s, rows).map(function (t) { return '<li>' + t + '</li>'; }).join('') || '<li>Nothing stands out.</li>';
+  drawSess(); drawHalves();
+}
+document.querySelectorAll('[data-colour]').forEach(function (b) { b.addEventListener('click', function () { S.ui.colour = b.dataset.colour; renderSession(); save(); }); });
+$('squad-thead').addEventListener('click', function (e) { var th = e.target.closest('[data-sort]'); if (!th) return; if (S.ui.sortKey === th.dataset.sort) S.ui.sortDir = -S.ui.sortDir; else { S.ui.sortKey = th.dataset.sort; S.ui.sortDir = th.dataset.sort === 'name' || th.dataset.sort === 'pos' ? -1 : -1; } renderSession(); save(); });
+$('sess-notes').addEventListener('input', function () { if (S.sessions[S.ui.sid]) { S.sessions[S.ui.sid].notes = this.value; save(); } });
+
+function halvesData() {
+  if (!S.ui.sid) return null;
+  var sp = splitsOf(S.ui.sid), a = sp.filter(function (x) { return /(^|[^0-9])1(st)?\b|first|half ?1|h1/i.test(x); })[0], b = sp.filter(function (x) { return /(^|[^0-9])2(nd)?\b|second|half ?2|h2/i.test(x); })[0];
+  if (!a || !b) return null;
+  var A = recordsFor(S.ui.sid, a), B = recordsFor(S.ui.sid, b), out = [];
+  A.forEach(function (ra) { var rb = B.filter(function (x) { return x.player === ra.player; })[0]; if (!rb) return; out.push({ player: ra.player, a: values(ra).mpm, b: values(rb).mpm, ha: values(ra).hsr, hb: values(rb).hsr }); });
+  return { a: a, b: b, rows: out };
+}
+function flags(s, rows, forReport) {
+  var out = [], inc = rows.filter(function (x) { return included(x.r.player); });
+  if (!inc.length) return out;
+  var durMed = median(inc.map(function (x) { return x.v.dur; }));
+  var part = inc.filter(function (x) { return x.v.dur < durMed * .6; }).map(function (x) { return x.r.player; });
+  if (part.length) out.push('<strong>Partial sessions</strong> for ' + esc(part.join(', ')) + (forReport ? ', so their totals are lower by design.' : '. Compare them using Per 90 min in the bar above.'));
+  ['dist', 'hsr', 'sprint'].forEach(function (id) {
+    if (AV.indexOf(id) < 0) return;
+    var full = inc.filter(function (x) { return part.indexOf(x.r.player) < 0 && isFinite(shown(x.v, id)); }).sort(function (a, b) { return shown(b.v, id) - shown(a.v, id); });
+    if (full.length >= 3) out.push('<strong>' + esc(M[id].label) + '</strong> was highest for ' + esc(full[0].r.player) + ' (' + fmt(shown(full[0].v, id), 0) + sp(unitTxt(id)) + ') and lowest for ' + esc(full[full.length - 1].r.player) + ' (' + fmt(shown(full[full.length - 1].v, id), 0) + ').');
+  });
+  if (AV.indexOf('pctmax') >= 0) {
+    var hit = inc.filter(function (x) { return x.v.pctmax >= 90; }).map(function (x) { return x.r.player; }), miss = inc.filter(function (x) { return x.v.pctmax < 85; }).map(function (x) { return x.r.player; });
+    if (hit.length) out.push('<strong>Reached 90% of max speed:</strong> ' + esc(hit.join(', ')) + '.');
+    if (miss.length) out.push('<strong>Below 85% of max speed:</strong> ' + esc(miss.join(', ')) + '. Consider top-speed exposure if this was meant to be a high-speed day.');
+  }
+  var h = halvesData();
+  if (h && h.rows.length >= 3) {
+    var ta = mean(h.rows.map(function (x) { return x.a; })), tb = mean(h.rows.map(function (x) { return x.b; }));
+    out.push('<strong>Second half</strong> metres per minute was ' + fmt(Math.abs((tb - ta) / ta * 100), 1) + '% ' + (tb < ta ? 'lower' : 'higher') + ' than the first half across the squad.');
+    var drops = h.rows.filter(function (x) { return x.b < x.a * .9; }).map(function (x) { return x.player; });
+    if (drops.length) out.push('<strong>Dropped by more than 10% after half-time:</strong> ' + esc(drops.join(', ')) + '.');
+  }
+  var unusual = [];
+  inc.forEach(function (x) { ['dist', 'hsr'].forEach(function (id) { if (AV.indexOf(id) < 0) return; var u = usual(x.r.player, S.ui.sid, S.ui.split, id), v = shown(x.v, id); if (u > 0 && Math.abs(v - u) / u * 100 >= 2 * S.settings.band) unusual.push(esc(x.r.player) + ' (' + M[id].short + ' ' + (v > u ? '+' : '') + fmt((v - u) / u * 100, 0) + '%)'); }); });
+  if (unusual.length) out.push('<strong>Well away from usual:</strong> ' + unusual.join(', ') + '.');
+  return out;
+}
+function drawSess(printCv) {
+  var cv = printCv || $('sess-chart'); if (!printCv && !cv.offsetParent) return [];
+  var id = S.ui.sessMetric; if (!M[id]) { var g0 = setupCanvas(cv, 160); emptyMsg(g0.ctx, g0.W, g0.H, 'Add data first', pal(!!printCv)); return []; }
+  var rows = sessionRows().filter(function (x) { return isFinite(shown(x.v, id)); }).sort(function (a, b) { return shown(b.v, id) - shown(a.v, id); });
+  var inc = rows.filter(function (x) { return included(x.r.player); });
+  var items = rows.map(function (x) { var v = shown(x.v, id); return { label: x.r.player, value: v, color: included(x.r.player) ? null : function (c) { return c.grey; }, tip: tipRows(x.r.player, [[M[id].label, fmt(v, M[id].dp) + sp(unitTxt(id))], ['Minutes', fmt(x.v.dur, 0)], ['Position', esc(S.players[x.r.player].pos || '–')]]) }; });
+  var hits = hbar(cv, items, { mean: mean(inc.map(function (x) { return shown(x.v, id); })), dp: M[id].dp, empty: S.ui.sid ? 'This metric is not in the export' : 'Add data first' }, !printCv && charts['sess-chart'] && charts['sess-chart'].hover, !!printCv);
+  if (!printCv) sessHits = hits; return hits;
+}
+registerChart('sess-chart', 'sess-tip', function () { drawSess(); }, function (x, y) { var h = null; sessHits.forEach(function (s) { if (y >= s.top && y <= s.bot) h = s; }); return h; });
+function drawHalves() {
+  var cv = $('halves-chart'); if (!cv.offsetParent) return;
+  var h = halvesData();
+  if (!h) { var g = setupCanvas(cv, 120); emptyMsg(g.ctx, g.W, g.H, 'This session has no halves in the export', pal()); halvesHits = []; $('halves-sub').textContent = 'Needs first-half and second-half parts'; return; }
+  $('halves-sub').textContent = h.a + ' (dark) and ' + h.b + ' (light), metres per minute';
+  var items = h.rows.map(function (x) { return { label: x.player, values: [x.a, x.b], tip: tipRows(x.player, [[h.a, fmt(x.a, 1) + ' m/min'], [h.b, fmt(x.b, 1) + ' m/min'], ['Change', (x.b >= x.a ? '+' : '') + fmt((x.b - x.a) / x.a * 100, 1) + '%']]) }; });
+  halvesHits = hbar(cv, items, { groups: [{ color: function (c) { return c.accent; } }, { color: function (c) { return c.accent2; } }], dp: 0 }, charts['halves-chart'] && charts['halves-chart'].hover);
+}
+registerChart('halves-chart', 'halves-tip', drawHalves, function (x, y) { var h = null; halvesHits.forEach(function (s) { if (y >= s.top && y <= s.bot) h = s; }); return h; });
+
+/* ======================================================================
+   03 PLAYER
+   ====================================================================== */
+var playerHits = [];
+function playerSeries(name) {
+  return sessionList().map(function (s) { var r = recordsFor(s.sid, '__whole').filter(function (x) { return x.player === name; })[0]; return r ? { s: s, v: values(r) } : null; }).filter(Boolean);
+}
+function renderPlayer() {
+  var name = S.ui.player;
+  metricSelect('player-metric', 'playerMetric', function (m) { return m !== 'dur'; });
+  if (!name) { $('player-cards').innerHTML = ''; $('player-thead').innerHTML = ''; $('player-tbody2').innerHTML = ''; drawPlayer(); return; }
+  var ser = playerSeries(name), cur = ser.filter(function (x) { return x.s.sid === S.ui.sid; })[0] || ser[ser.length - 1];
+  $('player-chart-title').textContent = name + (S.players[name].pos ? ' · ' + S.players[name].pos : '') + (M[S.ui.playerMetric] ? ' · ' + M[S.ui.playerMetric].label : '');
+  if (cur) {
+    var ids = ['dist', 'hsr', 'sprint', 'pctmax', 'accdec', 'pl'].filter(function (m) { return AV.indexOf(m) >= 0; }).slice(0, 6);
+    $('player-cards').innerHTML = ids.map(function (id) {
+      var v = shown(cur.v, id), u = usual(name, cur.s.sid, '__whole', id), d = u > 0 ? (v - u) / u * 100 : NaN;
+      return '<div class="metric"><div class="label"><span>' + esc(M[id].label) + '</span></div><div class="value">' + fmt(v, M[id].dp) + '<span class="u">' + esc(unitTxt(id)) + '</span></div><div class="note">' + esc(shortDate(cur.s.date)) + ' · ' + (isFinite(d) ? (d >= 0 ? '+' : '') + fmt(d, 0) + '% vs usual ' + (cur.s.type === 'match' ? 'match' : cur.s.type) : 'not enough sessions to compare') + '</div></div>';
+    }).join('');
+  }
+  var tm = tableMetrics();
+  $('player-thead').innerHTML = '<tr><th>Date</th><th>Session</th><th>Type</th>' + tm.map(function (id) { return '<th class="num" title="' + esc(M[id].label) + '">' + esc(M[id].short) + (unitTxt(id) ? ' <span class="muted">' + esc(unitTxt(id)) + '</span>' : '') + '</th>'; }).join('') + '</tr>';
+  $('player-tbody2').innerHTML = ser.slice().reverse().map(function (x) {
+    return '<tr' + (x.s.sid === S.ui.sid ? ' style="background:var(--accent-soft)"' : '') + '><td class="mono" style="white-space:nowrap;">' + shortDate(x.s.date) + '</td><td>' + esc(x.s.title) + '</td><td>' + (x.s.code || x.s.type) + '</td>' + tm.map(function (id) { return '<td class="num">' + fmt(shown(x.v, id), M[id].dp) + '</td>'; }).join('') + '</tr>';
+  }).join('');
+  drawPlayer();
+}
+function drawPlayer(printCv) {
+  var cv = printCv || $('player-chart'); if (!printCv && !cv.offsetParent) return;
+  var g = setupCanvas(cv, printCv ? 240 : 340), ctx = g.ctx, W = g.W, H = g.H, c = pal(!!printCv), id = S.ui.playerMetric, name = S.ui.player;
+  if (!M[id]) { emptyMsg(ctx, W, H, 'Add data first', c); return; }
+  var ser = name ? playerSeries(name).filter(function (x) { return isFinite(shown(x.v, id)); }) : [];
+  if (!printCv) playerHits = [];
+  if (!ser.length) { emptyMsg(ctx, W, H, name ? 'No values for this metric' : 'Add data first', c); return; }
+  var L = 52, R = W - 14, T = 14, B = H - 46, n = ser.length, vals = ser.map(function (x) { return shown(x.v, id); });
+  var hi = Math.max.apply(null, vals), step = niceStep(hi, 5); hi = Math.ceil(hi / step) * step || 1;
+  var Y = function (v) { return B - v / hi * (B - T); }, slot = (R - L) / n, bw = Math.max(4, Math.min(34, slot * .62));
+  ctx.font = MONO; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (var v = 0; v <= hi + 1e-9; v += step) { ctx.strokeStyle = c.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, Y(v) + .5); ctx.lineTo(R, Y(v) + .5); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(v, step < 1 ? 1 : 0), L - 8, Y(v)); }
+  var hv = !printCv && charts['player-chart'] && charts['player-chart'].hover;
+  ser.forEach(function (x, i) {
+    var cx = L + slot * (i + .5), val = vals[i];
+    ctx.fillStyle = x.s.type === 'match' ? c.amber : x.s.type === 'training' ? c.accent : c.grey;
+    if (x.s.sid === S.ui.sid) { ctx.strokeStyle = c.ink; ctx.lineWidth = 2; ctx.strokeRect(cx - bw / 2 - 2, Y(val) - 2, bw + 4, B - Y(val) + 2); }
+    ctx.globalAlpha = hv && hv.key === x.s.sid ? .75 : 1; ctx.fillRect(cx - bw / 2, Y(val), bw, B - Y(val)); ctx.globalAlpha = 1;
+    if (n <= 24) { ctx.save(); ctx.translate(cx, B + 8); ctx.rotate(-Math.PI / 5); ctx.font = MONO; ctx.fillStyle = c.text3; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(shortDate(x.s.date), 0, 0); ctx.restore(); }
+    if (!printCv) playerHits.push({ key: x.s.sid, l: cx - slot / 2, r: cx + slot / 2, html: tipRows(x.s.title, [[niceDate(x.s.date), x.s.code || x.s.type], [M[id].label, fmt(val, M[id].dp) + sp(unitTxt(id))], ['Minutes', fmt(x.v.dur, 0)]]) });
+  });
+  // rolling mean of the last four sessions
+  ctx.strokeStyle = c.ink; ctx.lineWidth = 2; ctx.beginPath();
+  vals.forEach(function (v, i) { var w = vals.slice(Math.max(0, i - 3), i + 1), m = mean(w), x = L + slot * (i + .5); if (i === 0) ctx.moveTo(x, Y(m)); else ctx.lineTo(x, Y(m)); }); ctx.stroke();
+  if (!printCv) $('player-legend').innerHTML = '<span><i class="box" style="background:var(--amber)"></i>Match</span><span><i class="box" style="background:var(--accent)"></i>Training</span><span><i class="box" style="background:var(--border-strong)"></i>Other</span><span><i style="background:var(--text)"></i>Rolling mean, last 4</span><span>Outlined bar = session in the bar above</span>';
+}
+registerChart('player-chart', 'player-tip', function () { drawPlayer(); }, function (x) { var h = null; playerHits.forEach(function (s) { if (x >= s.l && x <= s.r) h = s; }); return h; });
+
+/* ======================================================================
+   04 WEEKLY
+   ====================================================================== */
+function weekStart(iso) { var d = new Date(iso + 'T12:00:00Z'), day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day); return d.toISOString().slice(0, 10); }
+function weekAgg(id, recs) {
+  var m = M[id], vals = recs.map(function (x) { return x.v[id]; }).filter(isFinite);
+  if (!vals.length) return NaN;
+  if (m.kind === 'sum' || id === 'dur') return vals.reduce(function (a, b) { return a + b; }, 0);
+  if (m.kind === 'max') return Math.max.apply(null, vals);
+  var dsum = 0, s = 0; recs.forEach(function (x) { if (isFinite(x.v[id])) { s += x.v[id] * x.v.dur; dsum += x.v.dur; } }); return dsum ? s / dsum : NaN;
+}
+function weeklyTable(id) {
+  var weeks = {}, data = {};
+  sessionList().forEach(function (s) {
+    var w = weekStart(s.date); weeks[w] = 1;
+    recordsFor(s.sid, '__whole').forEach(function (r) { var k = r.player + '|' + w; (data[k] = data[k] || []).push({ s: s, v: values(r) }); });
+  });
+  return { weeks: Object.keys(weeks).sort(), data: data };
+}
+function renderWeek() {
+  metricSelect('week-metric', 'weekMetric', function (m) { return m !== 'pctmax'; });
+  var id = S.ui.weekMetric; if (!id) { $('week-thead').innerHTML = ''; $('week-tbody').innerHTML = ''; return; }
+  var t = weeklyTable(id), wk = t.weeks, m = M[id];
+  $('week-title').textContent = 'Weekly ' + (m.kind === 'sum' || id === 'dur' ? 'totals' : m.kind === 'max' ? 'peaks' : 'averages') + ' · ' + m.label + (m.unit ? ' (' + m.unit + ')' : '');
+  $('week-thead').innerHTML = '<tr><th>Player</th>' + wk.map(function (w) { return '<th class="num">w/c ' + shortDate(w) + '</th>'; }).join('') + '<th class="num">Change</th></tr>';
+  var teamCols = wk.map(function () { return []; });
+  $('week-tbody').innerHTML = playerList().map(function (p) {
+    var vals = wk.map(function (w) { var recs = t.data[p + '|' + w]; return recs ? weekAgg(id, recs) : NaN; });
+    var mx = Math.max.apply(null, vals.filter(isFinite).concat([0]));
+    vals.forEach(function (v, i) { if (isFinite(v) && included(p)) teamCols[i].push(v); });
+    var last = vals[vals.length - 1], prev = vals[vals.length - 2], ch = isFinite(last) && prev > 0 ? (last - prev) / prev * 100 : NaN;
+    return '<tr' + (included(p) ? '' : ' class="excluded"') + '><td class="strong">' + esc(p) + '</td>' + vals.map(function (v) { var a = isFinite(v) && mx > 0 ? v / mx : 0; return '<td class="num" style="background:rgba(31,78,90,' + (a * .32).toFixed(3) + ')">' + fmt(v, m.dp) + '</td>'; }).join('') +
+      '<td class="num ' + (ch >= 30 ? 'cell-vhi' : ch <= -30 ? 'cell-vlo' : '') + '">' + (isFinite(ch) ? (ch >= 0 ? '+' : '') + fmt(ch, 0) + '%' : '–') + '</td></tr>';
+  }).join('') + '<tr><td class="strong">Squad mean</td>' + teamCols.map(function (a) { return '<td class="num strong">' + fmt(mean(a), m.dp) + '</td>'; }).join('') + '<td></td></tr>';
+  // training as multiple of match
+  if (m.kind !== 'sum') { $('ratio-sub').textContent = 'Choose a total such as distance or high-speed running to see this table'; $('ratio-thead').innerHTML = ''; $('ratio-tbody').innerHTML = ''; return; }
+  $('ratio-sub').textContent = 'Training sessions in each week divided by the player\'s average match ' + m.label.toLowerCase() + ' (per 90 min). 1.0× is one match worth';
+  $('ratio-thead').innerHTML = '<tr><th>Player</th>' + wk.map(function (w) { return '<th class="num">w/c ' + shortDate(w) + '</th>'; }).join('') + '</tr>';
+  $('ratio-tbody').innerHTML = playerList().map(function (p) {
+    var matches = []; Object.keys(t.data).forEach(function (k) { if (k.indexOf(p + '|') === 0) t.data[k].forEach(function (x) { if (x.s.type === 'match' && x.v.dur >= 45 && isFinite(x.v[id])) matches.push(x.v[id] / x.v.dur * 90); }); });
+    var md = mean(matches);
+    return '<tr' + (included(p) ? '' : ' class="excluded"') + '><td class="strong">' + esc(p) + '</td>' + wk.map(function (w) {
+      var recs = (t.data[p + '|' + w] || []).filter(function (x) { return x.s.type === 'training'; }), tot = recs.reduce(function (a, x) { return a + (isFinite(x.v[id]) ? x.v[id] : 0); }, 0);
+      return '<td class="num">' + (md > 0 && recs.length ? fmt(tot / md, 1) + '×' : '–') + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+}
+
+/* ======================================================================
+   05 INTERNAL
+   ====================================================================== */
+var intHits = [];
+function renderInternal() {
+  $('int-toggle').checked = !!S.settings.internal; $('int-toggle-wrap').classList.toggle('on', !!S.settings.internal);
+  $('meta-internal').textContent = S.settings.internal ? 'On' : 'Off';
+  var s = S.sessions[S.ui.sid];
+  $('rpe-sub').textContent = s ? s.title + ' · ' + shortDate(s.date) : 'Choose a session in the bar above';
+  var recs = s ? recordsFor(s.sid, '__whole') : [];
+  var store = (s && S.rpe[s.sid]) || {};
+  $('rpe-tbody').innerHTML = recs.length ? recs.sort(function (a, b) { return a.player.localeCompare(b.player); }).map(function (r) {
+    var e = store[r.player] || {}, mins = isFinite(e.min) ? e.min : Math.round(r.f.dur_s / 60);
+    return '<tr data-pl="' + esc(r.player) + '"><td class="strong">' + esc(r.player) + '</td><td class="num"><input type="number" min="0" max="10" step="0.5" data-rf="rpe" value="' + (isFinite(e.rpe) ? e.rpe : '') + '" aria-label="RPE for ' + esc(r.player) + '"></td><td class="num"><input type="number" min="0" step="1" data-rf="min" value="' + mins + '" aria-label="Minutes"></td><td class="num">' + (isFinite(e.rpe) ? fmt(e.rpe * mins, 0) : '–') + '</td></tr>';
+  }).join('') : '<tr><td colspan="4" class="muted" style="padding:16px;">No session selected.</td></tr>';
+  metricSelect('int-metric', 'intMetric', function (m) { return !M[m].internal && M[m].kind !== 'none'; });
+  var hrRecs = recs.filter(function (r) { return hrValid(r.f); });
+  $('hr-box').innerHTML = !recs.length ? '<p class="muted" style="margin:0;">No session selected.</p>' : hrRecs.length
+    ? '<div class="table-wrap"><table class="data"><thead><tr><th>Player</th><th class="num">≥85% HRmax <span class="muted">min</span></th><th class="num">75 to 85% <span class="muted">min</span></th></tr></thead><tbody>' + hrRecs.map(function (r) { return '<tr><td>' + esc(r.player) + '</td><td class="num">' + fmt(((r.f.hr85 || 0) + (r.f.hr96 || 0)) / 60, 1) + '</td><td class="num">' + fmt((r.f.hr75 || 0) / 60, 1) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    : '<p class="muted" style="margin:0;">This session has no usable heart rate data. All recorded time is in the lowest zone, which usually means no strap was paired. Session RPE on the left still gives an internal load.</p>';
+  drawInt();
+}
+$('int-toggle').addEventListener('change', function () { S.settings.internal = this.checked; AV = available(); renderInternal(); save(); toast(this.checked ? 'Internal load will appear in tables and reports' : 'Internal load hidden from tables and reports'); });
+$('rpe-tbody').addEventListener('change', function (e) {
+  var el = e.target.closest('[data-rf]'); if (!el || !S.ui.sid) return; var p = el.closest('tr').dataset.pl;
+  S.rpe[S.ui.sid] = S.rpe[S.ui.sid] || {}; var e2 = S.rpe[S.ui.sid][p] = S.rpe[S.ui.sid][p] || {};
+  var v = num(el.value); e2[el.dataset.rf] = isFinite(v) ? Math.max(0, el.dataset.rf === 'rpe' ? Math.min(10, v) : v) : NaN;
+  if (!isFinite(e2.rpe) && !isFinite(e2.min)) delete S.rpe[S.ui.sid][p];
+  AV = available(); renderInternal(); save();
+});
+$('rpe-paste-btn').addEventListener('click', function () {
+  if (!S.ui.sid) return; var names = {}; recordsFor(S.ui.sid, '__whole').forEach(function (r) { names[r.player.toLowerCase().trim()] = r; });
+  var n = 0, miss = [];
+  $('rpe-paste').value.split(/\r?\n/).forEach(function (line) {
+    var cells = line.split(/\t|,|;/).map(function (c) { return c.trim(); }).filter(Boolean); if (cells.length < 2) return;
+    var r = names[cells[0].toLowerCase()], v = num(cells[cells.length - 1]);
+    if (!r) { miss.push(cells[0]); return; } if (!isFinite(v)) return;
+    S.rpe[S.ui.sid] = S.rpe[S.ui.sid] || {}; S.rpe[S.ui.sid][r.player] = { rpe: Math.max(0, Math.min(10, v)), min: Math.round(r.f.dur_s / 60) }; n++;
+  });
+  $('rpe-paste').value = ''; AV = available(); renderInternal(); save();
+  toast(n + ' RPE values added' + (miss.length ? ' · not matched: ' + miss.slice(0, 3).join(', ') + (miss.length > 3 ? '…' : '') : ''));
+});
+function drawInt() {
+  var cv = $('int-chart'); if (!cv.offsetParent) return;
+  var g = setupCanvas(cv, 340), ctx = g.ctx, W = g.W, H = g.H, c = pal(), xid = S.ui.intMetric; intHits = [];
+  if (!M[xid]) { emptyMsg(ctx, W, H, 'Add data first', c); return; }
+  var pts = S.ui.sid && xid ? recordsFor(S.ui.sid, '__whole').map(function (r) { var v = values(r); return { p: r.player, x: shown(v, xid), y: v.srpe }; }).filter(function (d) { return isFinite(d.x) && isFinite(d.y); }) : [];
+  if (pts.length < 2) { emptyMsg(ctx, W, H, 'Enter session RPE for this session to plot internal against external load', c); return; }
+  var L = 58, R = W - 16, T = 14, B = H - 42;
+  var xs = pts.map(function (d) { return d.x; }), ys = pts.map(function (d) { return d.y; });
+  var x0 = 0, x1 = Math.max.apply(null, xs) * 1.08, y0 = 0, y1 = Math.max.apply(null, ys) * 1.1;
+  var X = function (v) { return L + (v - x0) / (x1 - x0) * (R - L); }, Y = function (v) { return B - (v - y0) / (y1 - y0) * (B - T); };
+  var sx = niceStep(x1, 5), sy = niceStep(y1, 5);
+  ctx.font = MONO; ctx.lineWidth = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (var v = 0; v <= x1; v += sx) { ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(X(v) + .5, T); ctx.lineTo(X(v) + .5, B); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(v, sx < 1 ? 1 : 0), X(v), B + 6); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (v = 0; v <= y1; v += sy) { ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(L, Y(v) + .5); ctx.lineTo(R, Y(v) + .5); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(v, 0), L - 8, Y(v)); }
+  ctx.font = SANS; ctx.fillStyle = c.text2; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(M[xid].label + ' (' + unitTxt(xid) + ')', (L + R) / 2, H - 2);
+  ctx.save(); ctx.translate(14, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('sRPE (AU)', 0, 0); ctx.restore();
+  var fit = null;
+  if (pts.length >= 4) {
+    var fp = pts.filter(function (d) { return included(d.p); }), mx = mean(fp.map(function (d) { return d.x; })), my = mean(fp.map(function (d) { return d.y; })), sxy = 0, sxx = 0; fp.forEach(function (d) { sxy += (d.x - mx) * (d.y - my); sxx += (d.x - mx) * (d.x - mx); });
+    if (sxx > 0 && fp.length >= 4) { var b = sxy / sxx, a = my - b * mx, res = fp.map(function (d) { return d.y - (a + b * d.x); }), rs = sd(res); fit = { a: a, b: b, sd: rs };
+      ctx.strokeStyle = c.accent2; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(x0), Y(a + b * x0)); ctx.lineTo(X(x1), Y(a + b * x1)); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  var hv = charts['int-chart'] && charts['int-chart'].hover;
+  pts.forEach(function (d) {
+    var resid = fit ? d.y - (fit.a + fit.b * d.x) : 0, inc = included(d.p), flag = inc && fit && fit.sd > 0 && resid > fit.sd;
+    ctx.fillStyle = !inc ? c.grey : flag ? c.danger : c.accent; ctx.beginPath(); ctx.arc(X(d.x), Y(d.y), hv && hv.key === d.p ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+    if (flag || pts.length <= 6 || (hv && hv.key === d.p)) { var right = X(d.x) > R - 90; ctx.font = SANS; ctx.fillStyle = flag ? c.danger : c.text2; ctx.textAlign = right ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillText(d.p, X(d.x) + (right ? -9 : 9), Y(d.y)); }
+    intHits.push({ key: d.p, x: X(d.x), y: Y(d.y), html: tipRows(d.p, [[M[xid].short, fmt(d.x, M[xid].dp)], ['sRPE', fmt(d.y, 0) + ' AU'], fit ? ['Above the line by', fmt(resid, 0) + ' AU'] : ['', '']]) });
+  });
+}
+registerChart('int-chart', 'int-tip', drawInt, function (x, y) { var best = null, bd = 16; intHits.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }); return best; });
+
+/* ======================================================================
+   06 REPORTS
+   ====================================================================== */
+function repDefaults(type) { return (type === 'coach' ? DEFAULT_COACH : type === 'player' ? ['dist', 'hsr', 'sprint', 'vmax', 'pctmax', 'accdec', 'pl'] : type === 'week' ? ['dist', 'hsr', 'sprint', 'accdec'] : DEFAULT_TABLE).filter(function (m) { return AV.indexOf(m) >= 0; }); }
+function renderReportControls() {
+  $('rep-type').value = S.ui.repType;
+  if (!S.ui.repMetrics || !S.ui.repMetrics.length) S.ui.repMetrics = repDefaults(S.ui.repType);
+  var opts = AV.filter(function (m) { return !(S.ui.repType === 'week' && m === 'pctmax'); });
+  $('rep-metrics').innerHTML = opts.map(function (m) { var on = S.ui.repMetrics.indexOf(m) >= 0; return '<label class="chip-check' + (on ? ' on' : '') + '"><input type="checkbox" value="' + m + '"' + (on ? ' checked' : '') + '>' + esc(M[m].short) + '</label>'; }).join('');
+}
+$('rep-type').addEventListener('change', function () { S.ui.repType = this.value; S.ui.repMetrics = repDefaults(this.value); $('rep-title').value = ''; renderReportControls(); renderReport(); save(); });
+$('rep-metrics').addEventListener('change', function () { S.ui.repMetrics = Array.prototype.slice.call(this.querySelectorAll('input:checked')).map(function (i) { return i.value; }); renderReportControls(); renderReport(); save(); });
+['rep-title', 'rep-author'].forEach(function (id) { $(id).addEventListener('input', function () { renderReport(); }); });
+$('rep-print').addEventListener('click', function () { renderReport(); setTimeout(function () { window.print(); }, 60); });
+$('rep-copy').addEventListener('click', function () {
+  var t = $('rep-summary').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Summary copied'); }).catch(function () { var r = document.createRange(); r.selectNodeContents($('rep-summary')); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); toast('Press Ctrl or Cmd + C to copy'); });
+});
+var CLS = { 'cell-vhi': 'vhi', 'cell-hi': 'hi', 'cell-lo': 'lo', 'cell-vlo': 'vlo' };
+function renderReport() {
+  var sheet = $('report-sheet'), type = S.ui.repType, ids = (S.ui.repMetrics || []).filter(function (m) { return AV.indexOf(m) >= 0; }), s = S.sessions[S.ui.sid];
+  var author = $('rep-author').value.trim(), lines = [];
+  if (!s) { sheet.innerHTML = '<p style="color:#666;margin:0;">Add data in tab 01 to build a report.</p>'; $('rep-summary').textContent = ''; return; }
+  var partTxt = S.ui.split === '__whole' ? 'whole session' : S.ui.split, normTxt = S.ui.norm === 'p90' ? ' · totals shown per 90 min' : '';
+  var foot = '<div class="rfoot">Prepared ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + (author ? ' by ' + esc(author) : '') + '. High-speed running = speed zones ' + S.settings.hsr + (S.settings.hsr < 5 ? ' to 5' : '') + '. Hard accelerations and decelerations = above ' + S.settings.acc + ' m·s⁻². ' + (S.settings.zones ? esc(S.settings.zones) + '. ' : '') + 'Shading compares each value with the player\'s usual for the same session type.</div>';
+  var html = '';
+  if (type === 'coach' || type === 'full') {
+    var rows = sessionRows().sort(function (a, b) { return (S.players[a.r.player].pos || '').localeCompare(S.players[b.r.player].pos || '') || a.r.player.localeCompare(b.r.player); });
+    var inc = rows.filter(function (x) { return included(x.r.player); });
+    var title = $('rep-title').value.trim() || (type === 'coach' ? 'Session summary' : 'Session report') + ' · ' + s.title;
+    html += '<h2>' + esc(title) + '</h2><div class="rmeta">' + esc(niceDate(s.date)) + ' · ' + (s.type === 'match' ? 'Match' : s.type === 'training' ? 'Training' : 'Other') + (s.code ? ' (' + esc(s.code) + ')' : '') + ' · ' + esc(partTxt) + ' · ' + rows.length + ' players' + normTxt + '</div>';
+    var fl = flags(s, rows, true);
+    html += '<h3>Key points</h3><ul>' + (fl.length ? fl.slice(0, type === 'coach' ? 5 : 8).map(function (t) { return '<li>' + t + '</li>'; }).join('') : '<li>Nothing stands out.</li>') + '</ul>';
+    if (s.notes) html += '<h3>Notes</h3><p>' + esc(s.notes) + '</p>';
+    html += '<h3>Squad</h3><div class="rtable"><table><thead><tr><th>Player</th><th>Pos.</th>' + ids.map(function (id) { return '<th class="num">' + esc(M[id].short) + (unitTxt(id) ? '<br><span style="font-weight:500;text-transform:none;letter-spacing:0;">' + esc(unitTxt(id)) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (x) { var p = x.r.player; return '<tr><td>' + esc(p) + '</td><td>' + esc(S.players[p].pos || '') + '</td>' + ids.map(function (id) { var v = shown(x.v, id), cl = id === 'dur' ? '' : CLS[cellClass(v, usual(p, S.ui.sid, S.ui.split, id), 'player')] || ''; return '<td class="num ' + cl + '">' + fmt(v, M[id].dp) + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '<tr><td><strong>Squad mean</strong></td><td></td>' + ids.map(function (id) { return '<td class="num"><strong>' + fmt(mean(inc.map(function (x) { return shown(x.v, id); })), M[id].dp) + '</strong></td>'; }).join('') + '</tr></tbody></table></div>';
+    if (type === 'full' && M[S.ui.sessMetric]) html += '<h3>' + esc(M[S.ui.sessMetric].label) + ' by player</h3><div class="rchart"><canvas id="rep-chart"></canvas></div>';
+    lines.push((type === 'coach' ? 'SESSION SUMMARY' : 'SESSION REPORT') + ': ' + s.title + ' (' + shortDate(s.date) + ', ' + partTxt + ')');
+    ids.filter(function (id) { return id !== 'dur'; }).forEach(function (id) { var vals = inc.map(function (x) { return shown(x.v, id); }).filter(isFinite); if (vals.length) lines.push('• ' + M[id].label + ': squad mean ' + fmt(mean(vals), M[id].dp) + sp(unitTxt(id)) + ' (range ' + fmt(Math.min.apply(null, vals), M[id].dp) + ' to ' + fmt(Math.max.apply(null, vals), M[id].dp) + ')'); });
+    fl.slice(0, 5).forEach(function (t) { lines.push('• ' + t.replace(/<[^>]+>/g, '')); });
+    if (s.notes) lines.push('Notes: ' + s.notes);
+  } else if (type === 'player') {
+    var name = S.ui.player, ser = name ? playerSeries(name) : [], cur = ser.filter(function (x) { return x.s.sid === S.ui.sid; })[0] || ser[ser.length - 1];
+    if (!cur) { sheet.innerHTML = '<p style="color:#666;margin:0;">Choose a player with data in the bar above.</p>'; $('rep-summary').textContent = ''; return; }
+    var sessRows2 = recordsFor(cur.s.sid, '__whole').filter(function (r) { return included(r.player); }).map(function (r) { return values(r); });
+    html += '<h2>' + esc($('rep-title').value.trim() || 'Player feedback · ' + name) + '</h2><div class="rmeta">' + esc(cur.s.title) + ' · ' + esc(niceDate(cur.s.date)) + (S.players[name].pos ? ' · ' + esc(S.players[name].pos) : '') + ' · ' + fmt(cur.v.dur, 0) + ' min' + normTxt + '</div>';
+    html += '<div class="rtable"><table><thead><tr><th>Metric</th><th class="num">This session</th><th class="num">Your usual</th><th class="num">Difference</th><th class="num">Squad mean</th></tr></thead><tbody>' + ids.map(function (id) {
+      var v = shown(cur.v, id), u = usual(name, cur.s.sid, '__whole', id), d = u > 0 ? (v - u) / u * 100 : NaN, sq = mean(sessRows2.map(function (x) { return shown(x, id); }));
+      return '<tr><td>' + esc(M[id].label) + (unitTxt(id) ? ' <span style="color:#777">(' + esc(unitTxt(id)) + ')</span>' : '') + '</td><td class="num ' + (CLS[cellClass(v, u, 'player')] || '') + '">' + fmt(v, M[id].dp) + '</td><td class="num">' + fmt(u, M[id].dp) + '</td><td class="num">' + (isFinite(d) ? (d >= 0 ? '+' : '') + fmt(d, 0) + '%' : '–') + '</td><td class="num">' + fmt(sq, M[id].dp) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+    if (M[S.ui.playerMetric]) html += '<h3>' + esc(M[S.ui.playerMetric].label) + ' across sessions</h3><div class="rchart"><canvas id="rep-chart"></canvas></div>';
+    lines.push('PLAYER FEEDBACK: ' + name + ', ' + cur.s.title + ' (' + shortDate(cur.s.date) + ')');
+    ids.forEach(function (id) { var v = shown(cur.v, id), u = usual(name, cur.s.sid, '__whole', id); lines.push('• ' + M[id].label + ': ' + fmt(v, M[id].dp) + sp(unitTxt(id)) + (u > 0 ? ' (usual ' + fmt(u, M[id].dp) + ', ' + ((v - u) / u * 100 >= 0 ? '+' : '') + fmt((v - u) / u * 100, 0) + '%)' : '')); });
+  } else {
+    var t = weeklyTable(ids[0] || 'dist'), wk = t.weeks.slice(-4), lastW = wk[wk.length - 1];
+    html += '<h2>' + esc($('rep-title').value.trim() || 'Weekly load · w/c ' + shortDate(lastW)) + '</h2><div class="rmeta">Weeks starting ' + wk.map(shortDate).join(', ') + ' · whole sessions</div>';
+    ids.forEach(function (id) {
+      var tt = weeklyTable(id), m = M[id];
+      html += '<h3>' + esc(m.label) + (m.unit ? ' (' + esc(m.unit) + ')' : '') + '</h3><div class="rtable"><table><thead><tr><th>Player</th>' + wk.map(function (w) { return '<th class="num">w/c ' + shortDate(w) + '</th>'; }).join('') + '<th class="num">Change</th></tr></thead><tbody>' + playerList().filter(included).map(function (p) {
+        var vals = wk.map(function (w) { var r = tt.data[p + '|' + w]; return r ? weekAgg(id, r) : NaN; }), a = vals[vals.length - 1], b = vals[vals.length - 2], ch = isFinite(a) && b > 0 ? (a - b) / b * 100 : NaN;
+        return '<tr><td>' + esc(p) + '</td>' + vals.map(function (v) { return '<td class="num">' + fmt(v, m.dp) + '</td>'; }).join('') + '<td class="num ' + (ch >= 30 ? 'vhi' : ch <= -30 ? 'vlo' : '') + '">' + (isFinite(ch) ? (ch >= 0 ? '+' : '') + fmt(ch, 0) + '%' : '–') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+      var tv = playerList().filter(included).map(function (p) { var r = tt.data[p + '|' + lastW]; return r ? weekAgg(id, r) : NaN; }).filter(isFinite);
+      if (tv.length) lines.push('• ' + m.label + ', w/c ' + shortDate(lastW) + ': squad mean ' + fmt(mean(tv), m.dp) + sp(m.unit));
+    });
+    lines.unshift('WEEKLY LOAD: w/c ' + shortDate(lastW));
+  }
+  if (S.settings.internal && type !== 'week') {
+    var srp = recordsFor(S.ui.sid, '__whole').map(function (r) { return values(r).srpe; }).filter(isFinite);
+    if (srp.length) { html += '<h3>Internal load</h3><p>Session RPE was recorded for ' + srp.length + ' players, squad mean ' + fmt(mean(srp), 0) + ' AU (range ' + fmt(Math.min.apply(null, srp), 0) + ' to ' + fmt(Math.max.apply(null, srp), 0) + ').</p>'; lines.push('• Session RPE load: squad mean ' + fmt(mean(srp), 0) + ' AU'); }
+  }
+  sheet.innerHTML = html + foot;
+  $('rep-summary').textContent = lines.join('\n');
+  var rc = $('rep-chart');
+  if (rc) { if (type === 'full') drawSess(rc); else drawPlayer(rc); }
+}
+
+/* ======================================================================
+   EXPORT
+   ====================================================================== */
+document.querySelectorAll('[data-export]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    $('export-menu').removeAttribute('open');
+    var k = b.dataset.export;
+    if (k === 'project') { download('load_monitor_project_' + today() + '.json', JSON.stringify(S), 'application/json'); return; }
+    if (k === 'chart') { var vis = ['sess-chart', 'halves-chart', 'player-chart', 'int-chart'].filter(function (id) { return $(id).offsetParent; }); if (!vis.length) { toast('Open a tab with a chart first'); return; } vis.forEach(exportPng); return; }
+    if (!S.rows.length) { toast('No data yet'); return; }
+    var ids = AV;
+    if (k === 'session') {
+      var s = S.sessions[S.ui.sid], out = [['Session', 'Date', 'Part', 'Player', 'Position'].concat(ids.map(function (id) { return M[id].label + (unitTxt(id) ? ' (' + unitTxt(id) + ')' : ''); }))];
+      sessionRows().forEach(function (x) { out.push([s.title, s.date, S.ui.split === '__whole' ? 'whole' : S.ui.split, x.r.player, S.players[x.r.player].pos || ''].concat(ids.map(function (id) { var v = shown(x.v, id); return isFinite(v) ? +v.toFixed(M[id].dp + 1) : ''; }))); });
+      download('session_' + s.date + '.csv', toCsv(out), 'text/csv');
+    } else {
+      var o = [['Date', 'Session', 'Type', 'Day code', 'Player', 'Position'].concat(ids.map(function (id) { return M[id].label + (M[id].unit ? ' (' + M[id].unit + ')' : ''); }))];
+      sessionList().forEach(function (s) { recordsFor(s.sid, '__whole').forEach(function (r) { var v = values(r); o.push([s.date, s.title, s.type, s.code, r.player, S.players[r.player].pos || ''].concat(ids.map(function (id) { return isFinite(v[id]) ? +v[id].toFixed(M[id].dp + 1) : ''; }))); }); });
+      download('all_sessions_' + today() + '.csv', toCsv(o), 'text/csv');
+    }
+  });
+});
+document.addEventListener('click', function (e) { var m = $('export-menu'); if (m.open && !m.contains(e.target)) m.removeAttribute('open'); });
+
+/* ======================================================================
+   RENDER
+   ====================================================================== */
+function renderMeta() {
+  var ss = sessionList();
+  $('meta-sessions').textContent = ss.length; $('meta-players').textContent = playerList().length; $('meta-rows').textContent = S.rows.length;
+  $('meta-range').textContent = ss.length ? shortDate(ss[0].date) + ' to ' + shortDate(ss[ss.length - 1].date) : '–';
+  $('meta-internal').textContent = S.settings.internal ? 'On' : 'Off';
+}
+function renderCurrent() {
+  if (current === 'data') renderData();
+  else if (current === 'session') renderSession();
+  else if (current === 'player') renderPlayer();
+  else if (current === 'week') renderWeek();
+  else if (current === 'internal') renderInternal();
+  else if (current === 'report') { renderReportControls(); renderReport(); }
+}
+function refreshAll() { clearCache(); AV = available(); fillContext(); renderMeta(); renderCurrent(); }
+
+load();
+refreshAll();
+window.__tlm = { S: S, values: values, recordsFor: recordsFor, ingest: ingest, parseCsv: parseCsv, handleFiles: handleFiles, exampleData: exampleData, weeklyTable: weeklyTable, usual: usual, available: function () { return AV; } };
+})();
+</script>
+
+<!-- SITE-NAV:START -->
+<nav id="site-nav-block" aria-label="Site navigation" style="font:14px/1.6 system-ui,sans-serif;padding:14px 20px;border-top:1px solid #8884;text-align:center;opacity:.85"><a href="../index.html" style="color:inherit">Home</a> · <a href="../site-map.html" style="color:inherit">Site map</a> · <a href="../teaching.html#physiology" style="color:inherit">Physiology</a> · <a href="trimp.html" style="color:inherit">Training Load Calculator →</a></nav>
+<!-- SITE-NAV:END -->
+</body>
+</html>
