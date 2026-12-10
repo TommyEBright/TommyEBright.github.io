@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatigue and Human Performance · Zig vs Sam</title>
+<meta name="description" content="Interactive SESH54 deck: the physiology of fatigue, the integrative governor and the psychobiological model compared, and how to design a pre and post fatigue experiment.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/deck.css?v=1">
+<style>
+  :root { --zig: #1f8fc4; --sam: #c43c6b; }
+  .card.t-zig { border-top: 6px solid var(--zig); }
+  .card.t-sam { border-top: 6px solid var(--sam); }
+  .c-zig, .head h2.c-zig { color: var(--zig); } .c-sam, .head h2.c-sam { color: var(--sam); }
+  .stat { font-size: 44px; font-weight: 800; color: var(--teal); line-height: 1.05; margin: 4px 0 8px; }
+  .stat.zig { color: var(--zig); } .stat.sam { color: var(--sam); }
+  .chain { display: flex; align-items: stretch; gap: 10px; }
+  .chain .lnk { flex: 1 1 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px; text-align: center; }
+  .chain .lnk b { display: block; font-size: 22px; color: var(--navy); line-height: 1.2; }
+  .chain .arr { align-self: center; font-size: 34px; font-weight: 800; color: var(--teal); }
+  .hit { margin-top: 10px; font-size: 17px; line-height: 1.35; background: #fdf1f1; border: 1px solid #f0c9c9; border-radius: 10px; padding: 6px 8px; color: #6b2a2a; }
+  .hit.ok { background: #eef8f2; border-color: #bfe3cc; color: #245c3a; }
+  .loop { display: flex; align-items: stretch; gap: 10px; }
+  .loop .box { flex: 1 1 0; border-radius: 14px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); }
+  .loop .box h3 { margin: 0 0 6px; font-size: 21px; color: var(--navy); }
+  .loop .box ul { margin: 0; padding-left: 20px; font-size: 18px; line-height: 1.38; color: #33444c; }
+  .loop .box p { margin: 0; font-size: 18px; line-height: 1.38; color: #33444c; }
+  .loop .arr { align-self: center; font-size: 34px; font-weight: 800; color: var(--zig); }
+  .loop.sam .arr { color: var(--sam); }
+  .back { margin-top: 10px; text-align: center; font-size: 19px; font-weight: 700; color: var(--zig); border: 2px dashed #a9d3e8; border-radius: 12px; padding: 6px; }
+  .vs { display: flex; align-items: center; justify-content: center; gap: 26px; }
+  .vs .pill { flex: 1 1 0; border-radius: 16px; padding: 16px 20px; color: #fff; }
+  .vs .pill h3 { margin: 0 0 6px; font-size: 26px; }
+  .vs .pill p { margin: 0; font-size: 20px; line-height: 1.4; color: #fff; }
+  .vs .eff { background: var(--sam); } .vs .mot { background: var(--navy); }
+  .vs .op { font-size: 36px; font-weight: 800; color: var(--navy); }
+  .decide { margin: 16px auto 0; width: 760px; text-align: center; background: #fff; border: 3px solid var(--sam); border-radius: 16px; padding: 12px 18px; font-size: 22px; line-height: 1.4; }
+  table.data.compact { font-size: 19px; }
+  table.data.compact th, table.data.compact td { padding: 8px 12px; text-align: left; vertical-align: top; }
+  .question { font-size: 34px; font-weight: 800; color: var(--navy); line-height: 1.25; text-align: center; margin: 0 60px; }
+  .quizwrap .qcard .q { font-size: 18px; }
+  .quizwrap .qcard .why { font-size: 15.5px; }
+  .quizwrap .qcard { padding: 10px 14px; gap: 6px; }
+  .quizwrap .qcard .opts .btn { font-size: 17px; padding: 5px 14px; }
+  .six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .six .card h3 { font-size: 21px; margin-bottom: 4px; }
+  .six .card p { font-size: 17.5px; line-height: 1.35; margin: 0; }
+</style>
+</head>
+<body>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<main class="stage" aria-label="Lecture slides">
+
+<!-- 1 -->
+<section class="slide divider" data-title="Fatigue, Zig vs Sam" data-time="1">
+  <div class="part">SESH54 · Exercise Physiology</div>
+  <div class="big">Why do we stop?<br><span class="q">Fatigue, Zig vs Sam</span></div>
+  <div class="sub">The physiology of fatigue, two competing explanations of what makes us stop, and how to test them in the lab.</div>
+  <aside class="notes"><p>“Zig” is St Clair Gibson's integrative governor; “Sam” is Samuele Marcora's psychobiological model. Use the nicknames throughout so students can keep the two straight.</p><p>This session runs before the practical. By the end, each group should have a draft experiment plan.</p></aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="Learning outcomes" data-time="3">
+  <header class="head"><h2>Learning outcomes</h2><div class="kicker">By the end of this session you should be able to</div></header>
+  <div class="body tall" style="top:150px"><div class="row" style="gap:40px"><div class="col" style="flex:1.35"><ol class="plain" style="font-size:25px;line-height:1.42">
+<li>Explain the difference between <b>fatigue</b>, <b>performance fatigability</b> and <b>perceived fatigability</b>.</li>
+<li>Describe what happens in the <b>muscle</b>, the <b>nerves</b> and the <b>whole body</b> as fatigue develops.</li>
+<li>Explain the <b>integrative governor</b> (Zig) and the <b>psychobiological model</b> (Sam), and the evidence for each.</li>
+<li>Compare how the two models read the <b>same physiology</b>.</li>
+<li>Design a <b>pre and post</b> fatigue experiment that could tell the models apart.</li></ol></div>
+<div class="col"><div class="card t-teal"><h3>This session</h3><ul><li class="step">What fatigue is</li><li class="step">What happens in the body</li><li class="step">Zig, then Sam</li><li class="step">Same physiology, two routes</li><li class="step">Design your experiment</li></ul></div><div class="card t-amber" style="margin-top:14px"><h3>Warm-up question</h3><p>You “can't go on” at the end of a hard 5 km. Someone asks for a 5 second all-out sprint. What happens?</p></div></div></div></div>
+  <aside class="notes"><p>Take answers to the warm-up question. Most students will say they could sprint. Ask: so what actually stopped you? Hold the question; slide 11 gives Marcora and Staiano's answer.</p></aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="What is fatigue?" data-time="4">
+  <header class="head"><h2>Fatigue is two things interacting</h2><div class="kicker">Enoka and Duchateau (2016): fatigue is a disabling symptom that comes from <b>performance fatigability</b> and <b>perceived fatigability</b> together.</div></header>
+  <div class="body" style="top:180px">
+    <div class="row" style="gap:20px">
+      <div class="col step"><div class="card t-aer" style="height:280px"><h3>Performance fatigability</h3><p>The fall in an objective measure of performance over time.</p><ul><li>Force, power, speed, time</li><li>Contractile function and nerve drive</li><li>e.g. CMJ height down 8%</li></ul></div></div>
+      <div class="col step"><div class="card t-gly" style="height:280px"><h3>Perceived fatigability</h3><p>The change in sensations that regulate the performer.</p><ul><li>Effort, discomfort, fatigue ratings</li><li>Temperature, fuel, mood, motivation</li><li>e.g. RPE 4 to 9 at the same pace</li></ul></div></div>
+      <div class="col step"><div class="card t-teal" style="height:280px"><h3>Fatigue</h3><p>The symptom the athlete experiences.</p><ul><li>Only measurable by asking</li><li>The two attributes can move apart</li><li>So one measure is rarely enough</li></ul></div></div>
+    </div>
+    <div class="key step" style="margin-top:26px"><div class="lbl">Why the label matters</div>Avoid saying “central” or “peripheral” fatigue before you have tested where it comes from. Say what you measured: “a 12% fall in maximal force”.</div>
+  </div>
+  <aside class="notes"><p>Kluger, Krupp and Enoka (2013) proposed this taxonomy; Enoka and Duchateau (2016) applied it to sport. Point out that in the practical, students need at least one measure from each column.</p></aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="Inside the muscle" data-time="5">
+  <header class="head"><h2>Inside the muscle fibre</h2><div class="kicker">Follow one contraction. Fatigue can interfere at almost every step (Allen, Lamb and Westerblad, 2008).</div></header>
+  <div class="body" style="top:170px">
+    <div class="chain">
+      <div class="lnk"><b>Nerve signal</b><span class="small">from the motor neurone</span><div class="hit step">Less voluntary activation</div></div>
+      <div class="arr">›</div>
+      <div class="lnk"><b>Action potential</b><span class="small">spreads along the fibre</span><div class="hit step">K⁺ leaks out, so the membrane is less excitable</div></div>
+      <div class="arr">›</div>
+      <div class="lnk"><b>Ca²⁺ release</b><span class="small">from the sarcoplasmic reticulum</span><div class="hit step">P<sub>i</sub> binds Ca²⁺; low glycogen; less released</div></div>
+      <div class="arr">›</div>
+      <div class="lnk"><b>Cross-bridges</b><span class="small">actin and myosin, powered by ATP</span><div class="hit step">P<sub>i</sub> rises as PCr is used, so less force per bridge</div></div>
+      <div class="arr">›</div>
+      <div class="lnk"><b>Force</b><span class="small">and power</span><div class="hit ok step">Measured as performance fatigability</div></div>
+    </div>
+    <div class="row" style="gap:20px;margin-top:28px">
+      <div class="col step"><div class="myth"><b>Myth.</b> Lactic acid makes muscles fail. At body temperature, acidosis has little direct effect on force.</div></div>
+      <div class="col step"><div class="fact"><b>Better.</b> Inorganic phosphate (P<sub>i</sub>) from phosphocreatine breakdown is a more likely cause (Westerblad, Allen and Lännergren, 2002).</div></div>
+    </div>
+    <p class="small step" style="margin-top:18px">Both Zig and Sam accept these changes. The argument is whether they are <b>what makes you stop</b>.</p>
+  </div>
+  <aside class="notes"><p>Reveal the fatigue points one at a time from left to right.</p><p>Caution: much of the cellular evidence comes from isolated animal fibres. Ask how well it transfers to a whole athlete.</p><p>Glycogen depletion matters most in events over roughly 90 minutes; it is linked to poorer calcium release as well as less fuel.</p></aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="The messengers" data-time="5">
+  <header class="head"><h2>The messengers, group III and IV nerves</h2><div class="kicker">Small sensory nerves tell the brain what is happening in the muscle. Both models rely on them.</div></header>
+  <div class="body" style="top:170px"><div class="row" style="gap:26px">
+    <div class="col">
+      <div class="card t-teal"><h3>What they sense</h3><ul><li><b>Group III</b> · pressure and stretch</li><li><b>Group IV</b> · metabolites such as H⁺, lactate, ATP, K⁺</li></ul></div>
+      <div class="card t-amber step" style="margin-top:16px"><h3>Three effects when they fire</h3><ol style="margin:0;padding-left:26px;font-size:21px;line-height:1.45;color:#33444c"><li>Heart rate, blood pressure and breathing rise</li><li>Motor drive is inhibited</li><li>Discomfort, the burning and aching</li></ol></div>
+    </div>
+    <div class="col step" style="flex:1.15"><div class="card t-zig" style="height:100%"><h3>Block them and see · Amann et al. (2009)</h3>
+      <p>8 cyclists, 5 km time trials, spinal fentanyl to block muscle sensory signals.</p>
+      <div class="row" style="gap:12px;margin:10px 0"><div class="col"><p class="stat zig">+6%</p><p class="small">power in the first half</p></div><div class="col"><p class="stat zig">−11%</p><p class="small">power in the second half</p></div><div class="col"><p class="stat zig">−46%</p><p class="small">twitch force after, vs −33% placebo</p></div></div>
+      <p>Without feedback they <b>overshot early, faded and ended more fatigued</b>. Body signals normally stop you going too hard too soon.</p></div></div>
+  </div></div>
+  <aside class="notes"><p>Ask: which model does this support? Zig says the regulator needs body signals. Sam replies that these signals cause discomfort and inhibit drive, but perceived effort itself comes from the motor command. Come back to this on slide 13.</p></aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="The whole body" data-time="4">
+  <header class="head"><h2>The whole body</h2><div class="kicker">Fatigue is not only in the muscle. Several systems strain at once, and which one matters depends on the task.</div></header>
+  <div class="body" style="top:170px"><div class="row" style="gap:26px">
+    <div class="col">
+      <table class="data compact" style="width:100%">
+        <thead><tr><th>System</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr class="step"><td><b>Heart</b></td><td>Cardiac output reaches its ceiling; in heat, blood is shared between skin and muscle, stroke volume falls, heart rate drifts up</td></tr>
+          <tr class="step"><td><b>Oxygen</b></td><td>Delivery limits aerobic ATP; at altitude, saturation falls</td></tr>
+          <tr class="step"><td><b>Heat</b></td><td>Core and muscle temperature climb</td></tr>
+          <tr class="step"><td><b>Fuel</b></td><td>Muscle and liver glycogen fall in long events</td></tr>
+          <tr class="step"><td><b>Fluid</b></td><td>Dehydration lowers blood volume, adding strain</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col step"><div class="card t-red" style="height:100%"><h3>A critical temperature? · González-Alonso et al. (1999)</h3>
+      <p>7 cyclists, fixed 60% V̇O₂max in 40 °C heat, starting core temperature set to about 36, 37 or 38 °C.</p>
+      <div class="row" style="gap:12px;margin:10px 0"><div class="col"><p class="stat">63 · 46 · 28</p><p class="small">minutes to exhaustion</p></div><div class="col"><p class="stat">≈ 40 °C</p><p class="small">core temperature at exhaustion, every time</p></div></div>
+      <p>At a <b>fixed load</b>, people stopped at the same physiological point. Keep this in mind for the heat study on slide 9.</p></div></div>
+  </div></div>
+  <aside class="notes"><p>Heart rate at exhaustion was 196 to 198 beats per minute in every condition. Ask: is 40 °C a hard limit, or the point where it stopped feeling worth it? Both models will answer.</p></aside>
+</section>
+
+<!-- 7 -->
+<section class="slide divider" data-title="Part 2 · Two explanations" data-time="1">
+  <div class="part">Part 2</div>
+  <div class="big">Same physiology,<br><span class="q">two explanations</span></div>
+  <div class="sub"><b style="color:#9fd3f0">Zig</b> says an automatic regulator protects you. <b style="color:#f3a9c3">Sam</b> says you decide when it is no longer worth it.</div>
+  <aside class="notes"><p>Both reject the old idea that you stop because muscles run out or fill with lactic acid. They differ on how the brain gets involved and where the feeling of fatigue comes from.</p></aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="Zig · integrative governor" data-time="6">
+  <header class="head"><h2 class="c-zig">Zig · the integrative governor</h2><div class="kicker">St Clair Gibson, Swart and Tucker (2018), building on the central governor (Noakes, St Clair Gibson and Lambert, 2005).</div></header>
+  <div class="body" style="top:168px">
+    <div class="loop">
+      <div class="box step"><h3>1 · Body signals</h3><ul><li>Temperature</li><li>Glycogen</li><li>O₂ and CO₂</li><li>Metabolites (III/IV)</li><li>Heart and lungs</li></ul></div>
+      <div class="arr step">›</div>
+      <div class="box step"><h3>2 · Anticipation</h3><ul><li>Distance or time left</li><li>Past experience</li><li>Conditions</li></ul><p style="margin-top:6px"><b>Sets pace from the start</b></p></div>
+      <div class="arr step">›</div>
+      <div class="box step" style="border:2px solid var(--zig)"><h3>3 · Drives compete</h3><p><b>Physiological</b> · stay cool, keep fuel, avoid damage</p><p style="margin-top:6px"><b>Psychological</b> · win, finish, avoid discomfort</p></div>
+      <div class="arr step">›</div>
+      <div class="box step"><h3>4 · Output</h3><p>Adjust how many motor units are recruited, so pace changes.</p><p style="margin-top:6px"><b>A reserve is always kept</b></p></div>
+      <div class="arr step">›</div>
+      <div class="box step"><h3>5 · Feeling</h3><p>Fatigue reaches awareness, mostly when something <b>unexpected</b> happens.</p></div>
+    </div>
+    <div class="back step">↺ Negative feedback · new signals feed back in, like a thermostat</div>
+    <div class="key step" style="margin-top:18px"><div class="lbl">In one line</div>Fatigue is the felt result of a mostly <b>subconscious regulator</b> protecting the body and balancing your goals.</div>
+  </div>
+  <aside class="notes"><p>Tucker (2009) adds that RPE is built from body signals and follows a template of how hard it should feel at each stage. Rising faster than the template means slow down.</p><p>The integrative governor's distinctive claim is that central versus peripheral is an artificial split. Psychological and physiological drives are both forms of homeostasis.</p></aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="Zig's evidence" data-time="5">
+  <header class="head"><h2 class="c-zig">Zig's evidence</h2><div class="kicker">Mostly from the Cape Town central governor studies. Note the sample sizes.</div></header>
+  <div class="body" style="top:160px"><div class="row" style="gap:16px">
+    <div class="col step"><div class="card t-zig" style="height:400px"><h3>St Clair Gibson et al. (2001)</h3><p class="stat zig">&lt; 20%</p><p>of available muscle recruited in hard efforts during a 100 km time trial. Power fell from 319 to 278 W with activation.</p><p class="small">7 cyclists</p></div></div>
+    <div class="col step"><div class="card t-zig" style="height:400px"><h3>Ansley et al. (2004)</h3><p class="stat zig">End spurt</p><p>Power and muscle activation rose in the final minute of every 4 km trial. A reserve was held back.</p><p class="small">7 cyclists</p></div></div>
+    <div class="col step"><div class="card t-zig" style="height:400px"><h3>Tucker et al. (2004)</h3><p class="stat zig">Early brake</p><p>In 35 °C heat, power and activation fell early, while core temperature, heart rate and <b>RPE</b> were still the same as at 15 °C.</p><p class="small">10 men, 20 km</p></div></div>
+    <div class="col step"><div class="card t-zig" style="height:400px"><h3>Baden et al. (2005)</h3><p class="stat zig">RPE jump</p><p>Told “10 more minutes” at 10 minutes, runners' RPE rose at once at the same speed.</p><p class="small">16 runners</p></div></div>
+  </div>
+  <div class="myth step" style="margin-top:18px"><b>Weakness.</b> So broad it can explain almost any result, and no governor has been located in the brain (Shephard, 2009; Weir et al., 2006).</div></div>
+  <aside class="notes"><p>Tucker et al. (2004) is the strongest card: the slowing came before perceived effort changed, which is hard for Sam to explain.</p><p>Link to González-Alonso: at a fixed load the regulator's only option is to stop at about 40 °C; when self-paced, Zig says the regulator slows you early so you never get there.</p><p>EMG amplitude is a rough measure of recruitment. Ask students what else could explain the EMG changes.</p></aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-title="Sam · psychobiological model" data-time="6">
+  <header class="head"><h2 class="c-sam">Sam · the psychobiological model</h2><div class="kicker">Marcora, built on motivational intensity theory; extended to self-paced events by Pageaux (2014).</div></header>
+  <div class="body" style="top:168px">
+    <div class="loop sam">
+      <div class="box step"><h3>1 · Motor command</h3><p>The brain sends a signal to the muscles to make them work.</p></div>
+      <div class="arr step">›</div>
+      <div class="box step" style="border:2px solid var(--sam)"><h3>2 · Copy creates effort</h3><p>A copy of the command (corollary discharge) is sensed as <b>effort</b>. Not from body signals (Marcora, 2009).</p></div>
+      <div class="arr step">›</div>
+      <div class="box step"><h3>3 · What raises it</h3><ul><li>Weaker muscle, so a bigger command</li><li>Mental fatigue</li><li>Heat, low fuel, poor sleep</li></ul></div>
+    </div>
+    <div class="vs step" style="margin-top:20px">
+      <div class="pill eff"><h3>Perception of effort</h3><p>How hard does this feel?</p></div>
+      <div class="op">vs</div>
+      <div class="pill mot"><h3>Potential motivation</h3><p>The most effort I am willing to give for this</p></div>
+    </div>
+    <div class="decide step"><b>Conscious decision.</b> Stop when effort reaches the most you are willing to give, or the task feels impossible.</div>
+    <p class="small step" style="margin-top:12px;text-align:center">Effort ≠ discomfort. Burning and breathlessness come from body signals and are real, but in Sam's model <b>effort</b> decides when you stop.</p>
+  </div>
+  <aside class="notes"><p>The key mechanistic claim is corollary discharge: effort is how hard your brain feels it is trying, not what your body is reporting.</p><p>Muscle fatigue still matters: a weaker muscle needs a bigger command to produce the same power, so the same pace feels harder.</p></aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-title="Sam's evidence" data-time="5">
+  <header class="head"><h2 class="c-sam">Sam's evidence</h2><div class="kicker">Clean experiments with clear predictions. Again, note the sample sizes.</div></header>
+  <div class="body" style="top:160px"><div class="row" style="gap:16px">
+    <div class="col step"><div class="card t-sam" style="height:400px"><h3>Marcora and Staiano (2010)</h3><p class="stat sam">242 → 731 W</p><p>“Exhausted” at 242 W, then 731 W in a 5 s sprint. Muscles could do far more.</p><p class="small">10 men. Fresh: 1075 W</p></div></div>
+    <div class="col step"><div class="card t-sam" style="height:400px"><h3>Marcora et al. (2009)</h3><p class="stat sam">754 → 640 s</p><p>After 90 min of hard mental work, less time to exhaustion with higher RPE. Heart and muscle responses largely unchanged.</p><p class="small">16 participants</p></div></div>
+    <div class="col step"><div class="card t-sam" style="height:400px"><h3>Marcora et al. (2008)</h3><p class="stat sam">750 → 636 s</p><p>100 drop jumps weakened the legs by 18%. Less endurance, higher RPE, same lactate. Muscle fatigue works <b>through effort</b>.</p><p class="small">10 and 14 participants</p></div></div>
+    <div class="col step"><div class="card t-sam" style="height:400px"><h3>Blanchfield et al. (2014)</h3><p class="stat sam">637 → 750 s</p><p>Two weeks of motivational self-talk improved time to exhaustion and lowered RPE. Control: no change.</p><p class="small">24 participants</p></div></div>
+  </div>
+  <div class="myth step" style="margin-top:18px"><b>Weakness.</b> Sprint power after exhaustion was still about a third below fresh. Pooled mental fatigue studies shrink close to zero once publication bias is allowed for (Holgado et al., 2020).</div></div>
+  <aside class="notes"><p>Back to the warm-up question: yes, you can sprint. Marcora and Staiano say that shows stopping was a decision. The counter-argument: 731 W is 32% below 1075 W, and a 5 s sprint is a different task.</p><p>Van Cutsem et al. (2017): mental fatigue affects endurance, not maximal strength or power.</p></aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-title="Same physiology, two routes" data-time="5">
+  <header class="head"><h2>Same physiology, two routes</h2><div class="kicker">The physiology is shared. The argument is about the route from physiology to stopping.</div></header>
+  <div class="body" style="top:160px">
+    <table class="data compact" style="width:100%">
+      <thead><tr><th style="width:22%">Change</th><th style="width:39%" class="c-zig">Zig reads it as</th><th style="width:39%" class="c-sam">Sam reads it as</th></tr></thead>
+      <tbody>
+        <tr class="step"><td><b>P<sub>i</sub> and H⁺ build up</b></td><td>Sensed by group IV nerves; regulator cuts recruitment to protect the muscle</td><td>Weaker fibres need a bigger motor command, so effort rises</td></tr>
+        <tr class="step"><td><b>Group III/IV nerves fire</b></td><td>The core input to the regulator</td><td>Cause discomfort, but do not create perceived effort</td></tr>
+        <tr class="step"><td><b>Core temperature rises</b></td><td>Anticipated; pace cut early to stay below a dangerous level</td><td>Heat makes the same work feel harder, so you choose to slow</td></tr>
+        <tr class="step"><td><b>Glycogen falls</b></td><td>A metabolic signal that triggers protective slowing</td><td>More command needed for the same power, so effort rises</td></tr>
+        <tr class="step"><td><b>Sprint finish</b></td><td>The reserve is released when it is safe</td><td>Motivation rises near the finish, so more effort is worth it</td></tr>
+      </tbody>
+    </table>
+    <div class="row step" style="gap:20px;margin-top:20px">
+      <div class="col"><div class="card t-zig"><p style="font-size:22px;margin:0"><b class="c-zig">Zig</b> · signals → <b>automatic regulator</b> → less recruitment → you feel fatigue</p></div></div>
+      <div class="col"><div class="card t-sam"><p style="font-size:22px;margin:0"><b class="c-sam">Sam</b> · change → <b>bigger motor command</b> → more effort → <b>you decide</b> to stop</p></div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Ask the room to predict Sam's reading before each reveal of a row, then Zig's.</p></aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="The heart of the disagreement" data-time="4">
+  <header class="head"><h2>The heart of the disagreement</h2><div class="kicker">Strip it back and the argument comes down to one question.</div></header>
+  <div class="body" style="top:170px">
+    <p class="question step">Does the feeling of effort come from the <span class="c-zig">body telling the brain</span>, or from the <span class="c-sam">brain sensing how hard it is trying</span>?</p>
+    <div class="row" style="gap:20px;margin-top:28px">
+      <div class="col step"><div class="card t-zig" style="height:210px"><h3 class="c-zig">Zig · Tucker (2009)</h3><p>RPE is built from body signals and follows a template. Most regulation is <b>subconscious</b>.</p></div></div>
+      <div class="col step"><div class="card t-amber" style="height:210px"><h3>In between · Amann</h3><p>Body signals do shape how hard you push (2009), but that does not prove they create the <b>feeling</b> of effort.</p></div></div>
+      <div class="col step"><div class="card t-sam" style="height:210px"><h3 class="c-sam">Sam · Marcora (2009)</h3><p>Effort comes from the motor command, independent of body signals. The final decision is <b>conscious</b>.</p></div></div>
+    </div>
+    <div class="key step" style="margin-top:22px"><div class="lbl">For your experiment</div>Measure <b>performance</b> and <b>perception</b> together. If they move apart, you have learned something about which model fits.</div>
+  </div>
+  <aside class="notes"><p>The heat study (power dropped before RPE changed) is the hardest finding for Sam. The drop-jump study (muscle weakness raised RPE with unchanged lactate) is Sam's strongest reply.</p></aside>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="Quiz · which model?" data-time="6">
+  <header class="head"><h2>Which model explains it best?</h2><div class="kicker">Pick <b class="c-zig">Zig</b>, <b class="c-sam">Sam</b> or <b>Both</b> for each finding.</div></header>
+  <div class="body tall quizwrap" style="top:140px"><div data-widget="whichmodel"></div></div>
+  <aside class="notes"><p>Answers: 1 Zig, 2 Sam, 3 Sam, 4 Both, 5 Both, 6 Zig (with Sam's reply). Ask students to vote with hands before clicking.</p></aside>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-title="How you measure decides what you find" data-time="5">
+  <header class="head"><h2>How you measure decides what you find</h2><div class="kicker">Before you design anything, know what each measure captures and how noisy it is.</div></header>
+  <div class="body" style="top:165px"><div class="row" style="gap:16px">
+    <div class="col step"><div class="card t-teal" style="height:300px"><h3>Countermovement jump</h3><p>Use the <b>mean of several jumps</b>. It was more sensitive to fatigue than the best jump (Claudino et al., 2017).</p></div></div>
+    <div class="col step"><div class="card t-aer" style="height:300px"><h3>Time trial vs time to exhaustion</h3><p>Time to exhaustion varies by <b>more than 10%</b>; time trials usually <b>less than 5%</b> (Currell and Jeukendrup, 2008).</p></div></div>
+    <div class="col step"><div class="card t-gly" style="height:300px"><h3>Repeated sprints</h3><p>Use <b>percentage decrement</b>. Most other fatigue indices have poor reliability (Glaister et al., 2008).</p></div></div>
+    <div class="col step"><div class="card t-amber" style="height:300px"><h3>Ratings</h3><p>Effort, discomfort and fatigue are different. Give clear instructions (Halperin and Emanuel, 2020).</p></div></div>
+  </div>
+  <div class="row" style="gap:20px;margin-top:20px">
+    <div class="col step"><div class="myth"><b>Timing.</b> Much of the loss in muscle function recovers within <b>1 to 2 minutes</b> (Froyd, Millet and Noakes, 2013). Test straight away.</div></div>
+    <div class="col step"><div class="fact"><b>Noise.</b> Compare each change with the <b>typical error</b> of the measure (Hopkins, 2000). Smaller than that is hard to separate from noise.</div></div>
+  </div></div>
+  <aside class="notes"><p>Formulae for the workshop: % change = (post − pre) ÷ pre × 100. Sprint decrement = [total time ÷ (best × number of sprints) − 1] × 100.</p><p>Worked example: sprints of 4.30, 4.35, 4.42, 4.50, 4.58 and 4.65 s give a decrement of 3.9%.</p></aside>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-title="Design your experiment" data-time="5">
+  <header class="head"><h2>Design an experiment that tells them apart</h2><div class="kicker">Six decisions, then pick a starter experiment or build your own.</div></header>
+  <div class="body" style="top:160px">
+    <div class="six">
+      <div class="card t-teal step"><h3>1 · Question and hypothesis</h3><p>One model predicts it, a rival does not.</p></div>
+      <div class="card t-amber step"><h3>2 · Fatiguing protocol</h3><p>Hard, safe, the same for everyone; fixed or to failure.</p></div>
+      <div class="card t-aer step"><h3>3 · Outcome measures</h3><p>One performance, one perceived, one physiological check.</p></div>
+      <div class="card t-gly step"><h3>4 · Timing</h3><p>Within 1 minute for fatigue; later for recovery.</p></div>
+      <div class="card t-red step"><h3>5 · Control</h3><p>Rest or sham with the same time gap, order balanced.</p></div>
+      <div class="card t-cho step"><h3>6 · Analysis</h3><p>% change, decrement, typical error, every person plotted.</p></div>
+    </div>
+    <table class="data compact step" style="width:100%;margin-top:16px">
+      <thead><tr><th>Starter experiment</th><th class="c-zig">Zig predicts</th><th class="c-sam">Sam predicts</th></tr></thead>
+      <tbody>
+        <tr><td><b>Mind over muscle?</b> 30 min Stroop vs documentary, then handgrip and a wall sit to failure</td><td>Shift in the balance of drives; hard to pin down</td><td>Shorter wall sit, higher RPE, handgrip unchanged</td></tr>
+        <tr><td><b>How fast does it recover?</b> 6 × 30 m sprints, CMJ at 1, 5 and 10 min</td><td colspan="2">Both: the 1 minute CMJ shows the most fatigue, so timing changes the answer</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes"><p>The Canvas page lists four starter experiments (A to D), the design checklist and the safety rules. Health screening before any maximal test; no deception, as it needs formal ethical approval.</p></aside>
+</section>
+
+<!-- 17 -->
+<section class="slide task" data-title="Task · draft your plan" data-time="15">
+  <div class="badge">TASK</div><div class="who">Groups of 3 or 4 · 15 minutes</div>
+  <div class="prompt">Draft a pre and post fatigue experiment for the practical.
+    <ol>
+      <li>Write a hypothesis that Zig and Sam would predict differently.</li>
+      <li>Choose your fatiguing protocol and control.</li>
+      <li>Pick one performance, one perceived and one physiological measure, with exact timings.</li>
+      <li>Name the change you will treat as real, and one limitation.</li>
+    </ol>
+  </div>
+  <div class="tools"><div data-widget="timer" data-seconds="900"></div></div>
+  <aside class="notes"><p>Circulate and check every plan has a control, a post-test within 1 minute, and a perceived measure. Use the one-page plan template on the Canvas page.</p></aside>
+</section>
+
+</main>
+
+<div class="progress" aria-hidden="true"></div>
+<nav class="hud" aria-label="Slide controls">
+  <button type="button" data-act="prev" aria-label="Previous">‹ Prev</button>
+  <span class="count" aria-live="off"></span>
+  <button type="button" data-act="next" aria-label="Next">Next ›</button>
+  <button type="button" data-act="overview">Overview</button>
+  <button type="button" data-act="presenter">Presenter view</button>
+  <button type="button" data-act="full">Full screen</button>
+  <button type="button" data-act="help" aria-label="Help">?</button>
+</nav>
+<div class="blackout" aria-hidden="true"></div>
+
+<div class="overlay" id="overview" role="dialog" aria-label="All slides">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>All slides</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+  <div class="ov-grid"></div>
+</div>
+
+<div class="overlay" id="help" role="dialog" aria-label="Help">
+  <div class="help-box">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Presenting this deck</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next reveal or next slide (clickers work)</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Back</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Presenter view: notes, timer, next slide (opens a second window; drag it to your laptop screen)</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Overview of all slides</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
+      <tr><td><kbd>B</kbd> or <kbd>.</kbd></td><td>Black screen</td></tr>
+      <tr><td>Type a number, then <kbd>Enter</kbd></td><td>Jump to that slide</td></tr>
+    </table>
+    <p><a href="?handout" target="_blank" rel="noopener">Open the handout with speaker notes</a> (print or save it as a PDF).</p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.slide:not(.divider)').forEach(function (s) {
+    var b = document.createElement('div'); b.className = 'brand'; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = 'Plymouth Marjon University <span>SESH54 · Fatigue and Human Performance</span>'; s.appendChild(b);
+  });
+</script>
+<script src="assets/w-fatigue.js?v=1"></script>
+<script src="assets/deck.js?v=1"></script>
+</body>
+</html>
