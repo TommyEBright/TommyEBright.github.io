@@ -1,7 +1,7 @@
 // The bar above the force-time graph: switch the open trial without scrolling up to the session table, and tick
 // other trials in the session to draw their force on the same graph, lined up at an event.
-import { A, $, esc, trialLabel } from './state.js?v=2.9.8';
-import { analyseTrial } from './compare.js?v=2.9.8';
+import { A, $, esc, trialLabel } from './state.js?v=2.10.0';
+import { analyseTrial } from './compare.js?v=2.10.0';
 
 const OCOL = ['#be185d', '#0f766e', '#d97706', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#475569', '#c026d3', '#0369a1'];
 const on = new Set(); // ids of the trials drawn on top
@@ -14,7 +14,7 @@ function anchor(R, key) {
   if (!R || !R.ok) return -1;
   if (key === 'rec') return 0;
   if (R.generic) return R.windows.length ? R.windows[0].i0 : -1;
-  if (key === 'to') return R.TO;
+  if (key === 'to') return R.jump === 'res' ? R.pkI : R.TO;
   return R.jump === 'dj' ? R.TD : R.onset;
 }
 function redraw() { if (A.fn.redrawMain) A.fn.redrawMain(); }
@@ -28,7 +28,7 @@ export function renderTrialBar() {
   const others = T.filter((t) => t !== S && isJ(t) === jump);
   if (!jump && align === 'to') align = 'win';
   if (jump && align === 'win') align = 'to';
-  const aOpts = jump ? [['to', 'take-off'], ['onset', 'start of movement (touchdown in a DJ)'], ['rec', 'the start of each recording']] : [['win', 'the start of the first window'], ['rec', 'the start of each recording']];
+  const aOpts = jump ? [['to', S.set.jump === 'res' ? 'peak braking force (take-off in a jump)' : S.set.jump === 'hop' ? 'take-off of the first jump' : 'take-off'], ['onset', 'start of movement (touchdown in a DJ)'], ['rec', 'the start of each recording']] : [['win', 'the start of the first window'], ['rec', 'the start of each recording']];
   let h = '<div class="tb-row"><span class="tb-lab">Trial</span>'
     + '<button type="button" class="btn small ghost" id="tbPrev" title="Previous trial"' + (k > 0 ? '' : ' disabled') + '>&lsaquo;</button>'
     + '<select id="tbSel" class="mini" aria-label="Open trial">' + T.map((t, j) => '<option value="' + j + '"' + (j === k ? ' selected' : '') + '>' + (j + 1) + '. ' + esc(trialLabel(t)) + '</option>').join('') + '</select>'

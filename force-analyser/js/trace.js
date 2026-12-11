@@ -1,15 +1,15 @@
 // The main force-time graph: phases, net impulse shading, events you can drag, hover read-out, zoom and the
 // overview strip underneath. Also the jumper figure and "play the jump".
-import { A, $, esc, COL, PLATE_COLS, persist, iOf } from './state.js?v=2.9.8';
-import { Chart, frame, axes, line, range, band, vline, hline, halo, dot, fillBetween } from './plot.js?v=2.9.8';
-import { phaseAt, explain, PHASES } from './analyse.js?v=2.9.8';
-import { drawFigure } from './figure.js?v=2.9.8';
-import { overlays, overlayRange, drawOverlays } from './trialbar.js?v=2.9.8';
+import { A, $, esc, COL, PLATE_COLS, persist, iOf } from './state.js?v=2.10.0';
+import { Chart, frame, axes, line, range, band, vline, hline, halo, dot, fillBetween } from './plot.js?v=2.10.0';
+import { phaseAt, explain, PHASES } from './analyse.js?v=2.10.0';
+import { drawFigure } from './figure.js?v=2.10.0';
+import { overlays, overlayRange, drawOverlays } from './trialbar.js?v=2.10.0';
 
 let main = null, over = null, fig = null;
 let drag = null, hoverEv = null;
 const EV_COL = { onset: '#2563eb', touchdown: '#2563eb', takeoff: '#059669', landing: '#9333ea', weighS: '#64748b', weighE: '#64748b' };
-const EV_SHORT = { onset: 'Start', touchdown: 'Touchdown', takeoff: 'Take-off', landing: 'Landing', weighS: '\u25B8 Weigh', weighE: 'Weigh \u25C2' };
+const EV_SHORT = { onset: 'Start', takeoff: 'Take-off', touchdown: 'Touchdown', takeoff: 'Take-off', landing: 'Landing', weighS: '\u25B8 Weigh', weighE: 'Weigh \u25C2' };
 
 // ---------- units ----------
 export function unitK() { const R = A.R; if (!R || !R.ok) return 1; return A.units === 'Nkg' ? R.m : A.units === 'BW' ? R.BW : 1; }
@@ -30,6 +30,7 @@ export function jumpRange() {
   const endI = R.landEndI > 0 ? R.landEndI : R.LD >= 0 ? R.LD + Math.round(0.3 * fs) : R.TO + Math.round(0.3 * fs);
   let a, b;
   if (R.jump === 'dj') { a = (R.stepOff >= 0 ? R.stepOff : R.TD) - 0.15 * fs; b = endI + 0.4 * fs; }
+  else if (R.viewEnd > 0) { a = R.onset - 0.3 * fs; b = R.viewEnd; }
   else { a = R.onset - 0.3 * fs; b = endI + 0.35 * fs; }
   return { x0: Math.max(0, a / fs), x1: Math.min((n - 1) / fs, b / fs) };
 }
@@ -75,8 +76,8 @@ function drawMain(ctx, w, h, exp) {
     if (R.LD >= 0 && R.landEndI > 0) fillBetween(ctx, fr, t, scaled(R.F), R.BW / k, Math.max(i0, R.LD), Math.min(i1, R.landEndI), 'rgba(168,85,247,.2)', 'rgba(168,85,247,.2)');
   }
   // reference lines
-  hline(ctx, fr, R.BW / k, COL.bw, [7, 5], 'Bodyweight ' + (A.units === 'N' ? R.BW.toFixed(0) + ' N' : A.units === 'BW' ? '(1)' : (R.BW / R.m).toFixed(2) + ' N/kg'), 1.4);
-  hline(ctx, fr, (R.thrUsed || A.S.set.thr) / k, '#94a3b8', [2, 3], 'Contact threshold ' + (+(R.thrUsed || A.S.set.thr).toFixed(1)) + ' N', 1);
+  hline(ctx, fr, R.BW / k, COL.bw, [7, 5], (R.jump === 'res' ? 'System weight ' : 'Bodyweight ') + (A.units === 'N' ? R.BW.toFixed(0) + ' N' : A.units === 'BW' ? '(1)' : (R.BW / R.m).toFixed(2) + ' N/kg'), 1.4);
+  if (R.jump !== 'res') hline(ctx, fr, (R.thrUsed || A.S.set.thr) / k, '#94a3b8', [2, 3], 'Contact threshold ' + (+(R.thrUsed || A.S.set.thr).toFixed(1)) + ' N', 1);
   // lines
   drawOverlays(ctx, fr, ov, line);
   ser.forEach((s) => line(ctx, fr, t, scaled(s.y), { col: s.col, width: s.width, dash: s.dash, i0, i1 }));
@@ -85,7 +86,7 @@ function drawMain(ctx, w, h, exp) {
     ctx.save(); ctx.font = '600 11px system-ui, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     R.phases.forEach((p) => {
       const a = Math.max(fr.L, fr.X(t[p.s])), b = Math.min(fr.L + fr.W, fr.X(t[Math.min(D.n - 1, p.e)]));
-      const name = p.key === 'drop' ? 'Falling' : p.name;
+      const name = p.key === 'drop' ? 'Falling' : p.label || p.name;
       if (b - a > ctx.measureText(name).width + 6) { ctx.fillStyle = p.key === 'flight' || p.key === 'drop' ? '#475569' : p.col; ctx.globalAlpha = 1; halo(ctx, name, (a + b) / 2, fr.T + 4); }
     });
     ctx.restore();
@@ -292,7 +293,7 @@ export function phaseKey() {
 let raf = 0, last = 0;
 export function playRange() {
   const R = A.R, fs = A.D.fs, n = A.D.n;
-  const endI = R.landEndI > 0 ? R.landEndI + Math.round(0.3 * fs) : R.LD >= 0 ? R.LD + Math.round(0.5 * fs) : R.TO + Math.round(0.4 * fs);
+  const endI = R.viewEnd > 0 ? R.viewEnd : R.landEndI > 0 ? R.landEndI + Math.round(0.3 * fs) : R.LD >= 0 ? R.LD + Math.round(0.5 * fs) : R.TO + Math.round(0.4 * fs);
   const a = R.jump === 'dj' ? (R.stepOff >= 0 ? R.stepOff : R.TD) - Math.round(0.2 * fs) : R.onset - Math.round(0.25 * fs);
   return [Math.max(0, a), Math.min(n - 1, endI)];
 }

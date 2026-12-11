@@ -2,11 +2,11 @@
 // stacked panels), or several trials overlaid between any two events, in seconds or time-normalised, with means,
 // SD bands and a second y axis. Every colour, line style, axis limit, font and size can be changed. The figure is
 // drawn through a small set of shapes with two back ends (canvas and SVG), so the preview, PNG and SVG match.
-import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.9.8';
-import { niceStep, numTxt } from './plot.js?v=2.9.8';
-import { analyseTrial } from './compare.js?v=2.9.8';
-import { eventChoices, eventIndexAny, eventUnion } from './analyse.js?v=2.9.8';
-import { workFD } from './vars.js?v=2.9.8';
+import { A, $, esc, status, download, baseName, trialLabel, PLATE_COLS, COL } from './state.js?v=2.10.0';
+import { niceStep, numTxt } from './plot.js?v=2.10.0';
+import { analyseTrial } from './compare.js?v=2.10.0';
+import { eventChoices, eventIndexAny, eventUnion } from './analyse.js?v=2.10.0';
+import { workFD } from './vars.js?v=2.10.0';
 
 const OKABE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999']; // Okabe and Ito (2008)
 const PAL = ['#1d4ed8', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2', '#be185d', '#475569', '#65a30d', '#7c2d12'];
@@ -154,7 +154,7 @@ function mIndex(R, key) {
 // sensible default window: the first window (generic) or start of movement to take-off (jumps)
 function mDefault(R, which) {
   const ch = mChoices(R).map((x) => x[0]);
-  if (!R.generic) return which === 0 ? (ch.includes('onset') ? 'onset' : ch[0]) : 'to';
+  if (!R.generic) return which === 0 ? (ch.includes('onset') ? 'onset' : ch[0]) : ch.includes('end') ? 'end' : 'to';
   if (R.windows.length) return (which === 0 ? 'ws:' : 'we:') + R.windows[0].name;
   return which === 0 ? 'rec0' : 'rec1';
 }
@@ -179,7 +179,7 @@ function xRange(f, R) {
     if (a >= 0 && b > a) return [Math.max(0, a / R.fs - (+f.pad || 0)), Math.min(end, b / R.fs + (+f.pad || 0))];
   }
   if ((f.range === 'move' || f.range === 'events') && isJumpR(R)) {
-    const a = R.jump === 'dj' ? (R.stepOff >= 0 ? R.stepOff : R.TD) : R.onset, b = R.LD > 0 ? (R.landEndI > 0 ? R.landEndI : R.LD) + Math.round(0.3 * R.fs) : R.TO + Math.round(0.3 * R.fs);
+    const a = R.jump === 'dj' ? (R.stepOff >= 0 ? R.stepOff : R.TD) : R.onset, b = R.viewEnd > 0 ? R.viewEnd : R.LD > 0 ? (R.landEndI > 0 ? R.landEndI : R.LD) + Math.round(0.3 * R.fs) : R.TO + Math.round(0.3 * R.fs);
     return [Math.max(0, a / R.fs - 0.3), Math.min(end, b / R.fs)];
   }
   if ((f.range === 'move' || f.range === 'events') && R.generic && R.windows.length) { const a = Math.min(...R.windows.map((w) => w.i0)), b = Math.max(...R.windows.map((w) => w.i1)), p = 0.15 * (b - a); return [Math.max(0, (a - p) / R.fs), Math.min(end, (b + p) / R.fs)]; }
@@ -305,8 +305,8 @@ function build(g, w, h, f, R) {
 
 // ---------- several trials: any two events, in seconds or time-normalised ----------
 // trials of any jump type can be overlaid; by default the ones of the same type as the open trial are ticked
-const JT = { cmj: 'CMJ', sj: 'SJ', dj: 'DJ', slj: 'SLJ' };
-const JT_COL = { CMJ: '#059669', SJ: '#1d4ed8', DJ: '#dc2626', SLJ: '#9333ea' };
+const JT = { cmj: 'CMJ', sj: 'SJ', dj: 'DJ', slj: 'SLJ', hop: '10/5 hops', res: 'RES' };
+const JT_COL = { CMJ: '#059669', SJ: '#1d4ed8', DJ: '#dc2626', SLJ: '#9333ea', '10/5 hops': '#0891b2', RES: '#d97706' };
 const jumpOK = (t) => (!t.set.type || t.set.type === 'jump') && !!JT[t.set.jump];
 const trOn = (f, t, R0) => (f.trials[t.id] !== undefined ? f.trials[t.id] : sameKind(t, R0));
 // events offered: those of every jump type that is ticked, in a fixed order; 'onset' is the start of movement (CMJ) or push (SJ)
@@ -560,7 +560,7 @@ export function renderFigBuilder() {
   if (f.type === 'force' || f.type === 'motion') {
     const MK = mChoices(R).map((x) => x[0]);
     if (!MK.includes(f.evA)) f.evA = mDefault(R, 0);
-    if (!MK.includes(f.evB)) f.evB = jump ? (MK.includes('le') ? 'le' : 'to') : mDefault(R, 1);
+    if (!MK.includes(f.evB)) f.evB = jump ? (MK.includes('le') ? 'le' : MK.includes('end') ? 'end' : 'to') : mDefault(R, 1);
     h += '<p class="fl">3. Which part of the trial</p><div class="row tight">' + sel('fbRange', [['move', jump ? 'The jump' : 'The windows'], ['events', jump ? 'Between two events' : 'Between two points or window ends'], ['view', 'The part the graph above shows'], ['all', 'The whole trial']], f.range) + '</div>';
     if (f.range === 'events') h += (!jump && !R.points.length && !R.windows.length ? '<p class="muted small">Add points or windows in <strong>2 &middot; Points</strong> to choose where the figure starts and ends.</p>' : '') + '<div class="row tight">' + sel('fbEvA', mChoices(R), f.evA) + '<span class="muted">to</span>' + sel('fbEvB', mChoices(R), f.evB) + '<label class="inline" style="margin:0">± <input type="number" id="fbPad" class="mini" style="width:4.5rem" min="0" max="2" step="0.05" value="' + f.pad + '"> s</label></div>';
   }

@@ -1,7 +1,7 @@
 // Tab 4: force -> net force -> acceleration -> velocity -> displacement, step by step, with the trial's own numbers.
-import { A, $, COL } from './state.js?v=2.9.8';
-import { Chart, frame, axes, line, range, band, vline, halo, dot, fillBetween } from './plot.js?v=2.9.8';
-import { integrateForward, integrateBackward, G } from './maths.js?v=2.9.8';
+import { A, $, COL } from './state.js?v=2.10.0';
+import { Chart, frame, axes, line, range, band, vline, halo, dot, fillBetween } from './plot.js?v=2.10.0';
+import { integrateForward, integrateBackward, G } from './maths.js?v=2.10.0';
 
 let P = [];
 let alt = null; // what-if bodyweight error
@@ -70,7 +70,7 @@ function drawPanel(k, ctx, w, h, exp) {
     ctx.textAlign = X > fr.L + fr.W - 80 ? 'right' : X < fr.L + 80 ? 'left' : 'center';
     halo(ctx, txt, X, below ? Y + 18 : Y - 6);
   };
-  if ((R.jump === 'cmj' || R.jump === 'slj')) {
+  if (['cmj', 'slj', 'hop', 'res'].includes(R.jump)) {
     if (k === 2) mark(R.vMinI, 'a = 0');
     if (k === 3) { mark(R.vMinI, 'fastest down ' + f(R.v[R.vMinI], 2), true); if (R.zeroI > 0) mark(R.zeroI, 'v = 0'); }
     if (k === 4 && R.zeroI > 0) mark(R.zeroI, 'lowest point ' + f(R.s[R.zeroI] * 100, 1) + ' cm', true);
@@ -79,7 +79,7 @@ function drawPanel(k, ctx, w, h, exp) {
     if (k === 3) { mark(R.TD, 'touchdown ' + f(R.v[R.TD], 2), true); if (R.lowI > 0) mark(R.lowI, 'v = 0'); }
     if (k === 4 && R.lowI > 0) mark(R.lowI, 'lowest point ' + f(R.s[R.lowI] * 100, 1) + ' cm', true);
   }
-  if (k === 3) mark(R.TO, 'take-off ' + f(R.v[R.TO], 2) + ' m/s');
+  if (k === 3 && R.jump !== 'res') mark(R.TO, 'take-off ' + f(R.v[R.TO], 2) + ' m/s');
   if (k === 4) { const hiI = R.LD > 0 ? R.TO + Math.round((R.LD - R.TO) / 2) : -1; if (hiI > 0) { let b = R.TO; for (let i = R.TO; i < R.LD; i++) if (R.s[i] > R.s[b]) b = i; mark(b, 'highest ' + f(R.s[b] * 100, 1) + ' cm'); } }
   ctx.restore();
   // cursor
@@ -145,7 +145,7 @@ function links() {
   const t = (i) => A.D.t[i].toFixed(3);
   const L = [];
   const go = (i, txt) => '<div class="tip"><p>' + txt + '</p><button type="button" class="btn small ghost" data-go="' + i + '">Show me</button></div>';
-  if ((R.jump === 'cmj' || R.jump === 'slj')) {
+  if (['cmj', 'slj', 'hop', 'res'].includes(R.jump)) {
     L.push(go(R.vMinI, 'At ' + t(R.vMinI) + ' s force comes back up to bodyweight, so net force and acceleration are zero. Velocity has stopped getting more negative: this is the fastest the centre of mass moves down (' + R.v[R.vMinI].toFixed(2) + ' m/s).'));
     if (R.zeroI > 0) L.push(go(R.zeroI, 'At ' + t(R.zeroI) + ' s velocity crosses zero: the centre of mass has stopped moving down, so displacement is at its lowest (' + (R.s[R.zeroI] * 100).toFixed(1) + ' cm). The blue area under acceleration has been cancelled out by the green area.'));
   }
@@ -154,7 +154,7 @@ function links() {
     L.push(go(R.TD, 'At touchdown (' + t(R.TD) + ' s) the centre of mass is already moving down at ' + R.v[R.TD].toFixed(2) + ' m/s' + (R.integ.dir === 'backward' ? ' (found by integrating backwards from the still standing after landing, where velocity is zero)' : ' (from the box height)') + '. That is the starting value for velocity.'));
     if (R.lowI > 0) L.push(go(R.lowI, 'At ' + t(R.lowI) + ' s velocity reaches zero: the lowest point of the contact (' + (R.s[R.lowI] * 100).toFixed(1) + ' cm below touchdown).'));
   }
-  L.push(go(R.TO, 'At take-off (' + t(R.TO) + ' s) velocity is ' + R.v[R.TO].toFixed(2) + ' m/s. After that only gravity acts, so h = v&sup2; &divide; 2g = ' + (R.v[R.TO] > 0 ? (R.v[R.TO] ** 2 / (2 * G) * 100).toFixed(1) : '&ndash;') + ' cm.'));
+  if (R.jump !== 'res') L.push(go(R.TO, 'At take-off (' + t(R.TO) + ' s) velocity is ' + R.v[R.TO].toFixed(2) + ' m/s. After that only gravity acts, so h = v&sup2; &divide; 2g = ' + (R.v[R.TO] > 0 ? (R.v[R.TO] ** 2 / (2 * G) * 100).toFixed(1) : '&ndash;') + ' cm.'));
   el.innerHTML = '<h3>Things to notice</h3>' + L.join('');
   el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { A.cursor = +b.getAttribute('data-go'); A.pinned = true; A.fn.cursorChanged(); }));
 }

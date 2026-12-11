@@ -1,7 +1,7 @@
 // Tab 2: the events table, with nudging one sample at a time and resetting to automatic.
-import { A, $, esc, persist } from './state.js?v=2.9.8';
-import { onsetText, weighText } from './analyse.js?v=2.9.8';
-import { applyEvent } from './trace.js?v=2.9.8';
+import { A, $, esc, persist } from './state.js?v=2.10.0';
+import { onsetText, weighText } from './analyse.js?v=2.10.0';
+import { applyEvent } from './trace.js?v=2.10.0';
 
 const HOW = {
   cmj: [
@@ -27,6 +27,21 @@ const HOW = {
     ['Lowest point', 'Where vertical velocity crosses zero: the end of braking and the start of propulsion.'],
     ['Take-off', 'The first sample below the contact threshold. The landing is off the plate, so there is no landing.'],
     ['Horizontal force', 'For each plate, Fx or Fy (whichever has the biggest impulse before take-off), signed so forwards is positive, less its value while standing still. Horizontal velocity is integrated from rest at the end of the still standing.']
+  ],
+  hop: [
+    ['Weighing', '@weigh.'],
+    ['Start of movement', '@onset (the countermovement of the first jump).'],
+    ['Take-off of the first jump', 'The first sample below the contact threshold. The threshold comes from the flight of this jump.'],
+    ['Hops', 'Every contact after the first jump that is followed by a flight. Contact time = take-off &minus; landing; flight time = next landing &minus; take-off. A burst of force in the air that never reaches half of bodyweight is the plate ringing, not a contact. The landing at the end is the finish, not a hop.']
+  ],
+  res: [
+    ['Weighing', '@weigh. With dumbbells this is the participant plus the dumbbells (the system weight).'],
+    ['Start of movement', '@onset.'],
+    ['Lowest force', 'The lowest force during the drop. It is often a plateau near 0 N (close to free fall) lasting about 100 ms. RFD and time to peak force start where force leaves this level: the last sample within 20 N (or 2% of the system weight, if bigger) of the lowest force before the peak.'],
+    ['Peak downward velocity', 'The most negative velocity: force is back up to the system weight, so braking starts.'],
+    ['Peak braking force', 'The biggest force between the lowest force and the end of braking.'],
+    ['End of braking', 'Where velocity is back to 5% of its peak. Velocity hovers a few cm/s either side of zero while holding still (small errors in the system weight add up), so an exact zero crossing can come long after the stop.'],
+    ['Force settled', 'The first moment after braking when force stays within 5% of the system weight for 0.5 s.']
   ],
   dj: [
     ['Touchdown', 'The first sample above the contact threshold after the plate was empty.'],

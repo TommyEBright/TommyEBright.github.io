@@ -1,6 +1,7 @@
 // Every variable the tool reports: name, phase, level, units, how it is worked out (with the trial's own numbers).
 // Levels: 1 Foundation (Level 4), 2 Intermediate (Level 5), 3 Advanced (Level 6 and MSc).
-import { G, area, mean, argmax, argmin } from './maths.js?v=2.9.8';
+import { G, area, mean, argmax, argmin } from './maths.js?v=2.10.0';
+import { resVars, hopVars } from './reactive.js?v=2.10.0';
 
 const f = (x, d) => (x === null || x === undefined || !Number.isFinite(x) ? '&ndash;' : x.toFixed(d));
 const fs3 = (x) => f(x, 3);
@@ -34,7 +35,9 @@ const GROUPS = {
   cmj: ['Outcome', 'Body', 'Unweighting', 'Braking', 'Propulsion', 'Landing', 'Left vs right'],
   sj: ['Outcome', 'Body', 'Propulsion', 'Landing', 'Left vs right'],
   dj: ['Outcome', 'Body', 'Touchdown', 'Braking', 'Propulsion', 'Landing', 'Left vs right'],
-  slj: ['Outcome', 'Body', 'Take-off', 'Horizontal', 'Direction of force', 'Unweighting', 'Braking', 'Propulsion', 'Left vs right']
+  slj: ['Outcome', 'Body', 'Take-off', 'Horizontal', 'Direction of force', 'Unweighting', 'Braking', 'Propulsion', 'Left vs right'],
+  res: ['Braking', 'RFD', 'Unweighting', 'Hold', 'Body', 'Left vs right'],
+  hop: ['10/5 summary', 'Each hop', 'Opening jump', 'Body']
 };
 export function groupsFor(jump) { return GROUPS[jump]; }
 
@@ -45,6 +48,8 @@ function asym(L, Rv) { const b = Math.max(Math.abs(L), Math.abs(Rv)); return b ?
 
 export function computeVars(R, set) {
   if (!R || !R.ok) return [];
+  if (R.jump === 'res') return resVars(R, set);
+  if (R.jump === 'hop') return hopVars(R, set);
   const out = [];
   const { F, v, s, P, fs, BW, m, TO, LD, TD, onset } = R;
   const dt = 1 / fs, meth = R.integ.method;
@@ -328,6 +333,8 @@ function sljVars(R, add, tovZ) {
 UNITS.deg = { all: ['&deg;', 1, 1] };
 UNITS.nkg = { all: ['N/kg', 1, 2] };
 UNITS.ratio = { all: ['', 1, 2] };
+UNITS.acc = { all: ['m/s&sup2;', 1, 1] };
+UNITS.count = { all: ['', 1, 0] };
 
 // Stiffness is shown in kN/m.
 UNITS.stiff = { all: ['kN/m', 1000, 1] };

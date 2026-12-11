@@ -1,16 +1,16 @@
 // Compare trials: pick trials, put them in groups (participant, condition, left vs right...), draw them on one graph
 // (every trial, group means, mean ± SD) between any two events, then a table of results with group means and session exports.
-import { A, $, esc, download, trialLabel, persist } from './state.js?v=2.9.8';
-import { buildData } from './parse.js?v=2.9.8';
-import { analyse, JUMP_SHORT, eventUnion, eventIndexAny } from './analyse.js?v=2.9.8';
-import { drawCompare, saveCompare, sendToFigure } from './figbuild.js?v=2.9.8';
-import { computeVars, display } from './vars.js?v=2.9.8';
-import { meanSD, resample } from './maths.js?v=2.9.8';
-import { toCsv, plain } from './results.js?v=2.9.8';
-import { analyseGeneric, TYPE_SHORT } from './generic.js?v=2.9.8';
+import { A, $, esc, download, trialLabel, persist } from './state.js?v=2.10.0';
+import { buildData } from './parse.js?v=2.10.0';
+import { analyse, JUMP_SHORT, eventUnion, eventIndexAny } from './analyse.js?v=2.10.0';
+import { drawCompare, saveCompare, sendToFigure } from './figbuild.js?v=2.10.0';
+import { computeVars, display } from './vars.js?v=2.10.0';
+import { meanSD, resample } from './maths.js?v=2.10.0';
+import { toCsv, plain } from './results.js?v=2.10.0';
+import { analyseGeneric, TYPE_SHORT } from './generic.js?v=2.10.0';
 
 const PAL = ['#2563eb', '#be185d', '#0f766e', '#d97706', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#475569', '#c026d3'];
-const DEFAULT = { slj: ['vh', 'tov', 'toang', 'himp', 'hpf', 'ptot'], walk: ['w0_ct', 'w0_p1', 'w0_p2', 'w0_lr', 'w0_pimp', 'w0_bimp'], run: ['w0_ct', 'w0_act', 'w0_imp', 'w0_lr'], land: ['w0_pk', 'w0_tp', 'w0_lr', 'w0_tts'], iso: ['w0_pk', 'w0_npk', 'w0_rpk', 'w0_f100', 'w0_f200', 'w0_rfd100', 'w0_pret'], any: ['w0_dur', 'w0_pk', 'w0_mean', 'w0_imp'], cmj: ['jh_tov', 'jh_ft', 'ttt', 'rsimod', 'depth', 'prop_imp', 'pp'], sj: ['jh_tov', 'jh_ft', 'prop_mf', 'prop_imp', 'pp', 'rfd100'], dj: ['rsi', 'gct', 'jh_ft', 'jh_tov', 'vtd', 'brk_pf'] };
+const DEFAULT = { slj: ['vh', 'tov', 'toang', 'himp', 'hpf', 'ptot'], walk: ['w0_ct', 'w0_p1', 'w0_p2', 'w0_lr', 'w0_pimp', 'w0_bimp'], run: ['w0_ct', 'w0_act', 'w0_imp', 'w0_lr'], land: ['w0_pk', 'w0_tp', 'w0_lr', 'w0_tts'], iso: ['w0_pk', 'w0_npk', 'w0_rpk', 'w0_f100', 'w0_f200', 'w0_rfd100', 'w0_pret'], any: ['w0_dur', 'w0_pk', 'w0_mean', 'w0_imp'], cmj: ['jh_tov', 'jh_ft', 'ttt', 'rsimod', 'depth', 'prop_imp', 'pp'], sj: ['jh_tov', 'jh_ft', 'prop_mf', 'prop_imp', 'pp', 'rfd100'], dj: ['rsi', 'gct', 'jh_ft', 'jh_tov', 'vtd', 'brk_pf'], hop: ['rsi105', 'ct5', 'ft5', 'jh5', 'rsi_best', 'rsi_all'], res: ['brk_pfnet', 'brk_rel', 'tpf', 'rfd_avg', 'prfd', 'rfd50', 'vmin', 'depth', 'brk_t', 'brk_imp'] };
 const cache = new Map();
 let chosen = null, chosenFor = null, data = null, cdata = [], fam = 'jump', evKinds = ['cmj'], groupTouched = false, show = 'all', R0 = null;
 const pick = {}; // trial id -> ticked or not (every trial is ticked until the student unticks it)
@@ -73,11 +73,13 @@ function ownEditor(T) {
 }
 
 // presets for the part of the jump to draw (only those whose events every ticked jump type has)
-const PRESETS = [['onset', 'to', 'Start of movement to take-off'], ['vmin', 'to', 'Braking and propulsion'], ['zero', 'to', 'Propulsion only'], ['onset', 'le', 'Whole jump, including landing'], ['ld', 'le', 'Landing']];
+const PRESETS = [['onset', 'to', 'Start of movement to take-off'], ['vmin', 'to', 'Braking and propulsion'], ['zero', 'to', 'Propulsion only'], ['onset', 'le', 'Whole jump, including landing'], ['ld', 'le', 'Landing'], ['onset', 'end', 'Start of movement to force settled'], ['minF', 'pkF', 'Lowest force to peak force'], ['vmin', 'zero', 'Braking'], ['ld', 'end', 'All the hops']];
 function presets() {
   const ks = evList().map((x) => x[0]), cur = evSel(), dj = evKinds.length === 1 && evKinds[0] === 'dj';
   $('cmpPresets').innerHTML = PRESETS.filter(([a, b]) => ks.includes(a) && ks.includes(b)).map(([a, b, l]) => {
-    const lab = dj && a === 'onset' ? (b === 'to' ? 'Touchdown to take-off (contact)' : 'Touchdown to end of landing') : l;
+    const hop = evKinds.includes('hop'), res = evKinds.includes('res');
+    if ((a === 'minF' || (a === 'vmin' && b === 'zero')) && !res) return '';
+    const lab = dj && a === 'onset' ? (b === 'to' ? 'Touchdown to take-off (contact)' : 'Touchdown to end of landing') : hop && b === 'end' ? (a === 'onset' ? 'The whole test (start to the last hop take-off)' : 'All the hops (landing from the first jump to the last take-off)') : hop && a === 'onset' && b === 'to' ? 'The first jump (start to take-off)' : l;
     const act = cur[0] === a && cur[1] === b;
     return '<button type="button" class="chip' + (act ? ' active' : '') + '" data-pre="' + a + '|' + b + '">' + lab + '</button>';
   }).join('');
@@ -130,7 +132,7 @@ export function renderCompare() {
   if (chosenFor !== kk) { chosen = null; chosenFor = kk; }
   // metric chips
   const all = [];
-  data.forEach((d) => d.V.forEach((v) => { if (!(v.level > A.level) && !all.find((x) => x.key === v.key)) all.push(v); }));
+  data.forEach((d) => d.V.forEach((v) => { if (!(v.level > A.level) && !v.hop && !all.find((x) => x.key === v.key)) all.push(v); })); // each hop's own values are in the session CSV
   if (!chosen) chosen = new Set(kinds.flatMap((k) => DEFAULT[k] || []).concat(kinds.some((k) => DEFAULT[k]) ? [] : DEFAULT.cmj));
   $('cmpMetrics').innerHTML = all.map((v) => '<button type="button" class="chip' + (chosen.has(v.key) ? ' active' : '') + '" data-m="' + v.key + '">' + (v.short || v.name) + '</button>').join('');
   $('cmpMetrics').querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-m'); if (chosen.has(k)) chosen.delete(k); else chosen.add(k); renderCompare(); }));
@@ -138,7 +140,7 @@ export function renderCompare() {
   const cols = all.filter((v) => chosen.has(v.key));
   // table
   const groups = [...new Set(data.map((d) => d.g))];
-  let h = '<table><thead><tr><th>Trial</th>' + (mixed ? '<th>Type</th>' : '') + '<th>Group</th>' + cols.map((c) => { const d = display(c.type, c.value, A.units, data[0].R.ok ? data[0].R : { m: 1, BW: 1 }); return '<th>' + (c.short || c.name) + ' <span class="muted">(' + d.unit + ')</span></th>'; }).join('') + '</tr></thead><tbody>';
+  let h = '<table><thead><tr><th>Trial</th>' + (mixed ? '<th>Type</th>' : '') + '<th>Group</th>' + cols.map((c) => { const d = display(c.type, c.value, A.units, data[0].R.ok ? data[0].R : { m: 1, BW: 1 }); return '<th>' + (c.short || c.name) + (d.unit ? ' <span class="muted">(' + d.unit + ')</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
   groups.forEach((g, gi) => {
     const rows = data.filter((d) => d.g === g);
     rows.forEach((d) => {
@@ -201,7 +203,8 @@ function curveOf(d, v) {
 const evList = () => eventUnion(evKinds.length ? evKinds : ['cmj']);
 function evSel() {
   const ch = evList().map((x) => x[0]), f = $('cmpFrom').value, t = $('cmpTo').value;
-  return [ch.includes(f) ? f : ch.includes('onset') ? 'onset' : ch[0], ch.includes(t) ? t : 'to'];
+  const tDef = evKinds.length && evKinds.every((k) => k === 'res' || k === 'hop') ? 'end' : ch.includes('to') ? 'to' : ch[ch.length - 1];
+  return [ch.includes(f) ? f : ch.includes('onset') ? 'onset' : ch[0], ch.includes(t) ? t : tDef];
 }
 function fillEvents() {
   const ch = evList(), keep = evSel();
@@ -215,7 +218,7 @@ function sessionCsv() {
   const lay = $('cmpLayout').value;
   const keys = []; data.forEach((d) => d.V.forEach((v) => { if (!keys.find((k) => k.key === v.key)) keys.push(v); }));
   if (lay === 'wide') {
-    const head = ['participant', 'condition', 'group', 'trial', 'file', 'type'].concat(keys.map((k) => plain(k.short || k.name) + ' (' + plain(display(k.type, 1, A.units, { m: 1, BW: 1 }).unit) + ')'));
+    const head = ['participant', 'condition', 'group', 'trial', 'file', 'type'].concat(keys.map((k) => plain(k.short || k.name) + (display(k.type, 1, A.units, { m: 1, BW: 1 }).unit ? ' (' + plain(display(k.type, 1, A.units, { m: 1, BW: 1 }).unit) + ')' : '')));
     const rows = [head];
     data.forEach((d) => rows.push([d.t.labels.athlete, d.t.labels.condition, d.g, d.t.labels.trial, d.t.name, nmOf(d.t)].concat(keys.map((k) => { const v = d.V.find((x) => x.key === k.key); return v ? display(v.type, v.value, A.units, d.R).val.replace('&ndash;', '') : ''; }))));
     return toCsv(rows);

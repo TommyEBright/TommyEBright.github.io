@@ -1,16 +1,16 @@
 // Exports for one trial: continuous, discrete and time-normalised CSV; PNG graphs; a Word report; project files.
-import { A, $, download, baseName, currentTrial, trialLabel, status, persist, VERSION } from './state.js?v=2.9.8';
-import { JUMPS, phaseAt, onsetText, weighText } from './analyse.js?v=2.9.8';
-import { display, groupsFor } from './vars.js?v=2.9.8';
-import { resample } from './maths.js?v=2.9.8';
-import { toCsv, plain, resultsCsv, shown } from './results.js?v=2.9.8';
-import { snapshotMain } from './trace.js?v=2.9.8';
-import { snapshotInteg } from './integ.js?v=2.9.8';
-import { canvasToBlob } from './plot.js?v=2.9.8';
-import { zip } from './zip.js?v=2.9.8';
-import { TYPES } from './generic.js?v=2.9.8';
-import { gSnapshot } from './gtrace.js?v=2.9.8';
-import { gDownload } from './gpanel.js?v=2.9.8';
+import { A, $, download, baseName, currentTrial, trialLabel, status, persist, VERSION } from './state.js?v=2.10.0';
+import { JUMPS, phaseAt, onsetText, weighText } from './analyse.js?v=2.10.0';
+import { display, groupsFor } from './vars.js?v=2.10.0';
+import { resample } from './maths.js?v=2.10.0';
+import { toCsv, plain, resultsCsv, shown } from './results.js?v=2.10.0';
+import { snapshotMain } from './trace.js?v=2.10.0';
+import { snapshotInteg } from './integ.js?v=2.10.0';
+import { canvasToBlob } from './plot.js?v=2.10.0';
+import { zip } from './zip.js?v=2.10.0';
+import { TYPES } from './generic.js?v=2.10.0';
+import { gSnapshot } from './gtrace.js?v=2.10.0';
+import { gDownload } from './gpanel.js?v=2.10.0';
 
 const ok = () => { if (!A.R || !A.R.ok) { status('<span class="bad">Nothing to export yet: the trial has not been analysed.</span>'); return false; } return true; };
 
@@ -30,7 +30,7 @@ function contCsv() {
   return toCsv(rows);
 }
 function normCsv() {
-  const R = A.R, a = R.jump === 'dj' ? R.TD : R.onset, b = R.TO, n = b - a;
+  const R = A.R, a = R.jump === 'dj' ? R.TD : R.onset, b = R.jump === 'hop' ? R.endI : R.TO, n = b - a;
   const x = [], ys = { F: [], v: [], s: [], P: [] };
   for (let i = a; i <= b; i++) { x.push((i - a) / n * 100); ys.F.push(R.F[i]); ys.v.push(R.v[i]); ys.s.push(R.s[i]); ys.P.push(R.P[i]); }
   const xs = Array.from({ length: 101 }, (_, j) => j);

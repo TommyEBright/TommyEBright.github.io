@@ -1,8 +1,8 @@
 // Sessions: adding files, labelling trials, moving between them, carrying settings over.
-import { A, $, esc, persist, status, newTrial, currentTrial, SHARED, clone, forgetSession } from './state.js?v=2.9.8';
-import { parseText, buildData } from './parse.js?v=2.9.8';
-import { guessJump, JUMP_SHORT, analyse, defaultSettings } from './analyse.js?v=2.9.8';
-import { guessType, guessAxes, GAIT, TYPE_SHORT, defaultG } from './generic.js?v=2.9.8';
+import { A, $, esc, persist, status, newTrial, currentTrial, SHARED, clone, forgetSession } from './state.js?v=2.10.0';
+import { parseText, buildData } from './parse.js?v=2.10.0';
+import { guessJump, JUMP_SHORT, analyse, defaultSettings } from './analyse.js?v=2.10.0';
+import { guessType, guessAxes, GAIT, TYPE_SHORT, defaultG } from './generic.js?v=2.10.0';
 
 function readText(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); }); }
 
@@ -13,6 +13,9 @@ function labelsFrom(name) {
   const c = base.match(/^(cmj|sj|sqj|dj|slj|imtp)[_\-\s]+(p\d+)[_\-\s]+t(\d+)$/i);
   if (c) return { athlete: c[2].toUpperCase(), condition: c[1].toUpperCase().replace('SQJ', 'SJ'), trial: String(+c[3]) };
   const m = base.match(/(?:^|[_\-\s])(?:t|trial)?\s*(\d{1,2})$/i);
+  // e.g. Sam_RES_40_DROP_3: participant, condition, trial
+  const parts = base.split(/[_\-\s]+/).filter(Boolean);
+  if (m && parts.length >= 3 && /^[a-z][a-z'.]*$/i.test(parts[0]) && !/^(cmj|sj|sqj|dj|slj|sbj|imtp|res|hop|hops|trial|t|walk|run|land|iso|test|data)$/i.test(parts[0])) return { athlete: parts[0], condition: parts.slice(1, -1).join(' '), trial: m[1] };
   return { athlete: '', condition: '', trial: m ? m[1] : '' };
 }
 
@@ -51,9 +54,10 @@ export function addText(txt, name, prev, opts) {
       // a standing long jump: named so, or a countermovement with a big forwards push and no landing on the plate
       const nm = ((P.meta && P.meta.description) || '') + ' ' + name;
       let slj = /slj|sbj|long.?jump|broad.?jump|horizontal.?jump/i.test(nm);
-      if (!slj && tr.set.type !== 'iso' && !GAIT[tr.set.type] && R.ok && R.LD < 0) { const R2 = analyse(D, Object.assign(defaultSettings(), { jump: 'slj' })); slj = R2.ok && R2.vh && R2.vh[R2.TO] > 1; }
+      if (!slj && g !== 'res' && g !== 'hop' && tr.set.type !== 'iso' && !GAIT[tr.set.type] && R.ok && R.LD < 0) { const R2 = analyse(D, Object.assign(defaultSettings(), { jump: 'slj' })); slj = R2.ok && R2.vh && R2.vh[R2.TO] > 1; }
       const named = /slj|sbj|long.?jump|broad.?jump|horizontal.?jump/i.test(nm);
-      if (named || (slj && !(prev && shapeOnly && prev.set.type !== 'jump'))) { tr.set.type = 'jump'; tr.set.jump = 'slj'; }
+      if (g === 'res' || g === 'hop') { tr.set.type = 'jump'; tr.set.jump = g; }
+      else if (named || (slj && !(prev && shapeOnly && prev.set.type !== 'jump'))) { tr.set.type = 'jump'; tr.set.jump = 'slj'; }
       if (GAIT[tr.set.type] && !(prev && prev.set.axes)) { if (A.axesSet) tr.set.axes = Object.assign({}, A.axes); else { tr.set.axes = guessAxes(D); tr.set.axesGuessed = true; } }
     } catch (e) { /* leave as is */ }
   }
@@ -102,6 +106,8 @@ export function summarise(t) {
   try {
     const R = analyse(buildData(t.P, t.map, t.fs), t.set);
     if (!R.ok) return '<span class="bad">check</span>';
+    if (R.jump === 'hop') { const b = R.hopOrder.slice(0, 5); return '10/5 RSI ' + (b.reduce((x, h) => x + h.rsi, 0) / b.length).toFixed(2); }
+    if (R.jump === 'res') return 'peak ' + (R.F[R.pkI] - R.BW).toFixed(0) + ' N above system weight';
     const tov = R.v[R.TO]; const h = tov > 0 ? tov * tov / 19.62 * 100 : NaN;
     if (R.jump === 'slj' && R.vh) return R.jump === 'slj' && R.vh ? 'horizontal ' + R.vh[R.TO].toFixed(2) + ' m/s at ' + (Math.atan2(R.v[R.TO], R.vh[R.TO]) * 180 / Math.PI).toFixed(0) + '&deg;' : '';
     return (Number.isFinite(h) ? h.toFixed(1) + ' cm' : '') + (R.jump === 'dj' ? ', RSI ' + (R.LD > 0 ? ((9.81 * ((R.LD - R.TO) / R.fs) ** 2 / 8) / ((R.TO - R.TD) / R.fs)).toFixed(2) : '&ndash;') : '');

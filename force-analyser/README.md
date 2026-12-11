@@ -24,6 +24,26 @@ It runs entirely in the web browser. Files are opened from the user's own device
 - **Compare trials** (v2.9) works in four numbered steps. 1: tick the trials. 2: say which go together: each trial on its own, all together, participant, condition, trial type, or **my own groups** (type a name per trial, e.g. Left and Right, or fill them in from the file names). 3: the graph: every trial, group means, group means ± SD, or every trial with the group mean ± SD; force (N, N/kg or bodyweights), acceleration, velocity, displacement or power; any two events, with one-click presets (start of movement to take-off, braking and propulsion, propulsion only, whole jump including landing, landing); in seconds lined up at either event, or time-normalised (0–100%). The graph is drawn by the figure builder, so it saves straight to PNG or SVG exactly as shown, and can be fine-tuned in 4. Figure (size, font, colours, axis limits, title). 4: the results table with group mean ± SD. Session CSVs include the group.
 - **Exports:** continuous CSV, results CSV, points CSV, time-normalised windows, PNG graph, Word report, whole-session CSVs and a project file.
 
+## 10/5 repeated hop test (v2.10)
+
+Chosen automatically when the file name says HOP, 10-5, rebound or RJ, or when a jump is followed by four or more short contacts. The participant stands still, does one countermovement jump, then about 10 hops as high as possible with as little time on the ground as possible, and finishes standing.
+
+- The first jump is analysed as a CMJ (weighing, start of movement, and the contact threshold from its flight). It is shown but not counted as a hop.
+- Every contact after it that is followed by a flight is a hop: contact time (landing to take-off), flight time (take-off to the next landing), jump height from flight time (g t² / 8), RSI = flight time / contact time (as Hawkin Dynamics), RSI from jump height (m/s, Flanagan and Comyns, 2008) and peak force. The landing at the end is the finish, not a hop. A burst of force in the air that never reaches half of bodyweight is the plate ringing after take-off, not a contact.
+- Summary: the **10/5 RSI** (mean of the best 5 hops by RSI), best RSI, mean of the best 3 and of every hop, and contact time, flight time, jump height and peak force for the best 5. Each hop is listed in a table (best 5 starred), and every hop's values are in the results and session CSVs.
+
+## Reflexive eccentric squat (v2.10)
+
+Chosen automatically when the file name says RES, reflexive or drop squat. The participant stands still (with or without dumbbells), drops as fast as possible on a cue, stops as hard as possible and holds still.
+
+- **System weight** is the weighing before the drop: the participant plus any dumbbells, because they move together. Acceleration, velocity, displacement and every relative result (N/kg, × system weight) use it.
+- Start of movement as in a CMJ (system weight − 5 SD, worked back from the lowest force, then 30 ms earlier). Velocity and displacement from rest at the start of movement.
+- **Unweighting** (the drop) ends at peak downward velocity. **Braking** ends where velocity is back to 5% of its peak: while holding still, velocity hovers a few cm/s either side of zero (small errors in the system weight add up), so an exact zero crossing can come long after the stop. **Holding still** runs until force stays within 5% of the system weight for 0.5 s.
+- The lowest force is usually a plateau near 0 N (close to free fall) lasting about 100 ms. RFD and time to peak force start where force leaves it: the last sample within 20 N (or 2% of the system weight) of the lowest force, or of 0 N if it dipped below zero.
+- Results: peak braking force (absolute, above system weight, N/kg), the impact peak (first 50 ms of the rise) and the active braking peak (after 50 ms), time to peak force, peak and mean deceleration, braking duration, impulse, distance, power and stiffness, drop depth; RFD to peak, 0–50 and 0–100 ms and peak RFD (steepest 20 ms); unweighting duration, minimum force, time at the lowest force, peak downward velocity; time to stabilise; left vs right when the plates are marked left and right.
+
+File names like `Sam_RES_40_DROP_3.txt` now fill in the participant (Sam), condition (RES 40 DROP) and trial (3).
+
 ## Standing long jump
 
 Chosen automatically when the file name says SLJ (or SBJ, long jump, broad jump), or when a countermovement jump has a big forwards push and no landing on the plate. The vertical force is analysed exactly as a CMJ (weighing, start of movement, unweighting, braking, propulsion), except that the start of movement is found by working back from the lowest force of the countermovement, so a wobble while balancing on one leg is not taken as the start. For each loaded plate the forwards force is Fx or Fy, whichever has the biggest impulse before take-off, signed so forwards is positive, less its value while standing still. Horizontal velocity is integrated from rest at the end of the still standing (the lean and arm swing push forwards before the vertical countermovement starts).
@@ -52,6 +72,7 @@ The same quantity has the same name (and the same column in Compare and the CSVs
 - **Demo: walking (four trials in one file)** is the BioWare sample with four right-foot trials merged into one file at 125 Hz, to practise splitting a file and comparing trials.
 
 - **Demo: standing long jump** and **(single leg)** are real trials from two plates at 1000 Hz (both feet, one foot per plate; and left leg only).
+- **Demo: 10/5 repeated hop test** and **reflexive eccentric squats** (bodyweight, 40% and 80% of body mass in dumbbells) are real trials from two plates at 1000 Hz.
 - **Demo: IMTP** is a real isometric mid-thigh pull at 1000 Hz, with the body weight entered in BioWare.
 
 Demos are chosen from **Try a demo** in the header. Personal details in the sample files were removed.
@@ -133,6 +154,7 @@ js/results.js          key numbers, results table, quality checks
 js/events.js           the events tab
 js/setup.js            the setup tab (jump type, bodyweight, plates and columns)
 js/session.js          sessions: adding files, labels
+js/reactive.js          the 10/5 hop test and the reflexive eccentric squat
 js/generic.js           analysis of any force–time data from points marked by hand (walking, running, landing, isometric, any)
 js/gtrace.js            the graph for those trials (points, windows, cursor, zoom)
 js/gpanel.js            the Points tab, windows and their exports

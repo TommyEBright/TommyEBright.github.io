@@ -1,11 +1,11 @@
 // Key numbers under the graph, the full results table (tab 5), warnings and quality checks.
-import { A, $, esc, download, baseName, trialLabel, currentTrial } from './state.js?v=2.9.8';
-import { display, groupsFor } from './vars.js?v=2.9.8';
-import { JUMPS, PHASES } from './analyse.js?v=2.9.8';
-import { TYPES } from './generic.js?v=2.9.8';
-import { defFor } from './defs.js?v=2.9.8';
+import { A, $, esc, download, baseName, trialLabel, currentTrial } from './state.js?v=2.10.0';
+import { display, groupsFor } from './vars.js?v=2.10.0';
+import { JUMPS, PHASES } from './analyse.js?v=2.10.0';
+import { TYPES } from './generic.js?v=2.10.0';
+import { defFor } from './defs.js?v=2.10.0';
 
-const GCOL = { Unweighting: PHASES.unweight.col, Braking: PHASES.brake.col, Propulsion: PHASES.prop.col, Landing: PHASES.land.col, Touchdown: '#2563eb', Outcome: '#1d4ed8', Body: '#64748b', 'Left vs right': '#0f766e' };
+const GCOL = { '10/5 summary': '#1d4ed8', 'Each hop': PHASES.hopc.col, 'Opening jump': '#64748b', RFD: '#dc2626', Hold: PHASES.hold.col, Unweighting: PHASES.unweight.col, Braking: PHASES.brake.col, Propulsion: PHASES.prop.col, Landing: PHASES.land.col, Touchdown: '#2563eb', Outcome: '#1d4ed8', Body: '#64748b', 'Left vs right': '#0f766e' };
 const open = new Set();
 
 export function shown() { return A.V.filter((v) => !(v.level > A.level)); }
@@ -15,11 +15,11 @@ export function keyStats() {
   if (!A.R || !A.R.ok) { el.innerHTML = ''; return; }
   const list = A.V.filter((v) => v.key1 && !(v.level > A.level));
   // a few more at higher levels
-  const extra = { cmj: ['depth', 'rsimod'], sj: ['rfd100'], dj: ['vtd'], slj: ['himp', 'rf'] }[A.R.jump] || [];
+  const extra = { cmj: ['depth', 'rsimod'], sj: ['rfd100'], dj: ['vtd'], slj: ['himp', 'rf'], hop: ['rsi_best'], res: ['rfd50'] }[A.R.jump] || [];
   extra.forEach((k) => { const v = A.V.find((x) => x.key === k); if (v && !list.includes(v)) list.push(v); });
   el.innerHTML = list.map((v) => {
     const d = display(v.type, v.value, A.units, A.R);
-    return '<div class="stat' + (/jh_tov|rsi$|gct/.test(v.key) ? ' hl' : '') + '"><span>' + (v.short || v.name) + '</span><strong>' + d.val + '</strong> <small style="display:inline">' + d.unit + '</small></div>';
+    return '<div class="stat' + (/jh_tov|rsi$|gct|rsi105|brk_pfnet/.test(v.key) ? ' hl' : '') + '"><span>' + (v.short || v.name) + '</span><strong>' + d.val + '</strong> <small style="display:inline">' + d.unit + '</small></div>';
   }).join('');
 }
 
@@ -43,6 +43,7 @@ export function renderResults() {
   (R.generic ? R.groups : groupsFor(R.jump)).forEach((g) => {
     const vs = list.filter((v) => v.group === g); if (!vs.length) return;
     h += '<tr class="grp"><td colspan="4"><span class="swatch" style="background:' + (GCOL[g] || '#64748b') + '"></span>' + esc(g) + '</td></tr>';
+    if (g === 'Each hop' && R.hops) { h += hopTable(R); return; }
     vs.forEach((v) => {
       keys.push(v.key);
       const d = display(v.type, v.value, A.units, R);
@@ -67,10 +68,32 @@ export function renderResults() {
   quality();
 }
 
+// every hop in one small table (the same values are in the results CSV, one row each)
+function hopTable(R) {
+  const u = (type, v) => display(type, v, A.units, R);
+  const H = R.hops, fu = u('force', 0).unit;
+  let t = '<tr><td colspan="4" style="padding:0"><table class="restab hoptab"><thead><tr><th>Hop</th><th>Contact (s)</th><th>Flight (s)</th><th>Height (cm)</th><th>RSI</th><th>RSI (height, m/s)</th><th>Peak force (' + fu + ')</th></tr></thead><tbody>';
+  H.forEach((h) => { t += '<tr' + (h.best5 ? ' class="best"' : '') + '><td>' + h.k + (h.best5 ? ' &#9733;' : '') + '</td><td class="val">' + h.ct.toFixed(3) + '</td><td class="val">' + h.ft.toFixed(3) + '</td><td class="val">' + (h.jh * 100).toFixed(1) + '</td><td class="val">' + h.rsi.toFixed(2) + '</td><td class="val">' + h.mrsi.toFixed(2) + '</td><td class="val">' + u('force', h.pk).val + '</td></tr>'; });
+  return t + '</tbody></table><p class="muted small" style="margin:.3rem .4rem">&#9733; the best 5 by RSI (flight time &divide; contact time), whose mean is the 10/5 RSI.</p></td></tr>';
+}
+
 function quality() {
   const R = A.R, el = $('qualBox'); const q = [];
   if (R.generic) { qualityG(R, el); return; }
   const ok = (good, txt) => q.push('<li>' + (good ? '&#10004; ' : '<span class="bad">&#9888;</span> ') + txt + '</li>');
+  if (R.jump === 'res') {
+    if (R.w && R.bwMode === 'auto') ok(R.wsd < 0.01 * R.BW && (R.w.e - R.w.s) >= 0.3 * R.fs, 'Weighing: ' + ((R.w.e - R.w.s) / R.fs).toFixed(2) + ' s of still standing, SD ' + R.wsd.toFixed(1) + ' N (' + (R.wsd / R.BW * 100).toFixed(2) + '% of the system weight). Aim for about 1 s with an SD under 1%.');
+    ok(Math.abs(R.vEnd) < 0.1, 'Velocity in the last 0.5 s of the recording: ' + R.vEnd.toFixed(3) + ' m/s. Holding still, it should be about 0; drift here shows small errors in the system weight adding up over a long integration (it is much smaller over the drop itself).');
+    if (R.zeroI > 0) ok(true, 'Braking ends where velocity is back to 5% of its peak (' + R.vStop.toFixed(3) + ' m/s).');
+    ok(R.fs >= 1000, 'Sample rate ' + R.fs + ' Hz.' + (R.fs < 1000 ? ' 1000 Hz is better for RFD over short windows.' : ''));
+    el.innerHTML = '<ul class="plain" style="display:block">' + q.join('') + '</ul>';
+    return;
+  }
+  if (R.jump === 'hop') {
+    ok(R.hops.length === 10, R.hops.length + ' hops found after the first jump (a 10/5 test has 10).');
+    const vs = R.hops.slice(1).map((h) => Math.abs(h.tov - 9.81 * h.ft / 2)); const worst = vs.length ? Math.max(...vs) : 0;
+    if (vs.length) ok(worst < 0.2, 'Take-off velocity of each hop from integrating force vs from its flight time (g t &divide; 2): the biggest difference is ' + worst.toFixed(2) + ' m/s. Small differences are normal (landing lower than take-off, and drift over a long integration). The hop results use flight and contact times, which do not depend on integration.');
+  }
   if (R.w && R.bwMode === 'auto') ok(R.wsd < 0.01 * R.BW && (R.w.e - R.w.s) >= 0.3 * R.fs, 'Weighing: ' + ((R.w.e - R.w.s) / R.fs).toFixed(2) + ' s of still standing, SD ' + R.wsd.toFixed(1) + ' N (' + (R.wsd / R.BW * 100).toFixed(2) + '% of bodyweight). Aim for about 1 s with an SD under 1% of bodyweight.');
   if (R.headerBW > 0 && R.bwMode === 'auto') ok(Math.abs(R.headerBW - R.BW) < 0.01 * R.BW, 'The body weight stored in the file is ' + R.headerBW.toFixed(1) + ' N, ' + Math.abs(R.headerBW - R.BW).toFixed(1) + ' N from the weighing (' + (Math.abs(R.headerBW - R.BW) / R.BW * 100).toFixed(2) + '%).');
   if (R.thrInfo) ok(Math.abs(R.thrInfo.off) <= 5 && R.thrInfo.sd < 3, 'Empty plate: it read ' + R.thrInfo.off.toFixed(1) + ' N (SD ' + R.thrInfo.sd.toFixed(2) + ' N) with nobody on it. ' + (Math.abs(R.thrInfo.off) > 5 ? 'Zero (reset) the plate before each trial. The offset was taken off every sample, so the results are still right.' : 'It should read about 0 N.') + ' Contact threshold: ' + R.thrInfo.thr.toFixed(1) + ' N.');

@@ -1,12 +1,14 @@
 // Tab 1: jump type, drop jump options, bodyweight, plates and columns, thresholds.
-import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.9.8';
-import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.9.8';
+import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.10.0';
+import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.10.0';
 
 const JUMP_HELP = {
   cmj: 'Stand still, dip down and jump straight up. Phases: unweighting, braking, propulsion, flight and landing.',
   sj: 'Hold a still squat, then push up without dipping first. Phases: propulsion, flight and landing. Any dip before the push is flagged.',
   slj: 'Stand still with both feet (or one foot) on the plate, then jump as far forwards as possible, landing off the plate. Vertical phases as in a CMJ, plus horizontal take-off velocity, take-off angle, horizontal impulse and power, and the direction of the force.',
-  dj: 'Step off a box, land on the plate and jump straight back up as quickly as possible. Phases: braking, propulsion, flight and landing.'
+  dj: 'Step off a box, land on the plate and jump straight back up as quickly as possible. Phases: braking, propulsion, flight and landing.',
+  hop: 'Stand still, do one countermovement jump, then about 10 hops as high as possible with as little time on the ground as possible, and finish standing. Each hop: contact time, flight time, jump height and RSI (flight time ÷ contact time); the 10/5 RSI is the mean of the best 5 (as Hawkin Dynamics).',
+  res: 'Reflexive eccentric squat: stand still (with or without dumbbells), drop as fast as possible on a cue, stop as hard as possible and hold still. Weight, velocity and displacement are for the whole system (participant + dumbbells). Phases: unweighting (the drop), braking and holding still; RFD is from the lowest force.'
 };
 const ROLES = [['on', 'Use'], ['left', 'Use: left foot'], ['right', 'Use: right foot'], ['off', 'Switch off']];
 
@@ -35,7 +37,7 @@ export function syncSetup() {
   const R = A.R;
   let b = '';
   if (R && R.ok && !R.generic) {
-    b = 'Bodyweight ' + R.BW.toFixed(1) + ' N, body mass ' + R.m.toFixed(1) + ' kg (from ' + R.bwSource + ').';
+    b = (R.jump === 'res' ? 'System weight (participant + any dumbbells) ' + R.BW.toFixed(1) + ' N, system mass ' : 'Bodyweight ' + R.BW.toFixed(1) + ' N, body mass ') + R.m.toFixed(1) + ' kg (from ' + R.bwSource + ').';
     if (R.headerBW > 0 && R.bwMode !== 'header') b += ' <span class="muted">The file also stores ' + R.headerBW.toFixed(1) + ' N.</span>';
   } else if (R && R.error) b = '<span class="bad">' + R.error + '</span>';
   else if (R && R.generic) b = R.BW > 0 ? 'Bodyweight ' + R.BW.toFixed(1) + ' N, body mass ' + R.m.toFixed(1) + ' kg (from ' + R.bwSource + ').' : 'No bodyweight yet, so results are in newtons only. Mark <strong>Still start</strong> and <strong>Still end</strong> in <strong>2 &middot; Points</strong>, or type a body mass.';
@@ -90,7 +92,7 @@ function changed(rebuild) { persist(); A.fn.refresh({ keepView: true, rebuild: !
 
 export function initSetup() {
   $('type').addEventListener('change', function () {
-    const v = this.value, set = A.S.set, jump = ['cmj', 'sj', 'dj', 'slj'].includes(v);
+    const v = this.value, set = A.S.set, jump = ['cmj', 'sj', 'dj', 'slj', 'hop', 'res'].includes(v);
     set.type = jump ? 'jump' : v; if (jump) { set.jump = v; set.ev = {}; set.weigh = null; }
     if (!set.g) set.g = defaultG();
     if (GAIT[set.type] && !set.axes) { set.axes = Object.assign({}, A.axes); }

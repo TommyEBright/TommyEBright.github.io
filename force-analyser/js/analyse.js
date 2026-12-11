@@ -1,9 +1,10 @@
 // The analysis of one trial: bodyweight, events, integration (force -> acceleration -> velocity ->
 // displacement), phases and power. No page code here, so it can be tested on its own.
-import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.9.8';
+import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.10.0';
+import { analyseRes, analyseHop } from './reactive.js?v=2.10.0';
 
-export const JUMPS = { cmj: 'Countermovement jump (CMJ)', sj: 'Squat jump (SJ)', dj: 'Drop jump (DJ)', slj: 'Standing long jump (SLJ)' };
-export const JUMP_SHORT = { cmj: 'CMJ', sj: 'SJ', dj: 'Drop jump', slj: 'SLJ' };
+export const JUMPS = { cmj: 'Countermovement jump (CMJ)', sj: 'Squat jump (SJ)', dj: 'Drop jump (DJ)', slj: 'Standing long jump (SLJ)', hop: '10/5 repeated hop test', res: 'Reflexive eccentric squat' };
+export const JUMP_SHORT = { cmj: 'CMJ', sj: 'SJ', dj: 'Drop jump', slj: 'SLJ', hop: '10/5 hops', res: 'Reflexive eccentric squat' };
 // A standing long jump is analysed vertically exactly like a CMJ (it starts with a countermovement), plus the horizontal force.
 export const cmLike = (j) => j === 'cmj' || j === 'slj';
 
@@ -43,7 +44,9 @@ const PH = {
   prop: { name: 'Propulsion', col: '#10b981' },
   flight: { name: 'Flight', col: '#cbd5e1' },
   land: { name: 'Landing', col: '#a855f7' },
-  drop: { name: 'Falling from the box', col: '#cbd5e1' }
+  drop: { name: 'Falling from the box', col: '#cbd5e1' },
+  hold: { name: 'Holding still', col: '#a855f7' },
+  hopc: { name: 'Hop contact', col: '#10b981' }
 };
 export const PHASES = PH;
 
@@ -73,7 +76,7 @@ export function contactRuns(F, thr, holdN, minPeak = 0) {
 
 // Still standing: the longest window (1 s down to 0.2 s) whose SD is close to the quietest 0.2 s in the range.
 // prefer 'latest' (just before the jump) or 'earliest' (just after landing).
-function findQuiet(F, fs, i0, i1, prefer, maxL = 1, minL = 0.2) {
+export function findQuiet(F, fs, i0, i1, prefer, maxL = 1, minL = 0.2) {
   const base = quietestWindow(F, i0, i1, Math.max(3, Math.round(0.2 * fs)));
   if (!base) return null;
   const lvl = mean(F, base.s, base.e);
@@ -92,7 +95,7 @@ function findQuiet(F, fs, i0, i1, prefer, maxL = 1, minL = 0.2) {
 
 // Weighing before a CMJ or SJ: the steadiest window of L s (lowest SD) that ends within the 1 s before the start
 // of movement, so bodyweight comes from still standing right before the jump. Shorter if the recording is.
-function stillBefore(F, fs, c0, end, L) {
+export function stillBefore(F, fs, c0, end, L) {
   let n = Math.round(L * fs);
   if (end - c0 < n) n = end - c0;
   if (n < Math.round(0.2 * fs)) return null;
@@ -111,6 +114,8 @@ const first = (n, i0, i1, test) => { for (let i = Math.max(0, i0); i < Math.min(
 // Lake et al. (2018a, 2018b): flight found with a 10 N threshold, the 'centre flight phase' is that flight without
 // its first and last 30 ms, and take-off and landing are where force crosses the centre-flight mean + 5 SD.
 export function analyse(D, set0) {
+  if (set0.jump === 'res') return analyseRes(D, set0);
+  if (set0.jump === 'hop') return analyseHop(D, set0);
   if (set0.thrMode === 'fixed') return analyseCore(D, set0, 0);
   let R1 = analyseCore(D, Object.assign({}, set0, { thr: 10 }), 0);
   if (!R1.ok) R1 = analyseCore(D, set0, 0); // e.g. a noisy plate that never reads below 10 N in the air
@@ -458,9 +463,13 @@ export function explain(R, i) {
   const up = v > 0.02, down = v < -0.02;
   if (key === 'flight') return 'In the air. The only force is gravity, so the centre of mass slows down on the way up and speeds up on the way down (acceleration = &minus;9.81 m/s&sup2;).';
   if (key === 'drop') return 'Falling from the box before touchdown. Nothing is on the plate yet; the velocity shown is worked out from the touchdown velocity and free fall.';
+  if (key === 'hopc') return 'Hop ' + p.label + ': on the plate. Force rises far above bodyweight to stop the fall and throw the body up again, in as short a contact as possible.';
+  if (key === 'hold') return 'Holding still at the bottom: force settles back to the system weight as the participant stops moving.';
+  if (R.jump === 'res' && key === 'unweight') return 'Dropping: force is far below the system weight, so the body (and any dumbbells) speeds up downwards, close to free fall when force is near zero.';
+  if (R.jump === 'res' && key === 'brake') return 'Braking: force is above the system weight while still moving down, so the drop is being stopped as hard as possible.';
   if (key === 'weigh') return 'Standing still: force equals bodyweight, so the net force and acceleration are zero. This period is used to weigh the participant.';
   if (R.jump !== 'dj' && i < R.onset) return 'Before the start of movement: force is about equal to bodyweight, so the centre of mass is not accelerating.';
-  if (R.LD >= 0 && i >= R.LD) {
+  if (R.LD >= 0 && i >= R.LD && R.jump !== 'hop') {
     if (key === 'land' && above) return 'Landing: force is above bodyweight while the body is still moving down, so the downward velocity is being slowed (absorbed).';
     if (!up && !down) return 'After landing: the centre of mass has come to rest and force settles back to bodyweight.';
   }
@@ -495,6 +504,8 @@ export function weighText(set) {
 
 export function jumpFromName(name) {
   const s = ' ' + String(name || '').replace(/\.[^.]+$/, '').toLowerCase().replace(/[_\-.]+/g, ' ') + ' ';
+  if (/[^a-z](res|reflexive|ecc(entric)? ?(squat|drop)|drop ?squat)\d*[^a-z]/.test(s)) return 'res';
+  if (/[^a-z](hops?|10 ?5|10 ?to ?5|rebound|repeated ?jumps?|rj|rjt|pogos?)\d*[^a-z]/.test(s)) return 'hop';
   if (/[^a-z](dj|drop ?jump|depth ?jump)\d*[^a-z]/.test(s)) return 'dj';
   if (/[^a-z](cmj|cm|counter ?movement( ?jump)?)\d*[^a-z]/.test(s)) return 'cmj';
   if (/[^a-z](sj|sqj|squat ?jump)\d*[^a-z]/.test(s)) return 'sj';
@@ -504,11 +515,14 @@ export function guessJump(D, name) {
   const n = D.n, fs = D.fs, F = new Float64Array(n);
   D.plates.forEach((p) => { for (let i = 0; i < n; i++) F[i] += p.fz[i]; });
   const k = Math.max(5, Math.round(0.1 * fs));
-  if (mean(F, 0, k) < 50) return 'dj';
   const byName = jumpFromName(name);
+  if (byName === 'res' || byName === 'hop') return byName;
+  if (mean(F, 0, k) < 50) return 'dj';
   if (byName) return byName;
   const R = analyseCore(D, Object.assign(defaultSettings(), { jump: 'cmj' }), 0);
   if (!R.ok) return /squat jump/i.test(R.error || '') ? 'sj' : 'cmj';
+  // several short contacts after the landing: repeated hops
+  if (R.LD > 0) { const C = R.runs.filter((r) => r.v === 1 && r.s >= R.LD && r.e < n && r.e - r.s < 0.4 * fs); if (C.length >= 4) return 'hop'; }
   let vMin = 0; for (let i = R.onset; i < R.TO; i++) if (R.v[i] < vMin) vMin = R.v[i];
   return vMin < -0.4 ? 'cmj' : 'sj';
 }
@@ -516,9 +530,12 @@ export function guessJump(D, name) {
 // ---------- events by name, for lining trials up and cutting out windows (Compare trials, Figure) ----------
 const EV_LABELS = {
   onset: 'Start of movement', vmin: 'Peak downward velocity (start of braking)', zero: 'Lowest point (start of propulsion)',
-  minF: 'Lowest force', pkF: 'Peak force (before take-off)', td: 'Touchdown', to: 'Take-off', ld: 'Landing', le: 'Lowest point after landing'
+  minF: 'Lowest force', pkF: 'Peak force (before take-off)', td: 'Touchdown', to: 'Take-off', ld: 'Landing', le: 'Lowest point after landing',
+  end: 'End (force settled, or the last hop take-off)'
 };
 export function eventChoices(jump) {
+  if (jump === 'res') return [['onset', 'Start of movement'], ['minF', 'Force starts to rise from its lowest level'], ['vmin', 'Peak downward velocity (start of braking)'], ['pkF', 'Peak braking force'], ['zero', 'Lowest point (end of braking)'], ['end', 'Force settled']];
+  if (jump === 'hop') return [['onset', 'Start of movement'], ['to', 'Take-off of the first jump'], ['ld', 'Landing (start of hop 1)'], ['end', 'Last hop take-off']];
   const k = jump === 'sj' ? ['onset', 'pkF', 'to', 'ld', 'le'] : jump === 'dj' ? ['td', 'zero', 'pkF', 'to', 'ld', 'le'] : ['onset', 'minF', 'vmin', 'zero', 'pkF', 'to', 'ld', 'le'];
   return k.map((x) => [x, x === 'onset' && jump === 'sj' ? 'Start of push' : EV_LABELS[x]]);
 }
@@ -531,7 +548,8 @@ export function eventIndex(R, key) {
     case 'vmin': return R.vMinI >= 0 && R.jump !== 'sj' && R.jump !== 'dj' ? R.vMinI : -1;
     case 'zero': return R.jump === 'dj' ? (R.lowI > 0 ? R.lowI : -1) : R.zeroI > 0 ? R.zeroI : -1;
     case 'minF': return R.minFI >= 0 ? R.minFI : -1;
-    case 'pkF': return a >= 0 && R.TO > a ? argmax(R.F, a, R.TO) : -1;
+    case 'pkF': return R.jump === 'res' ? R.pkI : a >= 0 && R.TO > a ? argmax(R.F, a, R.TO) : -1;
+    case 'end': return R.endI > 0 ? R.endI : -1;
     case 'to': return R.TO;
     case 'ld': return R.LD > 0 ? R.LD : -1;
     case 'le': return R.landEndI > 0 ? R.landEndI : -1;
@@ -550,6 +568,6 @@ export function eventUnion(jumps) {
   const seen = new Map();
   jumps.forEach((j) => eventChoices(j).forEach(([k, l]) => { if (!seen.has(k)) seen.set(k, l); else if (seen.get(k) !== l && k === 'onset') seen.set(k, 'Start of movement (CMJ) or push (SJ)'); }));
   if (seen.has('onset') && seen.has('td')) { seen.set('onset', seen.get('onset').endsWith(')') ? 'Start (of movement in a CMJ, push in an SJ, touchdown in a DJ)' : seen.get('onset') + ' (touchdown in a drop jump)'); seen.delete('td'); }
-  return ['onset', 'td', 'minF', 'vmin', 'zero', 'pkF', 'to', 'ld', 'le'].filter((k) => seen.has(k)).map((k) => [k, seen.get(k)]);
+  return ['onset', 'td', 'minF', 'vmin', 'zero', 'pkF', 'to', 'ld', 'le', 'end'].filter((k) => seen.has(k)).map((k) => [k, seen.get(k)]);
 }
 export const EVENT_LABELS = EV_LABELS;

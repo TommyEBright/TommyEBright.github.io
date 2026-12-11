@@ -7,6 +7,40 @@ const dj = (R) => R && R.jump === 'dj';
 
 // [pattern, what it is, how it is calculated]; first match wins, so specific names come first
 const D = [
+  // ---------- reflexive eccentric squat ----------
+  [/^System weight/, 'The weight of everything that moves together: the participant plus any dumbbells. It is the force on the plate while standing still, and it is subtracted from the force before working out acceleration.', 'W = mean force while standing still before the drop (the weighing).'],
+  [/^System mass/, 'The mass of the participant plus any dumbbells. Force is divided by it to get acceleration, and relative results (N/kg) use it.', 'm = W ÷ g, with g = 9.81 m/s².'],
+  [/^Peak braking force above system weight/, 'How far force rises above the system weight while the drop is being stopped. This net force is what decelerates the body and the load.', 'Peak braking force − system weight.'],
+  [/^Relative peak braking force/, 'Peak braking force per kg of the system (participant + load), so trials with different loads can be compared.', 'Peak braking force ÷ system mass (N/kg).'],
+  [/^Peak deceleration/, 'The biggest upward acceleration while the drop is being stopped: how hard the brakes go on.', '(Peak braking force − system weight) ÷ system mass.'],
+  [/^Mean deceleration/, 'The average rate at which the downward velocity is taken away during braking.', 'Peak downward velocity ÷ braking duration.'],
+  [/^Time to peak force \(from the lowest force\)/, 'How long it takes to go from the lowest force in the drop to the peak braking force: how quickly the brakes go on.', 'Time of peak braking force − time force starts to rise from its lowest level.'],
+  [/^Peak force in the first 50 ms/, 'The sharp spike that often comes in the first few milliseconds as the fall is caught, like the impact peak of a landing.', 'The largest force in the 50 ms after force starts to rise from its lowest level.'],
+  [/^Peak force after the first 50 ms/, 'The broader peak of the braking effort itself, after any impact spike.', 'The largest force from 50 ms into the rise to the end of braking.'],
+  [/^Time at the lowest force/, 'How long force stays at its lowest level during the drop. Near 0 N the participant is close to free fall.', 'Time force stays within 20 N (or 2% of the system weight) of the lowest force.'],
+  [/^Time to peak force \(from the start of braking\)/, 'How long after force comes back up to the system weight (peak downward velocity) the peak braking force arrives.', 'Time of peak braking force − time of peak downward velocity.'],
+  [/^Drop depth/, 'How far the centre of mass drops from standing to the end of braking.', 'Displacement at the end of braking, from integrating velocity.'],
+  [/^Braking distance/, 'How far the centre of mass travels while the drop is being stopped.', 'Displacement at peak downward velocity − displacement at the end of braking.'],
+  [/^Displacement at peak downward velocity/, 'How far the centre of mass has dropped when braking starts.', 'Displacement at peak downward velocity, from integrating velocity.'],
+  [/^Eccentric stiffness/, 'Net braking force per metre of braking distance. Higher means the drop is stopped over a shorter distance for the force produced.', '(Peak braking force − system weight) ÷ braking distance.'],
+  [/^Mean braking power/, 'The average rate at which energy is absorbed while the drop is stopped (negative because force is up and velocity is down).', 'The mean of F × v during braking.'],
+  [/^RFD, lowest force to peak force/, 'Rate of force development from the lowest force in the drop to the peak braking force: the average rate at which the brakes go on.', 'RFD = (peak braking force − force where it starts to rise from its lowest level) ÷ time between them.'],
+  [/^RFD 0–(\d+) ms from the lowest force/, (R, m) => 'How quickly force rises in the first ' + m[1] + ' ms after it leaves its lowest level in the drop.', (R, m) => 'RFD = (F ' + m[1] + ' ms later − F where it starts to rise) ÷ ' + (m[1] / 1000) + ' s.'],
+  [/^Peak RFD/, (R) => R && R.jump === 'res' ? 'The fastest rise in force over any 20 ms between the lowest force and peak braking force.' : 'The fastest rise in force over any 20 ms between onset and peak force.', () => 'Peak RFD = the largest (F(t + 20 ms) − F(t)) ÷ 0.02 s.'],
+  [/^Time to stabilise \(from the end of braking\)/, 'How long force takes to settle back to the system weight once the drop has been stopped.', 'First moment force stays within 5% of the system weight for 0.5 s − end of braking.'],
+  [/^Force range while settling/, 'How much force swings up and down while the participant settles at the bottom.', 'Highest − lowest force from the end of braking until force settles.'],
+  [/^Braking duration/, (R) => R && R.jump === 'res' ? 'Time from peak downward velocity until the drop has been stopped.' : null, (R) => R && R.jump === 'res' ? 'Time when velocity is back to 5% of its peak − time of peak downward velocity.' : null, 'res'],
+  // ---------- 10/5 repeated hop test ----------
+  [/^10\/5 RSI/, 'Reactive strength index of the 10/5 test: the mean of the 5 best hops. It rewards hopping high with little time on the ground.', 'RSI = flight time ÷ contact time for each hop (as Hawkin Dynamics); the mean of the 5 highest values.'],
+  [/^Best RSI/, 'The single best hop by RSI.', 'The largest flight time ÷ contact time.'],
+  [/^RSI, mean of the best 3/, 'The mean RSI of the 3 best hops.', 'Mean of the 3 largest values of flight time ÷ contact time.'],
+  [/^RSI, mean of every hop/, 'The mean RSI over every hop, including the weaker ones (e.g. the first and last).', 'Mean of flight time ÷ contact time over every hop.'],
+  [/^RSI from jump height/, 'RSI with jump height (in metres) instead of flight time, in m/s (Flanagan and Comyns, 2008). It ranks hops in the same order.', 'Jump height (g t² ÷ 8) ÷ contact time.'],
+  [/^Contact time, mean/, 'How long the feet were on the plate in each hop, averaged.', 'Contact time = take-off − landing.'],
+  [/^Flight time, mean/, 'How long the participant was in the air after each hop, averaged.', 'Flight time = next landing − take-off.'],
+  [/^Jump height, mean/, 'How high the centre of mass rose in each hop, from its flight time, averaged.', 'h = g t² ÷ 8, where t is the flight time.'],
+  [/^Peak force, mean of the best 5/, 'The biggest force in each of the 5 best contacts, averaged.', 'Mean of the peak force in each contact.'],
+  [/^Hops found/, 'How many hops (a contact followed by a flight) came after the first jump.', 'Counted from the contacts on the plate.'],
   // ---------- body ----------
   [/^Body weight/, 'The participant’s weight: the force they push down with when standing still. Every other result depends on it, because it is subtracted from the force before working out acceleration.',
     'W = mean force while the participant stands still (the weighing).'],
@@ -156,7 +190,9 @@ export function defFor(name, R) {
   const p = plain(name);
   for (const [re, what, calc] of D) {
     const m = p.match(re);
-    if (m) return { what: typeof what === 'function' ? what(R, m) : what, calc: typeof calc === 'function' ? calc(R, m) : calc };
+    if (!m) continue;
+    const w = typeof what === 'function' ? what(R, m) : what; if (w === null) continue;
+    return { what: w, calc: typeof calc === 'function' ? calc(R, m) : calc };
   }
   return null;
 }
