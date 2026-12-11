@@ -100,6 +100,22 @@ details.notes summary { cursor: pointer; font-weight: 700; }
 .rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .5rem; margin: .8rem 0; }
 .rooms div { background: #0b1020; border: 1px solid var(--line); border-radius: .6rem; padding: .5rem .7rem; font-size: .9rem; }
 .rooms b { display: block; }
+.screen.win { text-align: center; animation: popin .6s cubic-bezier(.2, 1.4, .4, 1) both; border-color: var(--accent); box-shadow: 0 0 0 1px rgba(250,204,21,.25), 0 18px 60px rgba(250,204,21,.15); }
+.screen.win h2 { font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1.05; margin: .3rem 0 .7rem; background: linear-gradient(90deg, #facc15, #f472b6, #60a5fa, #22c55e, #facc15); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 5s linear infinite; }
+.screen.win .debrief { text-align: left; }
+.screen.win .row { justify-content: center; }
+.won { font-size: 1.2rem; max-width: 40rem; margin: 0 auto .9rem; }
+.medal { display: inline-flex; align-items: center; gap: .9rem; text-align: left; padding: .7rem 1.3rem .7rem .9rem; border-radius: 999px; border: 2px solid; margin: .3rem 0 .4rem; animation: medal 1s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.medal .mi { font-size: 2.6rem; line-height: 1; }
+.medal b { display: block; font-size: 1.25rem; }
+.m-gold { border-color: #facc15; background: rgba(250,204,21,.12); } .m-gold b { color: #facc15; }
+.m-silver { border-color: #cbd5e1; background: rgba(203,213,225,.1); } .m-silver b { color: #e2e8f0; }
+.m-bronze { border-color: #fb923c; background: rgba(251,146,60,.12); } .m-bronze b { color: #fdba74; }
+#confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+@keyframes popin { from { opacity: 0; transform: scale(.92) translateY(12px); } }
+@keyframes shimmer { to { background-position: 300% 0; } }
+@keyframes medal { from { opacity: 0; transform: scale(.4) rotate(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .screen.win, .screen.win h2, .medal { animation: none; } }
 .estats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; margin: 1rem 0; }
 .estats div { background: #0b1020; border: 1px solid var(--line); border-radius: .7rem; padding: .6rem; text-align: center; }
 .estats b { display: block; font-size: 1.5rem; color: var(--accent); }
@@ -284,7 +300,7 @@ const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 function find(ch) { const m = ROOMS[S.room].map; for (let y = 0; y < 10; y++) { const x = m[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; }
 
 function newGame() {
-  Object.assign(S, { room: 0, solved: {}, digits: {}, order: [], open: [], seen: {}, hintSeen: {}, time: LIMIT, untimed: false, timedOut: false, hints: 3, hintsUsed: 0, mistakes: 0, started: true, ended: false, modal: false, path: [], pend: null, elapsed: 0 });
+  Object.assign(S, { room: 0, solved: {}, digits: {}, order: [], open: [], seen: {}, hintSeen: {}, time: LIMIT, untimed: false, timedOut: false, hints: 3, hintsUsed: 0, mistakes: 0, started: true, ended: false, modal: false, path: [], pend: null, elapsed: 0, escaping: null });
   ROOMS.forEach((R, r) => { const ks = keysOf(R); ks.forEach((k) => (S.digits[r + k] = 1 + Math.floor(Math.random() * 9))); S.order[r] = shuffle(ks); });
   enter(0, 'start');
 }
@@ -407,22 +423,54 @@ function openDoor() {
 function openExit() {
   const r = S.room, R = ROOMS[r], left = keysOf(R).filter((k) => !S.solved[r + k]).length;
   if (left) return openModal('🚪', 'Exit', '', '<p class="q">The EXIT console is dark.</p><p>Restore power by solving the ' + left + ' glowing console' + (left > 1 ? 's' : '') + ' still left in this room. Then come back here.</p><div class="row"><button class="btn" type="button" onclick="closeModal()">Back to the room</button></div>');
-  puzzle('🚪', 'Exit', '', R.exit, 'exit', () => { setTimeout(() => { closeModal(); win(); }, 1800); return '<p><strong>The lock clicks open. Daylight floods in…</strong></p>'; });
+  puzzle('🚪', 'Exit', '', R.exit, 'exit', () => { setTimeout(() => { closeModal(); S.modal = true; S.path = []; S.pend = null; S.escaping = S.now; setTimeout(win, 1700); }, 1500); return '<p><strong>The lock clicks open. Daylight floods in…</strong></p>'; });
 }
 
 // ---------- end ----------
 function rank() { const m = S.mistakes, h = S.hintsUsed; return m <= 2 && h <= 1 ? ['Gold', 'Neural network master'] : m <= 6 && h <= 2 ? ['Silver', 'Fast-twitch thinker'] : ['Bronze', 'Escaped, with some reflexes still to train']; }
 function debrief() { return '<div class="debrief"><h3>Debrief: the key points from each room</h3>' + ROOMS.map((R, i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + (i + 1) + '. ' + R.name + '</summary><ul>' + R.take.map((t) => '<li>' + t + '</li>').join('') + '</ul></details>').join('') + '</div>'; }
-function endScreen(title, tag, extra) {
-  S.ended = true; $('game').hidden = true; const e = $('end'); e.hidden = false;
+function endScreen(title, tag, extra, won) {
+  S.ended = true; $('game').hidden = true; const e = $('end'); e.hidden = false; e.className = 'screen' + (won ? ' win' : '');
   const solved = Object.keys(S.solved).length, total = ROOMS.reduce((n, R) => n + keysOf(R).length, 0);
   e.innerHTML = '<div class="tag">' + tag + '</div><h2>' + title + '</h2>' + (S.team ? '<p style="font-size:1.2rem"><strong>' + S.team.replace(/[<>&]/g, '') + '</strong></p>' : '') + extra
     + '<div class="estats"><div><b>' + mmss(S.elapsed) + '</b>time taken</div><div><b>' + S.mistakes + '</b>mistakes</div><div><b>' + S.hintsUsed + '</b>hints used</div><div><b>' + solved + ' / ' + total + '</b>puzzles solved</div></div>'
-    + debrief() + '<p class="row" style="margin-top:1.2rem"><button class="big" type="button" id="again">Play again</button> <a class="jbtn" href="nervous-system.html">Back to Part 1</a> <a class="jbtn" href="origin.html">On to Part 2</a></p>';
+    + debrief() + '<p class="row" style="margin-top:1.2rem"><button class="big" type="button" id="again">Play again</button> ' + (won ? '<button class="jbtn" type="button" id="party">🎉 More confetti</button> ' : '') + '<a class="jbtn" href="nervous-system.html">Back to Part 1</a> <a class="jbtn" href="origin.html">On to Part 2</a></p>';
   $('again').onclick = () => { e.hidden = true; $('title').hidden = false; window.scrollTo(0, 0); };
+  if (won) $('party').onclick = () => confetti(4000);
   window.scrollTo(0, 0);
 }
-function win() { const [m, t] = rank(); endScreen('You escaped!', 'Lockdown lifted', '<p style="font-size:1.15rem">Rank: <strong style="color:var(--accent)">' + m + '</strong>, ' + t + '. ' + (S.untimed ? '(Finished after the lockdown timer ran out.)' : 'You had <strong>' + mmss(S.time) + '</strong> to spare.') + '</p>'); }
+function win() {
+  $('toast').hidden = true; const [m, t] = rank(), medal = { Gold: '🥇', Silver: '🥈', Bronze: '🥉' }[m];
+  endScreen('Congratulations!', 'Lockdown lifted', '<p class="won">You escaped the Neuro Lab and CORTEX is offline. ' + (S.untimed ? 'You finished after the lockdown timer ran out, but you never gave up.' : 'You beat the lockdown with <strong>' + mmss(S.time) + '</strong> to spare.') + '</p>'
+    + '<div class="medal m-' + m.toLowerCase() + '"><span class="mi">' + medal + '</span><div><b>' + m + ' rank</b>' + t + '</div></div>', true);
+  confetti();
+}
+// confetti: two bursts from the bottom corners, then a shower from the top
+function confetti(ms = 6500) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let c = $('confetti'); if (!c) { c = document.createElement('canvas'); c.id = 'confetti'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); }
+  const x = c.getContext('2d'), dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ['#facc15', '#22c55e', '#f472b6', '#60a5fa', '#2dd4bf', '#fb923c', '#ffffff'], bits = [], R = Math.random;
+  const add = (x0, y0, vx, vy) => bits.push({ x: x0, y: y0, vx, vy, w: 6 + R() * 7, h: 9 + R() * 9, a: R() * 6, va: (R() - 0.5) * 0.35, s: R() * 6, c: cols[Math.floor(R() * cols.length)], round: R() < 0.25 });
+  const burst = (x0, dir) => { for (let i = 0; i < 130; i++) add(x0, H + 10, dir * (3 + R() * 10), -(11 + R() * 13)); };
+  burst(0, 1); burst(W, -1); setTimeout(() => { burst(W * 0.5 - 40, 0.35); burst(W * 0.5 + 40, -0.35); }, 450);
+  const t0 = performance.now(); let last = t0;
+  (function step(now) {
+    const dt = Math.min(2, (now - last) / 16.7), el = now - t0; last = now;
+    if (el < ms - 2200) for (let i = 0; i < 3; i++) add(R() * W, -20, (R() - 0.5) * 2, 1 + R() * 3);
+    x.clearRect(0, 0, W, H);
+    for (const b of bits) {
+      b.vy = Math.min(b.vy + 0.32 * dt, 5.5); b.vx *= Math.pow(0.985, dt); b.s += 0.08 * dt;
+      b.x += (b.vx + Math.sin(b.s) * 0.8) * dt; b.y += b.vy * dt; b.a += b.va * dt;
+      x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.fillStyle = b.c;
+      if (b.round) { x.beginPath(); x.arc(0, 0, b.w / 2, 0, 7); x.fill(); } else x.fillRect(-b.w / 2, -b.h / 2 * Math.abs(Math.cos(b.s)), b.w, b.h * Math.abs(Math.cos(b.s)) + 1);
+      x.restore();
+    }
+    for (let i = bits.length - 1; i >= 0; i--) if (bits[i].y > H + 40) bits.splice(i, 1);
+    if (el < ms || bits.length) requestAnimationFrame(step); else c.remove();
+  })(t0);
+}
 function timeUp() {
   if (S.modal) closeModal();
   S.modal = true;
@@ -505,8 +553,8 @@ function room(R, T, t) {
   wallRect('B', 0.6, 15, -0.4, WH, T.wall); wallRect('R', 1, 9, -0.4, WH, T.wallR);
   wallRect('B', 0.6, 15, -0.4, 0.85, T.dado); wallRect('R', 1, 9, -0.4, 0.85, T.dadoR);
   wallRect('B', 0.6, 15, 0.85, 0.93, '#fff7dc', 0.01); wallRect('R', 1, 9, 0.85, 0.93, '#efe4c6', 0.01);
-  for (const [a0, a1] of [[3.4, 5.8], [9.6, 12]]) win('B', a0, a1);
-  win('R', 1.7, 3.3);
+  for (const [a0, a1] of [[3.4, 5.8], [9.6, 12]]) windowPane('B', a0, a1);
+  windowPane('R', 1.7, 3.3);
   wallRect('B', 1.25, 2.95, 1.62, 2.12, T.dado, 0.02);
   const [lx, ly] = P(2.1, 1.03, 1.87); letters('ROOM ' + (S.room + 1), lx, ly, '#fff7d7');
   face([[0.6, 0.6, WH], [15.4, 0.6, WH], [15.4, 9, WH], [15, 9, WH], [15, 1, WH], [0.6, 1, WH]], '#4b6c79');
@@ -547,7 +595,7 @@ function room(R, T, t) {
   // a soft glow under every object that still hides a digit
   for (let y = 1; y < 9; y++) for (let X = 1; X < 15; X++) { const o = R.obj[m[y][X]]; if (o && o.p && !S.solved[S.room + m[y][X]]) { const a = 0.28 + 0.2 * Math.sin(t * 3 + X); face([[X - 0.12, y - 0.12, 0], [X + 1.12, y - 0.12, 0], [X + 1.12, y + 1.12, 0], [X - 0.12, y + 1.12, 0]], 'rgba(255,214,126,' + a.toFixed(2) + ')'); } }
 }
-function win(side, a0, a1) {
+function windowPane(side, a0, a1) {
   wallRect(side, a0 - 0.07, a1 + 0.07, 1.24, 2.32, '#547273', 0.01);
   wallRect(side, a0, a1, 1.32, 2.24, '#9fc9d4', 0.02);
   const n = 3, w = (a1 - a0) / n;
@@ -557,7 +605,9 @@ function win(side, a0, a1) {
 function sideDoor(R, Y, t) {
   const exit = R.map[Y][15] === 'X', open = S.open[S.room], ready = exit && keysOf(R).every((k) => S.solved[S.room + k]);
   wallRect('R', Y - 0.04, Y + 1.04, 0, 2.08, '#2e4f54', 0.01);
-  wallRect('R', Y + 0.08, Y + 0.92, 0, 1.96, exit ? (ready ? '#3f9c78' : '#7b8f90') : open ? '#18302f' : '#b85e53', 0.02);
+  const out = exit && S.escaping !== null;
+  wallRect('R', Y + 0.08, Y + 0.92, 0, 1.96, out ? '#fff3c4' : exit ? (ready ? '#3f9c78' : '#7b8f90') : open ? '#18302f' : '#b85e53', 0.02);
+  if (out) { wallRect('R', Y + 0.08, Y + 0.32, 0, 1.96, '#3f9c78', 0.03); face([[15, Y - 0.3, 0.01], [15, Y + 1.3, 0.01], [12.6, Y + 1.8, 0.01], [12.6, Y - 0.8, 0.01]], 'rgba(255,243,196,.55)'); }
   if (open && !exit) { wallRect('R', Y + 0.08, Y + 0.3, 0, 1.96, '#2f6b5f', 0.03); face([[15, Y + 0.1, 0.01], [15, Y + 0.9, 0.01], [13.9, Y + 0.9, 0.01], [13.9, Y + 0.1, 0.01]], 'rgba(134,239,172,.28)'); }
   else { wallRect('R', Y + 0.25, Y + 0.6, 1.15, 1.7, '#9bc2cb', 0.03); wallRect('R', Y + 0.68, Y + 0.76, 0.85, 1.0, '#ffd67e', 0.03); }
   if (!exit) { wallRect('R', Y + 1.12, Y + 1.38, 0.9, 1.4, '#253f4c', 0.02); wallRect('R', Y + 1.16, Y + 1.34, 1.18, 1.34, open ? '#5fe0c8' : (Math.sin(t * 4) > 0 ? '#e0675a' : '#7c3b38'), 0.03); for (let i = 0; i < 3; i++) wallRect('R', Y + 1.16 + i * 0.06, Y + 1.2 + i * 0.06, 0.96, 1.1, '#9fb3b0', 0.03); }
@@ -732,6 +782,7 @@ function draw(x) {
   }
   if (!S.untimed && S.time < 300) { const a = 0.12 + 0.1 * Math.sin(t * 5); const gr = x.createRadialGradient(400, 250, 200, 400, 250, 520); gr.addColorStop(0, 'rgba(239,68,68,0)'); gr.addColorStop(1, 'rgba(239,68,68,' + a + ')'); x.fillStyle = gr; x.fillRect(0, 0, VW, VH); }
   if (S.fade > 0) { x.fillStyle = 'rgba(20,44,48,' + S.fade + ')'; x.fillRect(0, 0, VW, VH); }
+  if (S.escaping !== null) { const k = Math.min(1, (t - S.escaping) / 1.6); x.fillStyle = 'rgba(255,247,220,' + (k * k).toFixed(3) + ')'; x.fillRect(0, 0, VW, VH); }
 }
 function pick(X, Y) {
   for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (X >= h.x0 && X <= h.x1 && Y >= h.y0 && Y <= h.y1) return clickTile(h.tx, h.ty); }
