@@ -26,6 +26,14 @@
   .tree svg.links path { fill: none; stroke: #9fb3bb; stroke-width: 3; }
   .tree .card { padding: 12px 16px; } .tree .card h3 { font-size: 23px; margin: 0 0 2px; } .tree .card p { font-size: 18px; margin: 0; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .brainlobes { display: grid; grid-template-columns: 690px 1fr; gap: 22px; align-items: center; height: 100%; }
+  .brainlobes figure { margin: 0; }
+  .brainlobes img { display: block; width: 100%; height: auto; border-radius: 12px; }
+  .bl-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bl-cards .card { padding: 12px 16px; }
+  .bl-cards .card h3 { font-size: 22px; margin-bottom: 4px; }
+  .bl-cards .card p { font-size: 17px; line-height: 1.35; margin-bottom: 4px; }
+  .bl-cards .card p.small { font-size: 15.5px; }
   .grid3 .card h3 { font-size: 23px; } .grid3 .card p { font-size: 19px; }
   table.t { width: 100%; border-collapse: collapse; font-size: 21px; }
   table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
@@ -126,13 +134,16 @@
 <section class="slide" data-title="The brain" data-time="1">
   <header class="head"><h2>The brain</h2><div class="kicker">About 86 billion neurons. Different regions look after different jobs.</div></header>
   <div class="body tall" style="top:150px">
-    <div class="grid3">
-      <div class="card t-pcr"><h3>Frontal lobe</h3><p>Plans and starts voluntary movement. The <b>motor cortex</b> is a strip at its back edge.</p><p class="small">Choosing a pass, starting the kick</p></div>
-      <div class="card t-aer"><h3>Parietal lobe</h3><p>Touch, pain and body position. The <b>sensory cortex</b> sits just behind the motor cortex.</p><p class="small">Feeling the ball on your foot</p></div>
-      <div class="card t-cho"><h3>Temporal lobe</h3><p>Hearing, language and memory.</p><p class="small">Hearing the gun or a team-mate&rsquo;s call</p></div>
-      <div class="card t-fat"><h3>Occipital lobe</h3><p>Vision.</p><p class="small">Tracking a ball in flight</p></div>
-      <div class="card t-gly"><h3>Cerebellum</h3><p>Coordination, balance and timing. Compares what you meant to do with what happened, and corrects it.</p><p class="small">A golf swing getting smoother</p></div>
-      <div class="card t-teal"><h3>Brain stem</h3><p>Links the brain to the spinal cord. The <b>medulla</b> controls heart rate, breathing and blood pressure.</p><p class="small">Breathing rising in a sprint</p></div>
+    <div class="brainlobes">
+      <figure><img src="assets/brain-lobes.jpg" alt="Side view of the brain with the frontal lobe in pink, parietal lobe in yellow, temporal lobe in green, occipital lobe in purple, and the cerebellum and brain stem in grey"></figure>
+      <div class="bl-cards">
+        <div class="card" style="border-top:6px solid #e0738f"><h3>Frontal lobe</h3><p>Plans and starts voluntary movement. The <b>motor cortex</b> is a strip at its back edge.</p><p class="small">Choosing a pass, starting the kick</p></div>
+        <div class="card" style="border-top:6px solid #e3cf4a"><h3>Parietal lobe</h3><p>Touch, pain and body position. The <b>sensory cortex</b> sits just behind the motor cortex.</p><p class="small">Feeling the ball on your foot</p></div>
+        <div class="card" style="border-top:6px solid #5e8f4a"><h3>Temporal lobe</h3><p>Hearing, language and memory.</p><p class="small">Hearing the gun or a team-mate&rsquo;s call</p></div>
+        <div class="card" style="border-top:6px solid #6f6c9e"><h3>Occipital lobe</h3><p>Vision.</p><p class="small">Tracking a ball in flight</p></div>
+        <div class="card" style="border-top:6px solid #a3a3a3"><h3>Cerebellum</h3><p>Coordination, balance and timing. Compares what you meant to do with what happened, and corrects it.</p><p class="small">A golf swing getting smoother</p></div>
+        <div class="card" style="border-top:6px solid #6e6e6e"><h3>Brain stem</h3><p>The stalk linking the brain to the spinal cord. The <b>medulla</b> controls heart rate, breathing and blood pressure.</p><p class="small">Breathing rising in a sprint</p></div>
+      </div>
     </div>
   </div>
   <a class="go golink" href="../emg-explainer/nervous-system.html#3" target="_blank" rel="noopener">Explore it: step 3</a>
