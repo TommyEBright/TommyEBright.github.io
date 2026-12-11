@@ -453,9 +453,27 @@ table.data select.sm { font: 13px var(--font-body); padding: 4px 6px; }
 .status-row { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .status-row:last-child { border-bottom: 0; }
 .status-names { font-size: 13px; color: var(--text-2); flex: 1; min-width: 160px; }
-.pill.type-match { border-color: var(--amber); }
-.pill.type-generic { border-color: #B8513A; }
-.pill.type-training { border-color: var(--accent); }
+:root { --t-training: #257de0; --t-match: #f47230; --t-generic: #00b894; --t-other: #b9c0c4; }
+:root[data-theme="dark"] { --t-training: #338ced; --t-match: #e76624; --t-generic: #00a888; --t-other: #5a6670; }
+.pill.type-match { border-color: var(--t-match); }
+.pill.type-generic { border-color: var(--t-generic); }
+.pill.type-training { border-color: var(--t-training); }
+.sdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.cb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; align-items: start; }
+.cb-grid .cb-vis { grid-column: span 2; }
+.cb-grid select, .cb-grid input[type="number"], .cb-grid input[type="date"] { width: 100%; }
+@media (max-width: 520px) { .cb-grid .cb-vis { grid-column: auto; } }
+.cb-panel-lab { margin: 4px 0 6px; }
+.chip-x { background: none; border: 0; padding: 0 0 0 4px; font-size: 15px; line-height: 1; color: var(--text-3); cursor: pointer; }
+.chip-x:hover { color: var(--danger); }
+.kpi-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.kpi-spark { margin-top: 8px; }
+table.heatmap td.num { min-width: 64px; }
+.report-sheet .rchart, .report-sheet .rheat, .report-sheet td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.report-sheet .rlegend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: #444; margin-top: 6px; }
+.report-sheet .rlegend span { display: inline-flex; align-items: center; gap: 5px; }
+.report-sheet .rlegend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.report-sheet .rheat table.data { font-size: 11px; }
 .spark { color: var(--accent); vertical-align: middle; }
 :root[data-theme="dark"] .spark { color: var(--accent-2); }
 .prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 18px; align-items: end; }
@@ -605,7 +623,7 @@ table.data select.sm { font: 13px var(--font-body); padding: 4px 6px; }
             <label class="sr-only" for="dash-metric">Metric</label><select id="dash-metric" class="btn sm" style="font-weight:500;"></select>
             <button class="btn sm" type="button" data-png="dash-chart">PNG</button></div></div>
         <div class="chart-box tall card-body"><canvas id="dash-chart" role="img" aria-label="Squad load by week or session, split by session type"></canvas><div class="tooltip" id="dash-tip"></div></div>
-        <div class="type-key"><span><i style="background:var(--amber)"></i>Match</span><span><i style="background:var(--accent)"></i>Football training</span><span><i style="background:#B8513A"></i>Generic running and top-ups</span><span><i style="background:var(--border-strong)"></i>Other</span></div>
+        <div class="type-key"><span><i style="background:var(--t-match)"></i>Match</span><span><i style="background:var(--t-training)"></i>Football training</span><span><i style="background:var(--t-generic)"></i>Generic running and top-ups</span><span><i style="background:var(--t-other)"></i>Other</span></div>
       </div>
       <div class="grid" style="margin-bottom:16px;">
         <div class="span-7 card">
@@ -799,14 +817,15 @@ table.data select.sm { font: 13px var(--font-body); padding: 4px 6px; }
       <div>
         <div class="step-no">05 / 10</div>
         <h2 id="h-compare">Compare</h2>
-        <p>Put players, positions, sessions or two periods side by side. Values are each player's average per session for the session type chosen, over the dates in the bar above.</p>
+        <p>Build your own chart: choose the visual, the metrics, how values are shown and the periods to compare, then save the view or add it to a report. The quick views below cover the most common questions.</p>
       </div>
     </div>
     <div class="card" style="margin-bottom:16px;">
       <div class="card-body">
         <div class="ctrl-row">
           <span class="seg" role="group" aria-label="Compare">
-            <button type="button" data-cmode="players" aria-pressed="true">Players</button>
+            <button type="button" data-cmode="builder" aria-pressed="true">Chart builder</button>
+            <button type="button" data-cmode="players" aria-pressed="false">Players</button>
             <button type="button" data-cmode="positions" aria-pressed="false">Positions</button>
             <button type="button" data-cmode="sessions" aria-pressed="false">Sessions</button>
             <button type="button" data-cmode="periods" aria-pressed="false">Two periods</button>
@@ -814,12 +833,54 @@ table.data select.sm { font: 13px var(--font-body); padding: 4px 6px; }
           <span id="cmp-type-wrap" class="ctx" style="display:inline-flex;gap:8px;align-items:center;"><label class="label" for="cmp-type">Sessions used</label>
             <select id="cmp-type" class="btn sm" style="font-weight:500;"><option value="match">Matches</option><option value="training">Football training</option><option value="football">Matches and football training</option><option value="generic">Generic running</option><option value="all">All sessions</option></select></span>
         </div>
-        <div class="label" style="margin-bottom:6px;">Metrics</div>
-        <div class="chips" id="cmp-metrics"></div>
+        <div id="cmp-metrics-wrap"><div class="label" style="margin-bottom:6px;">Metrics</div>
+        <div class="chips" id="cmp-metrics"></div></div>
       </div>
     </div>
 
-    <div id="cmp-players">
+    <div id="cmp-builder">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-body">
+          <div class="cb-grid">
+            <div class="field cb-vis"><label for="cb-vis">Visual</label><select id="cb-vis"></select><span class="hint" id="cb-help"></span></div>
+            <div class="field" id="cb-m1-wrap"><label for="cb-m1" id="cb-m1-lab">Metric</label><select id="cb-m1"></select></div>
+            <div class="field" id="cb-m2-wrap"><label for="cb-m2" id="cb-m2-lab">Second metric</label><select id="cb-m2"></select></div>
+            <div class="field" id="cb-val-wrap"><label for="cb-val">Values shown as</label><select id="cb-val"></select></div>
+            <div class="field" id="cb-grain-wrap"><label for="cb-grain">Time steps</label><select id="cb-grain"><option value="week">Weeks</option><option value="session">Sessions</option></select></div>
+            <div class="field" id="cb-by-wrap"><label for="cb-by">Group by</label><select id="cb-by"><option value="pos">Position</option><option value="group">Group</option></select></div>
+            <div class="field" id="cb-sort-wrap"><label for="cb-sort">Order</label><select id="cb-sort"><option value="value">Highest first</option><option value="pos">By position</option><option value="name">By name</option></select></div>
+            <div class="field" id="cb-per-wrap"><label for="cb-per">Period B</label><select id="cb-per"><option value="prev">The same length just before period A</option><option value="custom">Choose dates</option></select></div>
+            <div class="field" id="cb-dates-wrap"><label for="cb-bfrom">Period B dates</label><div style="display:flex;gap:6px;align-items:center;"><input type="date" id="cb-bfrom" aria-label="Period B from"><span class="muted">to</span><input type="date" id="cb-bto" aria-label="Period B to"></div></div>
+            <div class="field" id="cb-band-wrap"><label for="cb-lo">Agreed range <span class="opt">optional</span></label><div style="display:flex;gap:6px;align-items:center;"><input type="number" id="cb-lo" placeholder="Low" aria-label="Range low"><span class="muted">to</span><input type="number" id="cb-hi" placeholder="High" aria-label="Range high"></div><span class="hint">The load range the coach and staff have agreed</span></div>
+            <div class="field" id="cb-labels-wrap"><label class="chip-check" style="width:max-content;margin-top:20px;"><input type="checkbox" id="cb-labels"> Name every dot</label></div>
+          </div>
+          <div id="cb-players-wrap" style="margin-top:12px;"><div class="label" style="margin-bottom:6px;" id="cb-players-lab">Highlight players</div><div class="chips" id="cb-players"></div></div>
+          <p class="hint" id="cb-period-note" style="margin:12px 0 0;font-size:12.5px;color:var(--text-3);"></p>
+        </div>
+        <div class="card-foot" style="display:block;">
+          <div class="label" style="margin-bottom:6px;">Quick views and saved views</div>
+          <div class="chips" id="cb-views"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><label class="sr-only" for="cb-viewname">Name for this view</label><input type="text" id="cb-viewname" placeholder="Name this view, e.g. Weekly HSR for coaches" style="flex:1;min-width:200px;font:14px var(--font-body);padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);"><button class="btn sm" type="button" id="cb-save">Save this view</button></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><div><h3 id="cb-title">Chart</h3><div class="sub" id="cb-sub"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn sm" type="button" data-png="cb-canvas">PNG</button><button class="btn sm primary" type="button" id="cb-report">Add to a report</button></div></div>
+        <div class="card-body">
+          <div class="label cb-panel-lab hidden" id="cb-c1lab"></div>
+          <div class="chart-box" id="cb-c1wrap"><canvas id="cb-canvas" role="img" aria-label="Chart built from the options above"></canvas><div class="tooltip" id="cb-tip"></div></div>
+          <div class="hidden" id="cb-c2wrap"><div class="label cb-panel-lab" id="cb-c2lab"></div><div class="chart-box"><canvas id="cb-canvas2" role="img" aria-label="Second panel"></canvas><div class="tooltip" id="cb-tip2"></div></div></div>
+          <div class="hidden" id="cb-html"></div>
+          <div class="legend-scale" id="cb-legend" style="padding:10px 0 0;"></div>
+        </div>
+      </div>
+      <div class="grid" style="margin-bottom:6px;">
+        <div class="span-5 card" id="cb-notes-card"><div class="card-head"><div><h3>Points to note</h3><div class="sub">Plain words for the chart; check before sharing</div></div></div><div class="card-body"><ul class="flag-list" id="cb-notes"></ul></div></div>
+        <div class="span-7 card" id="cb-table-wrap"><div class="card-head"><div><h3>Numbers behind the chart</h3><div class="sub">Also included when you add the chart to a report</div></div></div><div class="card-body tight table-wrap"><table class="data" id="cb-table"></table></div></div>
+      </div>
+    </div>
+
+    <div id="cmp-players" class="hidden">
       <div class="card" style="margin-bottom:16px;"><div class="card-body"><div class="label" style="margin-bottom:6px;">Players <span class="muted" style="text-transform:none;letter-spacing:0;">up to 4</span></div><div class="chips" id="cmp-player-chips"></div></div></div>
       <div class="grid" style="margin-bottom:16px;">
         <div class="span-6 card">
@@ -894,7 +955,7 @@ table.data select.sm { font: 13px var(--font-body); padding: 4px 6px; }
       <div class="card-head"><div><h3 id="player-chart-title">Trend</h3><div class="sub">Bars are sessions coloured by type; the line is the rolling mean of the last four; the outlined bar is the session in the bar above</div></div>
         <div style="display:flex;gap:8px;align-items:center;"><label class="sr-only" for="player-metric">Metric</label><select id="player-metric" class="btn sm" style="font-weight:500;"></select><button class="btn sm" type="button" data-png="player-chart">PNG</button></div></div>
       <div class="chart-box tall card-body"><canvas id="player-chart" role="img" aria-label="The selected metric for this player in each session"></canvas><div class="tooltip" id="player-tip"></div></div>
-      <div class="type-key"><span><i style="background:var(--amber)"></i>Match</span><span><i style="background:var(--accent)"></i>Football training</span><span><i style="background:#B8513A"></i>Generic running</span></div>
+      <div class="type-key"><span><i style="background:var(--t-match)"></i>Match</span><span><i style="background:var(--t-training)"></i>Football training</span><span><i style="background:var(--t-generic)"></i>Generic running</span></div>
     </div>
     <div class="card" style="margin-bottom:16px;">
       <div class="card-head"><div><h3>Weekly load</h3><div class="sub" id="pweek-sub"></div></div><button class="btn sm" type="button" data-png="pweek-chart">PNG</button></div>
@@ -1134,10 +1195,10 @@ function pct(v) { return isFinite(v) ? (v >= 0 ? '+' : '') + fmt(v, 0) + '%' : '
 var TYPES = { match: 'Match', training: 'Football training', generic: 'Generic running', other: 'Other' };
 var STATUS = { active: 'Available', modified: 'Modified training', injured: 'Injured', unavailable: 'Unavailable', left: 'Left the squad' };
 var S = {
-  v: 2, rows: [], sessions: {}, players: {}, rpe: {}, columns: [], extraCols: [], extraOn: {}, reportNotes: {},
+  v: 2, rows: [], sessions: {}, players: {}, rpe: {}, columns: [], extraCols: [], extraOn: {}, reportNotes: {}, views: [],
   settings: { hsr: 4, acc: 3, powThr: 20, mssPct: 90, band: 10, weekAlert: 30, noSpeedDays: 7, zones: '', internal: false, tmLow: 0.6, tmHigh: 0.8 },
   ui: { tab: 'dashboard', sid: null, split: '__whole', player: null, group: 'all', range: 'all', from: '', to: '', norm: 'total', colour: 'player', sessMetric: 'hsr', sessView: 'bar',
-    playerMetric: 'dist', weekMetric: 'dist', intMetric: 'pl', dashMetric: 'dist', dashMode: 'week', cmpMode: 'players', cmpPlayers: [], cmpSessions: [], cmpMetrics: null, cmpType: 'match',
+    playerMetric: 'dist', weekMetric: 'dist', intMetric: 'pl', dashMetric: 'dist', dashMode: 'week', cmpMode: 'builder', cb: null, cmpPosMetric: null, cmpPlayers: [], cmpSessions: [], cmpMetrics: null, cmpType: 'match',
     cmpAFrom: '', cmpATo: '', cmpBFrom: '', cmpBTo: '', repType: 'squadweek', repMetrics: null, repWeek: null, repCharts: true, sortKey: null, sortDir: -1, editPlayer: null, rosterSearch: '' }
 };
 var storageOk = true;
@@ -1157,7 +1218,7 @@ function load() {
   if (!raw) return;
   try {
     var d = JSON.parse(raw);
-    ['rows', 'sessions', 'rpe', 'columns', 'extraCols', 'extraOn', 'reportNotes'].forEach(function (k) { if (d[k]) S[k] = d[k]; });
+    ['rows', 'sessions', 'rpe', 'columns', 'extraCols', 'extraOn', 'reportNotes', 'views'].forEach(function (k) { if (d[k]) S[k] = d[k]; });
     Object.keys(d.players || {}).forEach(function (n) { S.players[n] = normPlayer(d.players[n]); });
     if (d.settings) Object.keys(S.settings).forEach(function (k) { if (d.settings[k] != null) S.settings[k] = d.settings[k]; });
     if (d.ui) Object.keys(S.ui).forEach(function (k) { if (d.ui[k] !== undefined) S.ui[k] = d.ui[k]; });
@@ -1655,14 +1716,36 @@ function setupCanvas(cv, h) {
   return { ctx: ctx, W: w, H: hh };
 }
 function niceStep(range, target) { if (!(range > 0)) return 1; var raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag; }
-var SERIES = ['#1F4E5A', '#E9A23B', '#5B9BA6', '#B8513A', '#6A8E4E', '#7A5C99', '#3E4A53', '#C98A9E'];
+// Categorical slots validated for colour-vision deficiency (light and dark steps of the same hues)
+var SER_L = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'], SER_D = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+function isDark(printing) { return !printing && document.documentElement.getAttribute('data-theme') === 'dark'; }
 function pal(printing) {
   var base = printing ? { grid: '#e3e3e3', text: '#222', text2: '#333', text3: '#666', accent: '#1F4E5A', accent2: '#5B9BA6', amber: '#E9A23B', danger: '#A8432F', surface: '#fff', ink: '#101820', grey: '#b9c0c4' }
     : { grid: cssVar('--c-grid'), text: cssVar('--text'), text2: cssVar('--text-2'), text3: cssVar('--text-3'), accent: cssVar('--accent'), accent2: cssVar('--accent-2'), amber: cssVar('--amber'), danger: cssVar('--danger'), surface: cssVar('--surface'), ink: cssVar('--text'), grey: cssVar('--border-strong') };
-  base.type = { match: base.amber, training: base.accent, generic: '#B8513A', other: base.grey };
-  base.series = SERIES.slice(); if (!printing && document.documentElement.getAttribute('data-theme') === 'dark') base.series[0] = '#6FB0BB';
+  var dk = isDark(printing);
+  base.series = (dk ? SER_D : SER_L).slice();
+  base.type = { training: base.series[0], match: base.series[1], generic: base.series[2], other: dk ? '#5a6670' : '#b9c0c4' };
+  base.pos = base.series[0]; base.neg = base.series[7]; base.mid = dk ? '#383838' : '#efefef';
+  base.band = dk ? 'rgba(255,255,255,.08)' : 'rgba(16,24,32,.07)';
+  base.status = { good: '#0aac23', warning: '#fbb315', serious: '#f18a59', critical: '#dc3c3d' };
   return base;
 }
+function hexRgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function mixHex(a, b, t) { var x = hexRgb(a), y = hexRgb(b); return 'rgb(' + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); }).join(',') + ')'; }
+function rampAt(stops, t) { t = Math.max(0, Math.min(1, t)); var k = t * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(k)); return mixHex(stops[i], stops[i + 1], k - i); }
+function inkOn(rgb) { var m = rgb.match(/\d+/g).map(Number).map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * m[0] + .7152 * m[1] + .0722 * m[2] > .36 ? '#101820' : '#ffffff'; }
+var SEQ_L = ['#e6f0fc', '#b6d5f8', '#84b9f3', '#519ced', '#257de0', '#1b64be', '#0e3d7e'], SEQ_D = ['#16283a', '#13406f', '#1757ac', '#2370cd', '#338ced', '#6aabf1', '#b6d5f8'];
+function seqColor(t, printing) { return rampAt(isDark(printing) ? SEQ_D : SEQ_L, t); }
+function divColor(z, printing) { var c = pal(printing), t = Math.min(1, Math.abs(z) / 2.5); return mixHex(c.mid, z >= 0 ? c.pos : c.neg, t); }
+function drawMarker(ctx, x, y, shape, r) {
+  ctx.beginPath();
+  if (shape === 1) ctx.rect(x - r * .9, y - r * .9, r * 1.8, r * 1.8);
+  else if (shape === 2) { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.15, y + r * .9); ctx.lineTo(x - r * 1.15, y + r * .9); ctx.closePath(); }
+  else if (shape === 3) { ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r * 1.15, y); ctx.lineTo(x, y + r * 1.25); ctx.lineTo(x - r * 1.15, y); ctx.closePath(); }
+  else ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+var SHAPES = ['●', '■', '▲', '◆'];
 var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', SANS = '500 12px Inter, system-ui, sans-serif';
 function registerChart(id, tipId, draw, hit) {
   charts[id] = { draw: draw, hit: hit, hover: null };
@@ -1697,13 +1780,15 @@ function hbar(cv, items, o, hover, printing) {
   var n = items.length, g = setupCanvas(cv, Math.max(150, n * (o.groups ? Math.max(30, o.groups.length * 11) : 26) + 46)), ctx = g.ctx, W = g.W, H = g.H, c = pal(printing), hits = [];
   if (!n) { emptyMsg(g, o.empty || 'No data', c); return hits; }
   ctx.font = SANS; var nameW = Math.min(160, Math.max.apply(null, items.map(function (d) { return ctx.measureText(d.label).width; })) + 14);
-  var L = nameW + 6, R = W - 60, T = 8, B = H - 26, vals = [];
+  var L = nameW + 6, R = W - (o.rightPad || 60), T = 8, B = H - 26, vals = [];
   items.forEach(function (d) { (o.groups ? d.values : [d.value]).forEach(function (v) { if (isFinite(v)) vals.push(v); }); });
-  var lo = Math.min(0, Math.min.apply(null, vals.concat([0]))), hi = niceMax(Math.max.apply(null, vals.concat([o.ref || 0, 0])));
+  var bandV = o.band ? o.band.filter(isFinite) : [], lo = Math.min(0, Math.min.apply(null, vals.concat(bandV, [0]))), hi = niceMax(Math.max.apply(null, vals.concat(bandV, [o.ref || 0, 0])));
   if (lo < 0) lo = -niceMax(-lo);
   var X = function (v) { return L + (v - lo) / (hi - lo) * (R - L); }, rowH = (B - T) / n, step = niceStep(hi - lo, Math.max(2, Math.min(6, Math.floor((R - L) / 70))));
+  if (o.band && isFinite(o.band[0]) && isFinite(o.band[1])) { ctx.fillStyle = c.band; ctx.fillRect(X(Math.max(lo, o.band[0])), T, X(Math.min(hi, o.band[1])) - X(Math.max(lo, o.band[0])), B - T); if (o.bandLabel) { ctx.font = MONO; ctx.fillStyle = c.text3; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; } }
   ctx.font = MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) { ctx.strokeStyle = c.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(v) + .5, T); ctx.lineTo(X(v) + .5, B); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(v, step < 1 ? 1 : 0) + (o.suffix || ''), X(v), B + 6); }
+  for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) { ctx.strokeStyle = c.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(v) + .5, T); ctx.lineTo(X(v) + .5, B); ctx.stroke(); ctx.fillStyle = c.text3; ctx.fillText(fmt(Math.abs(v) < 1e-9 ? 0 : v, step < 1 ? 1 : 0) + (o.suffix || ''), X(v), B + 6); }
+  if (lo < 0) { ctx.strokeStyle = c.text3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0) + .5, T); ctx.lineTo(X(0) + .5, B); ctx.stroke(); }
   items.forEach(function (d, i) {
     var yc = T + rowH * (i + .5), list = o.groups ? d.values : [d.value], k = list.length, bh = Math.min(16, rowH * .72 / k);
     list.forEach(function (val, j) {
@@ -1711,7 +1796,7 @@ function hbar(cv, items, o, hover, printing) {
       var y = yc - (k * bh) / 2 + j * bh, x0 = X(Math.max(lo, 0)), x1 = X(val);
       ctx.fillStyle = o.groups ? (o.groups[j].color ? o.groups[j].color(c) : c.series[j % 8]) : (d.color ? d.color(c) : c.accent);
       ctx.globalAlpha = hover && hover.key === d.label ? .72 : 1; ctx.fillRect(Math.min(x0, x1), y + 1, Math.max(1, Math.abs(x1 - x0)), bh - 2); ctx.globalAlpha = 1;
-      ctx.font = MONO; ctx.fillStyle = c.text; ctx.textAlign = val < 0 ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(val, o.dp) + (o.suffix || ''), val < 0 ? x1 - 5 : x1 + 5, y + bh / 2);
+      ctx.font = MONO; ctx.fillStyle = c.text; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(val, o.dp) + (o.suffix || '') + (d.tag && j === 0 ? '  ' + d.tag : ''), (val < 0 ? x0 : x1) + 5, y + bh / 2);
     });
     ctx.font = SANS; ctx.fillStyle = c.text2; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(d.label, L - 8, yc);
     hits.push({ key: d.label, top: yc - rowH / 2, bot: yc + rowH / 2, html: d.tip });
@@ -1727,12 +1812,15 @@ function timeBars(cv, cols, o, hover, printing) {
   if (!cols.length) { emptyMsg(g, o.empty || 'No data in this range', c); return hits; }
   var L = 58, R = W - 14, T = 14, B = H - 48, tops = cols.map(function (k) { return k.stack ? k.stack.reduce(function (a, s) { return a + (isFinite(s.v) ? s.v : 0); }, 0) : k.value; });
   var hi = niceMax(Math.max.apply(null, tops.concat(cols.map(function (k) { return isFinite(k.line) ? k.line : 0; })).filter(isFinite).concat([0])));
-  var Y = function (v) { return B - v / hi * (B - T); }; axisY(ctx, c, L, R, Y, hi, 0);
+  if (o.band) hi = Math.max(hi, niceMax(o.band[1]));
+  var Y = function (v) { return B - v / hi * (B - T); };
+  if (o.band) { ctx.fillStyle = c.band; ctx.fillRect(L, Y(o.band[1]), R - L, Y(o.band[0]) - Y(o.band[1])); }
+  axisY(ctx, c, L, R, Y, hi, 0);
   var slot = (R - L) / cols.length, bw = Math.max(3, Math.min(38, slot * .64));
   cols.forEach(function (k, i) {
     var cx = L + slot * (i + .5), y = B;
     ctx.globalAlpha = hover && hover.key === k.key ? .72 : 1;
-    (k.stack || [{ v: k.value, color: k.color }]).forEach(function (s) { if (!isFinite(s.v) || s.v <= 0) return; var hgt = B - Y(s.v); ctx.fillStyle = s.color ? s.color(c) : c.accent; ctx.fillRect(cx - bw / 2, y - hgt, bw, hgt); y -= hgt; });
+    (k.stack || [{ v: k.value, color: k.color }]).forEach(function (s) { if (!isFinite(s.v) || s.v <= 0) return; var hgt = B - Y(s.v); ctx.fillStyle = s.color ? s.color(c) : c.accent; ctx.fillRect(cx - bw / 2, y - hgt + (k.stack ? 1 : 0), bw, Math.max(1, hgt - (k.stack ? 2 : 0))); y -= hgt; });
     ctx.globalAlpha = 1;
     if (k.outline) { ctx.strokeStyle = c.ink; ctx.lineWidth = 2; ctx.strokeRect(cx - bw / 2 - 2, y - 2, bw + 4, B - y + 2); }
     if (cols.length <= 30 || i % Math.ceil(cols.length / 30) === 0) { ctx.save(); ctx.translate(cx, B + 8); ctx.rotate(-Math.PI / 5); ctx.font = MONO; ctx.fillStyle = c.text3; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(k.label, 0, 0); ctx.restore(); }
@@ -1740,26 +1828,35 @@ function timeBars(cv, cols, o, hover, printing) {
   });
   var pts = cols.map(function (k, i) { return isFinite(k.line) ? [L + slot * (i + .5), Y(k.line)] : null; }).filter(Boolean);
   if (pts.length > 1) { ctx.strokeStyle = c.ink; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); pts.forEach(function (p) { ctx.fillStyle = c.surface; ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = c.ink; ctx.lineWidth = 1.5; ctx.stroke(); }); }
-  if (o.band) { ctx.fillStyle = 'rgba(91,155,166,.12)'; ctx.fillRect(L, Y(o.band[1]), R - L, Y(o.band[0]) - Y(o.band[1])); }
   return hits;
 }
 function colHit(list) { return function (x) { var h = null; list().forEach(function (s) { if (x >= s.l && x <= s.r) h = s; }); return h; }; }
 
-// Several lines over the same dates
+// Several lines over the same dates. Series: { name, pts:[{d,v,t,extra}], color?, dash?, shape?, noMarkers? }
 function multiLine(cv, series, o, hover, printing) {
   var g = setupCanvas(cv, o.height || 320), ctx = g.ctx, W = g.W, H = g.H, c = pal(printing), hits = [];
-  var dates = {}; series.forEach(function (s) { s.pts.forEach(function (p) { dates[p.d] = 1; }); }); var ds = Object.keys(dates).sort();
+  var dates = {}; series.forEach(function (s) { s.pts.forEach(function (p) { if (isFinite(p.v)) dates[p.d] = 1; }); }); var ds = Object.keys(dates).sort();
   if (!ds.length) { emptyMsg(g, o.empty || 'No data', c); return hits; }
-  var vals = []; series.forEach(function (s) { s.pts.forEach(function (p) { if (isFinite(p.v)) vals.push(p.v); }); });
-  var hi = niceMax(Math.max.apply(null, vals.concat([0]))), L = 58, R = W - 14, T = 14, B = H - 48;
+  var vals = []; series.forEach(function (s) { s.pts.forEach(function (p) { if (isFinite(p.v)) vals.push(p.v); }); }); if (o.band) vals.push(o.band[1]);
+  ctx.font = SANS; var endW = o.endLabels ? Math.min(130, Math.max.apply(null, series.map(function (s) { return ctx.measureText(s.name).width; })) + 26) : 0;
+  var hi = niceMax(Math.max.apply(null, vals.concat([0]))), L = 58, R = W - 14 - endW, T = 14, B = H - 48;
   var X = function (d) { var i = ds.indexOf(d); return ds.length === 1 ? (L + R) / 2 : L + i / (ds.length - 1) * (R - L); }, Y = function (v) { return B - v / hi * (B - T); };
+  if (o.band) { ctx.fillStyle = c.band; ctx.fillRect(L, Y(o.band[1]), R - L, Y(o.band[0]) - Y(o.band[1])); }
   axisY(ctx, c, L, R, Y, hi, 0);
-  ds.forEach(function (d, i) { if (ds.length <= 20 || i % Math.ceil(ds.length / 20) === 0) { ctx.save(); ctx.translate(X(d), B + 8); ctx.rotate(-Math.PI / 5); ctx.font = MONO; ctx.fillStyle = c.text3; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(shortDate(d), 0, 0); ctx.restore(); } });
+  var every = Math.ceil(ds.length / Math.max(4, Math.floor((R - L) / 46)));
+  ds.forEach(function (d, i) { if (i % every === 0) { ctx.save(); ctx.translate(X(d), B + 8); ctx.rotate(-Math.PI / 5); ctx.font = MONO; ctx.fillStyle = c.text3; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(shortDate(d), 0, 0); ctx.restore(); } });
+  var ends = [];
   series.forEach(function (s, si) {
-    var col = s.color || c.series[si % 8], pts = s.pts.filter(function (p) { return isFinite(p.v); });
-    ctx.strokeStyle = col; ctx.lineWidth = hover && hover.s === si ? 3 : 2; ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(X(p.d), Y(p.v)); else ctx.moveTo(X(p.d), Y(p.v)); }); ctx.stroke();
-    pts.forEach(function (p) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(p.d), Y(p.v), 3.5, 0, Math.PI * 2); ctx.fill(); hits.push({ key: si + '|' + p.d, s: si, x: X(p.d), y: Y(p.v), html: tipRows(s.name, [[shortDate(p.d) + (p.t ? ' · ' + esc(p.t) : ''), fmt(p.v, o.dp) + sp(o.unit)]]) }); });
+    var col = s.color ? (typeof s.color === 'function' ? s.color(c) : s.color) : c.series[si % 8], pts = s.pts.filter(function (p) { return isFinite(p.v); });
+    ctx.strokeStyle = col; ctx.lineWidth = hover && hover.s === si ? 3 : 2; ctx.setLineDash(s.dash ? [6, 4] : []); ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(X(p.d), Y(p.v)); else ctx.moveTo(X(p.d), Y(p.v)); }); ctx.stroke(); ctx.setLineDash([]);
+    pts.forEach(function (p) {
+      if (!s.noMarkers) { ctx.fillStyle = c.surface; drawMarker(ctx, X(p.d), Y(p.v), s.shape != null ? s.shape : si % 4, 6); ctx.fillStyle = col; drawMarker(ctx, X(p.d), Y(p.v), s.shape != null ? s.shape : si % 4, 4.2); }
+      hits.push({ key: si + '|' + p.d, s: si, x: X(p.d), y: Y(p.v), html: tipRows(s.name, [[(o.weekly ? 'Week of ' : '') + shortDate(p.d) + (p.t ? ' · ' + esc(p.t) : ''), fmt(p.v, o.dp) + sp(o.unit)]].concat(p.extra || [])) });
+    });
+    if (o.endLabels && pts.length) ends.push({ y: Y(pts[pts.length - 1].v), name: s.name, col: col, dash: s.dash });
   });
+  ends.sort(function (a, b) { return a.y - b.y; }); for (var i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  ends.forEach(function (e) { ctx.strokeStyle = e.col; ctx.lineWidth = 2; ctx.setLineDash(e.dash ? [4, 3] : []); ctx.beginPath(); ctx.moveTo(R + 6, e.y); ctx.lineTo(R + 18, e.y); ctx.stroke(); ctx.setLineDash([]); ctx.font = SANS; ctx.fillStyle = c.text2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(e.name, R + 22, e.y); });
   return hits;
 }
 function ptHit(list, r) { return function (x, y) { var best = null, bd = r || 14; list().forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }); return best; }; }
@@ -1785,6 +1882,54 @@ function dotPlot(cv, cats, o, hover, printing) {
   return hits;
 }
 
+// Scatter: one dot per player, dashed lines at the means
+function scatterPlot(cv, pts, o, hover, printing) {
+  var g = setupCanvas(cv, o.height || 380), ctx = g.ctx, W = g.W, H = g.H, c = pal(printing), hits = [];
+  if (pts.length < 2) { emptyMsg(g, 'Not enough players with both metrics in this period', c); return hits; }
+  function sc(a) { var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a), r = (mx - mn) || Math.abs(mx) || 1, st = niceStep(r * 1.2, 5); return { lo: Math.floor((mn - r * .08) / st) * st, hi: Math.ceil((mx + r * .08) / st) * st, st: st }; }
+  var sx = sc(pts.map(function (p) { return p.x; })), sy = sc(pts.map(function (p) { return p.y; })), L = 66, R = W - 32, T = 14, B = H - 50;
+  var X = function (v) { return L + (v - sx.lo) / (sx.hi - sx.lo) * (R - L); }, Y = function (v) { return B - (v - sy.lo) / (sy.hi - sy.lo) * (B - T); };
+  ctx.font = MONO; ctx.lineWidth = 1;
+  for (var v = sy.lo; v <= sy.hi + 1e-9; v += sy.st) { ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(L, Y(v) + .5); ctx.lineTo(R, Y(v) + .5); ctx.stroke(); ctx.fillStyle = c.text3; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(v, sy.st < 1 ? 1 : 0), L - 8, Y(v)); }
+  for (v = sx.lo; v <= sx.hi + 1e-9; v += sx.st) { ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(X(v) + .5, T); ctx.lineTo(X(v) + .5, B); ctx.stroke(); ctx.fillStyle = c.text3; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(fmt(v, sx.st < 1 ? 1 : 0), X(v), B + 6); }
+  ctx.font = SANS; ctx.fillStyle = c.text2; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(o.xLabel, (L + R) / 2, H - 4);
+  ctx.save(); ctx.translate(14, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(o.yLabel, 0, 0); ctx.restore();
+  var mx = mean(pts.map(function (p) { return p.x; })), my = mean(pts.map(function (p) { return p.y; }));
+  ctx.strokeStyle = c.text3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X(mx) + .5, T); ctx.lineTo(X(mx) + .5, B); ctx.moveTo(L, Y(my) + .5); ctx.lineTo(R, Y(my) + .5); ctx.stroke(); ctx.setLineDash([]);
+  var order = pts.slice().sort(function (a, b) { return (a.hl ? 1 : 0) - (b.hl ? 1 : 0); });
+  order.forEach(function (p) {
+    var x = X(p.x), y = Y(p.y), r = hover && hover.key === p.name ? 7 : 5.5;
+    ctx.fillStyle = c.surface; drawMarker(ctx, x, y, p.shape || 0, r + 2);
+    ctx.fillStyle = p.hl ? p.col : c.accent; ctx.globalAlpha = p.hl ? 1 : .78; drawMarker(ctx, x, y, p.shape || 0, r); ctx.globalAlpha = 1;
+    if (p.hl || o.labels || (hover && hover.key === p.name)) { var right = x > R - 110; ctx.font = SANS; ctx.fillStyle = c.text2; ctx.textAlign = right ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillText(p.name, x + (right ? -10 : 10), y); }
+    hits.push({ key: p.name, x: x, y: y, html: tipRows(p.name, [[o.yShort, fmt(p.y, o.ydp) + sp(o.yUnit)], [o.xShort, fmt(p.x, o.xdp) + sp(o.xUnit)], p.pos ? ['Position', esc(p.pos)] : null]) });
+  });
+  return hits;
+}
+function quantile(a, q) { if (!a.length) return NaN; var k = (a.length - 1) * q, i = Math.floor(k); return a[i] + (a[Math.min(a.length - 1, i + 1)] - a[i]) * (k - i); }
+// Box plot: spread of values in each category
+function boxPlot(cv, cats, o, hover, printing) {
+  var g = setupCanvas(cv, o.height || 340), ctx = g.ctx, W = g.W, H = g.H, c = pal(printing), hits = [];
+  var all = []; cats.forEach(function (k) { all = all.concat(k.vals); });
+  if (!all.length) { emptyMsg(g, 'No data in this period', c); return hits; }
+  var hi = niceMax(Math.max.apply(null, all)), L = 58, R = W - 14, T = 14, B = H - 36, Y = function (v) { return B - v / hi * (B - T); };
+  axisY(ctx, c, L, R, Y, hi, 0);
+  var slot = (R - L) / cats.length, bw = Math.min(56, slot * .42);
+  cats.forEach(function (k, i) {
+    var a = k.vals.slice().sort(function (x, y) { return x - y; }), cx = L + slot * (i + .5), q1 = quantile(a, .25), md = quantile(a, .5), q3 = quantile(a, .75), on = hover && hover.key === k.label;
+    ctx.fillStyle = c.accent; ctx.globalAlpha = .3; a.forEach(function (v, j) { ctx.beginPath(); ctx.arc(cx + bw / 2 + 10 + (j % 4) * 3, Y(v), 2, 0, Math.PI * 2); ctx.fill(); }); ctx.globalAlpha = 1;
+    if (a.length) {
+      ctx.strokeStyle = c.text3; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, Y(a[0])); ctx.lineTo(cx, Y(q1)); ctx.moveTo(cx, Y(q3)); ctx.lineTo(cx, Y(a[a.length - 1])); ctx.moveTo(cx - bw / 4, Y(a[0])); ctx.lineTo(cx + bw / 4, Y(a[0])); ctx.moveTo(cx - bw / 4, Y(a[a.length - 1])); ctx.lineTo(cx + bw / 4, Y(a[a.length - 1])); ctx.stroke();
+      ctx.fillStyle = c.accent; ctx.globalAlpha = on ? .4 : .22; ctx.fillRect(cx - bw / 2, Y(q3), bw, Math.max(1, Y(q1) - Y(q3))); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.accent; ctx.lineWidth = 1.5; ctx.strokeRect(cx - bw / 2 + .5, Y(q3) + .5, bw - 1, Math.max(1, Y(q1) - Y(q3)));
+      ctx.strokeStyle = c.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx - bw / 2, Y(md)); ctx.lineTo(cx + bw / 2, Y(md)); ctx.stroke();
+    }
+    ctx.font = SANS; ctx.fillStyle = c.text2; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(k.label + ' (' + a.length + ')', cx, B + 10);
+    hits.push({ key: k.label, l: cx - slot / 2, r: cx + slot / 2, html: tipRows(k.label, [['Sessions', a.length], ['Median', fmt(md, o.dp) + sp(o.unit)], ['Middle half', fmt(q1, o.dp) + ' to ' + fmt(q3, o.dp)], ['Range', fmt(a[0], o.dp) + ' to ' + fmt(a[a.length - 1], o.dp)]]) });
+  });
+  return hits;
+}
+
 // Radar of percentile ranks (0 to 100) for up to 4 players
 function radar(cv, axes, series, hover, printing) {
   var g = setupCanvas(cv, 360), ctx = g.ctx, W = g.W, H = g.H, c = pal(printing), hits = [];
@@ -1797,7 +1942,7 @@ function radar(cv, axes, series, hover, printing) {
   series.forEach(function (s, si) {
     var col = c.series[si % 8]; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = .18; ctx.beginPath();
     s.vals.forEach(function (v, i) { var p = P(i, isFinite(v) ? v : 0); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
-    s.vals.forEach(function (v, i) { var p = P(i, isFinite(v) ? v : 0); ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2); ctx.fill(); hits.push({ key: si + '|' + i, x: p[0], y: p[1], html: tipRows(s.name, [[axes[i], (isFinite(v) ? fmt(v, 0) + 'th percentile' : 'no data')], s.raw ? ['Value', s.raw[i]] : null]) }); });
+    s.vals.forEach(function (v, i) { var p = P(i, isFinite(v) ? v : 0); drawMarker(ctx, p[0], p[1], si % 4, 4.2); hits.push({ key: si + '|' + i, x: p[0], y: p[1], html: tipRows(s.name, [[axes[i], (isFinite(v) ? fmt(v, 0) + 'th percentile' : 'no data')], s.raw ? ['Value', s.raw[i]] : null]) }); });
   });
   return hits;
 }
@@ -2065,7 +2210,7 @@ $('project-file').addEventListener('change', function () {
   var f = this.files && this.files[0]; if (!f) return; this.value = '';
   f.text().then(function (t) {
     var d = JSON.parse(t); if (!d || !Array.isArray(d.rows)) throw new Error('bad');
-    ['rows', 'sessions', 'rpe', 'columns', 'extraCols', 'extraOn', 'reportNotes'].forEach(function (k) { S[k] = d[k] || (Array.isArray(S[k]) ? [] : {}); });
+    ['rows', 'sessions', 'rpe', 'columns', 'extraCols', 'extraOn', 'reportNotes', 'views'].forEach(function (k) { S[k] = d[k] || (Array.isArray(S[k]) ? [] : {}); });
     S.players = {}; Object.keys(d.players || {}).forEach(function (n) { S.players[n] = normPlayer(d.players[n]); });
     if (d.settings) Object.keys(S.settings).forEach(function (k) { if (d.settings[k] != null) S.settings[k] = d.settings[k]; });
     S.ui.sid = null; refreshAll(); save(); toast('Project opened');
@@ -2200,9 +2345,12 @@ function renderCompare() {
   document.querySelectorAll('[data-cmode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cmode === S.ui.cmpMode ? 'true' : 'false'); });
   $('cmp-type').value = S.ui.cmpType;
   $('cmp-metrics').innerHTML = AV.filter(function (m) { return m !== 'dur'; }).map(function (m) { var on = mets.indexOf(m) >= 0; return '<label class="chip-check' + (on ? ' on' : '') + '"><input type="checkbox" value="' + m + '"' + (on ? ' checked' : '') + '>' + esc(M[m].short) + '</label>'; }).join('');
-  ['players', 'positions', 'sessions', 'periods'].forEach(function (k) { $('cmp-' + k).classList.toggle('hidden', S.ui.cmpMode !== k); });
+  if (['builder', 'players', 'positions', 'sessions', 'periods'].indexOf(S.ui.cmpMode) < 0) S.ui.cmpMode = 'builder';
+  ['builder', 'players', 'positions', 'sessions', 'periods'].forEach(function (k) { $('cmp-' + k).classList.toggle('hidden', S.ui.cmpMode !== k); });
   $('cmp-type-wrap').classList.toggle('hidden', S.ui.cmpMode === 'sessions');
-  if (S.ui.cmpMode === 'players') cmpPlayers(mets);
+  $('cmp-metrics-wrap').classList.remove('hidden');
+  if (S.ui.cmpMode === 'builder') renderBuilder(mets);
+  else if (S.ui.cmpMode === 'players') cmpPlayers(mets);
   else if (S.ui.cmpMode === 'positions') cmpPositions(mets);
   else if (S.ui.cmpMode === 'sessions') cmpSessions(mets);
   else cmpPeriods(mets);
@@ -2238,7 +2386,7 @@ function cmpPlayers(mets) {
   $('cmp-trend-title').textContent = id0 ? M[id0].label + ' by session' : 'Trend';
   cmpHits.trend = multiLine($('cmp-trend'), id0 ? sel.map(function (p) { return { name: p, pts: playerRecords(p, S.ui.cmpType).map(function (x) { return { d: x.s.date, v: shown(x.v, id0), t: x.s.code || TYPES[x.s.type] }; }) }; }) : [], { dp: mDp(id0), unit: unitTxt(id0) }, hov('cmp-trend'));
   // table
-  $('cmp-players-table').innerHTML = '<thead><tr><th>Metric</th>' + sel.map(function (p, i) { return '<th class="num" style="color:' + pal().series[i % 8] + '">' + esc(p) + '</th>'; }).join('') + '<th class="num">Squad mean</th></tr></thead><tbody>' + mets.map(function (id) {
+  $('cmp-players-table').innerHTML = '<thead><tr><th>Metric</th>' + sel.map(function (p, i) { return '<th class="num"><i class="sdot" style="background:' + pal().series[i % 8] + '"></i>' + esc(p) + '</th>'; }).join('') + '<th class="num">Squad mean</th></tr></thead><tbody>' + mets.map(function (id) {
     var sm = mean(squad.map(function (q) { return avg[q][id]; }));
     return '<tr><td>' + esc(M[id].label) + (unitTxt(id) ? ' <span class="muted">(' + esc(unitTxt(id)) + ')</span>' : '') + '</td>' + sel.map(function (p) { var v = avg[p][id]; return '<td class="num ' + cellClass(v, sm, 'player') + '">' + fmt(v, mDp(id)) + '</td>'; }).join('') + '<td class="num strong">' + fmt(sm, mDp(id)) + '</td></tr>';
   }).join('') + '</tbody>';
@@ -2269,7 +2417,7 @@ function cmpSessions(mets) {
     var ref = Math.max.apply(null, means.map(function (m) { return m[id]; }).filter(isFinite).concat([0]));
     return { label: M[id].short, values: means.map(function (m) { return ref > 0 ? m[id] / ref * 100 : NaN; }), tip: tipRows(M[id].label, sel.map(function (s, i) { return [esc(shortDate(s.date)), fmt(means[i][id], mDp(id)) + sp(unitTxt(id))]; })) };
   }), { groups: sel.map(function (s, i) { return { color: function (c) { return c.series[i % 8]; } }; }), dp: 0, suffix: '%' }, hov('cmp-sess-chart'));
-  $('cmp-sess-table').innerHTML = '<thead><tr><th>Metric <span class="muted">squad mean</span></th>' + sel.map(function (s, i) { return '<th class="num" style="color:' + pal().series[i % 8] + '">' + esc(shortDate(s.date)) + '<br><span class="muted" style="text-transform:none;letter-spacing:0;">' + esc(s.code || TYPES[s.type]) + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
+  $('cmp-sess-table').innerHTML = '<thead><tr><th>Metric <span class="muted">squad mean</span></th>' + sel.map(function (s, i) { return '<th class="num"><i class="sdot" style="background:' + pal().series[i % 8] + '"></i>' + esc(shortDate(s.date)) + '<br><span class="muted" style="text-transform:none;letter-spacing:0;">' + esc(s.code || TYPES[s.type]) + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
     ['dur'].concat(mets).map(function (id) { return '<tr><td>' + esc(M[id].label) + (unitTxt(id) ? ' <span class="muted">(' + esc(unitTxt(id)) + ')</span>' : '') + '</td>' + means.map(function (m) { return '<td class="num">' + fmt(m[id], mDp(id)) + '</td>'; }).join('') + '</tr>'; }).join('') +
     '<tr><td>Players</td>' + means.map(function (m) { return '<td class="num">' + m._n + '</td>'; }).join('') + '</tr></tbody>';
 }
@@ -2290,6 +2438,391 @@ function cmpPeriods(mets) {
 }
 ['cmpAFrom', 'cmpATo', 'cmpBFrom', 'cmpBTo'].forEach(function (k) { $(k).addEventListener('change', function () { S.ui[k] = this.value; renderCompare(); save(); }); });
 registerChart('cmp-per-chart', 'cmp-per-tip', function () { renderCompare(); }, rowHit(function () { return cmpHits.per || []; }));
+
+/* ======================================================================
+   05 COMPARE: CHART BUILDER
+   Choose a visual, the metrics, how values are expressed and two periods.
+   Reporting follows Malone and Buchheit (2024): filtered data, plain words
+   for the size of a change, and agreed ranges rather than single targets.
+   ====================================================================== */
+var VIS = {
+  bar: { t: 'Ranked bars', g: 'Rank and range', help: 'Who did the most and least in period A. The dashed line is the squad mean; the grey band is the agreed range if one is set.', c: 'm1 val sort band' },
+  target: { t: 'Against an agreed range', g: 'Rank and range', help: 'Each player against a range agreed with the coach, the zone both sides can accept. Bars are marked in range, below or above.', c: 'm1 val sort band' },
+  kpi: { t: 'Headline tiles', g: 'Rank and range', help: 'Headline numbers for one highlighted player, or the squad mean if none is highlighted, with the change from period B in plain words.', c: 'metrics val per players1' },
+  change: { t: 'Change between periods', g: 'Change', help: 'Percentage change from period B to period A. The grey band is the smallest worthwhile change (0.2 × the squad standard deviation in period B); bars inside it are trivial.', c: 'm1 val per sort' },
+  ab: { t: 'Period B and period A side by side', g: 'Change', help: 'Both periods for each player, so the size of the numbers stays visible as well as the change.', c: 'm1 val per sort' },
+  line: { t: 'Line over time', g: 'Over time', help: 'Up to four highlighted players session by session or week by week, with the squad mean dashed.', c: 'm1 grain players band' },
+  stack: { t: 'Weekly load by session type', g: 'Over time', help: 'Weekly totals split into match, football training and generic running, for one highlighted player or the squad mean per player.', c: 'm1sum players1 band' },
+  acute: { t: 'Acute and chronic load', g: 'Over time', help: 'Rolling 7-day total against the rolling 28-day total divided by four, both in units per week. The ratio is in the tooltip; read it as context, not a target.', c: 'm1sum players1' },
+  paired: { t: 'Two metrics in stacked panels', g: 'Over time', help: 'Two metrics on the same dates, each in its own panel with its own scale, for one highlighted player or the squad mean.', c: 'm1 m2 grain players1' },
+  scatter: { t: 'One metric against another', g: 'Relationships and spread', help: 'Each dot is a player. Dashed lines mark the squad means and split the squad into four groups.', c: 'm1 m2 val players labels' },
+  dot: { t: 'Players by position or group', g: 'Relationships and spread', help: 'Each dot is a player; the amber line is the mean for that position or group.', c: 'm1 val by' },
+  box: { t: 'Spread by position or group', g: 'Relationships and spread', help: 'Every session value in period A. The box holds the middle half, the dark line is the median and the whiskers show the range.', c: 'm1 by' },
+  heat: { t: 'Heat table, players by week', g: 'Profiles', help: 'Weekly totals for every player. Darker cells are higher.', c: 'm1' },
+  zheat: { t: 'Z-score table, players by metric', g: 'Profiles', help: 'How far each player sits from the squad mean in standard deviations. Blue is above, red is below and grey is close to the mean.', c: 'metrics val' },
+  radar: { t: 'Radar of squad percentiles', g: 'Profiles', help: 'Up to four highlighted players ranked against the squad on the metrics chosen above; 50th is the middle of the squad.', c: 'metrics val players' }
+};
+var VALS = { mean: 'Average per session', p90: 'Per 90 minutes', week: 'Average weekly total', total: 'Total for the period', pctmatch: '% of own match average' };
+var QUICK = [
+  { name: 'Weekly HSR by session type', cb: { vis: 'stack', m1: 'hsr' }, type: 'all' },
+  { name: 'Match profile radar', cb: { vis: 'radar', val: 'p90' }, type: 'match' },
+  { name: 'Change in HSR, last 28 days', cb: { vis: 'change', m1: 'hsr', val: 'week', per: 'prev' }, type: 'all', range: '28' },
+  { name: 'Distance against HSR', cb: { vis: 'scatter', m1: 'hsr', m2: 'dist', val: 'p90' }, type: 'match' },
+  { name: 'Speed exposure by position', cb: { vis: 'dot', m1: 'pctmax', val: 'mean', by: 'pos' }, type: 'all' }
+];
+function cbDefaults() { return { vis: 'bar', m1: 'hsr', m2: 'dist', val: 'mean', per: 'prev', bFrom: '', bTo: '', lo: '', hi: '', sort: 'value', by: 'pos', grain: 'week', players: [], labels: false }; }
+function cbCfg() { var d = cbDefaults(); S.ui.cb = S.ui.cb || {}; Object.keys(d).forEach(function (k) { if (S.ui.cb[k] === undefined) S.ui.cb[k] = d[k]; }); return S.ui.cb; }
+function dayDiff(a, b) { return Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5); }
+function boundsA(forPer) { var ss = sessionList(); if (!ss.length) return null; if (forPer && S.ui.range === 'all' && cbCfg().per === 'prev') { var l = ss[ss.length - 1].date; return { from: addDays(l, -27), to: l, auto: true }; } var r = rangeBounds(), f = r.from < ss[0].date ? ss[0].date : r.from, t = r.to > ss[ss.length - 1].date ? ss[ss.length - 1].date : r.to; return f <= t ? { from: f, to: t } : null; }
+function boundsB(a) { var cb = cbCfg(); if (cb.per === 'custom' && cb.bFrom && cb.bTo) return { from: cb.bFrom, to: cb.bTo }; var n = dayDiff(a.from, a.to) + 1; return { from: addDays(a.from, -n), to: addDays(a.from, -1) }; }
+function perText(b) { return shortDate(b.from) + ' to ' + shortDate(b.to); }
+function cbRecs(p, b) { var out = []; sessionList().forEach(function (s) { if (s.date < b.from || s.date > b.to || !typeOk(s, S.ui.cmpType)) return; var r = recordsFor(s.sid, '__whole').filter(function (x) { return x.player === p; })[0]; if (r) out.push({ s: s, v: values(r) }); }); return out; }
+function sumLike(id) { var m = M[id]; return m && (m.kind === 'sum' || id === 'dur'); }
+function cbVal(p, list, id, mode) {
+  var m = M[id]; if (!m || !list.length) return NaN;
+  var raw = list.map(function (x) { return x.v[id]; }).filter(isFinite); if (!raw.length) return NaN;
+  if (m.kind === 'count') return sum(raw);
+  if (m.kind === 'max') return Math.max.apply(null, raw);
+  if (!sumLike(id)) return mean(raw);
+  if (mode === 'p90') return mean(list.filter(function (x) { return x.v.dur > 0 && isFinite(x.v[id]); }).map(function (x) { return x.v[id] / x.v.dur * 90; }));
+  if (mode === 'total') return sum(raw);
+  if (mode === 'week') { var w = {}; list.forEach(function (x) { var k = weekStart(x.s.date); (w[k] = w[k] || []).push(x); }); return mean(Object.keys(w).map(function (k) { return weekAgg(id, w[k]); })); }
+  if (mode === 'pctmatch') { var mr = matchRef(p, id); return mr > 0 ? mean(raw) / mr * 100 : NaN; }
+  return mean(raw);
+}
+function cbUnit(id, mode) {
+  var m = M[id]; if (!m) return ''; if (m.kind === 'count') return 'sessions'; if (m.kind === 'max') return m.unit + (m.unit ? ' ' : '') + 'peak';
+  if (!sumLike(id) || mode === 'mean') return m.unit;
+  return { p90: (m.unit ? m.unit + ' ' : '') + 'per 90', week: (m.unit ? m.unit + ' ' : '') + 'per week', total: (m.unit ? m.unit + ' ' : '') + 'in period', pctmatch: '% of match' }[mode] || m.unit;
+}
+function cbDp(id, mode) { return mode === 'pctmatch' && sumLike(id) ? 0 : mDp(id); }
+function sizeWord(d, sdv) {
+  if (!isFinite(d) || !(sdv > 0)) return '–';
+  var e = Math.abs(d) / sdv, w = e < .2 ? 'trivial' : e < .6 ? 'small' : e < 1.2 ? 'moderate' : e < 2 ? 'large' : 'very large';
+  return w === 'trivial' ? 'trivial change' : w + (d > 0 ? ' increase' : ' decrease');
+}
+function cbPool() { return playersInView().filter(included); }
+function cbHighlights(max) { var cb = cbCfg(); cb.players = cb.players.filter(function (p) { return S.players[p]; }); return cb.players.slice(0, max || 4); }
+function weeksIn(b) { var out = [], w = weekStart(b.from); while (w <= b.to) { out.push(w); w = addDays(w, 7); } return out; }
+function hlColor(i) { return function (c) { return c.series[i % 8]; }; }
+
+var CBM = null, cbHits = { kind: null, list: [] }, cbHits2 = { kind: null, list: [] };
+function buildModel(mets) {
+  var cb = cbCfg(), V = VIS[cb.vis] || VIS.bar, a = boundsA(/per/.test(V.c)), mdl = { vis: cb.vis, title: V.t, sub: '', notes: [], head: [], rows: [], legend: [] };
+  if (!a) { mdl.empty = 'Add data in Sessions first'; return mdl; }
+  var b = boundsB(a), pool = cbPool(), hl = cbHighlights(4), id = cb.m1, id2 = cb.m2, m = M[id], mode = cb.val, unit = cbUnit(id, mode), dp = cbDp(id, mode);
+  var tyTxt = { match: 'matches', training: 'football training', football: 'matches and football training', generic: 'generic running', all: 'all sessions' }[S.ui.cmpType];
+  mdl.a = a; mdl.b = b; mdl.unit = unit; mdl.dp = dp;
+  var lo = num(cb.lo), hi = num(cb.hi), band = isFinite(lo) && isFinite(hi) && hi > lo ? [lo, hi] : null;
+  var focus = hl[0] || null, focusTxt = focus || 'Squad mean per player';
+  function sortRows(rows, key) {
+    if (cb.sort === 'name') rows.sort(function (x, y) { return x.p.localeCompare(y.p); });
+    else if (cb.sort === 'pos') rows.sort(function (x, y) { return (S.players[x.p].pos || '').localeCompare(S.players[y.p].pos || '') || x.p.localeCompare(y.p); });
+    else rows.sort(function (x, y) { return (isFinite(y[key]) ? y[key] : -1e12) - (isFinite(x[key]) ? x[key] : -1e12); });
+  }
+  var metaA = 'Period A ' + perText(a) + ' · ' + tyTxt;
+  if (!m && cb.vis !== 'zheat' && cb.vis !== 'radar' && cb.vis !== 'kpi') { mdl.empty = 'Choose a metric'; return mdl; }
+
+  if (cb.vis === 'bar' || cb.vis === 'target') {
+    var rows = pool.map(function (p) { var l = cbRecs(p, a); return { p: p, v: cbVal(p, l, id, mode), n: l.length }; }).filter(function (r) { return isFinite(r.v); });
+    sortRows(rows, 'v');
+    var sm = mean(rows.map(function (r) { return r.v; }));
+    if (cb.vis === 'target' && !band && isFinite(sm)) { band = [sm * .9, sm * 1.1]; mdl.notes.push('No agreed range is set, so the chart uses the squad mean ± 10% (' + fmt(band[0], dp) + ' to ' + fmt(band[1], dp) + '). Set the low and high values above.'); }
+    mdl.title = m.label + (cb.vis === 'target' ? ' against the agreed range' : ' by player'); mdl.sub = metaA + ' · ' + VALS[mode].toLowerCase();
+    var cnt = { in: [], below: [], above: [] };
+    mdl.items = rows.map(function (r) {
+      var st = band ? (r.v < band[0] ? 'below' : r.v > band[1] ? 'above' : 'in') : null; if (st) cnt[st].push(r.p);
+      var hi_ = hl.indexOf(r.p);
+      return { label: r.p, value: r.v, tag: cb.vis === 'target' ? { in: '✓ in range', below: '▼ below', above: '▲ above' }[st] : '',
+        color: cb.vis === 'target' ? function (c) { return st === 'in' ? c.status.good : st === 'below' ? c.status.warning : c.status.serious; } : (hi_ >= 0 ? hlColor(hi_) : null),
+        tip: tipRows(r.p, [[m.label, fmt(r.v, dp) + sp(unit)], ['Sessions', r.n], ['Squad mean', fmt(sm, dp)], band ? ['Agreed range', fmt(band[0], dp) + ' to ' + fmt(band[1], dp)] : null]) };
+    });
+    mdl.kind = 'hbar'; mdl.opts = { ref: cb.vis === 'bar' ? sm : NaN, band: band, dp: dp, rightPad: cb.vis === 'target' ? 120 : 60 };
+    mdl.head = ['Player', 'Pos.', m.short + (unit ? ' (' + unit + ')' : ''), 'Sessions'].concat(band ? ['Against range'] : []);
+    mdl.rows = rows.map(function (r) { var st = band ? (r.v < band[0] ? 'Below' : r.v > band[1] ? 'Above' : 'In range') : null; return [r.p, S.players[r.p].pos || '', fmt(r.v, dp), r.n].concat(band ? [st] : []); });
+    if (rows.length) mdl.notes.push('Highest ' + esc(rows.slice().sort(function (x, y) { return y.v - x.v; })[0].p) + ' (' + fmt(Math.max.apply(null, rows.map(function (r) { return r.v; })), dp) + sp(unit) + '), lowest ' + esc(rows.slice().sort(function (x, y) { return x.v - y.v; })[0].p) + ' (' + fmt(Math.min.apply(null, rows.map(function (r) { return r.v; })), dp) + '), squad mean ' + fmt(sm, dp) + '.');
+    if (band) mdl.notes.push(cnt.in.length + ' of ' + rows.length + ' players in the range' + (cnt.below.length ? '; below: ' + esc(cnt.below.join(', ')) : '') + (cnt.above.length ? '; above: ' + esc(cnt.above.join(', ')) : '') + '.');
+    mdl.legend = cb.vis === 'target' ? [['status-good', '✓ In range'], ['status-warning', '▼ Below'], ['status-serious', '▲ Above']] : [];
+  }
+
+  else if (cb.vis === 'change' || cb.vis === 'ab') {
+    var rws = pool.map(function (p) { var A = cbVal(p, cbRecs(p, a), id, mode), B = cbVal(p, cbRecs(p, b), id, mode); return { p: p, A: A, B: B, d: A - B, pc: B > 0 ? (A - B) / B * 100 : NaN }; }).filter(function (r) { return isFinite(r.A) || isFinite(r.B); });
+    var sdB = sd(rws.map(function (r) { return r.B; })), mB = mean(rws.map(function (r) { return r.B; })), swc = .2 * sdB, swcPct = mB > 0 ? swc / mB * 100 : NaN;
+    rws.forEach(function (r) { r.w = sizeWord(r.d, sdB); });
+    sortRows(rws, cb.vis === 'change' ? 'pc' : 'A');
+    mdl.title = m.label + (cb.vis === 'change' ? ', change from period B to period A' : ', period B and period A'); mdl.sub = 'B ' + perText(b) + ' → A ' + perText(a) + ' · ' + tyTxt + ' · ' + VALS[mode].toLowerCase();
+    if (!rws.some(function (r) { return isFinite(r.B); })) mdl.notes.push('Period B has no sessions. Choose a shorter date range in the bar above, such as Last 28 days, or set period B dates.');
+    if (cb.vis === 'change') {
+      mdl.kind = 'hbar'; mdl.opts = { dp: 0, suffix: '%', band: isFinite(swcPct) ? [-swcPct, swcPct] : null, rightPad: 140 };
+      mdl.items = rws.filter(function (r) { return isFinite(r.pc); }).map(function (r) { var triv = Math.abs(r.d) < swc; return { label: r.p, value: r.pc, tag: r.w.replace(' change', '').replace(' increase', ' ▲').replace(' decrease', ' ▼'), color: function (c) { return triv ? c.grey : r.d > 0 ? c.pos : c.neg; }, tip: tipRows(r.p, [['Period B', fmt(r.B, dp) + sp(unit)], ['Period A', fmt(r.A, dp) + sp(unit)], ['Change', pct(r.pc)], ['Size', r.w]]) }; });
+      mdl.legend = [['pos', 'Increase beyond the smallest worthwhile change'], ['neg', 'Decrease beyond it'], ['grey', 'Trivial']];
+    } else {
+      mdl.kind = 'hbar'; mdl.opts = { dp: dp, groups: [{ color: function (c) { return c.series[1]; } }, { color: function (c) { return c.series[0]; } }] };
+      mdl.items = rws.map(function (r) { return { label: r.p, values: [r.B, r.A], tip: tipRows(r.p, [['Period B', fmt(r.B, dp) + sp(unit)], ['Period A', fmt(r.A, dp) + sp(unit)], ['Change', pct(r.pc)], ['Size', r.w]]) }; });
+      mdl.legend = [['s1', 'Period B ' + perText(b)], ['s0', 'Period A ' + perText(a)]];
+    }
+    mdl.head = ['Player', 'Period B', 'Period A', 'Change', 'Size of change'];
+    mdl.rows = rws.map(function (r) { return [r.p, fmt(r.B, dp), fmt(r.A, dp), pct(r.pc), r.w]; });
+    var up = rws.filter(function (r) { return r.d >= swc && swc > 0; }).length, dn = rws.filter(function (r) { return r.d <= -swc && swc > 0; }).length;
+    if (swc > 0) mdl.notes.push('Smallest worthwhile change: ' + fmt(swc, dp) + sp(unit) + ' (0.2 × squad SD in period B). ' + up + ' players increased and ' + dn + ' decreased by more than this; ' + (rws.length - up - dn) + ' changed trivially.');
+    var sqA = mean(rws.map(function (r) { return r.A; })); if (isFinite(sqA) && isFinite(mB)) mdl.notes.push('Squad mean ' + fmt(mB, dp) + ' → ' + fmt(sqA, dp) + sp(unit) + ' (' + pct((sqA - mB) / mB * 100) + ', ' + sizeWord(sqA - mB, sdB) + ').');
+  }
+
+  else if (cb.vis === 'line') {
+    var weekly = cb.grain === 'week', ser = [];
+    function seriesFor(p) {
+      var l = cbRecs(p, a); if (!weekly) return l.map(function (x) { return { d: x.s.date, v: sumLike(id) && mode === 'p90' && x.v.dur > 0 ? x.v[id] / x.v.dur * 90 : x.v[id], t: x.s.code || TYPES[x.s.type] }; });
+      var w = {}; l.forEach(function (x) { var k = weekStart(x.s.date); (w[k] = w[k] || []).push(x); }); return Object.keys(w).sort().map(function (k) { return { d: k, v: weekAgg(id, w[k]) }; });
+    }
+    var all = {}; pool.forEach(function (p) { seriesFor(p).forEach(function (pt) { if (isFinite(pt.v)) (all[pt.d] = all[pt.d] || []).push(pt.v); }); });
+    hl.forEach(function (p, i) { ser.push({ name: p, pts: seriesFor(p), color: hlColor(i), shape: i }); });
+    ser.push({ name: 'Squad mean', pts: Object.keys(all).sort().map(function (d) { return { d: d, v: mean(all[d]), extra: [['Players', all[d].length]] }; }), color: function (c) { return c.ink; }, dash: true, shape: 0, noMarkers: true });
+    var un = weekly ? (m.kind === 'sum' ? (m.unit ? m.unit + ' ' : '') + 'per week' : m.unit) : (sumLike(id) && mode === 'p90' ? (m.unit ? m.unit + ' ' : '') + 'per 90' : m.unit);
+    mdl.title = m.label + (weekly ? ' by week' : ' by session'); mdl.sub = metaA + (un ? ' · ' + un : '');
+    mdl.kind = 'line'; mdl.series = ser; mdl.opts = { dp: mDp(id), unit: un, band: band, endLabels: true, weekly: weekly };
+    mdl.head = [weekly ? 'Week of' : 'Date'].concat(ser.map(function (s) { return s.name; }));
+    var dates = {}; ser.forEach(function (s) { s.pts.forEach(function (pt) { dates[pt.d] = 1; }); });
+    mdl.rows = Object.keys(dates).sort().map(function (d) { return [shortDate(d)].concat(ser.map(function (s) { var pt = s.pts.filter(function (x) { return x.d === d; })[0]; return pt ? fmt(pt.v, mDp(id)) : '–'; })); });
+    if (!hl.length) mdl.notes.push('Highlight up to four players below to add their lines.');
+    if (cb.grain !== 'week' && mode === 'p90') mdl.notes.push('Session values are per 90 minutes.');
+  }
+
+  else if (cb.vis === 'stack') {
+    var wks = weeksIn(a), list = focus ? [focus] : pool;
+    mdl.title = m.label + ' per week by session type'; mdl.sub = focusTxt + ' · ' + perText(a) + (m.unit ? ' · ' + m.unit : '');
+    var cols = wks.map(function (w) {
+      var st = { match: [], training: [], generic: [], other: [] }, active = 0;
+      list.forEach(function (p) { var l = cbRecs(p, { from: w, to: addDays(w, 6) }); if (l.length) active++; ['match', 'training', 'generic', 'other'].forEach(function (t) { var x = l.filter(function (y) { return y.s.type === t; }); st[t].push(x.length ? weekAgg(id, x) : 0); }); });
+      var o = {}; ['match', 'training', 'generic', 'other'].forEach(function (t) { o[t] = active ? sum(st[t]) / active : 0; }); o.tot = o.match + o.training + o.generic + o.other; o.w = w; return o;
+    });
+    mdl.kind = 'bars'; mdl.opts = { height: 330, band: band };
+    mdl.cols = cols.map(function (k, i) { var win = cols.slice(Math.max(0, i - 3), i + 1).map(function (x) { return x.tot; }); return { key: k.w, label: shortDate(k.w), stack: ['match', 'training', 'generic', 'other'].map(function (t) { return { v: k[t], color: function (c) { return c.type[t]; } }; }), line: mean(win),
+      tip: tipRows('Week of ' + shortDate(k.w), [['Match', fmt(k.match, m.dp)], ['Football training', fmt(k.training, m.dp)], k.generic ? ['Generic running', fmt(k.generic, m.dp)] : null, ['Total', fmt(k.tot, m.dp) + sp(m.unit)], ['4-week mean', fmt(mean(win), m.dp)]]) }; });
+    mdl.legend = [['t-match', 'Match'], ['t-training', 'Football training'], ['t-generic', 'Generic running'], ['ink', '4-week rolling mean']];
+    mdl.head = ['Week of', 'Match', 'Football training', 'Generic running', 'Total']; mdl.rows = cols.map(function (k) { return [shortDate(k.w), fmt(k.match, m.dp), fmt(k.training, m.dp), fmt(k.generic, m.dp), fmt(k.tot, m.dp)]; });
+    if (S.ui.cmpType !== 'all') mdl.notes.push('Only ' + tyTxt + ' are counted. Set Sessions used to All sessions to see the full week.');
+    var gen = sum(cols.map(function (k) { return k.generic; })), totAll = sum(cols.map(function (k) { return k.tot; }));
+    if (totAll > 0) mdl.notes.push('Generic running made up ' + fmt(gen / totAll * 100, 0) + '% of the total in this period.');
+  }
+
+  else if (cb.vis === 'acute') {
+    var who = focus ? [focus] : pool, from0 = addDays(a.from, -27), daily = {};
+    who.forEach(function (p) { cbRecs(p, { from: from0, to: a.to }).forEach(function (x) { if (isFinite(x.v[id])) daily[x.s.date] = (daily[x.s.date] || 0) + x.v[id]; }); });
+    var nP = focus ? 1 : Math.max(1, who.filter(function (p) { return cbRecs(p, a).length; }).length);
+    function win(d, n) { var s_ = 0; for (var i = 0; i < n; i++) { var k = addDays(d, -i); if (daily[k]) s_ += daily[k]; } return s_ / nP; }
+    var ac = [], ch = [], d = a.from, rowsA = [];
+    while (d <= a.to) { var A7 = win(d, 7), C28 = win(d, 28) / 4, ratio = C28 > 0 ? A7 / C28 : NaN; var ex = [['Ratio', fmt(ratio, 2)]]; ac.push({ d: d, v: A7, extra: ex }); ch.push({ d: d, v: C28, extra: ex }); rowsA.push([shortDate(d), fmt(A7, m.dp), fmt(C28, m.dp), fmt(ratio, 2)]); d = addDays(d, 1); }
+    mdl.title = m.label + ', acute and chronic load'; mdl.sub = focusTxt + ' · ' + perText(a) + ' · ' + tyTxt + (m.unit ? ' · ' + m.unit + ' per week' : '');
+    mdl.kind = 'line'; mdl.series = [{ name: 'Acute, last 7 days', pts: ac, color: hlColor(0), noMarkers: true }, { name: 'Chronic, 28 days ÷ 4', pts: ch, color: hlColor(1), dash: true, noMarkers: true }];
+    mdl.opts = { dp: m.dp, unit: m.unit + (m.unit ? ' ' : '') + 'per week', endLabels: true };
+    mdl.head = ['Date', 'Acute (7 days)', 'Chronic (28 days ÷ 4)', 'Ratio']; mdl.rows = rowsA.filter(function (r, i) { return i % 7 === 6 || i === rowsA.length - 1; });
+    var last = rowsA[rowsA.length - 1]; if (last) mdl.notes.push('On ' + last[0] + ': acute ' + last[1] + ', chronic ' + last[2] + ', ratio ' + last[3] + '. The ratio describes the recent week relative to the last month; it does not predict injury on its own.');
+    mdl.notes.push('The first 28 days of data under-state chronic load because earlier sessions are missing.');
+  }
+
+  else if (cb.vis === 'paired') {
+    var m2 = M[id2]; if (!m2) { mdl.empty = 'Choose a second metric'; return mdl; }
+    var wk = cb.grain === 'week', who2 = focus ? [focus] : pool;
+    function colsFor(mid) {
+      if (wk) return weeksIn(a).map(function (w) { var vals = who2.map(function (p) { var l = cbRecs(p, { from: w, to: addDays(w, 6) }); return l.length ? weekAgg(mid, l) : NaN; }); return { key: w, label: shortDate(w), value: mean(vals) }; });
+      return sessionList().filter(function (s) { return s.date >= a.from && s.date <= a.to && typeOk(s, S.ui.cmpType); }).map(function (s) { var vals = who2.map(function (p) { var r = recordsFor(s.sid, '__whole').filter(function (x) { return x.player === p; })[0]; return r ? values(r)[mid] : NaN; }); return { key: s.sid, label: shortDate(s.date), value: mean(vals), s: s }; }).filter(function (k) { return isFinite(k.value); });
+    }
+    var c1 = colsFor(id), c2 = colsFor(id2), keys = c1.map(function (k) { return k.key; }).filter(function (k) { return c2.some(function (x) { return x.key === k; }); });
+    c1 = c1.filter(function (k) { return keys.indexOf(k.key) >= 0; }); c2 = c2.filter(function (k) { return keys.indexOf(k.key) >= 0; });
+    function tipFor(k, other, mm, mo) { return tipRows(k.s ? k.s.title : 'Week of ' + k.label, [[mm.label, fmt(k.value, mm.dp) + sp(mm.unit)], [mo.label, fmt(other.value, mo.dp) + sp(mo.unit)]]); }
+    mdl.cols = c1.map(function (k, i) { return { key: k.key, label: k.label, value: k.value, color: k.s ? function (c) { return c.type[k.s.type]; } : null, tip: tipFor(k, c2[i], m, m2) }; });
+    mdl.cols2 = c2.map(function (k, i) { return { key: k.key, label: k.label, value: k.value, color: k.s ? function (c) { return c.type[k.s.type]; } : null, tip: tipFor(k, c1[i], m2, m) }; });
+    mdl.kind = 'paired'; mdl.title = m.label + ' and ' + m2.label.toLowerCase() + (wk ? ' by week' : ' by session'); mdl.sub = focusTxt + ' · ' + metaA;
+    mdl.lab1 = m.label + (m.unit ? ' (' + m.unit + (wk && sumLike(id) ? ' per week' : '') + ')' : ''); mdl.lab2 = m2.label + (m2.unit ? ' (' + m2.unit + (wk && sumLike(id2) ? ' per week' : '') + ')' : '');
+    mdl.legend = wk ? [] : [['t-match', 'Match'], ['t-training', 'Football training'], ['t-generic', 'Generic running']];
+    mdl.head = [wk ? 'Week of' : 'Date', m.short, m2.short]; mdl.rows = c1.map(function (k, i) { return [k.label, fmt(k.value, m.dp), fmt(c2[i].value, m2.dp)]; });
+    mdl.notes.push('Each panel has its own scale. Two scales on one chart make the lines look related when they may not be, so the panels are kept apart.');
+  }
+
+  else if (cb.vis === 'scatter') {
+    var mm2 = M[id2]; if (!mm2) { mdl.empty = 'Choose a second metric'; return mdl; }
+    var u2 = cbUnit(id2, mode), dp2 = cbDp(id2, mode);
+    var pts = pool.concat(hl.filter(function (p) { return pool.indexOf(p) < 0; })).map(function (p) { var l = cbRecs(p, a), hi_ = hl.indexOf(p); return { name: p, y: cbVal(p, l, id, mode), x: cbVal(p, l, id2, mode), pos: S.players[p].pos, hl: hi_ >= 0, shape: hi_ >= 0 ? hi_ : 0, colI: hi_ }; }).filter(function (q) { return isFinite(q.x) && isFinite(q.y); });
+    mdl.kind = 'scatter'; mdl.pts = pts; mdl.title = m.label + ' against ' + mm2.label.toLowerCase(); mdl.sub = metaA + ' · ' + VALS[mode].toLowerCase();
+    mdl.opts = { xLabel: mm2.label + (u2 ? ' (' + u2 + ')' : ''), yLabel: m.label + (unit ? ' (' + unit + ')' : ''), xShort: mm2.short, yShort: m.short, xUnit: u2, yUnit: unit, xdp: dp2, ydp: dp, labels: !!cb.labels };
+    var xs = pts.map(function (q) { return q.x; }), ys = pts.map(function (q) { return q.y; }), mx = mean(xs), my = mean(ys), sxy = 0, sxx = 0, syy = 0;
+    pts.forEach(function (q) { sxy += (q.x - mx) * (q.y - my); sxx += (q.x - mx) * (q.x - mx); syy += (q.y - my) * (q.y - my); });
+    var r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : NaN;
+    if (isFinite(r)) mdl.notes.push('Correlation across ' + pts.length + ' players: r = ' + fmt(r, 2) + ' (' + (Math.abs(r) < .1 ? 'trivial' : Math.abs(r) < .3 ? 'small' : Math.abs(r) < .5 ? 'moderate' : Math.abs(r) < .7 ? 'large' : 'very large') + (r < 0 ? ', negative' : '') + '). With a squad this size treat it as a description, not a rule.');
+    var hh = pts.filter(function (q) { return q.x > mx && q.y > my; }).map(function (q) { return q.name; }); if (hh.length) mdl.notes.push('Above the squad mean on both: ' + esc(hh.join(', ')) + '.');
+    mdl.legend = hl.map(function (p, i) { return ['s' + i, SHAPES[i % 4] + ' ' + p]; });
+    mdl.head = ['Player', 'Pos.', mm2.short + (u2 ? ' (' + u2 + ')' : ''), m.short + (unit ? ' (' + unit + ')' : '')]; mdl.rows = pts.map(function (q) { return [q.name, q.pos || '', fmt(q.x, dp2), fmt(q.y, dp)]; });
+  }
+
+  else if (cb.vis === 'dot' || cb.vis === 'box') {
+    var key = cb.by === 'group' ? 'group' : 'pos', cats = {};
+    pool.forEach(function (p) { var k = S.players[p][key] || (key === 'pos' ? 'No position' : 'No group'), l = cbRecs(p, a); if (!l.length) return; (cats[k] = cats[k] || []).push({ p: p, l: l }); });
+    var ks = Object.keys(cats).sort();
+    mdl.title = m.label + ' by ' + (key === 'pos' ? 'position' : 'group'); mdl.sub = metaA + ' · ' + (cb.vis === 'dot' ? VALS[mode].toLowerCase() : 'every session') + (unit ? ' · ' + (cb.vis === 'dot' ? unit : m.unit) : '');
+    if (cb.vis === 'dot') {
+      mdl.kind = 'dot'; mdl.cats = ks.map(function (k) { return { label: k, pts: cats[k].map(function (x) { return { name: x.p, v: cbVal(x.p, x.l, id, mode) }; }).filter(function (q) { return isFinite(q.v); }) }; });
+      mdl.head = [key === 'pos' ? 'Position' : 'Group', 'Players', 'Mean', 'Lowest', 'Highest'];
+      mdl.rows = mdl.cats.map(function (k) { var v = k.pts.map(function (q) { return q.v; }); return [k.label, v.length, fmt(mean(v), dp), fmt(Math.min.apply(null, v), dp), fmt(Math.max.apply(null, v), dp)]; });
+    } else {
+      mdl.kind = 'box'; mdl.cats = ks.map(function (k) { var v = []; cats[k].forEach(function (x) { x.l.forEach(function (y) { if (isFinite(y.v[id])) v.push(y.v[id]); }); }); return { label: k, vals: v }; });
+      mdl.head = [key === 'pos' ? 'Position' : 'Group', 'Sessions', 'Lowest', 'Lower quartile', 'Median', 'Upper quartile', 'Highest'];
+      mdl.rows = mdl.cats.map(function (k) { var v = k.vals.slice().sort(function (x, y) { return x - y; }); return [k.label, v.length, fmt(v[0], m.dp), fmt(quantile(v, .25), m.dp), fmt(quantile(v, .5), m.dp), fmt(quantile(v, .75), m.dp), fmt(v[v.length - 1], m.dp)]; });
+    }
+  }
+
+  else if (cb.vis === 'heat') {
+    var wk2 = weeksIn(a), hrows = pool.map(function (p) { return { p: p, vals: wk2.map(function (w) { var l = cbRecs(p, { from: w, to: addDays(w, 6) }); return l.length ? weekAgg(id, l) : NaN; }) }; });
+    var allv = []; hrows.forEach(function (r) { r.vals.forEach(function (v) { if (isFinite(v)) allv.push(v); }); });
+    mdl.kind = 'heat'; mdl.weeks = wk2; mdl.hrows = hrows; mdl.min = Math.min.apply(null, allv.concat([Infinity])); mdl.max = Math.max.apply(null, allv.concat([-Infinity]));
+    mdl.title = m.label + ' by player and week'; mdl.sub = perText(a) + ' · ' + tyTxt + (m.unit ? ' · ' + m.unit : '');
+    mdl.notes.push('Shading runs from the lowest (' + fmt(mdl.min, m.dp) + ') to the highest (' + fmt(mdl.max, m.dp) + ') weekly value in the table.');
+  }
+
+  else if (cb.vis === 'zheat' || cb.vis === 'radar' || cb.vis === 'kpi') {
+    if (mets.length < (cb.vis === 'radar' ? 3 : 1)) { mdl.empty = cb.vis === 'radar' ? 'Tick at least three metrics in the Metrics row above' : 'Tick at least one metric in the Metrics row above'; return mdl; }
+    var avg = {}; pool.concat(hl).forEach(function (p) { if (avg[p]) return; var l = cbRecs(p, a); if (!l.length) return; avg[p] = {}; mets.forEach(function (k) { avg[p][k] = cbVal(p, l, k, mode); }); });
+    var sq = pool.filter(function (p) { return avg[p]; }), st = {}; mets.forEach(function (k) { var v = sq.map(function (p) { return avg[p][k]; }); st[k] = { m: mean(v), s: sd(v), all: v }; });
+    if (cb.vis === 'zheat') {
+      mdl.kind = 'zheat'; mdl.mets = mets; mdl.zrows = sq.map(function (p) { return { p: p, z: mets.map(function (k) { return st[k].s > 0 ? (avg[p][k] - st[k].m) / st[k].s : NaN; }), raw: mets.map(function (k) { return avg[p][k]; }) }; });
+      if (cb.sort === 'name') mdl.zrows.sort(function (x, y) { return x.p.localeCompare(y.p); }); else mdl.zrows.sort(function (x, y) { return (S.players[x.p].pos || '').localeCompare(S.players[y.p].pos || '') || x.p.localeCompare(y.p); });
+      mdl.title = 'Players against the squad mean'; mdl.sub = metaA + ' · ' + VALS[mode].toLowerCase();
+      mdl.notes.push('A z-score of +1 means one standard deviation above the squad mean. Values beyond ±2 are unusual for this squad.');
+    } else if (cb.vis === 'radar') {
+      var sel = hl.length ? hl : sq.slice(0, 2);
+      mdl.kind = 'radar'; mdl.axes = mets.map(function (k) { return M[k].short; });
+      mdl.series = sel.filter(function (p) { return avg[p]; }).map(function (p) { return { name: p, vals: mets.map(function (k) { return percentile(avg[p][k], st[k].all); }), raw: mets.map(function (k) { return fmt(avg[p][k], cbDp(k, mode)) + sp(cbUnit(k, mode)); }) }; });
+      mdl.title = 'Squad percentile profile'; mdl.sub = metaA + ' · ' + VALS[mode].toLowerCase();
+      mdl.legend = mdl.series.map(function (s, i) { return ['s' + i, SHAPES[i % 4] + ' ' + s.name]; });
+      mdl.head = ['Metric'].concat(mdl.series.map(function (s) { return s.name; })).concat(['Squad mean']);
+      mdl.rows = mets.map(function (k, i) { return [M[k].label].concat(mdl.series.map(function (s) { return s.raw[i] + ' (' + fmt(s.vals[i], 0) + 'th)'; })).concat([fmt(st[k].m, cbDp(k, mode))]); });
+      if (!hl.length) mdl.notes.push('Highlight up to four players below to choose who is shown.');
+    } else {
+      var who3 = focus ? [focus] : pool;
+      mdl.kind = 'kpi'; mdl.title = 'Headline numbers · ' + focusTxt; mdl.sub = 'Period A ' + perText(a) + ' against period B ' + perText(b) + ' · ' + tyTxt + ' · ' + VALS[mode].toLowerCase();
+      mdl.tiles = mets.map(function (k) {
+        var vA = mean(who3.map(function (p) { return cbVal(p, cbRecs(p, a), k, mode); })), vB = mean(who3.map(function (p) { return cbVal(p, cbRecs(p, b), k, mode); }));
+        var sdv = sd(pool.map(function (p) { return cbVal(p, cbRecs(p, b), k, mode); })), w = sizeWord(vA - vB, sdv);
+        var spark = weeksIn(a).map(function (wk_) { return mean(who3.map(function (p) { var l = cbRecs(p, { from: wk_, to: addDays(wk_, 6) }); return l.length ? cbVal(p, l, k, sumLike(k) ? 'total' : mode) : NaN; })); });
+        return { id: k, label: M[k].label, a: vA, b: vB, pc: vB > 0 ? (vA - vB) / vB * 100 : NaN, w: w, unit: cbUnit(k, mode), dp: cbDp(k, mode), spark: spark, big: /large/.test(w) };
+      });
+      mdl.head = ['Metric', 'Period A', 'Period B', 'Change', 'Size of change']; mdl.rows = mdl.tiles.map(function (t) { return [t.label + (t.unit ? ' (' + t.unit + ')' : ''), fmt(t.a, t.dp), fmt(t.b, t.dp), pct(t.pc), t.w]; });
+      mdl.notes.push('Size of change compares the difference with the spread of the squad in period B: under 0.2 SD is trivial, then small, moderate, large and very large.');
+      if (!mdl.tiles.some(function (t) { return isFinite(t.b); })) mdl.notes.push('Period B has no sessions. Choose a shorter date range in the bar above or set period B dates.');
+    }
+  }
+  return mdl;
+}
+
+function heatHtml(mdl, printing) {
+  if (mdl.kind === 'heat') {
+    var span = (mdl.max - mdl.min) || 1, dp = mDp(cbCfg().m1);
+    return '<div class="table-wrap"><table class="data heatmap"><thead><tr><th>Player</th>' + mdl.weeks.map(function (w) { return '<th class="num">w/c ' + shortDate(w) + '</th>'; }).join('') + '</tr></thead><tbody>' + mdl.hrows.map(function (r) {
+      return '<tr><td class="strong">' + esc(r.p) + '</td>' + r.vals.map(function (v) { if (!isFinite(v)) return '<td class="num muted">–</td>'; var bg = seqColor((v - mdl.min) / span, printing); return '<td class="num" style="background:' + bg + ';color:' + inkOn(bg) + '">' + fmt(v, dp) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  return '<div class="table-wrap"><table class="data heatmap"><thead><tr><th>Player</th><th>Pos.</th>' + mdl.mets.map(function (k) { return '<th class="num" title="' + esc(M[k].label) + '">' + esc(M[k].short) + '</th>'; }).join('') + '</tr></thead><tbody>' + mdl.zrows.map(function (r) {
+    return '<tr><td class="strong">' + esc(r.p) + '</td><td>' + esc(S.players[r.p].pos || '') + '</td>' + r.z.map(function (z, i) { if (!isFinite(z)) return '<td class="num muted">–</td>'; var bg = divColor(z, printing); return '<td class="num" style="background:' + bg + ';color:' + inkOn(bg) + '" title="' + fmt(r.raw[i], mDp(mdl.mets[i])) + '">' + (Math.abs(z) < .05 ? '0.0' : (z > 0 ? '+' : '') + fmt(z, 1)) + '</td>'; }).join('') + '</tr>';
+  }).join('') + '</tbody></table></div>';
+}
+function kpiHtml(mdl) {
+  return '<div class="metrics kpi-grid">' + mdl.tiles.map(function (t) {
+    var arrow = !isFinite(t.pc) ? '' : t.w === 'trivial change' ? '◆' : t.pc > 0 ? '▲' : '▼';
+    return '<div class="metric"><div class="label"><span>' + esc(t.label) + '</span></div><div class="value">' + fmt(t.a, t.dp) + '<span class="u">' + esc(t.unit) + '</span></div>' +
+      '<div class="note">' + (isFinite(t.b) ? arrow + ' ' + pct(t.pc) + ' · ' + esc(t.w) + ' · B ' + fmt(t.b, t.dp) : 'no period B data') + '</div>' +
+      (t.big ? '<div class="note"><span class="pill amber plain">⚠ Large change, check context</span></div>' : '') +
+      '<div class="kpi-spark" title="Weekly values in period A">' + sparkSVG(t.spark, 120, 26) + '</div></div>';
+  }).join('') + '</div>';
+}
+function legendHtml(list) {
+  if (!list || !list.length) return '';
+  var c = pal();
+  return list.map(function (l) {
+    var k = l[0], col = k[0] === 's' && /^s\d$/.test(k) ? c.series[+k[1]] : k === 'pos' ? c.pos : k === 'neg' ? c.neg : k === 'grey' ? c.grey : k === 'ink' ? c.ink : /^t-/.test(k) ? c.type[k.slice(2)] : /^status-/.test(k) ? c.status[k.slice(7)] : c.accent;
+    return '<span><i style="background:' + col + (k === 'ink' ? ';height:2px;border-radius:0' : '') + '"></i>' + esc(l[1]) + '</span>';
+  }).join('');
+}
+// Draw the model into canvases; returns hits for the first and second canvas
+function drawModel(mdl, cv, cv2, printing) {
+  var h1 = { kind: null, list: [] }, h2 = { kind: null, list: [] }, H = !printing ? hov : function () { return null; };
+  if (mdl.empty) { emptyMsg(setupCanvas(cv, 200), mdl.empty, pal(printing)); return [h1, h2]; }
+  if (mdl.kind === 'hbar') h1 = { kind: 'row', list: hbar(cv, mdl.items, Object.assign({ empty: 'No players with data in this period' }, mdl.opts), H('cb-canvas'), printing) };
+  else if (mdl.kind === 'line') h1 = { kind: 'pt', list: multiLine(cv, mdl.series, Object.assign({ height: 340, empty: 'No data in this period' }, mdl.opts), H('cb-canvas'), printing) };
+  else if (mdl.kind === 'bars') h1 = { kind: 'col', list: timeBars(cv, mdl.cols, mdl.opts, H('cb-canvas'), printing) };
+  else if (mdl.kind === 'paired') { h1 = { kind: 'col', list: timeBars(cv, mdl.cols, { height: 230 }, H('cb-canvas'), printing) }; if (cv2) h2 = { kind: 'col', list: timeBars(cv2, mdl.cols2, { height: 230 }, H('cb-canvas2'), printing) }; }
+  else if (mdl.kind === 'scatter') { var c = pal(printing); mdl.pts.forEach(function (q) { q.col = q.hl ? c.series[q.colI % 8] : null; }); h1 = { kind: 'pt', list: scatterPlot(cv, mdl.pts, mdl.opts, H('cb-canvas'), printing) }; }
+  else if (mdl.kind === 'dot') h1 = { kind: 'pt', list: dotPlot(cv, mdl.cats, { dp: mdl.dp, unit: mdl.unit, height: 340 }, H('cb-canvas'), printing) };
+  else if (mdl.kind === 'box') h1 = { kind: 'col', list: boxPlot(cv, mdl.cats, { dp: mDp(cbCfg().m1), unit: M[cbCfg().m1].unit }, H('cb-canvas'), printing) };
+  else if (mdl.kind === 'radar') h1 = { kind: 'pt', list: radar(cv, mdl.axes, mdl.series, H('cb-canvas'), printing) };
+  return [h1, h2];
+}
+function hitFor(h) { return function (x, y) { return h.kind === 'row' ? rowHit(function () { return h.list; })(x, y) : h.kind === 'col' ? colHit(function () { return h.list; })(x, y) : h.kind === 'pt' ? ptHit(function () { return h.list; })(x, y) : null; }; }
+function drawBuilder() {
+  if (!CBM || !$('cb-canvas').offsetParent) return;
+  var hs = drawModel(CBM, $('cb-canvas'), $('cb-canvas2'), false); cbHits = hs[0]; cbHits2 = hs[1];
+}
+registerChart('cb-canvas', 'cb-tip', drawBuilder, function (x, y) { return hitFor(cbHits)(x, y); });
+registerChart('cb-canvas2', 'cb-tip2', drawBuilder, function (x, y) { return hitFor(cbHits2)(x, y); });
+
+function renderBuilder(mets) {
+  var cb = cbCfg(), V = VIS[cb.vis] || (cb.vis = 'bar', VIS.bar), need = V.c;
+  // visual select
+  var groupsV = {}; Object.keys(VIS).forEach(function (k) { (groupsV[VIS[k].g] = groupsV[VIS[k].g] || []).push(k); });
+  $('cb-vis').innerHTML = Object.keys(groupsV).map(function (g) { return '<optgroup label="' + esc(g) + '">' + groupsV[g].map(function (k) { return '<option value="' + k + '">' + esc(VIS[k].t) + '</option>'; }).join('') + '</optgroup>'; }).join('');
+  $('cb-vis').value = cb.vis; $('cb-help').textContent = V.help;
+  var sumOnly = need.indexOf('m1sum') >= 0, opts1 = AV.filter(function (m) { return !sumOnly || M[m].kind === 'sum'; });
+  if (opts1.indexOf(cb.m1) < 0) cb.m1 = opts1.indexOf('hsr') >= 0 ? 'hsr' : opts1[0];
+  $('cb-m1').innerHTML = opts1.map(function (m) { return '<option value="' + m + '">' + esc(M[m].label) + '</option>'; }).join(''); if (cb.m1) $('cb-m1').value = cb.m1;
+  if (AV.indexOf(cb.m2) < 0 || cb.m2 === cb.m1) cb.m2 = AV.filter(function (m) { return m !== cb.m1 && m !== 'dur'; })[0];
+  $('cb-m2').innerHTML = AV.filter(function (m) { return m !== cb.m1; }).map(function (m) { return '<option value="' + m + '">' + esc(M[m].label) + '</option>'; }).join(''); if (cb.m2) $('cb-m2').value = cb.m2;
+  $('cb-m2-lab').textContent = cb.vis === 'scatter' ? 'Across (x axis)' : 'Second metric';
+  $('cb-m1-lab').textContent = cb.vis === 'scatter' ? 'Up (y axis)' : 'Metric';
+  $('cb-val').innerHTML = Object.keys(VALS).map(function (k) { return '<option value="' + k + '">' + VALS[k] + '</option>'; }).join(''); $('cb-val').value = cb.val;
+  ['cb-sort', 'cb-by', 'cb-grain', 'cb-per'].forEach(function (i) { $(i).value = cb[{ 'cb-sort': 'sort', 'cb-by': 'by', 'cb-grain': 'grain', 'cb-per': 'per' }[i]]; });
+  $('cb-lo').value = cb.lo; $('cb-hi').value = cb.hi; $('cb-bfrom').value = cb.bFrom; $('cb-bto').value = cb.bTo; $('cb-labels').checked = !!cb.labels;
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  show('cb-m1-wrap', /m1/.test(need)); show('cb-m2-wrap', /m2/.test(need)); show('cb-val-wrap', /val/.test(need)); show('cb-sort-wrap', /sort/.test(need) || cb.vis === 'zheat'); show('cb-by-wrap', /\bby\b/.test(need));
+  show('cb-grain-wrap', /grain/.test(need)); show('cb-per-wrap', /per/.test(need)); show('cb-dates-wrap', /per/.test(need) && cb.per === 'custom'); show('cb-band-wrap', /band/.test(need)); show('cb-labels-wrap', /labels/.test(need));
+  show('cb-players-wrap', /players/.test(need)); $('cb-players-lab').textContent = /players1/.test(need) ? 'Focus player (none = squad mean)' : 'Highlight players (up to 4)';
+  $('cmp-metrics-wrap').classList.toggle('hidden', !/metrics/.test(need));
+  var mx = /players1/.test(need) ? 1 : 4, pv = playersInView();
+  if (/players1/.test(need) && cb.players.length > 1) cb.players = cb.players.slice(0, 1);
+  chipList($('cb-players'), pv.map(function (p) { return { v: p, t: p }; }), cb.players, mx);
+  var a = boundsA(/per/.test(need)); $('cb-period-note').textContent = a ? (a.auto ? 'With All dates chosen, period A is the last 4 weeks of data (' + perText(a) + ')' : 'Period A is the date range in the bar above (' + perText(a) + ')') + (/per/.test(need) ? '; period B ' + perText(boundsB(a)) : '') : '';
+  $('cb-views').innerHTML = QUICK.map(function (q, i) { return '<button type="button" class="chip-check" data-quick="' + i + '">' + esc(q.name) + '</button>'; }).join('') +
+    (S.views || []).map(function (v, i) { return '<span class="chip-check on"><button type="button" class="linkbtn" data-view="' + i + '">' + esc(v.name) + '</button><button type="button" class="chip-x" data-delview="' + i + '" aria-label="Delete ' + esc(v.name) + '">×</button></span>'; }).join('');
+  // model and output
+  CBM = buildModel(mets);
+  $('cb-title').textContent = CBM.title; $('cb-sub').textContent = CBM.sub || '';
+  var html = CBM.kind === 'heat' || CBM.kind === 'zheat', kpi = CBM.kind === 'kpi';
+  show('cb-c1wrap', !html && !kpi); show('cb-c2wrap', CBM.kind === 'paired'); show('cb-html', html || kpi);
+  $('cb-c1lab').textContent = CBM.kind === 'paired' ? CBM.lab1 : ''; $('cb-c2lab').textContent = CBM.kind === 'paired' ? CBM.lab2 : '';
+  show('cb-c1lab', CBM.kind === 'paired'); document.querySelector('[data-png="cb-canvas"]').classList.toggle('hidden', html || kpi);
+  $('cb-html').innerHTML = html ? heatHtml(CBM, false) + (CBM.kind === 'zheat' ? '<div class="legend-scale"><span><i style="background:' + divColor(-2.5) + '"></i>2.5 SD or more below</span><span><i style="background:' + divColor(0) + '"></i>Close to the mean</span><span><i style="background:' + divColor(2.5) + '"></i>2.5 SD or more above</span></div>' : '<div class="legend-scale"><span><i style="background:' + seqColor(0) + '"></i>Lowest</span><span><i style="background:' + seqColor(.5) + '"></i></span><span><i style="background:' + seqColor(1) + '"></i>Highest</span></div>') : kpi ? kpiHtml(CBM) : '';
+  $('cb-legend').innerHTML = legendHtml(CBM.legend);
+  $('cb-notes').innerHTML = CBM.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('');
+  $('cb-notes-card').classList.toggle('hidden', !CBM.notes.length);
+  show('cb-table-wrap', !html && CBM.rows.length > 0);
+  $('cb-table').innerHTML = CBM.rows.length ? '<thead><tr>' + CBM.head.map(function (h, i) { return '<th' + (i ? ' class="num"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + CBM.rows.map(function (r) { return '<tr>' + r.map(function (v, i) { return '<td' + (i ? ' class="num"' : ' class="strong"') + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody>' : '';
+  drawBuilder();
+}
+function cbSet(k, v) { cbCfg()[k] = v; renderCompare(); save(); }
+[['cb-vis', 'vis'], ['cb-m1', 'm1'], ['cb-m2', 'm2'], ['cb-val', 'val'], ['cb-sort', 'sort'], ['cb-by', 'by'], ['cb-grain', 'grain'], ['cb-per', 'per'], ['cb-bfrom', 'bFrom'], ['cb-bto', 'bTo'], ['cb-lo', 'lo'], ['cb-hi', 'hi']].forEach(function (a) {
+  $(a[0]).addEventListener('change', function () { cbSet(a[1], this.value); });
+});
+$('cb-labels').addEventListener('change', function () { cbSet('labels', this.checked); });
+$('cb-players').addEventListener('change', function () { cbSet('players', Array.prototype.slice.call(this.querySelectorAll('input:checked')).map(function (i) { return i.value; })); });
+$('cb-save').addEventListener('click', function () {
+  var name = $('cb-viewname').value.trim() || (CBM && CBM.title) || 'Saved view';
+  S.views = S.views || []; S.views.push({ name: name, cb: JSON.parse(JSON.stringify(cbCfg())), mets: (S.ui.cmpMetrics || []).slice(), type: S.ui.cmpType, range: S.ui.range, from: S.ui.from, to: S.ui.to, group: S.ui.group });
+  $('cb-viewname').value = ''; renderCompare(); save(); toast('View saved: ' + name);
+});
+$('cb-views').addEventListener('click', function (e) {
+  var q = e.target.closest('[data-quick]'), v = e.target.closest('[data-view]'), d = e.target.closest('[data-delview]');
+  if (d) { var i = +d.dataset.delview; if (confirm('Delete the saved view ' + S.views[i].name + '?')) { S.views.splice(i, 1); renderCompare(); save(); } return; }
+  if (q) { var Q = QUICK[+q.dataset.quick], cb = cbCfg(); Object.keys(Q.cb).forEach(function (k) { cb[k] = Q.cb[k]; }); if (Q.type) S.ui.cmpType = Q.type; if (Q.range) S.ui.range = Q.range; if (Q.cb.vis === 'radar') S.ui.cmpMetrics = cmpDefaults(); fillContext(); renderCompare(); save(); return; }
+  if (v) { var V = S.views[+v.dataset.view]; S.ui.cb = JSON.parse(JSON.stringify(V.cb)); S.ui.cmpMetrics = V.mets.slice(); S.ui.cmpType = V.type; S.ui.range = V.range; S.ui.from = V.from; S.ui.to = V.to; if (V.group && (V.group === 'all' || groups().indexOf(V.group) >= 0)) S.ui.group = V.group; fillContext(); renderCompare(); save(); toast('Opened ' + V.name); }
+});
+$('cb-report').addEventListener('click', function () { S.ui.repType = 'compare'; $('rep-title').value = ''; showTab('report'); var nav = document.querySelector('.secnav'); window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 4, behavior: 'smooth' }); });
 
 /* ======================================================================
    06 PLAYER
@@ -2441,6 +2974,7 @@ registerChart('int-chart', 'int-tip', drawInt, ptHit(function () { return intHit
 /* ======================================================================
    09 REPORTS
    ====================================================================== */
+var repCBM = null;
 var REPORTS = { squadweek: 'Squad weekly report', squadperiod: 'Squad report for the date range', coach: 'Session summary for coaches', full: 'Session detail for performance staff', player: 'Player feedback', compare: 'Comparison (as set in Compare)' };
 function repDefaults(t) { return avail(t === 'coach' ? ['dur', 'dist', 'hsr', 'sprint', 'pctmax', 'accdec'] : t === 'player' ? ['dist', 'hsr', 'sprint', 'vmax', 'pctmax', 'accdec', 'powt', 'pl'] : t === 'squadweek' ? ['dur', 'dist', 'hsr', 'sprint', 'accdec', 'mssx'] : t === 'squadperiod' ? ['dist', 'hsr', 'sprint', 'pctmax', 'accdec', 'powt'] : DEFAULT_TABLE); }
 function renderReportControls() {
@@ -2540,21 +3074,37 @@ function renderReport() {
     ids.forEach(function (id) { var v = shown(cur.v, id), u = usual(name, cur.s.sid, '__whole', id); lines.push('• ' + M[id].label + ': ' + fmt(v, mDp(id)) + sp(unitTxt(id)) + (u > 0 ? ' (usual ' + fmt(u, mDp(id)) + ', ' + pct((v - u) / u * 100) + ')' : '')); });
   } else if (type === 'compare') {
     var cm = S.ui.cmpMode, panel = $('cmp-' + cm);
+    if (cm === 'builder') {
+      var mets_ = (S.ui.cmpMetrics || []).filter(function (m) { return AV.indexOf(m) >= 0; }); repCBM = buildModel(mets_);
+      html += '<h2>' + esc($('rep-title').value.trim() || repCBM.title) + '</h2><div class="rmeta">' + esc(grpTxt) + ' · ' + esc(repCBM.sub || '') + '</div>';
+      if (notes) html += '<h3>Commentary</h3><p>' + esc(notes).replace(/\n/g, '<br>') + '</p>';
+      if (S.ui.repCharts !== false && !repCBM.empty) {
+        if (repCBM.kind === 'heat' || repCBM.kind === 'zheat') html += '<div class="rheat">' + heatHtml(repCBM, true) + '</div>';
+        else if (repCBM.kind !== 'kpi') { if (repCBM.kind === 'paired') html += '<p class="rnote">' + esc(repCBM.lab1) + '</p>'; html += '<div class="rchart" data-chart="cb"><canvas></canvas></div>'; if (repCBM.kind === 'paired') html += '<p class="rnote">' + esc(repCBM.lab2) + '</p><div class="rchart" data-chart="cb2"><canvas></canvas></div>'; }
+        var lg = legendHtml(repCBM.legend).replace(/var\(--[^)]+\)/g, '#333'); if (lg && repCBM.kind !== 'kpi') html += '<div class="rlegend">' + lg + '</div>';
+      }
+      if (repCBM.notes.length) html += '<h3>Points to note</h3><ul>' + repCBM.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul>';
+      if (repCBM.rows.length && repCBM.kind !== 'heat' && repCBM.kind !== 'zheat') html += '<h3>Numbers</h3>' + rtable(repCBM.head.map(function (h, i) { return '<th' + (i ? ' class="num"' : '') + '>' + esc(h) + '</th>'; }).join(''), repCBM.rows.map(function (r) { return '<tr>' + r.map(function (v, i) { return '<td' + (i ? ' class="num"' : '') + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join(''));
+      lines.push(repCBM.title.toUpperCase() + ' (' + (repCBM.sub || '') + ')'); repCBM.notes.forEach(function (n) { lines.push('• ' + n.replace(/<[^>]+>/g, '')); });
+    } else {
     html += '<h2>' + esc($('rep-title').value.trim() || 'Comparison · ' + { players: 'players', positions: 'positions', sessions: 'sessions', periods: 'two periods' }[cm]) + '</h2><div class="rmeta">' + esc(grpTxt) + ' · ' + esc(rangeText()) + ' · ' + esc({ match: 'matches', training: 'football training', football: 'matches and football training', generic: 'generic running', all: 'all sessions' }[S.ui.cmpType]) + '</div>';
     if (notes) html += '<h3>Commentary</h3><p>' + esc(notes).replace(/\n/g, '<br>') + '</p>';
     var tbl = panel.querySelector('table'); if (tbl) html += '<div class="rtable"><table>' + tbl.innerHTML.replace(/class="([^"]*)cell-(v?hi|v?lo)([^"]*)"/g, 'class="$1$2$3"') + '</table></div>';
     var cvs = panel.querySelector('canvas'); if (cvs && S.ui.repCharts !== false && cvs.width) html += '<div class="rimg"><img alt="Comparison chart" src="' + cvs.toDataURL('image/png') + '"></div>';
     lines.push('COMPARISON (' + cm + '), ' + rangeText());
+    }
   }
   sheet.innerHTML = html + foot;
   $('rep-summary').textContent = lines.join('\n') + (notes ? '\nCommentary: ' + notes : '');
   sheet.querySelectorAll('.rchart').forEach(function (box) {
-    var cv = box.querySelector('canvas'); cv.style.height = box.style.height;
-    if (box.dataset.chart === 'sess') drawSess(cv);
+    var cv = box.querySelector('canvas'); if (box.style.height) cv.style.height = box.style.height;
+    if (box.dataset.chart === 'cb') { var b2 = sheet.querySelector('[data-chart="cb2"] canvas'); drawModel(repCBM, cv, b2, true); }
+    else if (box.dataset.chart === 'cb2') { /* drawn with cb */ }
+    else if (box.dataset.chart === 'sess') drawSess(cv);
     else if (box.dataset.chart === 'player') drawPlayer(cv);
     else if (box.dataset.chart === 'dash') { var id = avail(['dist'])[0] || S.ui.dashMetric, comp = weeklyComposition(id).filter(function (k) { return type !== 'squadweek' || k.w <= S.ui.repWeek; }).slice(-8);
       timeBars(cv, comp.map(function (k, i) { return { key: k.key, label: shortDate(k.w), stack: ['match', 'training', 'generic', 'other'].map(function (t) { return { v: k.st[t], color: function (c) { return c.type[t]; } }; }), line: mean(comp.slice(Math.max(0, i - 3), i + 1).map(function (x) { return x.st.match + x.st.training + x.st.generic + x.st.other; })) }; }), { height: 240 }, null, true);
-      box.insertAdjacentHTML('beforebegin', '<p class="rnote">' + esc(M[id].label) + ' per player per week: match (amber), football training (teal), generic running (red); line = 4-week mean.</p>'); }
+      box.insertAdjacentHTML('beforebegin', '<p class="rnote">' + esc(M[id].label) + ' per player per week: match (orange), football training (blue), generic running (green); line = 4-week mean.</p>'); }
   });
 }
 
