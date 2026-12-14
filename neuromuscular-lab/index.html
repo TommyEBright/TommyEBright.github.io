@@ -177,6 +177,8 @@ const TESTS = [
       { k: 'h', label: 'Jump height', unit: 'cm', dp: 1, better: 'high', check: (v) => (v > 80 ? 'Over 80 cm is very high for a DJ.' : v < 5 ? 'Under 5 cm is very low for a DJ.' : '') },
       { k: 'ct', label: 'Contact time', unit: 'ms', dp: 0, better: 'low', check: (v) => (v < 100 ? 'Under 100 ms is shorter than most drop jump contacts.' : v > 1000 ? 'Over 1000 ms is very long. Was this entered in ms?' : '') }
     ] },
+  { k: 'slj', short: 'SLJ', name: 'Standing long jump', protocol: 'Stand with your toes just behind the line, feet about hip-width apart. Swing your arms, dip and jump forward as far as you can, landing on both feet. Measure from the line to the back of the heel nearest the line. If you fall or step back, repeat the trial. Use the same arm swing on every trial.',
+    vars: [{ k: 'd', label: 'Jump distance', unit: 'cm', dp: 0, better: 'high', check: (v) => (v < 5 ? 'This looks like metres. Enter centimetres, for example 215.' : v < 50 ? 'Under 50 cm is very short for a standing long jump.' : v > 350 ? 'Over 350 cm is very long. Was this entered in cm?' : '') }] },
   { k: 'nb', short: 'NordBord', name: 'NordBord Nordic hamstring exercise', protocol: 'Kneel with the ankles under the hooks. Lower your trunk forward as slowly as you can, resisting with your hamstrings, keeping hips extended.',
     vars: [
       { k: 'L', label: 'Peak force', limb: 'Left', unit: 'N', dp: 0, better: 'high', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 800 ? 'Over 800 N is very high for one leg.' : '') },
@@ -220,6 +222,7 @@ function example() {
   fill('cmj', 'h', [38.4, 39.6, 37.8]); fill('cmj', 'ct', [0.78, 0.74, 0.81]);
   fill('sj', 'h', [34.6, 35.4, 34.1]); d.tests.sj.nodip = [true, true, true, false, false];
   fill('dj', 'h', [28.6, 30.4, 27.1]); fill('dj', 'ct', [232, 218, 265]);
+  fill('slj', 'd', [226, 237, 231]);
   fill('nb', 'L', [352, 368, 341]); fill('nb', 'R', [318, 305, 331]);
   fill('br', 'L', [296, 309, 291]); fill('br', 'R', [312, 305, 320]);
   d.reflection = 'My SJ was the most consistent, probably because it starts from a still position and there is less to coordinate. The drop jump varied most, especially RSI and contact time. On trial 3 I sank into the landing (265 ms), which may mean less pre-activation or more inhibition, so the stretch reflex had less chance to help.';
@@ -310,6 +313,18 @@ function diagReflex() {
     + '<path d="M46 64 L68 74" stroke="' + SV.inh + '" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#aI)"/>'
     + svgText(62, 100, 'interneuron inhibits α', { size: 9.5, c: SV.inh }) + '</svg>';
 }
+function diagSLJ() {
+  // side view: take-off line, flight path and the measured distance to the back of the nearest heel
+  const ground = 128, foot = (x, lbl, lx) => '<path d="M' + x + ' ' + ground + ' h22 l-4 -8 h-18z" fill="#cbd5e1"/>' + svgText(lx, ground + 16, lbl, { size: 10, c: SV.mut });
+  return '<svg class="diagram" viewBox="0 0 320 186" role="img" aria-label="Standing long jump seen from the side: feet start behind the take-off line, the body travels forward along a curved flight path, and distance is measured from the line to the back of the heel nearest the line">' + arrowDefs
+    + svgText(160, 20, 'Standing long jump, measured horizontally', { size: 12, w: 800 })
+    + '<line x1="8" y1="' + ground + '" x2="312" y2="' + ground + '" stroke="' + SV.line + '" stroke-width="2"/>'
+    + '<line x1="44" y1="' + (ground - 26) + '" x2="44" y2="' + (ground + 6) + '" stroke="' + SV.amb + '" stroke-width="3"/>' + svgText(44, ground - 32, 'Line', { size: 10, c: SV.amb })
+    + foot(20, 'Take-off', 22) + foot(236, 'Landing', 278)
+    + '<path d="M40 ' + (ground - 12) + ' Q140 18 240 ' + (ground - 12) + '" fill="none" stroke="' + SV.aff + '" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#aA)"/>' + svgText(140, 58, 'Flight', { size: 10.5, c: SV.aff })
+    + '<path d="M44 ' + (ground + 30) + ' H234" stroke="' + SV.eff + '" stroke-width="2.5" marker-start="url(#aE)" marker-end="url(#aE)"/>' + svgText(140, ground + 50, 'Distance (cm), line to the back of the nearest heel', { size: 10.5, c: SV.eff })
+    + '<line x1="236" y1="' + (ground + 2) + '" x2="236" y2="' + (ground + 30) + '" stroke="' + SV.eff + '" stroke-dasharray="3 3"/></svg>';
+}
 function diagDescending() {
   return '<svg class="diagram" viewBox="0 0 320 174" role="img" aria-label="Descending command: motor cortex to the corticospinal tract, through the spinal cord to the alpha motor neuron, which drives the hamstrings while they lengthen under load">' + arrowDefs
     + '<ellipse cx="62" cy="38" rx="46" ry="26" fill="#3b2a4f" stroke="#c4b5fd" stroke-width="1.5"/>' + svgText(62, 35, 'Motor', { size: 11, w: 800 }) + svgText(62, 49, 'cortex', { size: 11, w: 800 })
@@ -350,6 +365,11 @@ const LEARN = [
     what: 'Reactive strength. How high you can rebound with a short ground contact after landing from a box. RSI = jump height (m) ÷ contact time (s).',
     ns: ['Landing stretches the muscles very fast, so the muscle spindles fire hard (Ia) and the stretch reflex can add to force during the short contact.', 'Muscles switch on before touchdown (pre-activation), set by descending drive, so the legs are stiff when you land.' /* beyond part 1 */, 'Reflex activity can rise with the stretch (reflex potentiation), which may help a fast rebound.' /* beyond part 1 */, 'From higher boxes the tendon tension rises. The Golgi tendon organs sense tension (Ib) and, through an inhibitory interneuron, can reduce drive to the same muscle (autogenic inhibition). This may be one reason contacts get longer as the drop gets higher, although other factors matter too.' /* beyond part 1: GTO inhibition at higher drop heights */],
     typical: 'Professional rugby league players had an RSI of 0.90 ± 0.22 from a 30 cm box (McMahon et al., 2021).', think: 'If your RSI falls as the box height rises, which receptor and which reflex might be involved, and why should you be cautious about that explanation?', steps: [[8, 'Sensing your body'], [9, 'Reflexes']] },
+  { k: 'slj', title: 'Standing long jump', diag: diagSLJ, tags: ['Stretch-shortening cycle', 'Coordination', 'Cerebellum', 'Motor learning'],
+    what: 'Horizontal jumping power. How far you can jump forward from a standing start, using a quick dip and an arm swing, and landing on both feet. It is the only test here that measures distance rather than height.',
+    ns: ['As in the CMJ, the quick dip and arm swing stretch the hip and knee extensors just before the push, so muscle spindles fire (Ia) and the stretch-shortening cycle can help.', 'Hips, knees, ankles and arms must work in the right order. The motor cortex plans the jump and the cerebellum fine-tunes its timing, which is why practice improves the result.', 'The big push needs the large high-threshold motor units recruited and fired at high rates (rate coding).', 'On landing, muscle spindles and Golgi tendon organs help you absorb the impact and hold the position, so you do not fall back and lose distance.'],
+    typical: 'Physical education students showed within-person CVs of 2.4 to 4.6% across jump tests, with the lowest values in the horizontal jumps and the CMJ (Markovic et al., 2004). Adults tested for the first time jumped 12 cm further on average at their second session (CV 7.06%). After a learning period the CV fell to 0.53% (Marin-Jimenez et al., 2024).',
+    think: 'Your SLJ improved by 10 cm from your first trial to your third. Is that strength, or something your nervous system learned? How could you find out?', steps: [[3, 'Brain and spinal cord'], [10, 'Motor pathways']] },
   { k: 'nb', title: 'NordBord Nordic hamstring exercise', diag: diagDescending, tags: ['Eccentric force', 'Descending drive', 'Neural adaptation'],
     what: 'Eccentric knee flexor (hamstring) strength. The peak force each leg produces while the hamstrings lengthen under control as you lower your trunk.',
     ns: ['The command to resist comes from the motor cortex down the corticospinal tract to the alpha motor neurons of the hamstrings (efferent).', 'The nervous system controls lengthening contractions differently from shortening ones, and people often cannot fully activate their muscles during them.' /* beyond part 1: neural control of eccentric actions, voluntary activation */, 'Early strength gains from Nordic training are mostly neural: recruiting more motor units, firing them faster (rate coding), firing them more together (synchronisation) and less co-activation of the opposite muscle.'],
@@ -407,6 +427,8 @@ function renderLearn() {
     + '<p>Hopkins, W.G. (2000) &lsquo;Measures of reliability in sports medicine and science&rsquo;, <i>Sports Medicine</i>, 30(1), pp. 1&ndash;15.</p>'
     + '<p>Kozinc, Ž., Pleša, J. and Šarabon, N. (2021) &lsquo;Questionable utility of the eccentric utilization ratio in relation to the performance of volleyball players&rsquo;, <i>International Journal of Environmental Research and Public Health</i>, 18(22), 11754.</p>'
     + '<p>Komi, P.V. (2000) &lsquo;Stretch-shortening cycle: a powerful model to study normal and fatigued muscle&rsquo;, <i>Journal of Biomechanics</i>, 33(10), pp. 1197&ndash;1206.</p>'
+    + '<p>Marin-Jimenez, N. et al. (2024) &lsquo;Criterion-related validity and reliability of the standing long jump test in adults: the Adult-Fit project&rsquo;, <i>European Journal of Sport Science</i>, 24(9), pp. 1379&ndash;1392.</p>'
+    + '<p>Markovic, G. et al. (2004) &lsquo;Reliability and factorial validity of squat and countermovement jump tests&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 18(3), pp. 551&ndash;555.</p>'
     + '<p>McGuigan, M.R. et al. (2006) &lsquo;Eccentric utilization ratios: effect of sport and phase of training&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 20(4), pp. 992&ndash;995.</p>'
     + '<p>McMahon, J.J. et al. (2018) &lsquo;Influence of the reactive strength index modified on force- and power-time curves&rsquo;, <i>International Journal of Sports Physiology and Performance</i>, 13(2), pp. 220&ndash;227.</p>'
     + '<p>McMahon, J.J. et al. (2021) &lsquo;Relationship between reactive strength index variants in rugby league players&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 35(1), pp. 280&ndash;285.</p>'
@@ -604,7 +626,7 @@ const QUIZ = [
   ['As well as recruiting more motor units, how does the nervous system raise force during a maximal bridge?', ['It fires each motor unit more often (rate coding)', 'It makes each action potential bigger', 'It slows conduction along the axon', 'It switches some motor units to sensory neurons'], 'Rate coding means a higher firing frequency. Recruitment and rate coding together grade force from low to maximal.'],
   ['Why can a motor neuron not signal &ldquo;more force&rdquo; by sending a bigger action potential?', ['Action potentials are all-or-nothing, so they are always the same size', 'Bigger action potentials would damage the myelin', 'Action potentials only travel to the brain', 'The neuromuscular junction blocks large signals'], 'Once threshold is reached the action potential fires fully or not at all. Stronger commands are sent as more action potentials per second and more motor units.'],
   ['Which pathway carries the voluntary command from the motor cortex to the alpha motor neurons of the hamstrings during the NordBord?', ['The corticospinal tract', 'The dorsal root', 'A sensory (afferent) nerve', 'The parasympathetic nervous system'], 'Voluntary commands leave the motor cortex down the corticospinal tract. Most fibres cross at the medulla, then meet the alpha motor neurons in the ventral horn.'],
-  ['A command travelling from the spinal cord out to the hamstrings is best described as…', ['Efferent (motor)', 'Afferent (sensory)', 'Autonomic', 'An interneuron signal'], 'Afferent arrives at the CNS and efferent exits it. A motor command to skeletal muscle is somatic and efferent.'],
+  ['A student&rsquo;s standing long jump improves by about 12 cm between their first and second testing sessions, with no training in between. What is the most likely explanation?', ['They have learned the movement, so the timing and coordination of the jump improved', 'Their leg muscles grew between sessions', 'Their muscle spindles became larger', 'Their action potentials became bigger'], 'First-time adult testers jumped about 12 cm further at their second session, and became far more consistent after a learning period (Marin-Jimenez et al., 2024). That is the nervous system learning the movement, helped by the cerebellum, not muscle growth.'],
   ['Which neurotransmitter is released at the neuromuscular junction when the alpha motor neuron fires?', ['Acetylcholine', 'Glutamate', 'GABA', 'Adrenaline'], 'Where a motor neuron meets a muscle fibre, the transmitter is always acetylcholine.'],
   ['During the push of a CMJ the quadriceps contract hard. Which reflex mechanism helps the opposite muscle group relax so the two do not fight?', ['Reciprocal inhibition', 'Autogenic inhibition', 'The crossed extensor reflex', 'Synchronisation'], 'When a stretch reflex makes one muscle contract, its antagonist is told to relax. That is reciprocal inhibition.'],
   ['A student&rsquo;s CMJ heights are 38.0, 38.5 and 37.5 cm. The mean is 38.0 cm and the SD is 0.5 cm. What is the CV%?', ['1.3%', '0.5%', '5.0%', '13.2%'], 'CV% = SD ÷ mean × 100 = 0.5 ÷ 38.0 × 100 = 1.3%. That is very consistent.'],
@@ -736,6 +758,7 @@ function runTests() {
   t('asym 300/270', Calc.asym(300, 270), { pct: 10, stronger: 'Left' });
   t('asym 270/300 right stronger', Calc.asym(270, 300), { pct: 10, stronger: 'Right' });
   t('asym equal', Calc.asym(250, 250), { pct: 0, stronger: 'Neither' }); t('asym zeros n/a', Calc.asym(0, 0), null); t('asym missing', Calc.asym(300, null), null);
+  t('SLJ in metres flagged', /metres/.test(T.slj.vars[0].check(2.3)), true); t('SLJ 230 cm not flagged', T.slj.vars[0].check(230), '');
   t('rel 400 N / 80 kg = 5', Calc.rel(400, 80), 5); t('rel zero mass n/a', Calc.rel(400, 0), null);
   t('fmt null', Calc.fmt(null, 1), 'n/a'); t('fmt 1.316 to 1 dp', Calc.fmt(1.3158, 1), '1.3');
   // wording rules across all app text (rendered sections, quiz, tests)

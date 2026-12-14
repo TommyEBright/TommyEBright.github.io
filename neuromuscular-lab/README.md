@@ -1,12 +1,13 @@
 # Neuromuscular Function Lab
 
-A mobile-first teaching app for a neuromuscular testing practical. Students record their trials for five tests and get live calculations. Each test is linked back to Part 1, The Nervous System.
+A mobile-first teaching app for a neuromuscular testing practical. Students record their trials for six tests and get live calculations. Each test is linked back to Part 1, The Nervous System.
 
-The five tests are:
+The six tests are:
 
 - countermovement jump
 - squat jump
 - drop jump
+- standing long jump (horizontal distance in cm)
 - NordBord
 - isometric hamstring bridge
 
