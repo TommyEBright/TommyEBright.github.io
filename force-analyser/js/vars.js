@@ -1,7 +1,8 @@
 // Every variable the tool reports: name, phase, level, units, how it is worked out (with the trial's own numbers).
 // Levels: 1 Foundation (Level 4), 2 Intermediate (Level 5), 3 Advanced (Level 6 and MSc).
-import { G, area, mean, argmax, argmin } from './maths.js?v=2.10.0';
-import { resVars, hopVars } from './reactive.js?v=2.10.0';
+import { G, area, mean, argmax, argmin } from './maths.js?v=2.11.0';
+import { resVars, hopVars } from './reactive.js?v=2.11.0';
+import { pushupVars } from './pushup.js?v=2.11.0';
 
 const f = (x, d) => (x === null || x === undefined || !Number.isFinite(x) ? '&ndash;' : x.toFixed(d));
 const fs3 = (x) => f(x, 3);
@@ -37,7 +38,8 @@ const GROUPS = {
   dj: ['Outcome', 'Body', 'Touchdown', 'Braking', 'Propulsion', 'Landing', 'Left vs right'],
   slj: ['Outcome', 'Body', 'Take-off', 'Horizontal', 'Direction of force', 'Unweighting', 'Braking', 'Propulsion', 'Left vs right'],
   res: ['Braking', 'RFD', 'Unweighting', 'Hold', 'Body', 'Left vs right'],
-  hop: ['10/5 summary', 'Each hop', 'Opening jump', 'Body']
+  hop: ['10/5 summary', 'Each hop', 'Opening jump', 'Body'],
+  pushup: ['Outcome', 'Body', 'Lowering', 'Push', 'Landing', 'Left vs right']
 };
 export function groupsFor(jump) { return GROUPS[jump]; }
 
@@ -50,6 +52,7 @@ export function computeVars(R, set) {
   if (!R || !R.ok) return [];
   if (R.jump === 'res') return resVars(R, set);
   if (R.jump === 'hop') return hopVars(R, set);
+  if (R.jump === 'pushup') return pushupVars(R, set);
   const out = [];
   const { F, v, s, P, fs, BW, m, TO, LD, TD, onset } = R;
   const dt = 1 / fs, meth = R.integ.method;

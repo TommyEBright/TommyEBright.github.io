@@ -3,8 +3,8 @@
 //  - the reflexive eccentric squat (stand still, with or without dumbbells, drop as fast as possible on a cue,
 //    stop the drop as hard as possible and hold still).
 // Both are analysed automatically. No page code here, so it can be tested on its own.
-import { G, butter, integrateForward, area, mean, sd, argmax, argmin } from './maths.js?v=2.10.0';
-import { analyse, contactRuns, findQuiet, stillBefore, PHASES } from './analyse.js?v=2.10.0';
+import { G, butter, integrateForward, area, mean, sd, argmax, argmin } from './maths.js?v=2.11.0';
+import { analyse, contactRuns, findQuiet, stillBefore, PHASES } from './analyse.js?v=2.11.0';
 
 const firstAt = (n, i0, i1, test) => { for (let i = Math.max(0, i0); i < Math.min(n, i1); i++) if (test(i)) return i; return -1; };
 const f = (x, d) => (x === null || x === undefined || !Number.isFinite(x) ? '&ndash;' : x.toFixed(d));

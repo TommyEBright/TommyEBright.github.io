@@ -1,7 +1,7 @@
 // Tab 4: force -> net force -> acceleration -> velocity -> displacement, step by step, with the trial's own numbers.
-import { A, $, COL } from './state.js?v=2.10.0';
-import { Chart, frame, axes, line, range, band, vline, halo, dot, fillBetween } from './plot.js?v=2.10.0';
-import { integrateForward, integrateBackward, G } from './maths.js?v=2.10.0';
+import { A, $, COL } from './state.js?v=2.11.0';
+import { Chart, frame, axes, line, range, band, vline, halo, dot, fillBetween } from './plot.js?v=2.11.0';
+import { integrateForward, integrateBackward, G } from './maths.js?v=2.11.0';
 
 let P = [];
 let alt = null; // what-if bodyweight error
@@ -154,7 +154,8 @@ function links() {
     L.push(go(R.TD, 'At touchdown (' + t(R.TD) + ' s) the centre of mass is already moving down at ' + R.v[R.TD].toFixed(2) + ' m/s' + (R.integ.dir === 'backward' ? ' (found by integrating backwards from the still standing after landing, where velocity is zero)' : ' (from the box height)') + '. That is the starting value for velocity.'));
     if (R.lowI > 0) L.push(go(R.lowI, 'At ' + t(R.lowI) + ' s velocity reaches zero: the lowest point of the contact (' + (R.s[R.lowI] * 100).toFixed(1) + ' cm below touchdown).'));
   }
-  if (R.jump !== 'res') L.push(go(R.TO, 'At take-off (' + t(R.TO) + ' s) velocity is ' + R.v[R.TO].toFixed(2) + ' m/s. After that only gravity acts, so h = v&sup2; &divide; 2g = ' + (R.v[R.TO] > 0 ? (R.v[R.TO] ** 2 / (2 * G) * 100).toFixed(1) : '&ndash;') + ' cm.'));
+  if (R.jump === 'pushup') L.push(go(R.TO, 'The hands leave at ' + t(R.TO) + ' s with the centre of mass rising at ' + R.v[R.TO].toFixed(2) + ' m/s. The feet stay on their plate, so unlike a jump the whole-body force does not drop to zero in the air and the body pivots about the feet: no jump height is worked out.'));
+  else if (R.jump !== 'res') L.push(go(R.TO, 'At take-off (' + t(R.TO) + ' s) velocity is ' + R.v[R.TO].toFixed(2) + ' m/s. After that only gravity acts, so h = v&sup2; &divide; 2g = ' + (R.v[R.TO] > 0 ? (R.v[R.TO] ** 2 / (2 * G) * 100).toFixed(1) : '&ndash;') + ' cm.'));
   el.innerHTML = '<h3>Things to notice</h3>' + L.join('');
   el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { A.cursor = +b.getAttribute('data-go'); A.pinned = true; A.fn.cursorChanged(); }));
 }

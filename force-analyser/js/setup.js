@@ -1,6 +1,6 @@
 // Tab 1: jump type, drop jump options, bodyweight, plates and columns, thresholds.
-import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.10.0';
-import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.10.0';
+import { A, $, esc, persist, PLATE_COLS, savePrefs } from './state.js?v=2.11.0';
+import { TYPE_HELP, GAIT, defaultG } from './generic.js?v=2.11.0';
 
 const JUMP_HELP = {
   cmj: 'Stand still, dip down and jump straight up. Phases: unweighting, braking, propulsion, flight and landing.',
@@ -8,9 +8,10 @@ const JUMP_HELP = {
   slj: 'Stand still with both feet (or one foot) on the plate, then jump as far forwards as possible, landing off the plate. Vertical phases as in a CMJ, plus horizontal take-off velocity, take-off angle, horizontal impulse and power, and the direction of the force.',
   dj: 'Step off a box, land on the plate and jump straight back up as quickly as possible. Phases: braking, propulsion, flight and landing.',
   hop: 'Stand still, do one countermovement jump, then about 10 hops as high as possible with as little time on the ground as possible, and finish standing. Each hop: contact time, flight time, jump height and RSI (flight time ÷ contact time); the 10/5 RSI is the mean of the best 5 (as Hawkin Dynamics).',
+  pushup: 'Plyometric push-up: hold a still plank, lower, push up hard so the hands leave the plates, and land. Best with each hand on a plate and the feet on another (whole-body force, Sha and Dai, 2021). With the hands only, type the body mass: the feet are then assumed to keep their share of body weight, which overestimates velocity and power. Take-off and landing are the hands; flight time, take-off velocity, peak hand force, power and landing force are given.',
   res: 'Reflexive eccentric squat: stand still (with or without dumbbells), drop as fast as possible on a cue, stop as hard as possible and hold still. Weight, velocity and displacement are for the whole system (participant + dumbbells). Phases: unweighting (the drop), braking and holding still; RFD is from the lowest force.'
 };
-const ROLES = [['on', 'Use'], ['left', 'Use: left foot'], ['right', 'Use: right foot'], ['off', 'Switch off']];
+const ROLES = [['on', 'Use'], ['left', 'Use: left (foot or hand)'], ['right', 'Use: right (foot or hand)'], ['feet', 'Use: feet (push-up)'], ['off', 'Switch off']];
 
 export function syncSetup() {
   const S = A.S; if (!S) return;
@@ -92,7 +93,7 @@ function changed(rebuild) { persist(); A.fn.refresh({ keepView: true, rebuild: !
 
 export function initSetup() {
   $('type').addEventListener('change', function () {
-    const v = this.value, set = A.S.set, jump = ['cmj', 'sj', 'dj', 'slj', 'hop', 'res'].includes(v);
+    const v = this.value, set = A.S.set, jump = ['cmj', 'sj', 'dj', 'slj', 'hop', 'res', 'pushup'].includes(v);
     set.type = jump ? 'jump' : v; if (jump) { set.jump = v; set.ev = {}; set.weigh = null; }
     if (!set.g) set.g = defaultG();
     if (GAIT[set.type] && !set.axes) { set.axes = Object.assign({}, A.axes); }

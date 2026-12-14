@@ -1,27 +1,28 @@
 // Start-up: wires the page together. Jumps use the automatic jump analysis (analyse.js); everything else
 // (walking, running, landing, isometric, any force-time data) uses points marked by hand (generic.js).
-import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.10.0';
-import { buildData } from './parse.js?v=2.10.0';
-import { analyse, JUMPS } from './analyse.js?v=2.10.0';
-import { computeVars, display } from './vars.js?v=2.10.0';
-import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.10.0';
-import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.10.0';
-import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.10.0';
-import { keyStats, warnings, renderResults } from './results.js?v=2.10.0';
-import { initEvents, renderEvents } from './events.js?v=2.10.0';
-import { initSetup, syncSetup } from './setup.js?v=2.10.0';
-import { initSettings } from './settings.js?v=2.10.0';
-import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.10.0';
-import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.10.0';
-import { renderTrialBar } from './trialbar.js?v=2.10.0';
-import { initExport } from './export.js?v=2.10.0';
-import { analyseGeneric, TYPES } from './generic.js?v=2.10.0';
-import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.10.0';
-import { renderPoints } from './gpanel.js?v=2.10.0';
-import { renderFigBuilder } from './figbuild.js?v=2.10.0';
+import { A, $, esc, status, persist, restoreSession, loadPrefs, savePrefs, VERSION, trialLabel } from './state.js?v=2.11.0';
+import { buildData } from './parse.js?v=2.11.0';
+import { analyse, JUMPS } from './analyse.js?v=2.11.0';
+import { computeVars, display } from './vars.js?v=2.11.0';
+import { initTrace, redraw, setView, jumpRange, cursorChanged, togglePlay } from './trace.js?v=2.11.0';
+import { initInteg, refreshInteg, integCursor, render as renderInteg } from './integ.js?v=2.11.0';
+import { initFilter, renderFilter, syncFilterInputs } from './filterview.js?v=2.11.0';
+import { keyStats, warnings, renderResults } from './results.js?v=2.11.0';
+import { initEvents, renderEvents } from './events.js?v=2.11.0';
+import { initSetup, syncSetup } from './setup.js?v=2.11.0';
+import { initSettings } from './settings.js?v=2.11.0';
+import { initSession, renderSession, addText, splitTrial } from './session.js?v=2.11.0';
+import { initCompare, renderCompare, analyseTrial } from './compare.js?v=2.11.0';
+import { renderTrialBar } from './trialbar.js?v=2.11.0';
+import { initExport } from './export.js?v=2.11.0';
+import { analyseGeneric, TYPES } from './generic.js?v=2.11.0';
+import { initGTrace, gRedraw, setGView, wholeRange, gCursorChanged } from './gtrace.js?v=2.11.0';
+import { renderPoints } from './gpanel.js?v=2.11.0';
+import { renderFigBuilder } from './figbuild.js?v=2.11.0';
 
 function quick(R) {
   if (R.jump === 'hop') { const b = R.hopOrder.slice(0, 5); return '10/5 RSI ' + (b.reduce((x, h) => x + h.rsi, 0) / b.length).toFixed(2) + ' (' + R.hops.length + ' hops)'; }
+  if (R.jump === 'pushup') return 'flight ' + ((R.LD - R.TO) / R.fs).toFixed(3) + ' s, take-off ' + R.v[R.TO].toFixed(2) + ' m/s, peak hand force ' + Math.max(...R.H.slice(R.onset, R.TO)).toFixed(0) + ' N';
   if (R.jump === 'res') return 'peak ' + (R.F[R.pkI] - R.BW).toFixed(0) + ' N above system weight' + (R.zeroI > 0 ? ', depth ' + (-R.s[R.zeroI] * 100).toFixed(1) + ' cm' : '');
   return '';
 }
@@ -93,7 +94,7 @@ function sessionSummaries() {
     let s = '';
     if (!R.ok) s = '<span class="bad">check</span>';
     else if (R.generic) { const w = R.windows.length; s = w ? w + ' window' + (w === 1 ? '' : 's') : '<span class="muted">no points yet</span>'; const v = V.find((x) => x.key1 && /_pk$/.test(x.key)) || V.find((x) => x.key1); if (v) { const d = display(v.type, v.value, 'N', R); s += ', ' + (v.short || v.name) + ' ' + d.val + ' ' + d.unit; } }
-    else if (R.jump === 'hop' || R.jump === 'res') s = quick(R);
+    else if (R.jump === 'hop' || R.jump === 'res' || R.jump === 'pushup') s = quick(R);
     else if (R.jump === 'slj' && R.vh) s = R.jump === 'slj' && R.vh ? 'horizontal ' + R.vh[R.TO].toFixed(2) + ' m/s at ' + (Math.atan2(R.v[R.TO], R.vh[R.TO]) * 180 / Math.PI).toFixed(0) + '&deg;' : '';
     else { const tov = R.v[R.TO]; s = tov > 0 ? (tov * tov / 19.62 * 100).toFixed(1) + ' cm' : ''; if (R.jump === 'dj' && R.LD > 0) s += ', RSI ' + ((9.81 * ((R.LD - R.TO) / R.fs) ** 2 / 8) / ((R.TO - R.TD) / R.fs)).toFixed(2); }
     t._sum = s; const el = $('sesRes' + k); if (el) el.innerHTML = s;
@@ -147,6 +148,7 @@ const DEMOS = {
   slj1: { file: 'demo/demo-slj-single-leg.txt', labels: { athlete: 'Demo', condition: 'Standing long jump, left leg', trial: '1' }, set: { type: 'jump', jump: 'slj' } },
   hop: { file: 'demo/demo-10-5-hops.txt', labels: { athlete: 'Demo', condition: '10/5 hops', trial: '1' }, set: { type: 'jump', jump: 'hop' } },
   res: { files: [['demo/demo-res-bodyweight.txt', 'Bodyweight'], ['demo/demo-res-40.txt', '40% body mass'], ['demo/demo-res-80.txt', '80% body mass']], labels: { athlete: 'Demo', condition: '', trial: '1' }, set: { type: 'jump', jump: 'res' } },
+  pushup: { files: [['demo/demo-pushup-3-plates-1.txt', 'Hands + feet on plates', { roles: ['left', 'right', 'feet'] }], ['demo/demo-pushup-3-plates-2.txt', 'Hands + feet on plates', { roles: ['left', 'right', 'feet'] }, '2'], ['demo/demo-pushup-hands-only.txt', 'Hands only', { roles: ['left', 'right'], bwMode: 'mass', mass: 76.4 }]], labels: { athlete: 'Demo', condition: '', trial: '1' }, set: { type: 'jump', jump: 'pushup' } },
   imtp: { file: 'demo/demo-imtp.txt', labels: { athlete: 'Demo', condition: 'IMTP', trial: '1' }, set: { type: 'iso' } },
   walk: { file: 'demo/demo-walk-two-plates.txt', labels: { athlete: 'Demo', condition: 'Walking', trial: '1' }, set: { type: 'walk' } },
   walk4: { file: 'demo/demo-walk-four-trials.txt', labels: { athlete: 'Demo', condition: 'Walking (right foot)', trial: '' }, set: { type: 'walk' } }
@@ -156,14 +158,15 @@ async function demo(k) {
     status('Loading the demo&hellip;');
     const D = DEMOS[k], files = D.files || [[D.file, D.labels.condition]];
     let first = -1;
-    for (const [f, cond] of files) {
+    for (const [f, cond, extra, trial] of files) {
       const have = A.session.trials.findIndex((t) => t.name === f.split('/').pop()); // already open: don't add it twice
       if (have >= 0) { if (first < 0) first = have; continue; }
       const r = await fetch(f); if (!r.ok) throw new Error('not found');
-      addText(await r.text(), f.split('/').pop(), null, { labels: Object.assign({}, D.labels, { condition: cond }), set: D.set });
+      addText(await r.text(), f.split('/').pop(), null, { labels: Object.assign({}, D.labels, { condition: cond }, trial ? { trial } : {}), set: Object.assign({}, D.set, extra || {}) });
       if (first < 0) first = A.session.trials.length - 1;
     }
     openTrial(first);
+    if (k === 'pushup') status('Demo loaded: three plyometric push-ups from our lab, Kistler plates at 1000 Hz. Trials 1 and 2: one plate under each hand and one under the feet, so the whole body&rsquo;s force is measured. Trial 3: the hands only, with the body mass typed in (76.4 kg, from trials 1 and 2), so the feet are assumed to keep their share of body weight. Compare them in <strong>Compare</strong>: the hand forces agree, but the hands-only trial overestimates velocity and power (Sha and Dai, 2021).');
     if (k === 'res') status('Demo loaded: three reflexive eccentric squats from our lab (bodyweight, and holding dumbbells of 40% and 80% of body mass), two Kistler plates at 1000 Hz. Switch between them with the trial bar above the graph, or compare them in <strong>Compare</strong>.');
     if (k === 'cmjlab') status('Demo loaded: two countermovement jumps (hands on chest) from our lab, one foot on each of two Kistler plates at 1000 Hz: a normal jump and a <strong>hip-dominant</strong> one (more trunk lean, less knee bend). Compare them in <strong>Compare</strong>. The same jumps, filmed, are in Kinematic Analysis and Joint Moment Analysis.');
   } catch (e) { status('<span class="bad">Could not load the demo (' + esc(e.message) + '). Demos need the tool to be opened from a web address, not straight from a file.</span>'); }

@@ -1,7 +1,7 @@
 // Tab 2: the events table, with nudging one sample at a time and resetting to automatic.
-import { A, $, esc, persist } from './state.js?v=2.10.0';
-import { onsetText, weighText } from './analyse.js?v=2.10.0';
-import { applyEvent } from './trace.js?v=2.10.0';
+import { A, $, esc, persist } from './state.js?v=2.11.0';
+import { onsetText, weighText } from './analyse.js?v=2.11.0';
+import { applyEvent } from './trace.js?v=2.11.0';
 
 const HOW = {
   cmj: [
@@ -33,6 +33,16 @@ const HOW = {
     ['Start of movement', '@onset (the countermovement of the first jump).'],
     ['Take-off of the first jump', 'The first sample below the contact threshold. The threshold comes from the flight of this jump.'],
     ['Hops', 'Every contact after the first jump that is followed by a flight. Contact time = take-off &minus; landing; flight time = next landing &minus; take-off. A burst of force in the air that never reaches half of bodyweight is the plate ringing, not a contact. The landing at the end is the finish, not a hop.']
+  ],
+  pushup: [
+    ['Feet', 'A plate marked as the feet in Setup &rarr; Plates, or else the plate that stays loaded while the others drop to zero (the hands in the air). With a feet plate, hands + feet = the whole body&rsquo;s force. Without one, the feet are assumed to keep the force they carried in the plank, and the body mass must be typed in.'],
+    ['Weighing', '@weigh, in the still plank.'],
+    ['Start of movement', '@onset (on the whole-body force).'],
+    ['Peak downward velocity', 'The most negative centre of mass velocity before the hands leave (whole-body force back up to body weight).'],
+    ['Lowest point', 'Where velocity crosses zero: the end of the lowering and the start of the push.'],
+    ['Take-off', 'The first sample where the force under the hands drops below the contact threshold (5 SD of the centre of the flight, Lake et al., 2018).'],
+    ['Landing', 'The first sample where the force under the hands is back above the threshold.'],
+    ['Lowest point after landing', 'Where velocity is back to zero after the hands land.']
   ],
   res: [
     ['Weighing', '@weigh. With dumbbells this is the participant plus the dumbbells (the system weight).'],

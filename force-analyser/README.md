@@ -44,6 +44,19 @@ Chosen automatically when the file name says RES, reflexive or drop squat. The p
 
 File names like `Sam_RES_40_DROP_3.txt` now fill in the participant (Sam), condition (RES 40 DROP) and trial (3).
 
+## Plyometric push-up (v2.11)
+
+Chosen automatically when the file name says push-up, press-up, PPU or plyo push. Hold a still plank, lower, push up hard so the hands leave the plates, and land.
+
+- **Plates:** best with a plate under each hand and one under the feet. The feet plate is the one marked *Use: feet (push-up)* in Setup → Plates, or else the plate that stays loaded while the others drop to zero. Mark the hand plates *left* and *right* to name the sides.
+- **Hands + feet (two-force-platform method):** hands + feet = the whole body's vertical force, so body weight comes from the still plank and the centre of mass is integrated as in a CMJ (Sha and Dai, 2021).
+- **Hands only (one-force-platform method):** type the body mass. The feet are assumed to keep the force they carried in the plank, which overestimates velocity and power because the feet unload during the push (by about 50% in Sha and Dai, 2021). Hand forces and flight time are unaffected. A warning says so.
+- **Events:** start of movement (as a CMJ, on the whole-body force), peak downward velocity, lowest point (velocity = 0), take-off and landing when the force under the hands crosses the threshold (5 SD of the centre of the flight), and the lowest point after landing.
+- **Results:** flight time (no height from flight time: the body pivots about the feet), centre of mass take-off velocity, time to take-off, peak hand force, peak whole-body force, peak power; body weight, the hands' share of it in the plank, and the mean feet force during the push; lowering (unweighting duration, minimum hand force, peak downward velocity, braking duration and impulse, countermovement depth, hand force at the start of the push); push (duration, mean hand force, hand impulse, net propulsive impulse, mean power, peak velocity, push distance, peak hand RFD); landing (peak hand force, time to peak, loading rate, landing velocity, duration); left vs right hand (push impulse, peak push force, peak landing force).
+- **Demo:** three push-ups from our lab (Kistler plates, 1000 Hz): two with hands and feet on plates, one with the hands only (body mass 76.4 kg typed in, from the other two). The hand-only trial's take-off velocity (0.83 m/s) is about 50% higher than the two with the feet measured (0.54 and 0.55 m/s), as Sha and Dai found.
+
+Sha, Z. and Dai, B. (2021) The validity of using one force platform to quantify whole-body forces, velocities, and power during a plyometric push-up. *BMC Sports Science, Medicine and Rehabilitation*, 13(1).
+
 ## Standing long jump
 
 Chosen automatically when the file name says SLJ (or SBJ, long jump, broad jump), or when a countermovement jump has a big forwards push and no landing on the plate. The vertical force is analysed exactly as a CMJ (weighing, start of movement, unweighting, braking, propulsion), except that the start of movement is found by working back from the lowest force of the countermovement, so a wobble while balancing on one leg is not taken as the start. For each loaded plate the forwards force is Fx or Fy, whichever has the biggest impulse before take-off, signed so forwards is positive, less its value while standing still. Horizontal velocity is integrated from rest at the end of the still standing (the lean and arm swing push forwards before the vertical countermovement starts).

@@ -1,7 +1,7 @@
 // The bar above the force-time graph: switch the open trial without scrolling up to the session table, and tick
 // other trials in the session to draw their force on the same graph, lined up at an event.
-import { A, $, esc, trialLabel } from './state.js?v=2.10.0';
-import { analyseTrial } from './compare.js?v=2.10.0';
+import { A, $, esc, trialLabel } from './state.js?v=2.11.0';
+import { analyseTrial } from './compare.js?v=2.11.0';
 
 const OCOL = ['#be185d', '#0f766e', '#d97706', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#475569', '#c026d3', '#0369a1'];
 const on = new Set(); // ids of the trials drawn on top

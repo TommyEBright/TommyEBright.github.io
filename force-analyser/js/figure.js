@@ -1,7 +1,7 @@
 // The little jumper beside the force-time curve. Its centre of mass (hip) moves with the integrated displacement,
 // so students can link each part of the curve to the movement. Arrows show velocity and net force.
-import { A, COL } from './state.js?v=2.10.0';
-import { phaseAt } from './analyse.js?v=2.10.0';
+import { A, COL } from './state.js?v=2.11.0';
+import { phaseAt } from './analyse.js?v=2.11.0';
 
 const SEG = { ankle: 0.08, shank: 0.43, thigh: 0.44, trunk: 0.5, neck: 0.05, head: 0.1, upper: 0.29, fore: 0.27 };
 const H0 = SEG.ankle + SEG.shank + SEG.thigh; // standing hip height (m)
@@ -17,6 +17,7 @@ function arrow(ctx, x, y, dy, col, w) {
 
 export function drawFigure(ctx, w, h, i) {
   const R = A.R; if (!R || !R.ok) return;
+  if (R.jump === 'pushup') { drawPushup(ctx, w, h, i < 0 ? (R.w ? R.w.s : 0) : i, R); return; }
   if (i < 0) i = R.jump === 'dj' ? 0 : (R.w ? R.w.s : 0);
   // a squat jump starts from a squat: shift so that take-off is a little above standing height (on the toes)
   const off = R.jump === 'sj' ? R.s[R.TO] - 0.08 : 0;
@@ -94,6 +95,41 @@ export function drawFigure(ctx, w, h, i) {
   const net = (F - R.BW) / R.BW; // in bodyweights
   arrow(ctx, cx - 24, cy, -net * 34, COL.acc, 3.5);
   // displacement read-out
+  ctx.fillStyle = '#334155'; ctx.font = '600 11px system-ui, Arial'; ctx.textAlign = 'left';
+  ctx.fillText('COM ' + (s >= 0 ? '+' : '') + (s * 100).toFixed(1) + ' cm', 6, 14);
+  ctx.restore();
+}
+
+// Push-up: a straight body pivoting about the feet. The centre of mass (0.85 m from the feet) moves with the
+// integrated displacement, so the body angle follows it; the hands stay on their plate except in the flight.
+function drawPushup(ctx, w, h, i, R) {
+  const s = R.s[i], v = R.v[i], F = R.F[i], p = phaseAt(R, i), air = p && p.key === 'flight';
+  const dC = 0.85, Ls = 1.4, arm = 0.58, up = 0.29, sh0 = 0.55, th0 = Math.asin(sh0 / Ls);
+  const th = Math.asin(Math.max(0.02, Math.min(0.95, (dC * Math.sin(th0) + s) / dC)));
+  const ground = h - 26, k = Math.min(w / 2.2, (ground - 14) / 1.25), X = (mx) => w * 0.16 + mx * k, Y = (my) => ground - my * k;
+  const shX = Ls * Math.cos(th), shY = Ls * Math.sin(th), handPlate = Ls * Math.cos(th0);
+  let haX = handPlate, haY = 0;
+  const dist = Math.hypot(shX - haX, shY - haY);
+  if (air || dist > arm) { const dx = haX - shX, dy = haY - shY, L = Math.hypot(dx, dy) || 1; haX = shX + dx / L * arm; haY = shY + dy / L * arm; if (air) { haX = shX + 0.05; haY = Math.max(0, shY - arm); } }
+  // elbow: two-link inverse kinematics, bending back towards the feet
+  const dx = haX - shX, dy = haY - shY, L = Math.max(0.05, Math.min(arm - 1e-3, Math.hypot(dx, dy))), base = Math.atan2(dy, dx);
+  const bend = Math.acos(Math.max(-1, Math.min(1, L / (2 * up)))), elX = shX + up * Math.cos(base - bend), elY = shY + up * Math.sin(base - bend);
+  ctx.save();
+  ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, ground, w, h - ground);
+  ctx.fillStyle = '#334155'; ctx.fillRect(X(-0.1), ground - 6, 0.3 * k, 6); ctx.fillRect(X(handPlate - 0.16), ground - 6, 0.32 * k, 6);
+  ctx.fillStyle = '#64748b'; ctx.font = '10px system-ui, Arial'; ctx.textAlign = 'center';
+  ctx.fillText(R.feetMeasured ? 'feet plate' : 'floor', X(0.05), ground + 15); ctx.fillText('hand plates', X(handPlate), ground + 15);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const lw = Math.max(4, k * 0.07), limb = (pts, col, wd) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); pts.forEach(([a, b], j) => (j ? ctx.lineTo(X(a), Y(b)) : ctx.moveTo(X(a), Y(b)))); ctx.stroke(); };
+  limb([[0, 0.02], [shX, shY]], '#1f2a33', lw * 1.4);
+  limb([[shX, shY], [elX, elY], [haX, haY]], '#334155', lw * 0.8);
+  ctx.fillStyle = '#1f2a33'; ctx.beginPath(); ctx.arc(X(shX + 0.16 * Math.cos(th)), Y(shY + 0.16 * Math.sin(th) + 0.06), 0.1 * k, 0, Math.PI * 2); ctx.fill();
+  const cx = X(dC * Math.cos(th)), cy = Y(dC * Math.sin(th) + 0.05);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1f2a33'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1f2a33'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 6, -Math.PI / 2, 0); ctx.lineTo(cx, cy); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 6, Math.PI / 2, Math.PI); ctx.lineTo(cx, cy); ctx.fill();
+  arrow(ctx, cx + 24, cy, -v * 40, COL.vel, 3.5);
+  arrow(ctx, cx - 24, cy, -(F - R.BW) / R.BW * 34, COL.acc, 3.5);
   ctx.fillStyle = '#334155'; ctx.font = '600 11px system-ui, Arial'; ctx.textAlign = 'left';
   ctx.fillText('COM ' + (s >= 0 ? '+' : '') + (s * 100).toFixed(1) + ' cm', 6, 14);
   ctx.restore();

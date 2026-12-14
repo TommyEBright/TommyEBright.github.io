@@ -1,10 +1,11 @@
 // The analysis of one trial: bodyweight, events, integration (force -> acceleration -> velocity ->
 // displacement), phases and power. No page code here, so it can be tested on its own.
-import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.10.0';
-import { analyseRes, analyseHop } from './reactive.js?v=2.10.0';
+import { G, butter, integrateForward, integrateBackward, mean, sd, argmax, argmin, quietestWindow } from './maths.js?v=2.11.0';
+import { analyseRes, analyseHop } from './reactive.js?v=2.11.0';
+import { analysePushup } from './pushup.js?v=2.11.0';
 
-export const JUMPS = { cmj: 'Countermovement jump (CMJ)', sj: 'Squat jump (SJ)', dj: 'Drop jump (DJ)', slj: 'Standing long jump (SLJ)', hop: '10/5 repeated hop test', res: 'Reflexive eccentric squat' };
-export const JUMP_SHORT = { cmj: 'CMJ', sj: 'SJ', dj: 'Drop jump', slj: 'SLJ', hop: '10/5 hops', res: 'Reflexive eccentric squat' };
+export const JUMPS = { cmj: 'Countermovement jump (CMJ)', sj: 'Squat jump (SJ)', dj: 'Drop jump (DJ)', slj: 'Standing long jump (SLJ)', hop: '10/5 repeated hop test', res: 'Reflexive eccentric squat', pushup: 'Plyometric push-up' };
+export const JUMP_SHORT = { cmj: 'CMJ', sj: 'SJ', dj: 'Drop jump', slj: 'SLJ', hop: '10/5 hops', res: 'Reflexive eccentric squat', pushup: 'Plyo push-up' };
 // A standing long jump is analysed vertically exactly like a CMJ (it starts with a countermovement), plus the horizontal force.
 export const cmLike = (j) => j === 'cmj' || j === 'slj';
 
@@ -115,6 +116,7 @@ const first = (n, i0, i1, test) => { for (let i = Math.max(0, i0); i < Math.min(
 // its first and last 30 ms, and take-off and landing are where force crosses the centre-flight mean + 5 SD.
 export function analyse(D, set0) {
   if (set0.jump === 'res') return analyseRes(D, set0);
+  if (set0.jump === 'pushup') return analysePushup(D, set0);
   if (set0.jump === 'hop') return analyseHop(D, set0);
   if (set0.thrMode === 'fixed') return analyseCore(D, set0, 0);
   let R1 = analyseCore(D, Object.assign({}, set0, { thr: 10 }), 0);
@@ -461,6 +463,8 @@ export function explain(R, i) {
   const tol = Math.max(3, 0.01 * BW);
   const above = F > BW + tol, below = F < BW - tol;
   const up = v > 0.02, down = v < -0.02;
+  if (R.jump === 'pushup' && key === 'flight') return 'Hands in the air. The feet stay on the ground, so the body pivots about them: the hand force is zero, but the whole-body force is not (the feet still push), and the centre of mass moves on an arc.';
+  if (R.jump === 'pushup' && key === 'land') return 'The hands land: force under the hands rises quickly to stop the body dropping, until the centre of mass stops moving down (the lowest point).';
   if (key === 'flight') return 'In the air. The only force is gravity, so the centre of mass slows down on the way up and speeds up on the way down (acceleration = &minus;9.81 m/s&sup2;).';
   if (key === 'drop') return 'Falling from the box before touchdown. Nothing is on the plate yet; the velocity shown is worked out from the touchdown velocity and free fall.';
   if (key === 'hopc') return 'Hop ' + p.label + ': on the plate. Force rises far above bodyweight to stop the fall and throw the body up again, in as short a contact as possible.';
@@ -504,6 +508,7 @@ export function weighText(set) {
 
 export function jumpFromName(name) {
   const s = ' ' + String(name || '').replace(/\.[^.]+$/, '').toLowerCase().replace(/[_\-.]+/g, ' ') + ' ';
+  if (/[^a-z](push ?ups?|press ?ups?|ppu|plyo ?push)\d*[^a-z]/.test(s)) return 'pushup';
   if (/[^a-z](res|reflexive|ecc(entric)? ?(squat|drop)|drop ?squat)\d*[^a-z]/.test(s)) return 'res';
   if (/[^a-z](hops?|10 ?5|10 ?to ?5|rebound|repeated ?jumps?|rj|rjt|pogos?)\d*[^a-z]/.test(s)) return 'hop';
   if (/[^a-z](dj|drop ?jump|depth ?jump)\d*[^a-z]/.test(s)) return 'dj';
@@ -516,7 +521,7 @@ export function guessJump(D, name) {
   D.plates.forEach((p) => { for (let i = 0; i < n; i++) F[i] += p.fz[i]; });
   const k = Math.max(5, Math.round(0.1 * fs));
   const byName = jumpFromName(name);
-  if (byName === 'res' || byName === 'hop') return byName;
+  if (byName === 'res' || byName === 'hop' || byName === 'pushup') return byName;
   if (mean(F, 0, k) < 50) return 'dj';
   if (byName) return byName;
   const R = analyseCore(D, Object.assign(defaultSettings(), { jump: 'cmj' }), 0);
