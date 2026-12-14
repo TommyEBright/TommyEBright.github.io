@@ -135,6 +135,11 @@ Built by Dr Tommy Bright.
 ## Lab CMJ demo (v2.6.1)
 A real countermovement jump from our lab, 200 fps (face blurred), one foot on each of two Kistler plates. It loads ready digitised (six markers tracked from the video), calibrated in the plane of the leg (327.5 px per m: the plate edge is about 15 cm nearer the camera, so it is not the scale), with the origin at the middle of the plate on its surface and the force lined up at landing (video time = force time + 0.0151 s, found by matching the centre of mass from the markers to the one from the force). Export → Open in Joint Moment Analysis sends it straight across.
 
+## Drop landing demo, from the front (v2.6.6)
+A real single-leg drop landing (left leg) from our lab, filmed from the front at 200 fps (brightened), landing on Kistler plate FP2. It loads ready digitised: nine points tracked from the video (ASIS, thigh, lateral and medial epicondyles and malleoli, foot), plus the knee and ankle joint centres as the midpoints of the lateral and medial markers. Calibrated on the plate's 0.40 m front edge, entered as 0.43 m because the edge is about 30 cm nearer the camera than the leg (camera about 4 m away), with the origin at the middle of the plate on its surface. The video and force had separate clocks and are lined up at foot contact (frame 570 = the first force sample above 10 N). Export → Open in Joint Moment Analysis, then choose the frontal plane, left leg, camera in front, plate FP2, a 10 N threshold and centre of pressure direction Flipped.
+
+Fix: with "No fixed direction", x is now + to the right of the picture, as the Setup help says (it was mirrored before).
+
 ## Playhead on the graphs (v2.6.2)
 
 While the video plays (or as you step through frames), a red line moves across every time-based graph in Results, and a dot moves along each marker's trajectory. Pause at any moment to see exactly where it sits in the data. Clicking a graph still jumps the video to that moment.

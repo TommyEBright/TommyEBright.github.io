@@ -21,12 +21,12 @@ export function toWorld(p) {
   let dx = p[0] - o[0], dy = p[1] - o[1];
   if (S.tilt && S.calib) { const t = -tiltAngle(), c = Math.cos(t), s = Math.sin(t); const rx = dx * c - dy * s, ry = dx * s + dy * c; dx = rx; dy = ry; }
   const x = dx * k, y = -dy * k;
-  return [S.dir === 'right' ? x : -x, y];
+  return [S.dir === 'left' ? -x : x, y];
 }
 // World -> pixels (used to draw the calibrated grid).
 export function toPixel(w) {
   const S = A.S, k = scale() || 1, o = origin();
-  let dx = (S.dir === 'right' ? w[0] : -w[0]) / k, dy = -w[1] / k;
+  let dx = (S.dir === 'left' ? -w[0] : w[0]) / k, dy = -w[1] / k;
   if (S.tilt && S.calib) { const t = tiltAngle(), c = Math.cos(t), s = Math.sin(t); const rx = dx * c - dy * s, ry = dx * s + dy * c; dx = rx; dy = ry; }
   return [o[0] + dx, o[1] + dy];
 }

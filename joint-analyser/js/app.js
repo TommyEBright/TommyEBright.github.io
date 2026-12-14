@@ -3,7 +3,7 @@ import { solve, lowpass, d2, interp, work, BSP, G } from './invdyn.js?v=1.3.1';
 import { parseKinematics, parseForce, ROLES, guessRoles } from './parse.js?v=1.3.1';
 import { canvasG, svgG, axes, range, padRange, line, band, FONTS, textW } from './draw.js?v=1.3.1';
 
-export const VERSION = '1.3.1';
+export const VERSION = '1.3.2';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (x, n) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : x.toFixed(n));
@@ -64,12 +64,25 @@ async function addFiles(list) {
 $('file').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
 $('file2').addEventListener('change', function () { addFiles([...this.files]); this.value = ''; });
 $('sesNew').addEventListener('click', () => { if (A.trials.length && !confirm('Start a new session? This clears every trial.')) return; A.trials = []; A.cur = -1; refreshAll(); status('New session. Add a trial&rsquo;s marker file and force file.'); });
+const LAND_CONTACT = 570; // video frame of foot contact in the drop landing demo
 async function demo(k) {
   status('Loading the demo&hellip;');
   try {
     if (A.trials.length && !confirm('Load the demo? It replaces the trials open now.')) return;
     A.trials = [];
     const load = async (f) => { const r = await fetch('demo/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return addFile(await r.text(), f); };
+    if (k === 'land') {
+      // a single-leg drop landing (left leg) filmed from the front at 200 Hz, markers tracked from the video, landing on
+      // Kistler plate FP2 (BioWare, 1000 Hz). The video and force had separate clocks, so they are lined up at foot contact:
+      // the first frame the foot markers slow on landing = the first force sample above 10 N.
+      await load('drop_landing_kinematics.csv'); const t = await load('drop_landing_force.txt');
+      t.name = 'drop_landing'; t.labels = { athlete: 'Demo', condition: 'Drop landing', trial: '1' }; t.fm.plate = 'FP2'; t.fm.sC = -1; t.sync = { mode: 'contact', frame: String(LAND_CONTACT), ms: '' };
+      Object.assign(A.set, { mass: '', bsp: 'deleva_m', fc: 15, thr: 10, mov: 'auto', win: 'stance', plane: 'frontal', leg: 'L', view: 'front', mconv: 'ext' }); A.planeAuto = false; saveSet();
+      A.cur = 0; process(t); A.i = t.out ? t.out.c0 : 0;
+      refreshAll();
+      status('Demo loaded: a single-leg drop landing on the left leg, filmed <strong>from the front</strong> at 200 Hz (markers tracked from the video) onto a force plate at 1000 Hz. Setup is on the <strong>frontal plane</strong> with <strong>external</strong> moments: a positive knee abduction moment is valgus loading. Press <strong>Play</strong>, then look at <strong>3 &middot; Results</strong>.');
+      return;
+    }
     if (k === 'cmj') {
       // three countermovement jumps (hands on chest): two as normal and one hip-dominant. 200 Hz video, markers tracked
       // from it; each foot on its own Kistler plate (BioWare export, 1000 Hz). The video lags the force slightly, by an
@@ -79,7 +92,7 @@ async function demo(k) {
         await load(f + '_kinematics.csv'); const t = await load(f + '_force.txt');
         t.name = f; t.labels = { athlete: 'Demo', condition: cond, trial: tr }; t.fm.plate = 'FP3'; t.sync = { mode: 'shift', frame: '', ms };
       }
-      A.set.mass = ''; A.set.bsp = 'deleva_m'; A.set.fc = 12; A.set.mov = 'auto'; A.set.win = 'stance'; A.cur = 0; processAll();
+      A.set.mass = ''; A.set.bsp = 'deleva_m'; A.set.fc = 12; A.set.thr = 20; A.set.plane = 'sagittal'; A.set.mov = 'auto'; A.set.win = 'stance'; A.cur = 0; processAll();
       const t = A.trials[0]; A.i = t.out && t.out.ev.zero >= 0 ? t.out.ev.zero : 0;
       refreshAll();
       status('Demo loaded: three countermovement jumps, left leg filmed at 200 Hz (markers tracked from the video), one foot on each of two force plates at 1000 Hz. Trial 3 used a hip-dominant technique. Press <strong>Play</strong>, then compare the trials in <strong>4 &middot; Compare</strong>.');
@@ -87,7 +100,7 @@ async function demo(k) {
     }
     for (const f of ['walk_kinematics.csv', 'walk_force.csv']) await load(f);
     const t = A.trials[0]; t.name = 'walk'; t.labels = { athlete: 'Demo', condition: 'Walking', trial: '1' };
-    A.set.mass = 75; A.set.bsp = 'deleva_m'; A.set.fc = 6; A.set.mov = 'auto'; A.set.win = 'stance'; A.cur = 0; process(t);
+    A.set.mass = 75; A.set.bsp = 'deleva_m'; A.set.fc = 6; A.set.thr = 20; A.set.plane = 'sagittal'; A.set.mov = 'auto'; A.set.win = 'stance'; A.cur = 0; process(t);
     A.i = t.out ? Math.round(t.out.c0 + (t.out.c1 - t.out.c0) * 0.35) : 0;
     refreshAll();
     status('Demo loaded: walking at a natural speed, right leg, 150 Hz motion capture and a 450 Hz force plate recorded together (BMC repository, Marcos Duarte, CC BY 4.0; 75 kg). Press <strong>Play</strong>, then look at <strong>3 &middot; Results</strong>.');

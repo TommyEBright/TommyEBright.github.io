@@ -320,6 +320,15 @@ const DEMOS = {
     preset: { state: {}, labels: { athlete: 'Demo', condition: 'CMJ (lab)', trial: '1' },
       msg: 'Demo loaded: a real countermovement jump (hands on chest) from our lab, filmed side on at <strong>200 fps</strong>, with one foot on each of two force plates (1000 Hz). It is <strong>ready to go</strong>: six markers tracked (shoulder, hip, knee, ankle, heel, toe), calibrated in the plane of the leg (the plate edge is about 15 cm nearer the camera than the leg, so it is not used as the scale), the origin at the middle of the plate on its surface, and the force lined up at landing. Press <strong>Play</strong>, look at <strong>Results</strong>, or go to <strong>Export &rarr; Open in Joint Moment Analysis</strong> to get the joint moments, powers and work.' }
   },
+  land: {
+    // Tommy Bright's lab: a single-leg drop landing (left leg) filmed from the front at 200 fps, brightened, landing on
+    // Kistler plate FP2 (1000 Hz). Ready digitised: nine markers tracked from the video, with the knee and ankle joint
+    // centres as the midpoints of the lateral and medial markers. Video and force had separate clocks, so they are lined
+    // up at foot contact (first force sample above 10 N on FP2).
+    file: 'demo/demo-landing-front-200fps', name: 'demo-landing-front-200fps', stateUrl: 'demo/demo-landing-front-state.json', forceUrl: 'demo/demo-landing-front-force.txt',
+    preset: { state: {}, labels: { athlete: 'Demo', condition: 'Drop landing (front)', trial: '1' },
+      msg: 'Demo loaded: a real single-leg drop landing (left leg) from our lab, filmed <strong>from the front</strong> at <strong>200 fps</strong> onto a force plate (1000 Hz). It is <strong>ready to go</strong>: markers on the ASIS, thigh, both femoral epicondyles, both malleoli and the foot, tracked automatically. <strong>L Knee</strong> and <strong>L Ankle</strong> are the joint centres, halfway between the lateral and medial markers, and the ASIS stands in for the hip. Calibrated on the plate&rsquo;s front edge (0.40 m, entered as 0.43 m because the edge is about 30 cm nearer the camera than the leg), the origin at the middle of the plate on its surface, and the force lined up at foot contact. Go to <strong>Export &rarr; Open in Joint Moment Analysis</strong>, then in its Setup choose the <strong>frontal plane</strong>, the <strong>left</strong> leg, camera <strong>in front</strong>, force plate <strong>FP2</strong>, a <strong>10 N</strong> contact threshold and centre of pressure direction <strong>Flipped</strong> (this plate&rsquo;s side-to-side axis points to the left of the picture) to get the knee abduction and adduction moments.' }
+  },
   sprint: {
     file: 'demo/demo-sprint-240fps-slowed8x', name: 'demo-sprint-240fps-slowed8x',
     preset: { state: { fps: 30, fpsSet: true, slow: 8, activity: 'sprint', dir: 'left', every: 1, snap: false }, labels: { athlete: 'Demo', condition: 'Sprint', trial: '1' },
@@ -359,6 +368,7 @@ function start() {
   $('demoCmj').addEventListener('click', () => loadDemo('cmj'));
   $('demoSprint').addEventListener('click', () => loadDemo('sprint'));
   if ($('demoLab')) $('demoLab').addEventListener('click', () => loadDemo('lab'));
+  if ($('demoLand')) $('demoLand').addEventListener('click', () => loadDemo('land'));
   $('ver').textContent = 'v' + VERSION; document.title = APP;
   syncInputs(); if (A.S.duration) recount(); renderSession(); renderCompare();
   window.__KVA = A; window.__KVA_compute = compute; window.__KVA_demo = loadDemo; window.__KVA_seek = seek;
