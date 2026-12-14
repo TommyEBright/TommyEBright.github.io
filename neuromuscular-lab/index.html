@@ -105,6 +105,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .bands li { display: grid; grid-template-columns: 6.2rem 1fr; gap: .6rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); font-size: .9rem; }
 .bands li b { white-space: nowrap; }
 .bands li.on { border: 2px solid var(--accent); }
+.reftab td:first-child { min-width: 0; }
 .pass { color: var(--good); } .fail { color: #fca5a5; }
 </style>
 </head>
@@ -145,7 +146,7 @@ const Calc = {
   eur(cmj, sj) { return cmj === null || sj === null || !(sj > 0) ? null : cmj / sj; },
   // RSI = jump height (m) / contact time (s). Inputs in cm and ms.
   rsi(hcm, ctms) { return hcm === null || ctms === null || !(ctms > 0) ? null : (hcm / 100) / (ctms / 1000); },
-  // RSImod = jump height (m) / contraction time (s). Inputs in cm and s.
+  // RSImod = jump height (m) / time to take-off (s). Inputs in cm and s.
   rsimod(hcm, cts) { return hcm === null || cts === null || !(cts > 0) ? null : (hcm / 100) / cts; },
   // Between-limb asymmetry % = (stronger - weaker) / stronger x 100, with the stronger side named
   asym(left, right) {
@@ -154,8 +155,8 @@ const Calc = {
     if (!(hi > 0)) return null;
     return { pct: ((hi - lo) / hi) * 100, stronger: left === right ? 'Neither' : left > right ? 'Left' : 'Right' };
   },
-  // EUR teaching bands (a guide for this practical, not published norms): 0 below 1.00, 1 for 1.00 to 1.04, 2 for 1.05 to 1.15, 3 above 1.15
-  eurBand(e) { if (e === null || !isFinite(e)) return null; const r = Math.round(e * 100) / 100; return r < 1 ? 0 : r < 1.05 ? 1 : r <= 1.15 ? 2 : 3; },
+  // EUR bands from practitioner guidance (Clubb, 2025; VALD Performance, 2026): 0 below 1.00, 1 for 1.00 to 1.09, 2 for 1.10 and above. Rounded to the 2 dp shown.
+  eurBand(e) { if (e === null || !isFinite(e)) return null; const r = Math.round(e * 100) / 100; return r < 1 ? 0 : r < 1.1 ? 1 : 2; },
   rel(force, mass) { return force === null || mass === null || !(mass > 0) ? null : force / mass; },
   fmt(x, dp) { return x === null || x === undefined || !isFinite(x) ? 'n/a' : x.toFixed(dp); }
 };
@@ -166,8 +167,8 @@ const TESTS = [
   { k: 'cmj', short: 'CMJ', name: 'Countermovement jump', protocol: 'Hands on hips. Dip quickly to a self-chosen depth, then jump as high as you can. Land on the same spot.',
     vars: [
       { k: 'h', label: 'Jump height', unit: 'cm', dp: 1, better: 'high', check: (v) => (v > 80 ? 'Over 80 cm is very high for a CMJ.' : v < 5 ? 'Under 5 cm is very low for a CMJ.' : '') },
-      { k: 'ct', label: 'Contraction time', unit: 's', dp: 2, better: 'low', optional: true, check: (v) => (v < 0.3 ? 'Under 0.3 s is very short for a CMJ.' : v > 1.5 ? 'Over 1.5 s is very long for a CMJ.' : '') },
-      { k: 'rsim', label: 'RSImod', unit: 'm/s', dp: 2, better: 'high', optional: true, check: (v) => (v > 1.5 ? 'RSImod over 1.5 is unusual.' : '') }
+      { k: 'ct', label: 'Time to take-off', unit: 's', dp: 2, better: 'low', optional: true, check: (v) => (v > 10 ? 'Time to take-off is in seconds. Was this entered in ms?' : v < 0.5 ? 'Under 0.5 s is very short for a CMJ.' : v > 1.2 ? 'Over 1.2 s is very long for a CMJ.' : '') },
+      { k: 'rsim', label: 'RSImod', unit: 'm/s', dp: 2, better: 'high', optional: true, check: (v) => (v > 1 ? 'RSImod over 1.0 is unusual. Most athletes score about 0.3 to 0.6.' : v < 0.15 ? 'RSImod under 0.15 is very low.' : '') }
     ] },
   { k: 'sj', short: 'SJ', name: 'Squat jump', protocol: 'Hands on hips. Lower to a 90° knee angle, hold still for about 3 s, then jump without any dip. If you dip first, repeat the trial.',
     vars: [{ k: 'h', label: 'Jump height', unit: 'cm', dp: 1, better: 'high', check: (v) => (v > 80 ? 'Over 80 cm is very high for a SJ.' : v < 5 ? 'Under 5 cm is very low for a SJ.' : '') }] },
@@ -183,9 +184,9 @@ const TESTS = [
     ] },
   { k: 'br', short: 'Bridge', name: 'Isometric hamstring bridge', protocol: 'Lie on your back with the heel on the force plate at the set knee angle. Push down into the plate as hard and as fast as you can for about 3 s, keeping the hips still.',
     vars: [
-      { k: 'L', label: 'Peak force', limb: 'Left', unit: 'N', dp: 0, better: 'high', mode: 'single', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 1500 ? 'Over 1500 N is very high for one leg.' : '') },
-      { k: 'R', label: 'Peak force', limb: 'Right', unit: 'N', dp: 0, better: 'high', mode: 'single', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 1500 ? 'Over 1500 N is very high for one leg.' : '') },
-      { k: 'B', label: 'Peak force', limb: 'Both', unit: 'N', dp: 0, better: 'high', mode: 'both', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 2500 ? 'Over 2500 N is very high.' : '') }
+      { k: 'L', label: 'Peak force', limb: 'Left', unit: 'N', dp: 0, better: 'high', mode: 'single', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 800 ? 'Over 800 N is very high for one leg.' : '') },
+      { k: 'R', label: 'Peak force', limb: 'Right', unit: 'N', dp: 0, better: 'high', mode: 'single', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 800 ? 'Over 800 N is very high for one leg.' : '') },
+      { k: 'B', label: 'Peak force', limb: 'Both', unit: 'N', dp: 0, better: 'high', mode: 'both', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 1500 ? 'Over 1500 N is very high for both legs.' : '') }
     ] }
 ];
 const T = Object.fromEntries(TESTS.map((t) => [t.k, t]));
@@ -216,12 +217,12 @@ let S = REAL, demo = false;
 function example() {
   const d = blank(), fill = (tk, vk, arr) => arr.forEach((x, i) => (d.tests[tk].v[vk][i] = String(x)));
   d.p = { code: 'EX01', sex: 'Male', mass: '78.0', date: today() };
-  fill('cmj', 'h', [41.2, 42.6, 40.8]); fill('cmj', 'ct', [0.78, 0.74, 0.81]);
-  fill('sj', 'h', [37.4, 38.1, 36.9]); d.tests.sj.nodip = [true, true, true, false, false];
-  fill('dj', 'h', [32.5, 34.1, 30.2]); fill('dj', 'ct', [182, 175, 214]);
+  fill('cmj', 'h', [38.4, 39.6, 37.8]); fill('cmj', 'ct', [0.78, 0.74, 0.81]);
+  fill('sj', 'h', [34.6, 35.4, 34.1]); d.tests.sj.nodip = [true, true, true, false, false];
+  fill('dj', 'h', [28.6, 30.4, 27.1]); fill('dj', 'ct', [232, 218, 265]);
   fill('nb', 'L', [352, 368, 341]); fill('nb', 'R', [318, 305, 331]);
-  fill('br', 'L', [455, 472, 448]); fill('br', 'R', [462, 470, 479]);
-  d.reflection = 'My SJ was the most consistent, probably because it starts from a still position and there is less to coordinate. The drop jump contact time varied most. On trial 3 I sank into the landing, which may be less pre-activation or more inhibition, so the stretch reflex had less chance to help.';
+  fill('br', 'L', [296, 309, 291]); fill('br', 'R', [312, 305, 320]);
+  d.reflection = 'My SJ was the most consistent, probably because it starts from a still position and there is less to coordinate. The drop jump varied most, especially RSI and contact time. On trial 3 I sank into the landing (265 ms), which may mean less pre-activation or more inhibition, so the stretch reflex had less chance to help.';
   return d;
 }
 function setDemo(on) { const sec = S.sec, test = S.test; demo = on; S = on ? example() : REAL; S.sec = sec; S.test = test; Q = null; render(); window.scrollTo(0, 0); toast(on ? 'Showing example data' : 'Back to your own data'); }
@@ -310,11 +311,11 @@ function diagReflex() {
     + svgText(62, 100, 'interneuron inhibits α', { size: 9.5, c: SV.inh }) + '</svg>';
 }
 function diagDescending() {
-  return '<svg class="diagram" viewBox="0 0 320 170" role="img" aria-label="Descending command: motor cortex to the corticospinal tract, through the spinal cord to the alpha motor neuron, which drives the hamstrings while they lengthen under load">' + arrowDefs
+  return '<svg class="diagram" viewBox="0 0 320 174" role="img" aria-label="Descending command: motor cortex to the corticospinal tract, through the spinal cord to the alpha motor neuron, which drives the hamstrings while they lengthen under load">' + arrowDefs
     + '<ellipse cx="62" cy="38" rx="46" ry="26" fill="#3b2a4f" stroke="#c4b5fd" stroke-width="1.5"/>' + svgText(62, 35, 'Motor', { size: 11, w: 800 }) + svgText(62, 49, 'cortex', { size: 11, w: 800 })
     + '<path d="M62 64 V118" stroke="' + SV.eff + '" stroke-width="3" marker-end="url(#aE)"/>' + svgText(70, 92, 'Corticospinal tract', { size: 10.5, a: 'start', c: SV.eff })
     + '<rect x="30" y="120" width="64" height="38" rx="10" fill="#243247" stroke="' + SV.line + '"/>' + svgText(62, 136, 'Spinal', { size: 10.5, w: 700 }) + svgText(62, 149, 'cord', { size: 10.5, w: 700 })
-    + '<path d="M94 142 H152" stroke="' + SV.eff + '" stroke-width="3" marker-end="url(#aE)"/>' + svgText(99, 134, 'α motor neuron', { size: 9.5, c: SV.eff, a: 'start' })
+    + '<path d="M94 142 H152" stroke="' + SV.eff + '" stroke-width="3" marker-end="url(#aE)"/>' + svgText(124, 166, 'α motor neuron', { size: 9.5, c: SV.eff })
     + '<ellipse cx="226" cy="140" rx="70" ry="18" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5"/>' + svgText(226, 144, 'Hamstrings', { size: 11, w: 800 })
     + '<path d="M184 116 H160" stroke="' + SV.amb + '" stroke-width="2.5" marker-end="url(#aM)"/><path d="M268 116 H292" stroke="' + SV.amb + '" stroke-width="2.5" marker-end="url(#aM)"/>'
     + svgText(226, 104, 'lengthening under load', { size: 10.5, c: SV.amb })
@@ -340,7 +341,7 @@ const LEARN = [
   { k: 'cmj', title: 'Countermovement jump', diag: () => diagSSC(false), tags: ['Stretch-shortening cycle', 'Muscle spindle', 'Stretch reflex', 'Recruitment'],
     what: 'How high you can jump when a quick dip comes straight before the push. Comparing it with the squat jump shows how well you use the stretch-shortening cycle (SSC).',
     ns: ['The dip stretches the knee and hip extensors fast. Muscle spindles sense the stretch and send signals in on Ia fibres (afferent), which synapse directly on the alpha motor neuron.', 'This stretch reflex may add to the push, although muscle fascicles barely lengthen in some jumps, so how much it adds is still debated.', 'The voluntary command runs from the motor cortex down the corticospinal tract to the alpha motor neurons, which recruit motor units and raise their firing rate (rate coding).', 'The time to build force during the dip, and stored elastic energy in tendons, also help, so the SSC is not only a nervous system effect.' /* beyond part 1 */],
-    think: 'Your CMJ is higher than your SJ. Which parts of the nervous system might explain the difference, and what else besides the nervous system might contribute?', steps: [[8, 'Sensing your body'], [9, 'Reflexes']] },
+    typical: 'Professional rugby league players had an RSImod of 0.47 ± 0.08, and the higher scorers took about 0.71 s to take off compared with 0.88 s for the lower scorers (McMahon et al., 2018; McMahon et al., 2021).', think: 'Your CMJ is higher than your SJ. Which parts of the nervous system might explain the difference, and what else besides the nervous system might contribute?', steps: [[8, 'Sensing your body'], [9, 'Reflexes']] },
   { k: 'sj', title: 'Squat jump', diag: () => diagSSC(true), tags: ['Recruitment', 'Rate coding', 'Size principle'],
     what: 'How high you can jump from a held 90° knee angle with no countermovement. It measures the push on its own, without the stretch-shortening cycle.',
     ns: ['With no fast stretch just before the push, the muscle spindles get little chance to add a stretch reflex.', 'Height depends on how quickly the descending command can recruit motor units, including the large high-threshold ones (Henneman&rsquo;s size principle), and fire them at high rates (rate coding).', 'Any small dip lets the SSC sneak back in, which is why the protocol asks you to confirm there was no dip.'],
@@ -348,7 +349,7 @@ const LEARN = [
   { k: 'dj', title: 'Drop jump', diag: diagReflex, tags: ['Reactive strength', 'Stretch reflex', 'GTO', 'Autogenic inhibition'],
     what: 'Reactive strength. How high you can rebound with a short ground contact after landing from a box. RSI = jump height (m) ÷ contact time (s).',
     ns: ['Landing stretches the muscles very fast, so the muscle spindles fire hard (Ia) and the stretch reflex can add to force during the short contact.', 'Muscles switch on before touchdown (pre-activation), set by descending drive, so the legs are stiff when you land.' /* beyond part 1 */, 'Reflex activity can rise with the stretch (reflex potentiation), which may help a fast rebound.' /* beyond part 1 */, 'From higher boxes the tendon tension rises. The Golgi tendon organs sense tension (Ib) and, through an inhibitory interneuron, can reduce drive to the same muscle (autogenic inhibition). This may be one reason contacts get longer as the drop gets higher, although other factors matter too.' /* beyond part 1: GTO inhibition at higher drop heights */],
-    think: 'If your RSI falls as the box height rises, which receptor and which reflex might be involved, and why should you be cautious about that explanation?', steps: [[8, 'Sensing your body'], [9, 'Reflexes']] },
+    typical: 'Professional rugby league players had an RSI of 0.90 ± 0.22 from a 30 cm box (McMahon et al., 2021).', think: 'If your RSI falls as the box height rises, which receptor and which reflex might be involved, and why should you be cautious about that explanation?', steps: [[8, 'Sensing your body'], [9, 'Reflexes']] },
   { k: 'nb', title: 'NordBord Nordic hamstring exercise', diag: diagDescending, tags: ['Eccentric force', 'Descending drive', 'Neural adaptation'],
     what: 'Eccentric knee flexor (hamstring) strength. The peak force each leg produces while the hamstrings lengthen under control as you lower your trunk.',
     ns: ['The command to resist comes from the motor cortex down the corticospinal tract to the alpha motor neurons of the hamstrings (efferent).', 'The nervous system controls lengthening contractions differently from shortening ones, and people often cannot fully activate their muscles during them.' /* beyond part 1: neural control of eccentric actions, voluntary activation */, 'Early strength gains from Nordic training are mostly neural: recruiting more motor units, firing them faster (rate coding), firing them more together (synchronisation) and less co-activation of the opposite muscle.'],
@@ -356,7 +357,7 @@ const LEARN = [
   { k: 'br', title: 'Isometric hamstring bridge', diag: diagRecruit, tags: ['Recruitment', 'Size principle', 'Rate coding', 'GTO'],
     what: 'Isometric peak force from the hamstrings and hip extensors at a fixed knee angle (90° by default), pushing the heel into a force plate.',
     ns: ['As force rises, motor units are recruited in order of size: small low-threshold units first, then the large high-threshold units last (Henneman&rsquo;s size principle).', 'Force also rises because each motor unit fires faster (rate coding). Maximal force needs both.', 'The Golgi tendon organs still fire in an isometric contraction, because they sense tension, not length.', 'Reaching true maximal force depends on full voluntary drive, which is why familiarisation and encouragement change the result.' /* beyond part 1: voluntary activation */],
-    think: 'Why might your peak force rise across trials even though your muscles cannot have grown in the time between them?', steps: [[5, 'Firing a signal'], [12, 'Training the nervous system']] }
+    typical: 'In the 90-90 version of this test, male soccer players produced 3.3 to 4.7 N/kg and female soccer players 2.9 to 3.4 N/kg (Fahey et al., 2026).', think: 'Why might your peak force rise across trials even though your muscles cannot have grown in the time between them?', steps: [[5, 'Firing a signal'], [12, 'Training the nervous system']] }
 ];
 function renderLearn() {
   let h = '<h2>Learn</h2><p class="muted">A recap for each test, linking it to the nervous system. The terms match Part 1, The Nervous System.</p><div class="learn-grid">';
@@ -364,21 +365,33 @@ function renderLearn() {
     h += '<section class="card" aria-labelledby="l-' + c.k + '"><h3 id="l-' + c.k + '">' + c.title + '</h3>' + c.diag()
       + '<div class="tags" aria-label="Key ideas">' + c.tags.map((t) => '<span>' + t + '</span>').join('') + '</div>'
       + '<h4>What it measures</h4><p>' + c.what + '</p><h4>Which parts of the nervous system it relies on</h4><ul>' + c.ns.map((n) => '<li>' + n + '</li>').join('') + '</ul>'
-      + '<p class="think"><b>Think about it.</b> ' + c.think + '</p>'
+      + (c.typical ? '<h4>Typical values</h4><p>' + c.typical + '</p>' : '') + '<p class="think"><b>Think about it.</b> ' + c.think + '</p>'
       + '<p class="small muted">Recap in Part 1: ' + c.steps.map(([n, t]) => '<a href="' + P1 + '#' + n + '" target="_blank" rel="noopener">step ' + n + ', ' + t + '</a>').join(' and ') + '</p></section>';
   });
   h += '<section class="card" aria-labelledby="l-eur"><h3 id="l-eur">The eccentric utilisation ratio (EUR) in plain terms</h3>'
     + '<p>The EUR asks one simple question. <b>How much extra height does the dip give you?</b></p>'
     + '<div class="calc">EUR = mean CMJ height ÷ mean SJ height\n\nExample: 40.0 cm ÷ 36.0 cm = 1.11\nThe CMJ was 11% higher, so the dip added 11%.</div>'
-    + '<p>An EUR of 1.00 means the dip added nothing. Every 0.01 above 1.00 is about 1% extra height.</p>' + eurScale(1.11)
-    + '<h4>Guide bands for this practical</h4><ul class="bands">' + EUR_BANDS.map((b) => '<li><b>' + b.range + '</b><span><b>' + b.name + '.</b> ' + b.text + '</span></li>').join('') + '</ul>'
-    + '<p class="small muted">These bands are a teaching guide to help you describe your result. They are not published norms, so do not use them to label an athlete.</p>'
-    + '<h4>What the research says</h4><ul>'
-    + '<li>The CMJ is almost always higher than the SJ, so most people have an EUR above 1.00 (Van Hooren and Zolotarjova, 2017).</li>'
-    + '<li>Soccer, rugby union and Australian Rules football players had higher EUR values than softball players. EUR also rose from off-season to preseason in field hockey players (McGuigan et al., 2006).</li>'
-    + '<li>Bigger is not always better. The extra CMJ height may come mostly from having more time to build up muscle activation during the dip, with only a small part from stored elastic energy. So a large EUR can also mean the athlete is slow to build force from a standstill in the SJ (Van Hooren and Zolotarjova, 2017).</li>' /* beyond part 1 */
-    + '<li>In volleyball players the EUR showed only small links with sprint, change of direction and approach jump performance, and CMJ height on its own was the better predictor (Kozinc, Pleša and Šarabon, 2021).</li></ul>'
-    + '<p class="think"><b>Think about it.</b> Two players both have an EUR of 1.10. One jumps 30 cm in the SJ and the other jumps 45 cm. Why does the EUR alone not tell you which player is more powerful?</p>'
+    + '<p>An EUR of 1.00 means the dip added nothing. Every 0.01 above 1.00 is about 1% extra height. Some practitioners use peak power instead of jump height, which can give a different answer (McGuigan et al., 2006). This app uses jump height.</p>' + eurScale(1.11)
+    + '<h4>Bands practitioners use</h4><p class="small">Practitioner articles treat an EUR above 1.0 as the expected pattern and above 1.1 as high (Clubb, 2025; VALD Performance, 2026). These are rules of thumb, not tested cut-offs.</p><ul class="bands">' + EUR_BANDS.map((b) => '<li><b>' + b.range + '</b><span><b>' + b.name + '.</b> ' + b.text + '</span></li>').join('') + '</ul>'
+    + '<h4>Reference data</h4><p class="small">McGuigan et al. (2006) tested 142 athletes. The table shows EUR from jump height, mean ± SD. VALD Performance (2026) reports the median EUR for American football players, with the 25th to 75th percentile in brackets.</p>'
+    + '<div class="tablewrap reftab"><table><thead><tr><th scope="col">Group</th><th scope="col">EUR</th></tr></thead><tbody>'
+    + EUR_REF.map((r) => '<tr><td>' + r.g + '<span class="small muted"> ' + (r.n ? '(n = ' + r.n + ')' : '(VALD)') + '</span></td><td>' + (r.src === 'M' ? r.m.toFixed(2) + ' ± ' + (r.hi - r.m).toFixed(2) : r.m.toFixed(2) + '<br><span class="small muted">' + r.lo.toFixed(2) + ' to ' + r.hi.toFixed(2) + '</span>') + '</td></tr>').join('')
+    + '</tbody></table></div>' + eurRefPlot(null)
+    + '<p class="small muted">Circles show mean and SD (McGuigan et al., 2006). Squares show the median and middle 50% (VALD Performance, 2026). The VALD values are a company&rsquo;s own data, with no sample size or methods published, so treat them with more caution than the peer-reviewed study.</p>'
+    + '<h4>What the reference data show</h4><ul>'
+    + '<li>Soccer, rugby union and Australian Rules football groups had higher EUR values than softball and field hockey groups. The authors link this to the greater use of stretch-shortening actions in those sports (McGuigan et al., 2006).</li>'
+    + '<li>The EUR changes with training. Rugby union players rose from 1.13 in the off-season to 1.33 in preseason, and field hockey players from 1.02 to 1.08 (McGuigan et al., 2006).</li>'
+    + '<li>The spread is wide. An SD of about 0.1 to 0.15 means two players from the same team can easily sit in different bands.</li></ul>'
+    + '<h4>Read it with your jump heights</h4><ul class="bands">'
+    + '<li><b>High EUR, low SJ</b><span>Uses the dip well but lacks overall force. A large gap may also mean force builds slowly from a standstill, so rate of force development work may help (Bobbert and Casius, 2005; McGuigan et al., 2006).</span></li>' /* beyond part 1: rate of force development */
+    + '<li><b>Low EUR, high SJ</b><span>May reflect a strong concentric push rather than a problem with the stretch-shortening cycle (VALD Performance, 2026).</span></li>'
+    + '<li><b>Same EUR</b><span>Two players with an EUR of 1.10 can jump 30 cm or 45 cm. The ratio says nothing about how high you jump.</span></li></ul>'
+    + '<h4>Why be careful</h4><ul>'
+    + '<li>A ratio changes if either jump changes. A worse SJ makes the EUR look better (McGuigan et al., 2006).</li>'
+    + '<li>The extra CMJ height may come mostly from having time to build up muscle activation during the dip, not just stored elastic energy (Bobbert and Casius, 2005; Van Hooren and Zolotarjova, 2017).</li>' /* beyond part 1 */
+    + '<li>In volleyball players the EUR showed only small links with sprint, change of direction and approach jump performance. CMJ height alone was the better predictor (Kozinc, Pleša and Šarabon, 2021).</li>'
+    + '<li>The SJ must have no dip at all, or the EUR is meaningless (Clubb, 2025).</li></ul>'
+    + '<p class="think"><b>Think about it.</b> A rugby player&rsquo;s EUR rises from 1.05 to 1.20 over preseason, but their CMJ height has not changed. What must have happened to their SJ, and is that good news?</p>'
     + '<button class="btn ghost" type="button" data-demo>See an example participant</button></section>';
   h += '<section class="card" aria-labelledby="l-cv"><h3 id="l-cv">Consistency, SD and CV%</h3>' + diagCV()
     + '<p>Each test has several trials. The <b>mean</b> is the average. The <b>standard deviation (SD)</b> shows how far the trials spread around the mean. This app uses the sample SD, which divides by n minus 1 because the trials are a sample of what you could produce.</p>'
@@ -386,14 +399,20 @@ function renderLearn() {
     + '<p>Lower CV% means more consistent trials. Values below roughly 5 to 10% are often treated as acceptable in the literature, but this is a convention, not a rule. It depends on the test and the number of trials.</p>'
     + '<p class="think"><b>Think about it.</b> Which of your tests do you expect to be the least consistent, and is that because of the test, your technique or your nervous system?</p></section>';
   h += '</div><section class="card refs" aria-labelledby="l-refs"><h3 id="l-refs">Further reading</h3>'
+    + '<p>Bobbert, M.F. and Casius, L.J.R. (2005) &lsquo;Is the effect of a countermovement on jump height due to active state development?&rsquo;, <i>Medicine and Science in Sports and Exercise</i>, 37(3), pp. 440&ndash;446.</p>'
+    + '<p>Clubb, J. (2025) <i>The eccentric utilization ratio (EUR) explained</i>. Global Performance Insights. Available at https://www.globalperformanceinsights.com/post/the-eccentric-utilization-ratio-eur-explained (Accessed 14 December 2026).</p>'
     + '<p>Duchateau, J. and Enoka, R.M. (2016) &lsquo;Neural control of lengthening contractions&rsquo;, <i>Journal of Experimental Biology</i>, 219(2), pp. 197&ndash;204.</p>'
+    + '<p>Fahey, J.T. et al. (2026) &lsquo;Single joint posterior chain isometric testing using force plates: a systematic review of the methodologies and reliability of testing methods&rsquo;, <i>Journal of Sports Sciences</i>, 44(6), pp. 797&ndash;819.</p>'
     + '<p>Flanagan, E.P. and Comyns, T.M. (2008) &lsquo;The use of contact time and the reactive strength index to optimize fast stretch-shortening cycle training&rsquo;, <i>Strength and Conditioning Journal</i>, 30(5), pp. 32&ndash;38.</p>'
     + '<p>Hopkins, W.G. (2000) &lsquo;Measures of reliability in sports medicine and science&rsquo;, <i>Sports Medicine</i>, 30(1), pp. 1&ndash;15.</p>'
     + '<p>Kozinc, Ž., Pleša, J. and Šarabon, N. (2021) &lsquo;Questionable utility of the eccentric utilization ratio in relation to the performance of volleyball players&rsquo;, <i>International Journal of Environmental Research and Public Health</i>, 18(22), 11754.</p>'
     + '<p>Komi, P.V. (2000) &lsquo;Stretch-shortening cycle: a powerful model to study normal and fatigued muscle&rsquo;, <i>Journal of Biomechanics</i>, 33(10), pp. 1197&ndash;1206.</p>'
     + '<p>McGuigan, M.R. et al. (2006) &lsquo;Eccentric utilization ratios: effect of sport and phase of training&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 20(4), pp. 992&ndash;995.</p>'
+    + '<p>McMahon, J.J. et al. (2018) &lsquo;Influence of the reactive strength index modified on force- and power-time curves&rsquo;, <i>International Journal of Sports Physiology and Performance</i>, 13(2), pp. 220&ndash;227.</p>'
+    + '<p>McMahon, J.J. et al. (2021) &lsquo;Relationship between reactive strength index variants in rugby league players&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 35(1), pp. 280&ndash;285.</p>'
     + '<p>Opar, D.A. et al. (2013) &lsquo;A novel device using the Nordic hamstring exercise to assess eccentric knee flexor strength: a reliability and retrospective injury study&rsquo;, <i>Journal of Orthopaedic and Sports Physical Therapy</i>, 43(9), pp. 636&ndash;640.</p>'
     + '<p>Sale, D.G. (1988) &lsquo;Neural adaptation to resistance training&rsquo;, <i>Medicine and Science in Sports and Exercise</i>, 20(5 Suppl), pp. S135&ndash;S145.</p>'
+    + '<p>VALD Performance (2026) <i>Understanding the eccentric utilization ratio (EUR)</i>. Available at https://valdperformance.com/news/understanding-the-eccentric-utilization-ratio-eur (Accessed 14 December 2026).</p>'
     + '<p>Van Hooren, B. and Zolotarjova, J. (2017) &lsquo;The difference between countermovement and squat jump performances: a review of underlying mechanisms with practical applications&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 31(7), pp. 2011&ndash;2020.</p></section>';
   return h;
 }
@@ -432,7 +451,7 @@ function liveHTML() {
     if (v.optional && !s.n) return;
     const name = (v.limb && v.limb !== 'Both' ? v.limb + ' ' + v.label.toLowerCase() : v.label);
     h += '<div class="vhead"><h4>' + name + ' <span class="unit">(' + v.unit + ')</span></h4><span class="small muted">n = ' + s.n + '</span></div>';
-    if (t.k === 'cmj' && v.k === 'rsim' && st.v.rsim.slice(0, st.n).every((e) => Calc.num(e) === null)) h += '<p class="small muted">Calculated as jump height (m) ÷ contraction time (s), because no RSImod was entered.</p>';
+    if (t.k === 'cmj' && v.k === 'rsim' && st.v.rsim.slice(0, st.n).every((e) => Calc.num(e) === null)) h += '<p class="small muted">Calculated as jump height (m) ÷ time to take-off (s), because no RSImod was entered.</p>';
     h += '<div class="stats"><div class="stat"><b>' + F(s.best, v.dp) + '</b><span>Best' + (v.better === 'low' ? ' (lowest)' : '') + '</span></div><div class="stat"><b>' + F(s.mean, v.dp + 1) + '</b><span>Mean</span></div><div class="stat"><b>' + F(s.sd, v.dp + 1) + '</b><span>SD</span></div><div class="stat"><b>' + F(s.cv, 1) + (s.cv === null ? '' : '%') + '</b><span>CV</span></div></div>';
     if (s.n === 1) h += '<p class="small muted">SD and CV are not available from one trial. Enter at least two.</p>';
     h += cvNote(s.cv) + dotPlot(xs, v);
@@ -447,25 +466,54 @@ function liveHTML() {
   return h;
 }
 const EUR_BANDS = [
-  { range: 'Below 1.00', name: 'SJ higher', text: 'The squat jump beat the countermovement jump. This is unusual, so check for a dip in the SJ and look at CMJ technique and depth.' },
-  { range: '1.00 to 1.04', name: 'Small boost', text: 'The dip added little height (under 5%). Check the SJ was truly still, then think about how quickly the CMJ dip turns into the push.' },
-  { range: '1.05 to 1.15', name: 'Clear boost', text: 'The dip added 5 to 15% more height. The pattern you would expect when the stretch-shortening cycle helps.' },
-  { range: 'Above 1.15', name: 'Large boost', text: 'The dip added a lot. This can mean good use of the stretch-shortening cycle, but it can also mean the SJ is relatively weak, so look at both jumps.' }
+  { range: 'Below 1.00', name: 'SJ higher', text: 'The squat jump beat the countermovement jump. First check the SJ had no dip and look at CMJ technique. If it is real, practitioners often add more plyometric work to help the athlete use the countermovement.' },
+  { range: '1.00 to 1.09', name: 'Typical', text: 'The dip added up to about 10%. Most team-sport groups sit around here, so a mix of strength and plyometric work is the usual suggestion.' },
+  { range: '1.10 and above', name: 'High', text: 'The dip added 10% or more. Often read as good use of the stretch-shortening cycle, with strength work suggested next. It can also mean the SJ is relatively weak or slow to build force, so check the SJ height too.' }
+];
+// Reference values. McGuigan et al. (2006), Table 1, EUR from jump height, mean and SD.
+// VALD Performance (2026), vendor normative data, median with 25th to 75th percentile.
+const EUR_REF = [
+  { g: 'Soccer, women', m: 1.17, lo: 1.01, hi: 1.33, src: 'M', n: 12 },
+  { g: 'Soccer, men', m: 1.14, lo: 0.99, hi: 1.29, src: 'M', n: 28 },
+  { g: 'Rugby union, men', m: 1.13, lo: 0.99, hi: 1.27, src: 'M', n: 11 },
+  { g: 'US college football', m: 1.13, lo: 1.03, hi: 1.19, src: 'V' },
+  { g: 'Australian Rules, men', m: 1.10, lo: 1.02, hi: 1.18, src: 'M', n: 26 },
+  { g: 'NFL players', m: 1.07, lo: 1.00, hi: 1.16, src: 'V' },
+  { g: 'Softball, women', m: 1.04, lo: 0.91, hi: 1.17, src: 'M', n: 25 },
+  { g: 'Softball, men', m: 1.03, lo: 0.94, hi: 1.12, src: 'M', n: 16 },
+  { g: 'Field hockey, women', m: 1.02, lo: 0.89, hi: 1.15, src: 'M', n: 24 }
 ];
 function eurScale(e) {
-  const lo = 0.9, hi = 1.3, X = (v) => 10 + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * 300, cuts = [lo, 1.0, 1.05, 1.15, hi], fills = ['#3f3f46', '#334155', '#1e3a5f', '#14532d'], b = Calc.eurBand(e);
-  let s = '<svg class="plot" viewBox="0 0 320 78" role="img" aria-label="' + esc('EUR scale from 0.90 to 1.30 with four bands' + (e !== null ? '. Your EUR of ' + F(e, 2) + ' is in the ' + EUR_BANDS[b].name.toLowerCase() + ' band' : '')) + '">';
-  for (let i = 0; i < 4; i++) s += '<rect x="' + X(cuts[i]) + '" y="26" width="' + (X(cuts[i + 1]) - X(cuts[i])) + '" height="18" fill="' + fills[i] + '" stroke="#0f172a"' + (b === i ? ' stroke-width="0"' : '') + '/>';
-  [1.0, 1.05, 1.15].forEach((c) => (s += svgText(X(c), 58, c.toFixed(2), { size: 10, c: SV.mut })));
-  s += svgText(X(0.95), 20, 'SJ higher', { size: 9.5, c: SV.mut }) + svgText(X(1.025), 20, 'Small', { size: 9.5, c: SV.mut }) + svgText(X(1.10), 20, 'Clear boost', { size: 9.5, c: SV.mut }) + svgText(X(1.225), 20, 'Large boost', { size: 9.5, c: SV.mut });
-  if (e !== null) s += '<path d="M' + X(e) + ' 46 l6 10 h-12z" fill="' + SV.amb + '"/><line x1="' + X(e) + '" y1="22" x2="' + X(e) + '" y2="46" stroke="' + SV.amb + '" stroke-width="3"/>' + svgText(X(e), 72, (e < lo || e > hi ? (e < lo ? '◀ ' : '') : '') + 'EUR ' + F(e, 2) + (e > hi ? ' ▶' : ''), { size: 11, w: 800, c: SV.amb });
+  const lo = 0.85, hi = 1.35, X = (v) => 10 + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * 300, cuts = [lo, 1.0, 1.1, hi], fills = ['#3f3f46', '#1e3a5f', '#14532d'], b = Calc.eurBand(e);
+  let s = '<svg class="plot" viewBox="0 0 320 78" role="img" aria-label="' + esc('EUR scale from 0.85 to 1.35 with three bands, cut at 1.00 and 1.10' + (e !== null ? '. Your EUR of ' + F(e, 2) + ' is in the ' + EUR_BANDS[b].name.toLowerCase() + ' band' : '')) + '">';
+  for (let i = 0; i < 3; i++) s += '<rect x="' + X(cuts[i]) + '" y="26" width="' + (X(cuts[i + 1]) - X(cuts[i])) + '" height="18" fill="' + fills[i] + '" stroke="#0f172a"/>';
+  [1.0, 1.1].forEach((c) => { if (e === null || Math.abs(X(e) - X(c)) > 22) s += svgText(X(c), 58, c.toFixed(2), { size: 10, c: SV.mut }); });
+  s += svgText(X(0.925), 20, 'SJ higher', { size: 9.5, c: SV.mut }) + svgText(X(1.05), 20, 'Typical', { size: 9.5, c: SV.mut }) + svgText(X(1.225), 20, 'High', { size: 9.5, c: SV.mut });
+  if (e !== null) s += '<path d="M' + X(e) + ' 46 l6 10 h-12z" fill="' + SV.amb + '"/><line x1="' + X(e) + '" y1="22" x2="' + X(e) + '" y2="46" stroke="' + SV.amb + '" stroke-width="3"/>' + svgText(X(e), 72, (e < lo ? '◀ ' : '') + 'EUR ' + F(e, 2) + (e > hi ? ' ▶' : ''), { size: 11, w: 800, c: SV.amb });
+  return s + '</svg>';
+}
+// Where a value sits against published groups. Circles = mean and SD (McGuigan et al., 2006). Squares = median and middle 50% (VALD Performance, 2026).
+function eurRefPlot(e) {
+  const lo = 0.85, hi = 1.35, L = 132, R = 312, X = (v) => L + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (R - L), top = 14, gap = 19, H = top + EUR_REF.length * gap + 26;
+  let s = '<svg class="plot" viewBox="0 0 320 ' + H + '" role="img" aria-label="' + esc('Published EUR values by group. ' + EUR_REF.map((r) => r.g + ' ' + r.m.toFixed(2)).join(', ') + (e !== null ? '. Your EUR is ' + F(e, 2) : '')) + '">';
+  [0.9, 1.0, 1.1, 1.2, 1.3].forEach((v) => (s += '<line x1="' + X(v) + '" y1="' + (top - 6) + '" x2="' + X(v) + '" y2="' + (H - 22) + '" stroke="#334155"' + (v === 1 ? ' stroke-width="1.6"' : ' stroke-dasharray="2 3"') + '/>' + svgText(X(v), H - 8, v.toFixed(1), { size: 9.5, c: SV.mut })));
+  EUR_REF.forEach((r, i) => {
+    const y = top + i * gap + 6, c = r.src === 'M' ? SV.aff : SV.eff;
+    s += svgText(L - 6, y + 4, r.g, { size: 10, a: 'end', w: 600 }) + '<line x1="' + X(r.lo) + '" y1="' + y + '" x2="' + X(r.hi) + '" y2="' + y + '" stroke="' + c + '" stroke-width="2"/>';
+    s += r.src === 'M' ? '<circle cx="' + X(r.m) + '" cy="' + y + '" r="4.5" fill="' + c + '"/>' : '<rect x="' + (X(r.m) - 4.5) + '" y="' + (y - 4.5) + '" width="9" height="9" fill="' + c + '"/>';
+  });
+  if (e !== null) s += '<line x1="' + X(e) + '" y1="' + (top - 8) + '" x2="' + X(e) + '" y2="' + (H - 22) + '" stroke="' + SV.amb + '" stroke-width="2.5" stroke-dasharray="5 3"/>' + svgText(Math.min(X(e), 290), top - 10 < 0 ? 8 : 8, 'You ' + F(e, 2), { size: 10, w: 800, c: SV.amb });
   return s + '</svg>';
 }
 function eurText(e) {
   const b = EUR_BANDS[Calc.eurBand(e)], pct = (e - 1) * 100;
   return 'An EUR of ' + F(e, 2) + ' means your CMJ was ' + (pct >= 0 ? F(pct, 0) + '% higher than' : F(-pct, 0) + '% lower than') + ' your SJ. That is in the <b>' + b.name.toLowerCase() + '</b> band (' + b.range.toLowerCase() + '). ' + b.text;
 }
-function eurBlock(e) { return '<div class="note"><b>Reading the EUR.</b> ' + eurText(e) + eurScale(e) + '<p class="small muted" style="margin:0">The bands are a teaching guide for this practical, not published norms. See the EUR card in Learn.</p></div>'; }
+function eurBlock(e) {
+  return '<div class="note"><b>Reading the EUR.</b> ' + eurText(e) + eurScale(e)
+    + '<p class="small" style="margin:.4rem 0 .1rem"><b>How you compare with published groups</b></p>' + eurRefPlot(e)
+    + '<p class="small muted" style="margin:0">Circles show mean and SD (McGuigan et al., 2006). Squares show the median and middle 50% (VALD Performance, 2026). Always read the EUR alongside your actual CMJ and SJ heights. See the EUR card in Learn.</p></div>';
+}
 function sdWorked(xs, dp, unit) {
   const c = Calc.clean(xs), n = c.length, m = Calc.mean(c), sum = c.reduce((a, b) => a + b, 0), ss = c.reduce((a, b) => a + (b - m) ** 2, 0), sd = Calc.sd(c), cv = Calc.cv(c), d2 = dp + 2;
   return 'Trials: ' + c.map((x) => F(x, dp)).join(', ') + ' ' + unit + '\nSum = ' + c.map((x) => F(x, dp)).join(' + ') + ' = ' + F(sum, dp) + '\nMean = ' + F(sum, dp) + ' ÷ ' + n + ' = ' + F(m, d2)
@@ -479,8 +527,8 @@ function howPanel(t) {
   h += '<p><b>Mean</b> = sum of the trials ÷ number of trials.</p><p><b>SD</b> uses the sample formula, SD = √(Σ(x − mean)² ÷ (n − 1)). Dividing by n − 1 rather than n allows for the trials being a sample. With one trial the SD cannot be calculated.</p><p><b>CV%</b> = SD ÷ mean × 100, to one decimal place.</p>';
   h += '<p class="small muted">' + (own ? 'Worked example with your ' + (v0.limb && v0.limb !== 'Both' ? v0.limb.toLowerCase() + ' ' : '') + v0.label.toLowerCase() + ' trials:' : 'Example numbers (enter at least two trials to see your own):') + '</p><div class="calc">' + sdWorked(own ? xs : [30, 32, 31], own ? v0.dp : 0, v0.unit) + '</div>';
   if (t.k === 'cmj' || t.k === 'sj') { const c = Calc.mean(vals('cmj', 'h')), s = Calc.mean(vals('sj', 'h')), ok = c !== null && s !== null; h += '<p><b>EUR</b> = mean CMJ height ÷ mean SJ height.</p><div class="calc">' + (ok ? 'EUR = ' + F(c, 2) + ' ÷ ' + F(s, 2) + ' = ' + F(Calc.eur(c, s), 2) : 'Example: EUR = 40.0 ÷ 36.0 = 1.11') + '</div>'; }
-  if (t.k === 'cmj') h += '<p><b>RSImod</b> = jump height (m) ÷ contraction time (s). If you leave RSImod blank, the app calculates it from your height and contraction time.</p>';
-  if (t.k === 'dj') { const st = S.tests.dj, i = [...Array(st.n)].findIndex((_, j) => Calc.rsi(Calc.num(st.v.h[j]), Calc.num(st.v.ct[j])) !== null), hh = i >= 0 ? Calc.num(st.v.h[i]) : 30, cc = i >= 0 ? Calc.num(st.v.ct[i]) : 200; h += '<p><b>RSI</b> = jump height (m) ÷ contact time (s), worked out for each trial.</p><div class="calc">' + (i >= 0 ? 'Trial ' + (i + 1) + ': ' : 'Example: ') + F(hh, 1) + ' cm = ' + F(hh / 100, 3) + ' m, ' + F(cc, 0) + ' ms = ' + F(cc / 1000, 3) + ' s\nRSI = ' + F(hh / 100, 3) + ' ÷ ' + F(cc / 1000, 3) + ' = ' + F(Calc.rsi(hh, cc), 2) + '</div>'; }
+  if (t.k === 'cmj') h += '<p><b>RSImod</b> = jump height (m) ÷ time to take-off (s). Time to take-off runs from the start of the dip to the moment your feet leave the ground. If you leave RSImod blank, the app calculates it from your height and time to take-off.</p><p class="small muted">Units. RSI and RSImod divide metres by seconds, so their unit is m/s, although many papers report them as a number without a unit.</p>';
+  if (t.k === 'dj') { const st = S.tests.dj, i = [...Array(st.n)].findIndex((_, j) => Calc.rsi(Calc.num(st.v.h[j]), Calc.num(st.v.ct[j])) !== null), hh = i >= 0 ? Calc.num(st.v.h[i]) : 30, cc = i >= 0 ? Calc.num(st.v.ct[i]) : 200; h += '<p><b>RSI</b> = jump height (m) ÷ contact time (s), worked out for each trial. Enter height in cm and contact time in ms, and the app converts both. The unit is m/s, although many papers report RSI without a unit.</p><div class="calc">' + (i >= 0 ? 'Trial ' + (i + 1) + ': ' : 'Example: ') + F(hh, 1) + ' cm = ' + F(hh / 100, 3) + ' m, ' + F(cc, 0) + ' ms = ' + F(cc / 1000, 3) + ' s\nRSI = ' + F(hh / 100, 3) + ' ÷ ' + F(cc / 1000, 3) + ' = ' + F(Calc.rsi(hh, cc), 2) + '</div>'; }
   if (t.k === 'nb' || (t.k === 'br' && S.tests.br.mode === 'single')) {
     const L = Calc.mean(vals(t.k, 'L')), R = Calc.mean(vals(t.k, 'R')), a = Calc.asym(L, R);
     h += '<p><b>Between-limb asymmetry %</b> = (stronger − weaker) ÷ stronger × 100, using the mean of each leg.</p><div class="calc">' + (a ? 'Left mean ' + F(L, 1) + ' N, right mean ' + F(R, 1) + ' N\nAsymmetry = (' + F(Math.max(L, R), 1) + ' − ' + F(Math.min(L, R), 1) + ') ÷ ' + F(Math.max(L, R), 1) + ' × 100 = ' + F(a.pct, 1) + '%, ' + a.stronger.toLowerCase() + ' stronger' : 'Example: left 300 N, right 270 N\nAsymmetry = (300 − 270) ÷ 300 × 100 = 10.0%, left stronger') + '</div>';
@@ -534,7 +582,7 @@ function renderResults() {
   if (!demo) h += '<p><button class="btn ghost" type="button" data-demo>Show example data</button></p>';
   h += '<section class="card" aria-labelledby="r-t"><h3 id="r-t">Summary of all tests</h3><p class="small muted swipe">Swipe the table sideways to see the mean, SD and CV%.</p><div class="tablewrap" tabindex="0" role="region" aria-label="Summary table, scrolls sideways"><table><thead><tr><th scope="col">Test and variable</th><th scope="col">n</th><th scope="col">Best</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">CV%</th></tr></thead><tbody>'
     + rows.map((r) => '<tr><td>' + r.t.short + ', ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + r.v.label.toLowerCase().replace(/^(rsi|rsimod)$/i, (z) => r.v.label) + ' (' + r.v.unit + ')' + (r.derivedFrom ? '*' : '') + '</td><td>' + r.s.n + '</td><td>' + F(r.s.best, r.v.dp) + '</td><td>' + F(r.s.mean, r.v.dp + 1) + '</td><td>' + F(r.s.sd, r.v.dp + 1) + '</td><td>' + F(r.s.cv, 1) + '</td></tr>').join('')
-    + '</tbody></table></div><p class="small muted">Best is the highest value, except contact and contraction time, where the lowest is best. SD is the sample SD (n − 1). n/a means not available, for example SD from one trial.' + (rows.some((r) => r.derivedFrom) ? ' *RSImod calculated from height and contraction time.' : '') + '</p></section>';
+    + '</tbody></table></div><p class="small muted">Best is the highest value, except contact time and time to take-off, where the lowest is best. SD is the sample SD (n − 1). n/a means not available, for example SD from one trial.' + (rows.some((r) => r.derivedFrom) ? ' *RSImod calculated from jump height and time to take-off.' : '') + '</p></section>';
   h += '<section class="card" aria-labelledby="r-d"><h3 id="r-d">Derived metrics</h3><div class="derived">' + d.map((r) => '<div class="dv"><span>' + r.test + ', ' + r.metric.charAt(0).toLowerCase() + r.metric.slice(1) + (r.limb ? ', ' + r.limb.toLowerCase() : '') + '</span><b>' + F(r.value, r.dp) + (r.value === null ? '' : ' ' + r.unit) + '</b></div>').join('') + '</div>' + (d[0].value !== null ? eurBlock(d[0].value) : '') + '</section>';
   h += '<section class="card" aria-labelledby="r-p"><h3 id="r-p">Trial by trial</h3><p class="small muted">Each circle is a trial, numbered in order. The dashed line and triangle mark the mean. Each plot has its own scale, so compare spread using the CV%, not the width of the plot.</p>'
     + rows.map((r) => dotPlot(r.xs, r.v, r.t.short + ', ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + (/^RSI/.test(r.v.label) ? r.v.label : r.v.label.toLowerCase()) + ' (' + r.v.unit + '), CV ' + F(r.s.cv, 1) + (r.s.cv === null ? '' : '%'))).join('') + '</section>';
@@ -682,7 +730,7 @@ function runTests() {
   t('cv [38,38.5,37.5] = 1.316%', Calc.cv([38, 38.5, 37.5]), 1.3158, 1e-3);
   t('cv single trial is n/a', Calc.cv([35]), null); t('cv zero mean is n/a', Calc.cv([0, 0, 0]), null);
   t('best high', Calc.best([30, 34, 32], 'high'), 34); t('best low (contact time)', Calc.best([210, 190, 200], 'low'), 190); t('best empty', Calc.best([], 'high'), null);
-  t('eur 40/36', Calc.eur(40, 36), 1.1111, 1e-4); t('eur band 0.97 = SJ higher', Calc.eurBand(0.97), 0); t('eur band 1.00 = small', Calc.eurBand(1.0), 1); t('eur band 1.044 = small', Calc.eurBand(1.044), 1); t('eur band 1.046 shows as 1.05 = clear', Calc.eurBand(1.046), 2); t('eur band 1.05 = clear', Calc.eurBand(1.05), 2); t('eur band 1.15 = clear', Calc.eurBand(1.15), 2); t('eur band 1.16 = large', Calc.eurBand(1.16), 3); t('eur band null', Calc.eurBand(null), null); t('eur missing SJ', Calc.eur(40, null), null); t('eur zero SJ', Calc.eur(40, 0), null);
+  t('eur 40/36', Calc.eur(40, 36), 1.1111, 1e-4); t('eur band 0.97 = SJ higher', Calc.eurBand(0.97), 0); t('eur band 0.996 shows as 1.00 = typical', Calc.eurBand(0.996), 1); t('eur band 1.09 = typical', Calc.eurBand(1.09), 1); t('eur band 1.096 shows as 1.10 = high', Calc.eurBand(1.096), 2); t('eur band 1.33 = high', Calc.eurBand(1.33), 2); t('eur band null', Calc.eurBand(null), null); t('eur missing SJ', Calc.eur(40, null), null); t('eur zero SJ', Calc.eur(40, 0), null);
   t('rsi 30 cm, 200 ms = 1.5', Calc.rsi(30, 200), 1.5); t('rsi zero contact is n/a', Calc.rsi(30, 0), null); t('rsi empty', Calc.rsi(null, 200), null);
   t('rsimod 35 cm, 0.7 s = 0.5', Calc.rsimod(35, 0.7), 0.5);
   t('asym 300/270', Calc.asym(300, 270), { pct: 10, stronger: 'Left' });

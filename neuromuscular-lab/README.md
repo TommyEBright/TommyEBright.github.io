@@ -32,9 +32,9 @@ The app is a single self-contained file, `index.html`, with inline CSS and vanil
 | Mean | sum ÷ n |
 | SD | sample SD, √(Σ(x − mean)² ÷ (n − 1)). Shown as n/a with only one trial |
 | CV% | SD ÷ mean × 100, to 1 dp |
-| EUR | mean CMJ height ÷ mean SJ height. Shown on a scale with four teaching bands: below 1.00, 1.00 to 1.04, 1.05 to 1.15 and above 1.15. These are a guide for the practical, not published norms |
+| EUR | mean CMJ height ÷ mean SJ height. Shown in three bands (below 1.00, 1.00 to 1.09, 1.10 and above) from practitioner guidance (Clubb, 2025; VALD Performance, 2026), and against published group values from McGuigan et al. (2006) and VALD's American football data |
 | RSI (drop jump) | jump height (m) ÷ contact time (s), for each trial |
-| RSImod (CMJ) | jump height (m) ÷ contraction time (s). Used when RSImod is left blank |
+| RSImod (CMJ) | jump height (m) ÷ time to take-off (s). Used when RSImod is left blank |
 | Asymmetry % | (stronger − weaker) ÷ stronger × 100, using each leg's mean, with the stronger side named |
 | Relative force | peak force (N) ÷ body mass (kg) |
 
