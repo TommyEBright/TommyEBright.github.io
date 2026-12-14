@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Neuromuscular Function Lab</title>
+<style>
+:root { --bg: #0f172a; --card: #1e293b; --card2: #172338; --line: #334155; --ink: #e2e8f0; --muted: #a3b2c6; --accent: #38bdf8; --accent-ink: #0f172a; --good: #4ade80; --note: #fbbf24; --aff: #38bdf8; --eff: #4ade80; --inh: #f472b6; --r: 14px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--note); outline-offset: 2px; }
+.top { position: sticky; top: 0; z-index: 20; background: #0b1222; border-bottom: 1px solid var(--line); padding: .55rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.top h1 { margin: 0; font-size: 1.05rem; line-height: 1.2; }
+.top .sub { display: block; font-size: .78rem; font-weight: 500; color: var(--muted); }
+.chip { font-size: .8rem; font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: .25rem .65rem; color: var(--ink); background: var(--card); white-space: nowrap; }
+.warn { margin: .6rem 1rem 0; padding: .6rem .8rem; border: 1px solid var(--note); border-radius: 10px; background: rgba(251,191,36,.1); font-size: .9rem; }
+main { max-width: 960px; margin: 0 auto; padding: .8rem 1rem calc(84px + env(safe-area-inset-bottom)); }
+h2 { font-size: 1.35rem; margin: .4rem 0 .6rem; line-height: 1.25; }
+h3 { font-size: 1.08rem; margin: 0 0 .4rem; line-height: 1.3; }
+h4 { font-size: .95rem; margin: .8rem 0 .3rem; }
+p { margin: .35rem 0 .6rem; }
+.muted { color: var(--muted); }
+.small { font-size: .88rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem; margin: 0 0 .9rem; }
+.card.tight { padding: .8rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+@media (min-width: 720px) { .learn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; } .learn-grid .card { margin: 0; } }
+label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; }
+input[type=text], input[type=date], input:not([type]), select, textarea, input[inputmode] { width: 100%; min-height: 48px; padding: .55rem .7rem; font-size: 1.05rem; border-radius: 10px; border: 1px solid #64748b; background: #0b1222; color: #f8fafc; }
+textarea { min-height: 110px; resize: vertical; }
+input::placeholder { color: #7d8ea5; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 48px; min-width: 48px; padding: .55rem 1rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 800; cursor: pointer; text-decoration: none; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: #64748b; }
+.btn.danger { background: transparent; color: #fecaca; border-color: #f87171; }
+.btn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.tabs { display: flex; gap: .4rem; overflow-x: auto; padding: .1rem 0 .6rem; scrollbar-width: thin; }
+.tabs button { flex: none; min-height: 44px; padding: .4rem .85rem; border-radius: 999px; border: 1px solid #64748b; background: transparent; color: var(--ink); font-weight: 700; cursor: pointer; }
+.tabs button[aria-selected=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs button .tick { margin-left: .3rem; }
+.stepper { display: flex; align-items: center; gap: .5rem; }
+.stepper button { width: 48px; height: 48px; border-radius: 10px; border: 1px solid #64748b; background: transparent; color: var(--ink); font-size: 1.4rem; font-weight: 800; cursor: pointer; }
+.stepper output { min-width: 2.4rem; text-align: center; font-weight: 800; font-size: 1.2rem; }
+.trial { border-top: 1px solid var(--line); padding: .7rem 0 .2rem; }
+.trial:first-of-type { border-top: 0; }
+.trial h4 { margin: 0 0 .4rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; }
+.unit { font-weight: 500; color: var(--muted); }
+.flag { margin: .25rem 0 0; font-size: .84rem; color: #fde68a; min-height: 0; }
+.flag:empty { display: none; }
+.check { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 600; cursor: pointer; }
+.check input { width: 26px; height: 26px; accent-color: var(--good); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .5rem 0; }
+.stat { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: .5rem .4rem; text-align: center; }
+.stat b { display: block; font-size: 1.15rem; line-height: 1.2; }
+.stat span { font-size: .76rem; color: var(--muted); }
+@media (max-width: 400px) { .stats { grid-template-columns: 1fr 1fr; } }
+.vhead { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-top: .8rem; }
+.vhead h4 { margin: 0; }
+.note { border: 1px solid #64748b; border-left: 5px solid var(--note); border-radius: 10px; padding: .55rem .75rem; margin: .5rem 0; font-size: .9rem; background: rgba(148,163,184,.08); }
+.note.ok { border-left-color: var(--good); }
+.note b:first-child { margin-right: .2rem; }
+details { border: 1px solid var(--line); border-radius: 10px; margin: .6rem 0; background: var(--card2); }
+summary { cursor: pointer; font-weight: 700; padding: .7rem .8rem; min-height: 44px; list-style-position: inside; }
+details > div { padding: 0 .8rem .7rem; }
+.calc { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86rem; background: #0b1222; border: 1px solid var(--line); border-radius: 8px; padding: .5rem .6rem; margin: .35rem 0; overflow-x: auto; white-space: pre-wrap; }
+.derived { display: grid; gap: .5rem; }
+.dv { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; border-bottom: 1px dashed var(--line); padding: .35rem 0; }
+.dv b { font-size: 1.1rem; white-space: nowrap; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { padding: .45rem .55rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); white-space: normal; min-width: 8rem; }
+.swipe { display: none; }
+@media (max-width: 520px) { th, td { padding: .42rem .4rem; font-size: .86rem; } .swipe { display: block; } }
+thead th { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+tbody tr:last-child td { border-bottom: 0; }
+.plot { width: 100%; height: auto; display: block; margin: .2rem 0; }
+.plotlabel { font-size: .85rem; font-weight: 700; margin: .6rem 0 0; }
+.diagram { width: 100%; height: auto; display: block; background: #0b1222; border: 1px solid var(--line); border-radius: 10px; margin: .4rem 0 .6rem; }
+.tags { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0 .5rem; }
+.tags span { font-size: .78rem; font-weight: 700; border: 1px solid #64748b; border-radius: 999px; padding: .1rem .55rem; }
+.think { border-left: 5px solid var(--accent); padding: .4rem .7rem; background: rgba(56,189,248,.08); border-radius: 0 10px 10px 0; margin: .6rem 0; }
+.opts { display: grid; gap: .5rem; margin: .7rem 0; }
+.opts button { text-align: left; min-height: 52px; padding: .6rem .8rem; border-radius: 10px; border: 1px solid #64748b; background: var(--card2); color: var(--ink); cursor: pointer; font-weight: 600; }
+.opts button.right { border-color: var(--good); background: rgba(74,222,128,.12); }
+.opts button.wrong { border-color: #f87171; background: rgba(248,113,113,.12); }
+.opts button:disabled { cursor: default; }
+.qbar { height: 8px; background: var(--card2); border-radius: 999px; overflow: hidden; margin: .4rem 0 .8rem; }
+.qbar i { display: block; height: 100%; background: var(--accent); }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #0b1222; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom); }
+.nav button { min-height: 62px; border: 0; background: transparent; color: var(--muted); font-size: .74rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; cursor: pointer; }
+.nav button svg { width: 24px; height: 24px; }
+.nav button[aria-current=page] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); font-weight: 700; padding: .55rem 1rem; border-radius: 999px; z-index: 40; max-width: 90%; text-align: center; }
+.toast[hidden] { display: none; }
+.refs p { font-size: .84rem; margin: .3rem 0; }
+.pass { color: var(--good); } .fail { color: #fca5a5; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Neuromuscular Function Lab<span class="sub">Record, calculate and link it to the nervous system</span></h1>
+  <span class="chip" id="pchip">No participant</span>
+</header>
+<div class="warn" id="storeWarn" hidden role="status"><b>Your data is not being saved on this device.</b> This browser is blocking storage inside the page, so your data will be lost when you close it. Use Export to download your data before you close the page.</div>
+<main id="main" tabindex="-1"></main>
+<nav class="nav" aria-label="Sections">
+  <button type="button" data-sec="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Learn</button>
+  <button type="button" data-sec="collect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Collect</button>
+  <button type="button" data-sec="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><circle cx="8" cy="14" r="1.6"/><circle cx="12" cy="9" r="1.6"/><circle cx="17" cy="12" r="1.6"/></svg>Results</button>
+  <button type="button" data-sec="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>Quiz</button>
+  <button type="button" data-sec="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Export</button>
+</nav>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+// Neuromuscular Function Lab. A single-file teaching app: no frameworks, no network calls.
+// Terms and level follow Part 1, The Nervous System (../emg-explainer/nervous-system.html).
+// Anything marked "// beyond part 1" goes past what Part 1 covers and is kept brief.
+
+// ================= calculations (pure functions, checked by ?test) =================
+const Calc = {
+  // Read a typed value. Accepts a decimal comma. Empty or invalid gives null.
+  num(s) { if (s === null || s === undefined) return null; const t = String(s).trim().replace(',', '.'); if (t === '' || !/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null; return parseFloat(t); },
+  clean(xs) { return xs.filter((v) => typeof v === 'number' && isFinite(v)); },
+  mean(xs) { xs = Calc.clean(xs); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; },
+  // Sample SD with n minus 1. Needs at least two values.
+  sd(xs) { xs = Calc.clean(xs); if (xs.length < 2) return null; const m = Calc.mean(xs); return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (xs.length - 1)); },
+  // Within-participant CV% = SD / mean x 100. Not available when SD is missing or the mean is zero.
+  cv(xs) { const s = Calc.sd(xs), m = Calc.mean(xs); return s === null || !m ? null : (s / m) * 100; },
+  best(xs, better) { xs = Calc.clean(xs); if (!xs.length) return null; return better === 'low' ? Math.min(...xs) : Math.max(...xs); },
+  // Eccentric utilisation ratio = mean CMJ height / mean SJ height
+  eur(cmj, sj) { return cmj === null || sj === null || !(sj > 0) ? null : cmj / sj; },
+  // RSI = jump height (m) / contact time (s). Inputs in cm and ms.
+  rsi(hcm, ctms) { return hcm === null || ctms === null || !(ctms > 0) ? null : (hcm / 100) / (ctms / 1000); },
+  // RSImod = jump height (m) / contraction time (s). Inputs in cm and s.
+  rsimod(hcm, cts) { return hcm === null || cts === null || !(cts > 0) ? null : (hcm / 100) / cts; },
+  // Between-limb asymmetry % = (stronger - weaker) / stronger x 100, with the stronger side named
+  asym(left, right) {
+    if (left === null || right === null) return null;
+    const hi = Math.max(left, right), lo = Math.min(left, right);
+    if (!(hi > 0)) return null;
+    return { pct: ((hi - lo) / hi) * 100, stronger: left === right ? 'Neither' : left > right ? 'Left' : 'Right' };
+  },
+  rel(force, mass) { return force === null || mass === null || !(mass > 0) ? null : force / mass; },
+  fmt(x, dp) { return x === null || x === undefined || !isFinite(x) ? 'n/a' : x.toFixed(dp); }
+};
+
+// ================= tests and variables =================
+// better: which direction counts as the best trial. check: returns a prompt when a value looks unusual (it is still accepted).
+const TESTS = [
+  { k: 'cmj', short: 'CMJ', name: 'Countermovement jump', protocol: 'Hands on hips. Dip quickly to a self-chosen depth, then jump as high as you can. Land on the same spot.',
+    vars: [
+      { k: 'h', label: 'Jump height', unit: 'cm', dp: 1, better: 'high', check: (v) => (v > 80 ? 'Over 80 cm is very high for a CMJ.' : v < 5 ? 'Under 5 cm is very low for a CMJ.' : '') },
+      { k: 'ct', label: 'Contraction time', unit: 's', dp: 2, better: 'low', optional: true, check: (v) => (v < 0.3 ? 'Under 0.3 s is very short for a CMJ.' : v > 1.5 ? 'Over 1.5 s is very long for a CMJ.' : '') },
+      { k: 'rsim', label: 'RSImod', unit: 'm/s', dp: 2, better: 'high', optional: true, check: (v) => (v > 1.5 ? 'RSImod over 1.5 is unusual.' : '') }
+    ] },
+  { k: 'sj', short: 'SJ', name: 'Squat jump', protocol: 'Hands on hips. Lower to a 90° knee angle, hold still for about 3 s, then jump without any dip. If you dip first, repeat the trial.',
+    vars: [{ k: 'h', label: 'Jump height', unit: 'cm', dp: 1, better: 'high', check: (v) => (v > 80 ? 'Over 80 cm is very high for a SJ.' : v < 5 ? 'Under 5 cm is very low for a SJ.' : '') }] },
+  { k: 'dj', short: 'DJ', name: 'Drop jump', protocol: 'Hands on hips. Step (do not jump) off the box, land on both feet and rebound as high and as fast as you can. Keep ground contact short.',
+    vars: [
+      { k: 'h', label: 'Jump height', unit: 'cm', dp: 1, better: 'high', check: (v) => (v > 80 ? 'Over 80 cm is very high for a DJ.' : v < 5 ? 'Under 5 cm is very low for a DJ.' : '') },
+      { k: 'ct', label: 'Contact time', unit: 'ms', dp: 0, better: 'low', check: (v) => (v < 100 ? 'Under 100 ms is shorter than most drop jump contacts.' : v > 1000 ? 'Over 1000 ms is very long. Was this entered in ms?' : '') }
+    ] },
+  { k: 'nb', short: 'NordBord', name: 'NordBord Nordic hamstring exercise', protocol: 'Kneel with the ankles under the hooks. Lower your trunk forward as slowly as you can, resisting with your hamstrings, keeping hips extended.',
+    vars: [
+      { k: 'L', label: 'Peak force', limb: 'Left', unit: 'N', dp: 0, better: 'high', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 800 ? 'Over 800 N is very high for one leg.' : '') },
+      { k: 'R', label: 'Peak force', limb: 'Right', unit: 'N', dp: 0, better: 'high', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 800 ? 'Over 800 N is very high for one leg.' : '') }
+    ] },
+  { k: 'br', short: 'Bridge', name: 'Isometric hamstring bridge', protocol: 'Lie on your back with the heel on the force plate at the set knee angle. Push down into the plate as hard and as fast as you can for about 3 s, keeping the hips still.',
+    vars: [
+      { k: 'L', label: 'Peak force', limb: 'Left', unit: 'N', dp: 0, better: 'high', mode: 'single', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 1500 ? 'Over 1500 N is very high for one leg.' : '') },
+      { k: 'R', label: 'Peak force', limb: 'Right', unit: 'N', dp: 0, better: 'high', mode: 'single', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 1500 ? 'Over 1500 N is very high for one leg.' : '') },
+      { k: 'B', label: 'Peak force', limb: 'Both', unit: 'N', dp: 0, better: 'high', mode: 'both', check: (v) => (v < 50 ? 'Under 50 N is very low.' : v > 2500 ? 'Over 2500 N is very high.' : '') }
+    ] }
+];
+const T = Object.fromEntries(TESTS.map((t) => [t.k, t]));
+
+// ================= state and storage =================
+const KEY = 'nmlab.v1';
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function blank() {
+  const d = { p: { code: '', sex: '', mass: '', date: today() }, tests: {}, reflection: '', sec: 'learn', test: 'cmj' };
+  TESTS.forEach((t) => { d.tests[t.k] = { n: 3, v: {} }; t.vars.forEach((v) => (d.tests[t.k].v[v.k] = ['', '', '', '', ''])); });
+  d.tests.sj.nodip = [false, false, false, false, false];
+  d.tests.dj.box = '30';
+  d.tests.br.mode = 'single'; d.tests.br.knee = '90';
+  return d;
+}
+let canStore = true;
+function load() {
+  try { const k = '__nmlab'; localStorage.setItem(k, '1'); localStorage.removeItem(k); } catch (e) { canStore = false; }
+  let d = blank();
+  if (canStore) {
+    try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); d = Object.assign(blank(), o); d.p = Object.assign(blank().p, o.p || {}); TESTS.forEach((t) => { d.tests[t.k] = Object.assign(blank().tests[t.k], (o.tests || {})[t.k] || {}); }); } } catch (e) { canStore = false; }
+  }
+  return d;
+}
+const S = load();
+let saveT = null;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { if (!canStore) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { canStore = false; storeWarning(); } }, 250); }
+function storeWarning() { document.getElementById('storeWarn').hidden = canStore; }
+
+// ================= helpers =================
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const F = Calc.fmt;
+let toastT = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600); }
+const mass = () => Calc.num(S.p.mass);
+function activeVars(t) { return t.vars.filter((v) => !v.mode || v.mode === S.tests.br.mode); }
+// Values for one variable, one entry per trial (null where empty)
+function vals(tk, vk) {
+  const st = S.tests[tk], n = st.n;
+  if (tk === 'cmj' && vk === 'rsim') return [...Array(n)].map((_, i) => { const e = Calc.num(st.v.rsim[i]); return e !== null ? e : Calc.rsimod(Calc.num(st.v.h[i]), Calc.num(st.v.ct[i])); });
+  if (tk === 'dj' && vk === 'rsi') return [...Array(n)].map((_, i) => Calc.rsi(Calc.num(st.v.h[i]), Calc.num(st.v.ct[i])));
+  return st.v[vk].slice(0, n).map(Calc.num);
+}
+function summary(xs, better) { const c = Calc.clean(xs); return { n: c.length, best: Calc.best(c, better), mean: Calc.mean(c), sd: Calc.sd(c), cv: Calc.cv(c) }; }
+// All rows for results and export. Derived per-trial values (RSI, RSImod) are included as variables.
+function allRows() {
+  const rows = [];
+  TESTS.forEach((t) => {
+    activeVars(t).forEach((v) => { const xs = vals(t.k, v.k); rows.push({ t, v, xs, s: summary(xs, v.better), derivedFrom: t.k === 'cmj' && v.k === 'rsim' && S.tests.cmj.v.rsim.slice(0, S.tests.cmj.n).every((e) => Calc.num(e) === null) ? 'calculated' : '' }); });
+    if (t.k === 'dj') { const v = { k: 'rsi', label: 'RSI', unit: 'm/s', dp: 2, better: 'high' }, xs = vals('dj', 'rsi'); rows.push({ t, v, xs, s: summary(xs, 'high') }); }
+  });
+  return rows;
+}
+function derived() {
+  const m = mass(), out = [];
+  const cmjM = Calc.mean(vals('cmj', 'h')), sjM = Calc.mean(vals('sj', 'h'));
+  out.push({ test: 'CMJ and SJ', metric: 'Eccentric utilisation ratio (EUR)', value: Calc.eur(cmjM, sjM), dp: 2, unit: 'ratio', limb: '' });
+  const nbL = summary(vals('nb', 'L')), nbR = summary(vals('nb', 'R')), nbA = Calc.asym(nbL.mean, nbR.mean);
+  out.push({ test: 'NordBord', metric: 'Between-limb asymmetry (means)', value: nbA ? nbA.pct : null, dp: 1, unit: '%', limb: nbA ? nbA.stronger + ' stronger' : '' });
+  out.push({ test: 'NordBord', metric: 'Mean peak force relative to body mass', value: Calc.rel(nbL.mean, m), dp: 2, unit: 'N/kg', limb: 'Left' });
+  out.push({ test: 'NordBord', metric: 'Mean peak force relative to body mass', value: Calc.rel(nbR.mean, m), dp: 2, unit: 'N/kg', limb: 'Right' });
+  if (S.tests.br.mode === 'single') {
+    const bL = summary(vals('br', 'L')), bR = summary(vals('br', 'R')), bA = Calc.asym(bL.mean, bR.mean);
+    out.push({ test: 'Bridge', metric: 'Between-limb asymmetry (means)', value: bA ? bA.pct : null, dp: 1, unit: '%', limb: bA ? bA.stronger + ' stronger' : '' });
+    out.push({ test: 'Bridge', metric: 'Mean peak force relative to body mass', value: Calc.rel(bL.mean, m), dp: 2, unit: 'N/kg', limb: 'Left' });
+    out.push({ test: 'Bridge', metric: 'Mean peak force relative to body mass', value: Calc.rel(bR.mean, m), dp: 2, unit: 'N/kg', limb: 'Right' });
+  } else {
+    out.push({ test: 'Bridge', metric: 'Mean peak force relative to body mass', value: Calc.rel(summary(vals('br', 'B')).mean, m), dp: 2, unit: 'N/kg', limb: 'Both' });
+  }
+  return out;
+}
+function cvNote(cv) {
+  if (cv === null) return '';
+  if (cv > 10) return '<p class="note"><b>Note.</b> CV is ' + F(cv, 1) + '%, so these trials varied quite a lot. Think about technique, how familiar you are with the test, fatigue, and the rest between trials. Variability is information, not a failure.</p>';
+  return '<p class="note ok"><b>Consistent.</b> CV is ' + F(cv, 1) + '%. Values below roughly 5 to 10% are often treated as acceptable, but that is a convention, not a rule.</p>';
+}
+
+// ================= SVG diagrams (drawn in code) =================
+const SV = { txt: '#e2e8f0', mut: '#a3b2c6', line: '#475569', aff: '#38bdf8', eff: '#4ade80', inh: '#f472b6', amb: '#fbbf24' };
+function svgText(x, y, s, o = {}) { return '<text x="' + x + '" y="' + y + '" fill="' + (o.c || SV.txt) + '" font-size="' + (o.size || 12) + '" font-weight="' + (o.w || 600) + '" text-anchor="' + (o.a || 'middle') + '" font-family="system-ui, sans-serif">' + s + '</text>'; }
+const arrowDefs = '<defs>' + [['aA', SV.aff], ['aE', SV.eff], ['aI', SV.inh], ['aM', SV.mut]].map(([id, c]) => '<marker id="' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="' + c + '"/></marker>').join('') + '</defs>';
+function diagSSC(squat) {
+  // beyond part 1: the stretch-shortening cycle phases
+  const box = (x, title, sub, on) => '<rect x="' + x + '" y="34" width="92" height="62" rx="10" fill="' + (on ? '#1e3a5f' : '#1e293b') + '" stroke="' + (on ? SV.aff : SV.line) + '" stroke-width="2"' + (on ? '' : ' stroke-dasharray="5 4"') + '/>' + svgText(x + 46, 58, title, { size: 12.5, w: 800, c: on ? SV.txt : SV.mut }) + svgText(x + 46, 76, sub, { size: 10.5, c: SV.mut });
+  return '<svg class="diagram" viewBox="0 0 320 140" role="img" aria-label="' + (squat ? 'Squat jump: the lengthening phase is replaced by a held position, so only the push remains' : 'Stretch-shortening cycle: lengthening dip, brief switch, then shortening push') + '">' + arrowDefs
+    + svgText(160, 22, squat ? 'Squat jump, push only' : 'CMJ, the stretch-shortening cycle', { size: 12, w: 800 })
+    + box(8, squat ? 'Held still' : 'Dip', squat ? 'no stretch' : 'lengthening', !squat)
+    + '<path d="M102 65 H112" stroke="' + SV.mut + '" stroke-width="2" marker-end="url(#aM)"/>'
+    + box(114, 'Switch', squat ? 'none' : 'very brief', !squat)
+    + '<path d="M208 65 H218" stroke="' + SV.mut + '" stroke-width="2" marker-end="url(#aM)"/>'
+    + box(220, 'Push', 'shortening', true)
+    + svgText(160, 116, squat ? 'No fast stretch, so the spindles get little' : 'The fast stretch makes the spindles fire (Ia)', { size: 10.5, c: SV.mut }) + svgText(160, 130, squat ? 'chance to add a stretch reflex' : 'just before the push', { size: 10.5, c: SV.mut }) + '</svg>';
+}
+function diagReflex() {
+  return '<svg class="diagram" viewBox="0 0 320 170" role="img" aria-label="Reflex arc: a muscle spindle sends Ia signals to the spinal cord, which excite the alpha motor neuron; the Golgi tendon organ sends Ib signals to an inhibitory interneuron that inhibits the same alpha motor neuron">' + arrowDefs
+    + '<rect x="14" y="14" width="96" height="92" rx="12" fill="#243247" stroke="' + SV.line + '"/>' + svgText(62, 32, 'Spinal cord', { size: 11.5, w: 800 })
+    + '<circle cx="78" cy="78" r="11" fill="' + SV.eff + '"/>' + svgText(78, 82, 'α', { size: 12, w: 800, c: '#0f172a' })
+    + '<circle cx="38" cy="58" r="9" fill="none" stroke="' + SV.inh + '" stroke-width="2.5"/>' + svgText(38, 62, '−', { size: 13, w: 900, c: SV.inh })
+    + '<ellipse cx="226" cy="132" rx="70" ry="20" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5"/>' + svgText(226, 136, 'Muscle', { size: 11, w: 800 })
+    + '<rect x="298" y="126" width="18" height="12" rx="3" fill="#cbd5e1"/>' + svgText(300, 158, 'Tendon', { size: 10, a: 'end', c: SV.mut })
+    + '<ellipse cx="210" cy="132" rx="14" ry="5" fill="none" stroke="' + SV.aff + '" stroke-width="2"/>'
+    + '<path d="M210 126 C210 90 160 50 112 50" fill="none" stroke="' + SV.aff + '" stroke-width="2.5" marker-end="url(#aA)"/>' + svgText(200, 64, 'Spindle, Ia (in)', { size: 11, c: SV.aff })
+    + '<path d="M112 50 C100 50 96 70 88 74" fill="none" stroke="' + SV.aff + '" stroke-width="2.5"/>'
+    + '<path d="M88 84 C120 120 150 124 168 128" fill="none" stroke="' + SV.eff + '" stroke-width="3" marker-end="url(#aE)"/>' + svgText(118, 124, 'Alpha motor', { size: 11, c: SV.eff, a: 'end' }) + svgText(118, 137, 'neuron (out)', { size: 11, c: SV.eff, a: 'end' })
+    + '<path d="M300 124 C300 20 120 20 48 52" fill="none" stroke="' + SV.inh + '" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#aI)"/>' + svgText(250, 30, 'GTO, Ib (in)', { size: 11, c: SV.inh })
+    + '<path d="M46 64 L68 74" stroke="' + SV.inh + '" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#aI)"/>'
+    + svgText(62, 100, 'interneuron inhibits α', { size: 9.5, c: SV.inh }) + '</svg>';
+}
+function diagDescending() {
+  return '<svg class="diagram" viewBox="0 0 320 170" role="img" aria-label="Descending command: motor cortex to the corticospinal tract, through the spinal cord to the alpha motor neuron, which drives the hamstrings while they lengthen under load">' + arrowDefs
+    + '<ellipse cx="62" cy="38" rx="46" ry="26" fill="#3b2a4f" stroke="#c4b5fd" stroke-width="1.5"/>' + svgText(62, 35, 'Motor', { size: 11, w: 800 }) + svgText(62, 49, 'cortex', { size: 11, w: 800 })
+    + '<path d="M62 64 V118" stroke="' + SV.eff + '" stroke-width="3" marker-end="url(#aE)"/>' + svgText(70, 92, 'Corticospinal tract', { size: 10.5, a: 'start', c: SV.eff })
+    + '<rect x="30" y="120" width="64" height="38" rx="10" fill="#243247" stroke="' + SV.line + '"/>' + svgText(62, 136, 'Spinal', { size: 10.5, w: 700 }) + svgText(62, 149, 'cord', { size: 10.5, w: 700 })
+    + '<path d="M94 142 H152" stroke="' + SV.eff + '" stroke-width="3" marker-end="url(#aE)"/>' + svgText(99, 134, 'α motor neuron', { size: 9.5, c: SV.eff, a: 'start' })
+    + '<ellipse cx="226" cy="140" rx="70" ry="18" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5"/>' + svgText(226, 144, 'Hamstrings', { size: 11, w: 800 })
+    + '<path d="M184 116 H160" stroke="' + SV.amb + '" stroke-width="2.5" marker-end="url(#aM)"/><path d="M268 116 H292" stroke="' + SV.amb + '" stroke-width="2.5" marker-end="url(#aM)"/>'
+    + svgText(226, 104, 'lengthening under load', { size: 10.5, c: SV.amb })
+    + svgText(226, 40, 'Eccentric (lengthening)', { size: 11.5, w: 800 }) + svgText(226, 56, 'contraction, controlled', { size: 10.5, c: SV.mut }) + svgText(226, 70, 'by descending drive', { size: 10.5, c: SV.mut }) + '</svg>';
+}
+function diagRecruit() {
+  const row = (y, label, start, w) => { let s = svgText(10, y + 4, label, { size: 10.5, a: 'start' }); for (let x = start, gap = 22; x < 306; x += gap, gap = Math.max(5, gap * 0.8)) s += '<line x1="' + x.toFixed(1) + '" y1="' + (y - 8) + '" x2="' + x.toFixed(1) + '" y2="' + (y + 8) + '" stroke="' + SV.eff + '" stroke-width="' + w + '"/>'; return s + '<line x1="104" y1="' + (y + 10) + '" x2="310" y2="' + (y + 10) + '" stroke="' + SV.line + '"/>'; };
+  return '<svg class="diagram" viewBox="0 0 320 170" role="img" aria-label="Motor unit recruitment: as force rises, small low-threshold motor units fire first, then medium, then large high-threshold units, and each fires faster as force rises">' + arrowDefs
+    + svgText(160, 18, 'Force rising during a maximal push', { size: 11.5, w: 800 })
+    + row(44, 'Small, low threshold', 108, 2) + row(82, 'Medium', 170, 2.5) + row(120, 'Large, high threshold', 236, 3.5)
+    + '<path d="M108 150 H306" stroke="' + SV.mut + '" stroke-width="2" marker-end="url(#aM)"/>' + svgText(206, 164, 'time and force', { size: 10.5, c: SV.mut })
+    + svgText(10, 150, 'Lines = spikes', { size: 9.5, a: 'start', c: SV.mut }) + '</svg>';
+}
+function diagCV() {
+  const strip = (y, xs, label) => svgText(10, y + 4, label, { size: 10.5, a: 'start' }) + '<line x1="120" y1="' + y + '" x2="306" y2="' + y + '" stroke="' + SV.line + '"/>' + xs.map((x, i) => '<circle cx="' + x + '" cy="' + y + '" r="7" fill="' + SV.aff + '"/>' + svgText(x, y + 4, i + 1, { size: 9, w: 800, c: '#0f172a' })).join('') + '<path d="M' + xs.reduce((a, b) => a + b, 0) / xs.length + ' ' + (y - 14) + ' l5 -7 h-10z" fill="' + SV.amb + '"/>';
+  return '<svg class="diagram" viewBox="0 0 320 110" role="img" aria-label="Two sets of three trials with the same mean: tightly grouped trials have a low CV, spread out trials have a high CV">'
+    + strip(42, [204, 212, 220], 'Low CV, consistent') + strip(86, [150, 212, 274], 'High CV, variable') + svgText(306, 18, '▼ = mean', { size: 10, a: 'end', c: SV.amb }) + '</svg>';
+}
+
+// ================= Learn =================
+const P1 = '../emg-explainer/nervous-system.html';
+const LEARN = [
+  { k: 'cmj', title: 'Countermovement jump', diag: () => diagSSC(false), tags: ['Stretch-shortening cycle', 'Muscle spindle', 'Stretch reflex', 'Recruitment'],
+    what: 'How high you can jump when a quick dip comes straight before the push. Comparing it with the squat jump shows how well you use the stretch-shortening cycle (SSC).',
+    ns: ['The dip stretches the knee and hip extensors fast. Muscle spindles sense the stretch and send signals in on Ia fibres (afferent), which synapse directly on the alpha motor neuron.', 'This stretch reflex may add to the push, although muscle fascicles barely lengthen in some jumps, so how much it adds is still debated.', 'The voluntary command runs from the motor cortex down the corticospinal tract to the alpha motor neurons, which recruit motor units and raise their firing rate (rate coding).', 'The time to build force during the dip, and stored elastic energy in tendons, also help, so the SSC is not only a nervous system effect.' /* beyond part 1 */],
+    think: 'Your CMJ is higher than your SJ. Which parts of the nervous system might explain the difference, and what else besides the nervous system might contribute?', steps: [[8, 'Sensing your body'], [9, 'Reflexes']] },
+  { k: 'sj', title: 'Squat jump', diag: () => diagSSC(true), tags: ['Recruitment', 'Rate coding', 'Size principle'],
+    what: 'How high you can jump from a held 90° knee angle with no countermovement. It measures the push on its own, without the stretch-shortening cycle.',
+    ns: ['With no fast stretch just before the push, the muscle spindles get little chance to add a stretch reflex.', 'Height depends on how quickly the descending command can recruit motor units, including the large high-threshold ones (Henneman&rsquo;s size principle), and fire them at high rates (rate coding).', 'Any small dip lets the SSC sneak back in, which is why the protocol asks you to confirm there was no dip.'],
+    think: 'Why would a small dip at the start of a squat jump make the eccentric utilisation ratio harder to interpret?', steps: [[10, 'Motor pathways'], [12, 'Training the nervous system']] },
+  { k: 'dj', title: 'Drop jump', diag: diagReflex, tags: ['Reactive strength', 'Stretch reflex', 'GTO', 'Autogenic inhibition'],
+    what: 'Reactive strength. How high you can rebound with a short ground contact after landing from a box. RSI = jump height (m) ÷ contact time (s).',
+    ns: ['Landing stretches the muscles very fast, so the muscle spindles fire hard (Ia) and the stretch reflex can add to force during the short contact.', 'Muscles switch on before touchdown (pre-activation), set by descending drive, so the legs are stiff when you land.' /* beyond part 1 */, 'Reflex activity can rise with the stretch (reflex potentiation), which may help a fast rebound.' /* beyond part 1 */, 'From higher boxes the tendon tension rises. The Golgi tendon organs sense tension (Ib) and, through an inhibitory interneuron, can reduce drive to the same muscle (autogenic inhibition). This may be one reason contacts get longer as the drop gets higher, although other factors matter too.' /* beyond part 1: GTO inhibition at higher drop heights */],
+    think: 'If your RSI falls as the box height rises, which receptor and which reflex might be involved, and why should you be cautious about that explanation?', steps: [[8, 'Sensing your body'], [9, 'Reflexes']] },
+  { k: 'nb', title: 'NordBord Nordic hamstring exercise', diag: diagDescending, tags: ['Eccentric force', 'Descending drive', 'Neural adaptation'],
+    what: 'Eccentric knee flexor (hamstring) strength. The peak force each leg produces while the hamstrings lengthen under control as you lower your trunk.',
+    ns: ['The command to resist comes from the motor cortex down the corticospinal tract to the alpha motor neurons of the hamstrings (efferent).', 'The nervous system controls lengthening contractions differently from shortening ones, and people often cannot fully activate their muscles during them.' /* beyond part 1: neural control of eccentric actions, voluntary activation */, 'Early strength gains from Nordic training are mostly neural: recruiting more motor units, firing them faster (rate coding), firing them more together (synchronisation) and less co-activation of the opposite muscle.'],
+    think: 'Your left and right NordBord forces differ by 15%. What nervous system and non-nervous system reasons could explain the difference?', steps: [[10, 'Motor pathways'], [12, 'Training the nervous system']] },
+  { k: 'br', title: 'Isometric hamstring bridge', diag: diagRecruit, tags: ['Recruitment', 'Size principle', 'Rate coding', 'GTO'],
+    what: 'Isometric peak force from the hamstrings and hip extensors at a fixed knee angle (90° by default), pushing the heel into a force plate.',
+    ns: ['As force rises, motor units are recruited in order of size: small low-threshold units first, then the large high-threshold units last (Henneman&rsquo;s size principle).', 'Force also rises because each motor unit fires faster (rate coding). Maximal force needs both.', 'The Golgi tendon organs still fire in an isometric contraction, because they sense tension, not length.', 'Reaching true maximal force depends on full voluntary drive, which is why familiarisation and encouragement change the result.' /* beyond part 1: voluntary activation */],
+    think: 'Why might your peak force rise across trials even though your muscles cannot have grown in the time between them?', steps: [[5, 'Firing a signal'], [12, 'Training the nervous system']] }
+];
+function renderLearn() {
+  let h = '<h2>Learn</h2><p class="muted">A recap for each test, linking it to the nervous system. The terms match Part 1, The Nervous System.</p><div class="learn-grid">';
+  LEARN.forEach((c) => {
+    h += '<section class="card" aria-labelledby="l-' + c.k + '"><h3 id="l-' + c.k + '">' + c.title + '</h3>' + c.diag()
+      + '<div class="tags" aria-label="Key ideas">' + c.tags.map((t) => '<span>' + t + '</span>').join('') + '</div>'
+      + '<h4>What it measures</h4><p>' + c.what + '</p><h4>Which parts of the nervous system it relies on</h4><ul>' + c.ns.map((n) => '<li>' + n + '</li>').join('') + '</ul>'
+      + '<p class="think"><b>Think about it.</b> ' + c.think + '</p>'
+      + '<p class="small muted">Recap in Part 1: ' + c.steps.map(([n, t]) => '<a href="' + P1 + '#' + n + '" target="_blank" rel="noopener">step ' + n + ', ' + t + '</a>').join(' and ') + '</p></section>';
+  });
+  h += '<section class="card" aria-labelledby="l-cv"><h3 id="l-cv">Consistency, SD and CV%</h3>' + diagCV()
+    + '<p>Each test has several trials. The <b>mean</b> is the average. The <b>standard deviation (SD)</b> shows how far the trials spread around the mean. This app uses the sample SD, which divides by n minus 1 because the trials are a sample of what you could produce.</p>'
+    + '<p>The <b>coefficient of variation (CV%)</b> = SD ÷ mean × 100. It puts the spread on a percentage scale so you can compare tests measured in different units.</p>'
+    + '<p>Lower CV% means more consistent trials. Values below roughly 5 to 10% are often treated as acceptable in the literature, but this is a convention, not a rule. It depends on the test and the number of trials.</p>'
+    + '<p class="think"><b>Think about it.</b> Which of your tests do you expect to be the least consistent, and is that because of the test, your technique or your nervous system?</p></section>';
+  h += '</div><section class="card refs" aria-labelledby="l-refs"><h3 id="l-refs">Further reading</h3>'
+    + '<p>Duchateau, J. and Enoka, R.M. (2016) &lsquo;Neural control of lengthening contractions&rsquo;, <i>Journal of Experimental Biology</i>, 219(2), pp. 197&ndash;204.</p>'
+    + '<p>Flanagan, E.P. and Comyns, T.M. (2008) &lsquo;The use of contact time and the reactive strength index to optimize fast stretch-shortening cycle training&rsquo;, <i>Strength and Conditioning Journal</i>, 30(5), pp. 32&ndash;38.</p>'
+    + '<p>Hopkins, W.G. (2000) &lsquo;Measures of reliability in sports medicine and science&rsquo;, <i>Sports Medicine</i>, 30(1), pp. 1&ndash;15.</p>'
+    + '<p>Komi, P.V. (2000) &lsquo;Stretch-shortening cycle: a powerful model to study normal and fatigued muscle&rsquo;, <i>Journal of Biomechanics</i>, 33(10), pp. 1197&ndash;1206.</p>'
+    + '<p>McGuigan, M.R. et al. (2006) &lsquo;Eccentric utilization ratios: effect of sport and phase of training&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 20(4), pp. 992&ndash;995.</p>'
+    + '<p>Opar, D.A. et al. (2013) &lsquo;A novel device using the Nordic hamstring exercise to assess eccentric knee flexor strength: a reliability and retrospective injury study&rsquo;, <i>Journal of Orthopaedic and Sports Physical Therapy</i>, 43(9), pp. 636&ndash;640.</p>'
+    + '<p>Sale, D.G. (1988) &lsquo;Neural adaptation to resistance training&rsquo;, <i>Medicine and Science in Sports and Exercise</i>, 20(5 Suppl), pp. S135&ndash;S145.</p></section>';
+  return h;
+}
+
+// ================= Collect =================
+function renderCollect() {
+  const p = S.p, t = T[S.test], st = S.tests[t.k];
+  let h = '<h2>Collect</h2><section class="card" aria-labelledby="c-p"><h3 id="c-p">Participant</h3><p class="small muted">Use a participant code, not a name.</p><div class="grid2">'
+    + '<div><label for="pcode">Participant code</label><input id="pcode" type="text" autocomplete="off" autocapitalize="characters" value="' + esc(p.code) + '" placeholder="e.g. G3P2"></div>'
+    + '<div><label for="psex">Sex</label><select id="psex"><option value="">Choose</option>' + ['Female', 'Male', 'Not stated'].map((o) => '<option' + (p.sex === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div>'
+    + '<div><label for="pmass">Body mass <span class="unit">(kg)</span></label><input id="pmass" inputmode="decimal" enterkeyhint="next" value="' + esc(p.mass) + '" placeholder="e.g. 72.5"><p class="flag" id="f-mass"></p></div>'
+    + '<div><label for="pdate">Date</label><input id="pdate" type="date" value="' + esc(p.date) + '"></div></div></section>';
+  h += '<div class="tabs" role="tablist" aria-label="Tests">' + TESTS.map((x) => { const done = activeVars(x).some((v) => Calc.clean(vals(x.k, v.k)).length); return '<button type="button" role="tab" aria-selected="' + (x.k === t.k) + '" data-test="' + x.k + '">' + x.short + (done ? '<span class="tick" aria-label="has data">✓</span>' : '') + '</button>'; }).join('') + '</div>';
+  h += '<section class="card" aria-labelledby="c-t"><h3 id="c-t">' + t.name + '</h3><p class="small">' + t.protocol + '</p>';
+  if (t.k === 'dj') h += '<div style="max-width:220px"><label for="djbox">Box height <span class="unit">(cm)</span></label><input id="djbox" inputmode="decimal" value="' + esc(st.box) + '"><p class="flag" id="f-box"></p></div>';
+  if (t.k === 'br') h += '<div class="grid2"><div><label for="brmode">Leg</label><select id="brmode"><option value="single"' + (st.mode === 'single' ? ' selected' : '') + '>Single leg, left and right</option><option value="both"' + (st.mode === 'both' ? ' selected' : '') + '>Bilateral, both legs</option></select></div><div><label for="brknee">Knee angle <span class="unit">(°)</span></label><input id="brknee" inputmode="decimal" value="' + esc(st.knee) + '"><p class="flag" id="f-knee"></p></div></div>';
+  h += '<div class="row" style="justify-content:space-between;margin:.6rem 0"><span id="nlab" class="small"><b>Number of trials</b> (2 to 5)</span><div class="stepper" role="group" aria-labelledby="nlab"><button type="button" id="nminus" aria-label="One fewer trial">−</button><output id="nval" aria-live="polite">' + st.n + '</output><button type="button" id="nplus" aria-label="One more trial">+</button></div></div>';
+  for (let i = 0; i < st.n; i++) {
+    h += '<div class="trial"><h4>Trial ' + (i + 1) + '</h4><div class="fields">';
+    activeVars(t).forEach((v) => { const id = 'in-' + v.k + '-' + i; h += '<div><label for="' + id + '">' + (v.limb && v.limb !== 'Both' ? v.limb + ' ' : '') + v.label.toLowerCase().replace(/^./, (c) => c.toUpperCase()) + ' <span class="unit">(' + v.unit + ')' + (v.optional ? ', optional' : '') + '</span></label><input id="' + id + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-v="' + v.k + '" data-i="' + i + '" value="' + esc(st.v[v.k][i]) + '"><p class="flag" id="f-' + v.k + '-' + i + '"></p></div>'; });
+    h += '</div>';
+    if (t.k === 'sj') h += '<label class="check"><input type="checkbox" data-nodip="' + i + '"' + (st.nodip[i] ? ' checked' : '') + '> No dip before the push</label>';
+    h += '</div>';
+  }
+  h += '</section><section class="card" aria-labelledby="c-s" aria-live="polite"><h3 id="c-s">Live calculations</h3><div id="live"></div></section>';
+  return h;
+}
+function flagFor(v, raw) { const x = Calc.num(raw); if (String(raw).trim() === '') return ''; if (x === null) return '⚠ Check this value. Use numbers only, for example 32.5.'; const m = v.check ? v.check(x) : ''; return m ? '⚠ Check this value. ' + m + ' It has still been recorded.' : ''; }
+function liveHTML() {
+  const t = T[S.test], st = S.tests[t.k];
+  let h = '';
+  const vlist = activeVars(t).slice();
+  if (t.k === 'dj') vlist.push({ k: 'rsi', label: 'RSI', unit: 'm/s', dp: 2, better: 'high' });
+  vlist.forEach((v) => {
+    const xs = vals(t.k, v.k), s = summary(xs, v.better);
+    if (v.optional && !s.n) return;
+    const name = (v.limb && v.limb !== 'Both' ? v.limb + ' ' + v.label.toLowerCase() : v.label);
+    h += '<div class="vhead"><h4>' + name + ' <span class="unit">(' + v.unit + ')</span></h4><span class="small muted">n = ' + s.n + '</span></div>';
+    if (t.k === 'cmj' && v.k === 'rsim' && st.v.rsim.slice(0, st.n).every((e) => Calc.num(e) === null)) h += '<p class="small muted">Calculated as jump height (m) ÷ contraction time (s), because no RSImod was entered.</p>';
+    h += '<div class="stats"><div class="stat"><b>' + F(s.best, v.dp) + '</b><span>Best' + (v.better === 'low' ? ' (lowest)' : '') + '</span></div><div class="stat"><b>' + F(s.mean, v.dp + 1) + '</b><span>Mean</span></div><div class="stat"><b>' + F(s.sd, v.dp + 1) + '</b><span>SD</span></div><div class="stat"><b>' + F(s.cv, 1) + (s.cv === null ? '' : '%') + '</b><span>CV</span></div></div>';
+    if (s.n === 1) h += '<p class="small muted">SD and CV are not available from one trial. Enter at least two.</p>';
+    h += cvNote(s.cv) + dotPlot(xs, v);
+  });
+  if (!h) h = '<p class="muted">Enter your first trial to see the calculations.</p>';
+  if (t.k === 'sj') { const miss = [...Array(st.n)].map((_, i) => i).filter((i) => Calc.num(st.v.h[i]) !== null && !st.nodip[i]); if (miss.length) h += '<p class="note"><b>Protocol check.</b> Confirm there was no dip for trial ' + miss.map((i) => i + 1).join(' and ') + '. If there was a dip, repeat the trial, because a dip brings the stretch-shortening cycle back in.</p>'; }
+  // derived metrics for this test
+  const d = derived(), pick = { cmj: 'CMJ and SJ', sj: 'CMJ and SJ', nb: 'NordBord', br: 'Bridge' }[t.k];
+  if (pick) { const rows = d.filter((r) => r.test === pick); h += '<h4>Derived metrics</h4><div class="derived">' + rows.map((r) => '<div class="dv"><span>' + r.metric + (r.limb ? ', ' + r.limb.toLowerCase() : '') + '</span><b>' + F(r.value, r.dp) + (r.value === null ? '' : ' ' + r.unit) + '</b></div>').join('') + '</div>'; if (rows.some((r) => r.unit === 'N/kg' && r.value === null) && mass() === null) h += '<p class="small muted">Enter body mass at the top to see force relative to body mass.</p>'; }
+  if (t.k === 'cmj' || t.k === 'sj') { const e = d[0].value; if (e !== null) h += '<p class="note"><b>Reading the EUR.</b> ' + eurText(e) + '</p>'; }
+  h += howPanel(t);
+  return h;
+}
+function eurText(e) {
+  if (e > 1.02) return 'An EUR of ' + F(e, 2) + ' means your CMJ was ' + F((e - 1) * 100, 0) + '% higher than your SJ, so the countermovement added some height. This fits the idea that the stretch-shortening cycle helped.';
+  if (e >= 0.98) return 'An EUR of ' + F(e, 2) + ' means the CMJ and SJ were about the same. The countermovement added little. Check the SJ had no dip, and consider technique in both jumps.';
+  return 'An EUR of ' + F(e, 2) + ' means the SJ was higher than the CMJ, which is unusual. Check the SJ had no dip, and look at CMJ technique and depth.';
+}
+function sdWorked(xs, dp, unit) {
+  const c = Calc.clean(xs), n = c.length, m = Calc.mean(c), sum = c.reduce((a, b) => a + b, 0), ss = c.reduce((a, b) => a + (b - m) ** 2, 0), sd = Calc.sd(c), cv = Calc.cv(c), d2 = dp + 2;
+  return 'Trials: ' + c.map((x) => F(x, dp)).join(', ') + ' ' + unit + '\nSum = ' + c.map((x) => F(x, dp)).join(' + ') + ' = ' + F(sum, dp) + '\nMean = ' + F(sum, dp) + ' ÷ ' + n + ' = ' + F(m, d2)
+    + '\nSquared differences from the mean: ' + c.map((x) => '(' + F(x, dp) + ' − ' + F(m, d2) + ')²').join(' + ') + ' = ' + F(ss, d2)
+    + '\nSD = √(' + F(ss, d2) + ' ÷ (' + n + ' − 1)) = √' + F(ss / (n - 1), d2) + ' = ' + F(sd, d2) + ' ' + unit
+    + '\nCV% = ' + F(sd, d2) + ' ÷ ' + F(m, d2) + ' × 100 = ' + F(cv, 1) + '%';
+}
+function howPanel(t) {
+  const v0 = activeVars(t)[0], xs = vals(t.k, v0.k), own = Calc.clean(xs).length >= 2, m = mass();
+  let h = '<details><summary>How is this calculated?</summary><div>';
+  h += '<p><b>Mean</b> = sum of the trials ÷ number of trials.</p><p><b>SD</b> uses the sample formula, SD = √(Σ(x − mean)² ÷ (n − 1)). Dividing by n − 1 rather than n allows for the trials being a sample. With one trial the SD cannot be calculated.</p><p><b>CV%</b> = SD ÷ mean × 100, to one decimal place.</p>';
+  h += '<p class="small muted">' + (own ? 'Worked example with your ' + (v0.limb && v0.limb !== 'Both' ? v0.limb.toLowerCase() + ' ' : '') + v0.label.toLowerCase() + ' trials:' : 'Example numbers (enter at least two trials to see your own):') + '</p><div class="calc">' + sdWorked(own ? xs : [30, 32, 31], own ? v0.dp : 0, v0.unit) + '</div>';
+  if (t.k === 'cmj' || t.k === 'sj') { const c = Calc.mean(vals('cmj', 'h')), s = Calc.mean(vals('sj', 'h')), ok = c !== null && s !== null; h += '<p><b>EUR</b> = mean CMJ height ÷ mean SJ height.</p><div class="calc">' + (ok ? 'EUR = ' + F(c, 2) + ' ÷ ' + F(s, 2) + ' = ' + F(Calc.eur(c, s), 2) : 'Example: EUR = 40.0 ÷ 36.0 = 1.11') + '</div>'; }
+  if (t.k === 'cmj') h += '<p><b>RSImod</b> = jump height (m) ÷ contraction time (s). If you leave RSImod blank, the app calculates it from your height and contraction time.</p>';
+  if (t.k === 'dj') { const st = S.tests.dj, i = [...Array(st.n)].findIndex((_, j) => Calc.rsi(Calc.num(st.v.h[j]), Calc.num(st.v.ct[j])) !== null), hh = i >= 0 ? Calc.num(st.v.h[i]) : 30, cc = i >= 0 ? Calc.num(st.v.ct[i]) : 200; h += '<p><b>RSI</b> = jump height (m) ÷ contact time (s), worked out for each trial.</p><div class="calc">' + (i >= 0 ? 'Trial ' + (i + 1) + ': ' : 'Example: ') + F(hh, 1) + ' cm = ' + F(hh / 100, 3) + ' m, ' + F(cc, 0) + ' ms = ' + F(cc / 1000, 3) + ' s\nRSI = ' + F(hh / 100, 3) + ' ÷ ' + F(cc / 1000, 3) + ' = ' + F(Calc.rsi(hh, cc), 2) + '</div>'; }
+  if (t.k === 'nb' || (t.k === 'br' && S.tests.br.mode === 'single')) {
+    const L = Calc.mean(vals(t.k, 'L')), R = Calc.mean(vals(t.k, 'R')), a = Calc.asym(L, R);
+    h += '<p><b>Between-limb asymmetry %</b> = (stronger − weaker) ÷ stronger × 100, using the mean of each leg.</p><div class="calc">' + (a ? 'Left mean ' + F(L, 1) + ' N, right mean ' + F(R, 1) + ' N\nAsymmetry = (' + F(Math.max(L, R), 1) + ' − ' + F(Math.min(L, R), 1) + ') ÷ ' + F(Math.max(L, R), 1) + ' × 100 = ' + F(a.pct, 1) + '%, ' + a.stronger.toLowerCase() + ' stronger' : 'Example: left 300 N, right 270 N\nAsymmetry = (300 − 270) ÷ 300 × 100 = 10.0%, left stronger') + '</div>';
+  }
+  if (t.k === 'nb' || t.k === 'br') { const k = t.k === 'br' && S.tests.br.mode === 'both' ? 'B' : 'L', f = Calc.mean(vals(t.k, k)); h += '<p><b>Relative force</b> = peak force (N) ÷ body mass (kg), in N/kg.</p><div class="calc">' + (f !== null && m !== null ? F(f, 1) + ' ÷ ' + F(m, 1) + ' = ' + F(Calc.rel(f, m), 2) + ' N/kg' : 'Example: 320 ÷ 80.0 = 4.00 N/kg') + '</div>'; }
+  return h + '</div></details>';
+}
+function dotPlot(xs, v, label) {
+  const pts = xs.map((x, i) => [x, i]).filter(([x]) => x !== null);
+  if (!pts.length) return '';
+  const vs = pts.map(([x]) => x), m = Calc.mean(vs); let lo = Math.min(...vs), hi = Math.max(...vs);
+  const pad = Math.max((hi - lo) * 0.25, Math.abs(m) * 0.04, 0.01); lo -= pad; hi += pad;
+  const X = (x) => 20 + ((x - lo) / (hi - lo)) * 280, dp = v.dp;
+  let s = (label ? '<p class="plotlabel">' + label + '</p>' : '') + '<svg class="plot" viewBox="0 0 320 64" role="img" aria-label="' + esc((label || v.label) + ': trials ' + pts.map(([x, i]) => (i + 1) + ' = ' + F(x, dp)).join(', ') + '; mean ' + F(m, dp + 1)) + '">';
+  s += '<line x1="20" y1="34" x2="300" y2="34" stroke="#475569" stroke-width="2"/>';
+  s += svgText(20, 58, F(lo + pad, dp), { size: 10, c: SV.mut, a: 'start' }) + svgText(300, 58, F(hi - pad, dp), { size: 10, c: SV.mut, a: 'end' });
+  s += '<line x1="' + X(m) + '" y1="16" x2="' + X(m) + '" y2="46" stroke="' + SV.amb + '" stroke-width="2" stroke-dasharray="4 3"/><path d="M' + X(m) + ' 16 l5 -8 h-10z" fill="' + SV.amb + '"/>' + svgText(X(m), 58, 'mean ' + F(m, dp + 1), { size: 10, c: SV.amb });
+  const used = {};
+  pts.forEach(([x, i]) => { const cx = Math.round(X(x)), k = Math.round(cx / 10); const dy = (used[k] = (used[k] || 0) + 1) - 1; s += '<circle cx="' + cx + '" cy="' + (34 - dy * 4) + '" r="8" fill="' + SV.aff + '" stroke="#0f172a" stroke-width="1.5"/>' + svgText(cx, 38 - dy * 4, i + 1, { size: 9.5, w: 800, c: '#0f172a' }); });
+  return s + '</svg>';
+}
+function bindCollect() {
+  const p = S.p, t = T[S.test], st = S.tests[t.k];
+  const upd = () => { $('live').innerHTML = liveHTML(); chip(); save(); };
+  $('pcode').oninput = (e) => { p.code = e.target.value.trim(); chip(); save(); };
+  $('psex').onchange = (e) => { p.sex = e.target.value; save(); };
+  $('pmass').oninput = (e) => { p.mass = e.target.value; const x = Calc.num(p.mass); $('f-mass').textContent = p.mass.trim() === '' ? '' : x === null ? '⚠ Check this value. Use numbers only.' : x < 30 || x > 200 ? '⚠ Check this value. Body mass outside 30 to 200 kg is unusual. It has still been recorded.' : ''; upd(); };
+  $('pdate').onchange = (e) => { p.date = e.target.value; save(); };
+  if ($('djbox')) $('djbox').oninput = (e) => { st.box = e.target.value; const x = Calc.num(st.box); $('f-box').textContent = x !== null && (x < 10 || x > 100) ? '⚠ Check this value. Box heights are usually 20 to 60 cm.' : ''; save(); };
+  if ($('brknee')) $('brknee').oninput = (e) => { st.knee = e.target.value; const x = Calc.num(st.knee); $('f-knee').textContent = x !== null && (x < 0 || x > 180) ? '⚠ Check this value. A knee angle should be between 0 and 180°.' : ''; save(); };
+  if ($('brmode')) $('brmode').onchange = (e) => { st.mode = e.target.value; save(); render(); };
+  document.querySelectorAll('[data-test]').forEach((b) => (b.onclick = () => { S.test = b.dataset.test; save(); render(); }));
+  $('nminus').onclick = () => { if (st.n > 2) { st.n--; save(); render(); } };
+  $('nplus').onclick = () => { if (st.n < 5) { st.n++; save(); render(); } };
+  $('nminus').disabled = st.n <= 2; $('nplus').disabled = st.n >= 5;
+  document.querySelectorAll('input[data-v]').forEach((inp) => {
+    const v = t.vars.find((x) => x.k === inp.dataset.v), i = +inp.dataset.i, fl = $('f-' + v.k + '-' + i);
+    fl.textContent = flagFor(v, inp.value);
+    inp.oninput = () => { st.v[v.k][i] = inp.value; fl.textContent = flagFor(v, inp.value); upd(); };
+  });
+  document.querySelectorAll('[data-nodip]').forEach((c) => (c.onchange = () => { st.nodip[+c.dataset.nodip] = c.checked; upd(); }));
+  const x = Calc.num(p.mass); if (x !== null && (x < 30 || x > 200)) $('f-mass').textContent = '⚠ Check this value. Body mass outside 30 to 200 kg is unusual. It has still been recorded.';
+  $('live').innerHTML = liveHTML();
+}
+
+// ================= Results =================
+function renderResults() {
+  const rows = allRows().filter((r) => r.s.n), d = derived();
+  let h = '<h2>Results</h2><p class="muted">Participant ' + (S.p.code ? '<b>' + esc(S.p.code) + '</b>' : 'with no code yet') + (S.p.date ? ', ' + esc(S.p.date) : '') + (mass() !== null ? ', ' + F(mass(), 1) + ' kg' : '') + '.</p>';
+  if (!rows.length) return h + '<section class="card"><p>No data yet. Go to Collect to enter your trials.</p></section>';
+  h += '<section class="card" aria-labelledby="r-t"><h3 id="r-t">Summary of all tests</h3><p class="small muted swipe">Swipe the table sideways to see the mean, SD and CV%.</p><div class="tablewrap" tabindex="0" role="region" aria-label="Summary table, scrolls sideways"><table><thead><tr><th scope="col">Test and variable</th><th scope="col">n</th><th scope="col">Best</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">CV%</th></tr></thead><tbody>'
+    + rows.map((r) => '<tr><td>' + r.t.short + ', ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + r.v.label.toLowerCase().replace(/^(rsi|rsimod)$/i, (z) => r.v.label) + ' (' + r.v.unit + ')' + (r.derivedFrom ? '*' : '') + '</td><td>' + r.s.n + '</td><td>' + F(r.s.best, r.v.dp) + '</td><td>' + F(r.s.mean, r.v.dp + 1) + '</td><td>' + F(r.s.sd, r.v.dp + 1) + '</td><td>' + F(r.s.cv, 1) + '</td></tr>').join('')
+    + '</tbody></table></div><p class="small muted">Best is the highest value, except contact and contraction time, where the lowest is best. SD is the sample SD (n − 1). n/a means not available, for example SD from one trial.' + (rows.some((r) => r.derivedFrom) ? ' *RSImod calculated from height and contraction time.' : '') + '</p></section>';
+  h += '<section class="card" aria-labelledby="r-d"><h3 id="r-d">Derived metrics</h3><div class="derived">' + d.map((r) => '<div class="dv"><span>' + r.test + ', ' + r.metric.charAt(0).toLowerCase() + r.metric.slice(1) + (r.limb ? ', ' + r.limb.toLowerCase() : '') + '</span><b>' + F(r.value, r.dp) + (r.value === null ? '' : ' ' + r.unit) + '</b></div>').join('') + '</div>' + (d[0].value !== null ? '<p class="note"><b>Reading the EUR.</b> ' + eurText(d[0].value) + '</p>' : '') + '</section>';
+  h += '<section class="card" aria-labelledby="r-p"><h3 id="r-p">Trial by trial</h3><p class="small muted">Each circle is a trial, numbered in order. The dashed line and triangle mark the mean. Each plot has its own scale, so compare spread using the CV%, not the width of the plot.</p>'
+    + rows.map((r) => dotPlot(r.xs, r.v, r.t.short + ', ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + (/^RSI/.test(r.v.label) ? r.v.label : r.v.label.toLowerCase()) + ' (' + r.v.unit + '), CV ' + F(r.s.cv, 1) + (r.s.cv === null ? '' : '%'))).join('') + '</section>';
+  const cvs = rows.filter((r) => r.s.cv !== null).sort((a, b) => a.s.cv - b.s.cv), nm = (r) => r.t.short + ' ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + (/^RSI/.test(r.v.label) ? r.v.label : r.v.label.toLowerCase());
+  h += '<section class="card" aria-labelledby="r-r"><h3 id="r-r">Reflect</h3>' + (cvs.length >= 2 ? '<p>Your most consistent result was <b>' + nm(cvs[0]) + '</b> (CV ' + F(cvs[0].s.cv, 1) + '%) and your least consistent was <b>' + nm(cvs[cvs.length - 1]) + '</b> (CV ' + F(cvs[cvs.length - 1].s.cv, 1) + '%).</p>' : '')
+    + '<p class="think"><b>Think about it.</b> Which test was the most consistent and which was the least? Explain why that might be in nervous system terms, for example the stretch reflex, recruitment and rate coding, or how practised the movement is.</p><label for="refl">Your reflection</label><textarea id="refl" placeholder="Type your answer here. It is saved with your data and included in the export.">' + esc(S.reflection) + '</textarea></section>';
+  return h;
+}
+
+// ================= Quiz =================
+// [question, [correct answer, wrong, wrong, wrong], why]
+const QUIZ = [
+  ['In a countermovement jump the dip stretches the leg extensors just before they shorten. What is this sequence called?', ['The stretch-shortening cycle', 'Autogenic inhibition', 'Reciprocal inhibition', 'Rate coding'], 'A lengthening (stretch) straight before a shortening (push) is the stretch-shortening cycle. It is why the CMJ is usually higher than the SJ.'],
+  ['During the dip of a CMJ, which receptor senses the fast stretch of the quadriceps?', ['Muscle spindle', 'Golgi tendon organ', 'Pain receptor (nociceptor)', 'Thermoreceptor'], 'Muscle spindles sit inside the muscle belly and sense length and the speed of stretch. Golgi tendon organs sense tension in the tendon.'],
+  ['The Ia fibre from a muscle spindle synapses directly on the alpha motor neuron. How many synapses does the stretch reflex use?', ['One, so it is monosynaptic', 'Two, so it is polysynaptic', 'None, because it bypasses the spinal cord', 'Three, because it goes through the brain'], 'One synapse makes the stretch reflex the fastest reflex in the body. Each extra synapse adds a small delay.'],
+  ['When a Golgi tendon organ fires strongly, it excites an inhibitory interneuron that inhibits the alpha motor neuron of the same muscle. What is this called?', ['Autogenic inhibition', 'Reciprocal inhibition', 'Alpha-gamma co-activation', 'Saltatory conduction'], 'Autogenic inhibition relaxes the same muscle a little, protecting the tendon. Reciprocal inhibition is the opposite muscle relaxing during a stretch reflex.'],
+  ['Why does the squat jump remove most of the stretch-shortening cycle?', ['It starts from a held position, so there is no fast stretch just before the push', 'It uses only the hamstrings', 'It switches off the alpha motor neurons', 'It stops the Golgi tendon organs from firing'], 'Holding still at 90° means the push starts without a rapid stretch, so the spindles get little chance to add a stretch reflex. Any dip brings the SSC back in.'],
+  ['In the isometric bridge, force rises from low to maximal. According to Henneman&rsquo;s size principle, which motor units are recruited last?', ['The largest, high-threshold motor units', 'The smallest, low-threshold motor units', 'All motor units at the same moment', 'Only the motor units with the slowest axons'], 'Motor units are recruited in order of size. The big high-threshold units come in last, when the effort is close to maximal.'],
+  ['As well as recruiting more motor units, how does the nervous system raise force during a maximal bridge?', ['It fires each motor unit more often (rate coding)', 'It makes each action potential bigger', 'It slows conduction along the axon', 'It switches some motor units to sensory neurons'], 'Rate coding means a higher firing frequency. Recruitment and rate coding together grade force from low to maximal.'],
+  ['Why can a motor neuron not signal &ldquo;more force&rdquo; by sending a bigger action potential?', ['Action potentials are all-or-nothing, so they are always the same size', 'Bigger action potentials would damage the myelin', 'Action potentials only travel to the brain', 'The neuromuscular junction blocks large signals'], 'Once threshold is reached the action potential fires fully or not at all. Stronger commands are sent as more action potentials per second and more motor units.'],
+  ['Which pathway carries the voluntary command from the motor cortex to the alpha motor neurons of the hamstrings during the NordBord?', ['The corticospinal tract', 'The dorsal root', 'A sensory (afferent) nerve', 'The parasympathetic nervous system'], 'Voluntary commands leave the motor cortex down the corticospinal tract. Most fibres cross at the medulla, then meet the alpha motor neurons in the ventral horn.'],
+  ['A command travelling from the spinal cord out to the hamstrings is best described as…', ['Efferent (motor)', 'Afferent (sensory)', 'Autonomic', 'An interneuron signal'], 'Afferent arrives at the CNS and efferent exits it. A motor command to skeletal muscle is somatic and efferent.'],
+  ['Which neurotransmitter is released at the neuromuscular junction when the alpha motor neuron fires?', ['Acetylcholine', 'Glutamate', 'GABA', 'Adrenaline'], 'Where a motor neuron meets a muscle fibre, the transmitter is always acetylcholine.'],
+  ['During the push of a CMJ the quadriceps contract hard. Which reflex mechanism helps the opposite muscle group relax so the two do not fight?', ['Reciprocal inhibition', 'Autogenic inhibition', 'The crossed extensor reflex', 'Synchronisation'], 'When a stretch reflex makes one muscle contract, its antagonist is told to relax. That is reciprocal inhibition.'],
+  ['A student&rsquo;s CMJ heights are 38.0, 38.5 and 37.5 cm. The mean is 38.0 cm and the SD is 0.5 cm. What is the CV%?', ['1.3%', '0.5%', '5.0%', '13.2%'], 'CV% = SD ÷ mean × 100 = 0.5 ÷ 38.0 × 100 = 1.3%. That is very consistent.'],
+  ['One leg&rsquo;s NordBord peak forces have a CV of 14%. What is the most sensible first response?', ['Look at technique, familiarisation, fatigue and rest between reps', 'Conclude that the hamstrings are injured', 'Delete the highest rep so the CV looks better', 'Ignore it, because CV does not matter'], 'A higher CV is information, not a failure. Inconsistent pacing, an unfamiliar movement or fatigue are common reasons, so check these before drawing conclusions.'],
+  ['Mean CMJ height is 40.0 cm and mean SJ height is 36.0 cm. What is the EUR and what does it suggest?', ['1.11, so the countermovement added some height', '0.90, so the SJ was better', '1.11, so the SJ was better', '4.0, so the SSC doubled the jump'], 'EUR = 40.0 ÷ 36.0 = 1.11. The CMJ was about 11% higher, which fits the stretch-shortening cycle helping.'],
+  ['A player&rsquo;s EUR is about 1.00. Which is the most cautious interpretation?', ['The countermovement added little, which could reflect technique in either jump or a dip in the SJ', 'Their nervous system is impaired', 'Their stretch reflex is missing', 'They have perfect reactive strength'], 'One ratio cannot diagnose the nervous system. Check the protocol first, especially whether the SJ had a dip, then consider how the player uses the SSC.'],
+  ['A drop jump gives a jump height of 30 cm and a contact time of 200 ms. What is the RSI?', ['1.50', '0.15', '6.67', '15.0'], 'Convert first: 30 cm = 0.30 m and 200 ms = 0.200 s. RSI = 0.30 ÷ 0.200 = 1.50.'],
+  ['From a higher box, contact time gets much longer and jump height falls. Which explanation fits Part 1 ideas, stated cautiously?', ['Higher tendon tension may increase inhibition, possibly including autogenic inhibition from the GTOs, so the athlete absorbs the landing rather than rebounding', 'The muscle spindles stop working above 30 cm', 'The myelin breaks down during the landing', 'The parasympathetic system takes over the legs'], 'GTOs sense tension and can inhibit the same muscle. This may contribute at high drop heights, but technique, strength and confidence matter too.'],
+  ['NordBord means are 300 N for the left leg and 270 N for the right. What is the between-limb asymmetry?', ['10.0%, left stronger', '11.1%, right stronger', '30.0%, left stronger', '10.0%, right stronger'], 'Asymmetry = (300 − 270) ÷ 300 × 100 = 10.0%, and the stronger side is the left.'],
+  ['After four weeks of Nordic training a player&rsquo;s NordBord force rises by 15%, but their hamstrings have not grown. What is the most likely main reason?', ['Neural adaptations such as more recruitment, faster rate coding and better coordination', 'Much bigger muscle fibres', 'Stronger bones', 'More sweat glands'], 'Early strength gains come mainly from the nervous system using the muscle better (Moritani and deVries, 1979; Sale, 1988). Muscle growth takes longer to show.']
+];
+let Q = null;
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newQuiz() { Q = { order: shuffle(QUIZ.map((_, i) => i)), i: 0, score: 0, picked: null, opts: null }; Q.opts = shuffle([0, 1, 2, 3]); }
+function renderQuiz() {
+  if (!Q) newQuiz();
+  if (Q.i >= Q.order.length) {
+    const n = Q.order.length, pc = Math.round((Q.score / n) * 100);
+    return '<h2>Quiz</h2><section class="card" aria-live="polite"><h3>Quiz complete</h3><p style="font-size:1.4rem;font-weight:800">' + Q.score + ' out of ' + n + ' (' + pc + '%)</p><p>' + (pc >= 80 ? 'Excellent. You can link each test to the nervous system with confidence.' : pc >= 60 ? 'Good. Look back at the Learn cards for the questions you missed.' : 'Worth another go. The Learn cards and Part 1 steps 8 to 12 cover these ideas.') + '</p><button class="btn" type="button" id="qagain">Try again</button></section>';
+  }
+  const [q, opts, why] = QUIZ[Q.order[Q.i]], n = Q.order.length;
+  let h = '<h2>Quiz</h2><p class="small muted">Question ' + (Q.i + 1) + ' of ' + n + '. Score so far ' + Q.score + '.</p><div class="qbar" aria-hidden="true"><i style="width:' + (Q.i / n) * 100 + '%"></i></div><section class="card"><h3>' + q + '</h3><div class="opts" role="group" aria-label="Answers">';
+  Q.opts.forEach((o) => { const st = Q.picked === null ? '' : o === 0 ? ' right' : o === Q.picked ? ' wrong' : ''; h += '<button type="button" data-o="' + o + '" class="' + st.trim() + '"' + (Q.picked !== null ? ' disabled' : '') + '>' + (Q.picked !== null && o === 0 ? '✓ ' : Q.picked !== null && o === Q.picked ? '✗ ' : '') + opts[o] + '</button>'; });
+  h += '</div>';
+  if (Q.picked !== null) h += '<div aria-live="polite"><p class="note' + (Q.picked === 0 ? ' ok' : '') + '"><b>' + (Q.picked === 0 ? 'Correct.' : 'Not quite.') + '</b> ' + why + '</p><button class="btn" type="button" id="qnext">' + (Q.i + 1 < n ? 'Next question' : 'See your score') + '</button></div>';
+  return h + '</section>';
+}
+function bindQuiz() {
+  document.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { if (Q.picked !== null) return; Q.picked = +b.dataset.o; if (Q.picked === 0) Q.score++; render(); const nx = $('qnext'); if (nx) nx.focus(); }));
+  if ($('qnext')) $('qnext').onclick = () => { Q.i++; Q.picked = null; Q.opts = shuffle([0, 1, 2, 3]); render(); };
+  if ($('qagain')) $('qagain').onclick = () => { newQuiz(); render(); };
+}
+
+// ================= Export =================
+function csvCell(x) { const s = x === null || x === undefined ? '' : String(x); return /[",\n\t]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function longRows() {
+  const p = S.p, out = [['participant_code', 'test', 'variable', 'limb', 'trial', 'value', 'unit', 'sex', 'body_mass_kg', 'date']], base = (r) => r.concat([p.sex, p.mass, p.date]);
+  TESTS.forEach((t) => {
+    const st = S.tests[t.k];
+    if (t.k === 'dj') out.push(base([p.code, t.name, 'Box height', '', 'setting', st.box, 'cm']));
+    if (t.k === 'br') { out.push(base([p.code, t.name, 'Mode', '', 'setting', st.mode === 'single' ? 'Single leg' : 'Bilateral', ''])); out.push(base([p.code, t.name, 'Knee angle', '', 'setting', st.knee, 'deg'])); }
+    for (let i = 0; i < st.n; i++) {
+      activeVars(t).forEach((v) => { const x = Calc.num(st.v[v.k][i]); if (x !== null) out.push(base([p.code, t.name, v.label, v.limb || '', i + 1, x, v.unit])); });
+      if (t.k === 'cmj') { const e = Calc.num(st.v.rsim[i]), c = Calc.rsimod(Calc.num(st.v.h[i]), Calc.num(st.v.ct[i])); if (e === null && c !== null) out.push(base([p.code, t.name, 'RSImod (calculated)', '', i + 1, +c.toFixed(3), 'm/s'])); }
+      if (t.k === 'dj') { const r = Calc.rsi(Calc.num(st.v.h[i]), Calc.num(st.v.ct[i])); if (r !== null) out.push(base([p.code, t.name, 'RSI (calculated)', '', i + 1, +r.toFixed(3), 'm/s'])); }
+      if (t.k === 'sj' && Calc.num(st.v.h[i]) !== null) out.push(base([p.code, t.name, 'No dip confirmed', '', i + 1, st.nodip[i] ? 'yes' : 'no', '']));
+    }
+  });
+  return out;
+}
+function summaryRows() {
+  const p = S.p, r4 = (x, dp) => (x === null ? '' : +x.toFixed(dp));
+  const out = [['participant_code', 'sex', 'body_mass_kg', 'date', 'test', 'metric', 'limb', 'n', 'best', 'mean', 'sd', 'cv_percent', 'unit']];
+  allRows().filter((r) => r.s.n).forEach((r) => out.push([p.code, p.sex, p.mass, p.date, r.t.name, r.v.label + (r.derivedFrom ? ' (calculated)' : ''), r.v.limb || '', r.s.n, r4(r.s.best, 3), r4(r.s.mean, 3), r4(r.s.sd, 3), r4(r.s.cv, 1), r.v.unit]));
+  derived().forEach((d) => { if (d.value !== null) out.push([p.code, p.sex, p.mass, p.date, d.test, d.metric, d.limb, '', '', r4(d.value, d.dp + 1), '', '', d.unit]); });
+  if (S.reflection.trim()) out.push([p.code, p.sex, p.mass, p.date, 'Reflection', S.reflection.trim().replace(/\s+/g, ' '), '', '', '', '', '', '', '']);
+  return out;
+}
+const toCSV = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+const toTSV = (rows) => rows.map((r) => r.map((x) => String(x === null || x === undefined ? '' : x).replace(/[\t\n\r]/g, ' ')).join('\t')).join('\n');
+function fileStem() { return 'neuromuscular_' + (S.p.code || 'participant').replace(/[^A-Za-z0-9_-]/g, '') + '_' + (S.p.date || today()); }
+function download(name, text) {
+  try {
+    const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Downloading ' + name);
+  } catch (e) { showText(text, 'The download was blocked here. Copy this text into a file instead.'); }
+}
+function showText(text, msg) { const box = $('exportText'); box.hidden = false; box.querySelector('p').textContent = msg; const ta = box.querySelector('textarea'); ta.value = text; ta.focus(); ta.select(); }
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); toast('Summary copied. Paste it into the shared spreadsheet.'); return; } } catch (e) { /* fall through */ }
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove();
+  if (ok) toast('Summary copied. Paste it into the shared spreadsheet.'); else showText(text, 'Copying was blocked here. Select this text and copy it yourself.');
+}
+function renderExport() {
+  const has = longRows().length > 1;
+  return '<h2>Export</h2><section class="card" aria-labelledby="e-d"><h3 id="e-d">Download your data</h3><p>The <b>long format</b> file has one row per trial (participant code, test, variable, limb, trial, value, unit), so the class data can be pooled in Excel. The <b>summary</b> file has the mean, SD, CV% and derived metrics.</p>'
+    + (S.p.code ? '' : '<p class="note"><b>No participant code.</b> Add one on the Collect screen so your rows can be told apart when the data are pooled.</p>')
+    + '<div class="row"><button class="btn" type="button" id="dlLong"' + (has ? '' : ' disabled') + '>Download long CSV</button><button class="btn" type="button" id="dlSum"' + (has ? '' : ' disabled') + '>Download summary CSV</button></div></section>'
+    + '<section class="card" aria-labelledby="e-c"><h3 id="e-c">Copy for a shared spreadsheet</h3><p>Copies the summary as tab-separated text. Click the first empty cell in the shared spreadsheet and paste.</p><button class="btn ghost" type="button" id="cpSum"' + (has ? '' : ' disabled') + '>Copy summary</button></section>'
+    + '<section class="card" id="exportText" hidden><h3>Your data as text</h3><p class="small"></p><label for="exportTa" class="sr">Data text</label><textarea id="exportTa" style="min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:.8rem"></textarea></section>'
+    + '<section class="card" aria-labelledby="e-x"><h3 id="e-x">Clear all data</h3><p>Removes this participant&rsquo;s details, every trial and your reflection from this device. Export first if you need the data.</p><div id="clearBox"><button class="btn danger" type="button" id="clr1">Clear all data</button></div></section>';
+}
+function bindExport() {
+  if ($('dlLong')) $('dlLong').onclick = () => download(fileStem() + '_long.csv', toCSV(longRows()));
+  if ($('dlSum')) $('dlSum').onclick = () => download(fileStem() + '_summary.csv', toCSV(summaryRows()));
+  if ($('cpSum')) $('cpSum').onclick = () => copyText(toTSV(summaryRows()));
+  $('clr1').onclick = () => {
+    $('clearBox').innerHTML = '<p class="note"><b>Are you sure?</b> This cannot be undone.</p><div class="row"><button class="btn danger" type="button" id="clr2">Yes, clear everything</button><button class="btn ghost" type="button" id="clr0">Cancel</button></div>';
+    $('clr2').onclick = () => { const keep = { sec: 'collect', test: 'cmj' }; Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, blank(), keep); Q = null; if (canStore) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } } save(); render(); toast('All data cleared'); };
+    $('clr0').onclick = () => render();
+    $('clr0').focus();
+  };
+}
+
+// ================= shell =================
+function chip() { $('pchip').textContent = S.p.code ? 'Participant ' + S.p.code : 'No participant'; }
+function render() {
+  const m = $('main');
+  m.innerHTML = { learn: renderLearn, collect: renderCollect, results: renderResults, quiz: renderQuiz, export: renderExport }[S.sec]();
+  document.querySelectorAll('.nav button').forEach((b) => (b.dataset.sec === S.sec ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  if (S.sec === 'collect') bindCollect();
+  if (S.sec === 'quiz') bindQuiz();
+  if (S.sec === 'export') bindExport();
+  if (S.sec === 'results' && $('refl')) $('refl').oninput = (e) => { S.reflection = e.target.value; save(); };
+  chip();
+}
+document.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => { S.sec = b.dataset.sec; save(); render(); window.scrollTo(0, 0); $('main').focus({ preventScroll: true }); }));
+
+// ================= test harness (?test) =================
+function runTests() {
+  const out = [], near = (a, b, tol = 1e-3) => (a === null || b === null || typeof b === 'string' ? a === b : Math.abs(a - b) <= tol);
+  const t = (name, got, want, tol) => out.push([name, typeof want === 'object' && want !== null ? JSON.stringify(got) === JSON.stringify(want) : near(got, want, tol), got, want]);
+  t('num("32.5")', Calc.num('32.5'), 32.5); t('num("1,5") decimal comma', Calc.num('1,5'), 1.5); t('num("") empty', Calc.num(''), null); t('num("abc") invalid', Calc.num('abc'), null); t('num("0") zero', Calc.num('0'), 0); t('num("32.") while typing', Calc.num('32.'), 32);
+  t('mean([1,2,3])', Calc.mean([1, 2, 3]), 2); t('mean([]) empty', Calc.mean([]), null); t('mean ignores null', Calc.mean([10, null, 20]), 15);
+  t('sd n-1 [2,4,4,4,5,5,7,9]', Calc.sd([2, 4, 4, 4, 5, 5, 7, 9]), 2.13809, 1e-4);
+  t('sd [30,32,31] = 1', Calc.sd([30, 32, 31]), 1);
+  t('sd single trial is n/a', Calc.sd([35]), null); t('sd empty is n/a', Calc.sd([]), null);
+  t('sd zeros [0,0,0] = 0', Calc.sd([0, 0, 0]), 0);
+  t('cv [38,38.5,37.5] = 1.316%', Calc.cv([38, 38.5, 37.5]), 1.3158, 1e-3);
+  t('cv single trial is n/a', Calc.cv([35]), null); t('cv zero mean is n/a', Calc.cv([0, 0, 0]), null);
+  t('best high', Calc.best([30, 34, 32], 'high'), 34); t('best low (contact time)', Calc.best([210, 190, 200], 'low'), 190); t('best empty', Calc.best([], 'high'), null);
+  t('eur 40/36', Calc.eur(40, 36), 1.1111, 1e-4); t('eur missing SJ', Calc.eur(40, null), null); t('eur zero SJ', Calc.eur(40, 0), null);
+  t('rsi 30 cm, 200 ms = 1.5', Calc.rsi(30, 200), 1.5); t('rsi zero contact is n/a', Calc.rsi(30, 0), null); t('rsi empty', Calc.rsi(null, 200), null);
+  t('rsimod 35 cm, 0.7 s = 0.5', Calc.rsimod(35, 0.7), 0.5);
+  t('asym 300/270', Calc.asym(300, 270), { pct: 10, stronger: 'Left' });
+  t('asym 270/300 right stronger', Calc.asym(270, 300), { pct: 10, stronger: 'Right' });
+  t('asym equal', Calc.asym(250, 250), { pct: 0, stronger: 'Neither' }); t('asym zeros n/a', Calc.asym(0, 0), null); t('asym missing', Calc.asym(300, null), null);
+  t('rel 400 N / 80 kg = 5', Calc.rel(400, 80), 5); t('rel zero mass n/a', Calc.rel(400, 0), null);
+  t('fmt null', Calc.fmt(null, 1), 'n/a'); t('fmt 1.316 to 1 dp', Calc.fmt(1.3158, 1), '1.3');
+  // wording rules across all app text (rendered sections, quiz, tests)
+  const text = [renderLearn(), QUIZ.flat(2).join(' '), TESTS.map((x) => x.name + x.protocol).join(' ')].join(' ').replace(/<[^>]+>/g, ' ');
+  out.push(['no em dashes in app text', !/\u2014/.test(text), text.match(/.{20}\u2014.{20}/) || 'none', 'none']);
+  const banned = new RegExp('signific' + 'an', 'i'), bannedCtx = new RegExp('.{20}signific' + 'an.{20}', 'i');
+  out.push(['no banned word ("sig..." ) in app text', !banned.test(text), (text.match(bannedCtx) || ['none'])[0], 'none']);
+  out.push(['no colons in headings', ![...document.querySelectorAll('h1,h2,h3,h4')].some((h) => h.textContent.includes(':')) && !/<h[1-4][^>]*>[^<]*:/.test(renderLearn() + renderQuiz()), '', '']);
+  const pass = out.filter((r) => r[1]).length;
+  document.body.innerHTML = '<main style="padding:1rem;max-width:900px;margin:auto"><h2>Calculation tests</h2><p><b>' + pass + ' of ' + out.length + ' passed</b></p><div class="tablewrap"><table><thead><tr><th>Check</th><th>Result</th><th>Got</th><th>Expected</th></tr></thead><tbody>' + out.map(([n, ok, g, w]) => '<tr><td>' + esc(n) + '</td><td class="' + (ok ? 'pass' : 'fail') + '">' + (ok ? '✓ pass' : '✗ fail') + '</td><td>' + esc(JSON.stringify(g)) + '</td><td>' + esc(JSON.stringify(w)) + '</td></tr>').join('') + '</tbody></table></div><p><a href="?">Back to the app</a></p></main>';
+  document.title = (pass === out.length ? 'PASS ' : 'FAIL ') + pass + '/' + out.length;
+  window.__testResult = { pass, total: out.length, failed: out.filter((r) => !r[1]).map((r) => r[0]) };
+}
+
+storeWarning();
+if (/[?&]test\b/.test(location.search)) runTests(); else render();
+</script>
+</body>
+</html>
