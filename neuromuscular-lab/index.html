@@ -99,6 +99,12 @@ tbody tr:last-child td { border-bottom: 0; }
 .toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); font-weight: 700; padding: .55rem 1rem; border-radius: 999px; z-index: 40; max-width: 90%; text-align: center; }
 .toast[hidden] { display: none; }
 .refs p { font-size: .84rem; margin: .3rem 0; }
+.demo { border: 2px dashed var(--note); background: rgba(251,191,36,.1); border-radius: var(--r); padding: .7rem .9rem; margin: 0 0 .9rem; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
+.demo p { margin: 0; flex: 1 1 220px; font-size: .92rem; }
+.bands { display: grid; gap: .35rem; margin: .5rem 0; padding: 0; list-style: none; }
+.bands li { display: grid; grid-template-columns: 6.2rem 1fr; gap: .6rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); font-size: .9rem; }
+.bands li b { white-space: nowrap; }
+.bands li.on { border: 2px solid var(--accent); }
 .pass { color: var(--good); } .fail { color: #fca5a5; }
 </style>
 </head>
@@ -148,6 +154,8 @@ const Calc = {
     if (!(hi > 0)) return null;
     return { pct: ((hi - lo) / hi) * 100, stronger: left === right ? 'Neither' : left > right ? 'Left' : 'Right' };
   },
+  // EUR teaching bands (a guide for this practical, not published norms): 0 below 1.00, 1 for 1.00 to 1.04, 2 for 1.05 to 1.15, 3 above 1.15
+  eurBand(e) { if (e === null || !isFinite(e)) return null; const r = Math.round(e * 100) / 100; return r < 1 ? 0 : r < 1.05 ? 1 : r <= 1.15 ? 2 : 3; },
   rel(force, mass) { return force === null || mass === null || !(mass > 0) ? null : force / mass; },
   fmt(x, dp) { return x === null || x === undefined || !isFinite(x) ? 'n/a' : x.toFixed(dp); }
 };
@@ -202,9 +210,23 @@ function load() {
   }
   return d;
 }
-const S = load();
+const REAL = load();
+let S = REAL, demo = false;
+// A made-up participant, so students and staff can see what every screen looks like. Never saved.
+function example() {
+  const d = blank(), fill = (tk, vk, arr) => arr.forEach((x, i) => (d.tests[tk].v[vk][i] = String(x)));
+  d.p = { code: 'EX01', sex: 'Male', mass: '78.0', date: today() };
+  fill('cmj', 'h', [41.2, 42.6, 40.8]); fill('cmj', 'ct', [0.78, 0.74, 0.81]);
+  fill('sj', 'h', [37.4, 38.1, 36.9]); d.tests.sj.nodip = [true, true, true, false, false];
+  fill('dj', 'h', [32.5, 34.1, 30.2]); fill('dj', 'ct', [182, 175, 214]);
+  fill('nb', 'L', [352, 368, 341]); fill('nb', 'R', [318, 305, 331]);
+  fill('br', 'L', [455, 472, 448]); fill('br', 'R', [462, 470, 479]);
+  d.reflection = 'My SJ was the most consistent, probably because it starts from a still position and there is less to coordinate. The drop jump contact time varied most. On trial 3 I sank into the landing, which may be less pre-activation or more inhibition, so the stretch reflex had less chance to help.';
+  return d;
+}
+function setDemo(on) { const sec = S.sec, test = S.test; demo = on; S = on ? example() : REAL; S.sec = sec; S.test = test; Q = null; render(); window.scrollTo(0, 0); toast(on ? 'Showing example data' : 'Back to your own data'); }
 let saveT = null;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { if (!canStore) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { canStore = false; storeWarning(); } }, 250); }
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { if (!canStore) return; try { localStorage.setItem(KEY, JSON.stringify(REAL)); } catch (e) { canStore = false; storeWarning(); } }, 250); }
 function storeWarning() { document.getElementById('storeWarn').hidden = canStore; }
 
 // ================= helpers =================
@@ -345,6 +367,19 @@ function renderLearn() {
       + '<p class="think"><b>Think about it.</b> ' + c.think + '</p>'
       + '<p class="small muted">Recap in Part 1: ' + c.steps.map(([n, t]) => '<a href="' + P1 + '#' + n + '" target="_blank" rel="noopener">step ' + n + ', ' + t + '</a>').join(' and ') + '</p></section>';
   });
+  h += '<section class="card" aria-labelledby="l-eur"><h3 id="l-eur">The eccentric utilisation ratio (EUR) in plain terms</h3>'
+    + '<p>The EUR asks one simple question. <b>How much extra height does the dip give you?</b></p>'
+    + '<div class="calc">EUR = mean CMJ height ÷ mean SJ height\n\nExample: 40.0 cm ÷ 36.0 cm = 1.11\nThe CMJ was 11% higher, so the dip added 11%.</div>'
+    + '<p>An EUR of 1.00 means the dip added nothing. Every 0.01 above 1.00 is about 1% extra height.</p>' + eurScale(1.11)
+    + '<h4>Guide bands for this practical</h4><ul class="bands">' + EUR_BANDS.map((b) => '<li><b>' + b.range + '</b><span><b>' + b.name + '.</b> ' + b.text + '</span></li>').join('') + '</ul>'
+    + '<p class="small muted">These bands are a teaching guide to help you describe your result. They are not published norms, so do not use them to label an athlete.</p>'
+    + '<h4>What the research says</h4><ul>'
+    + '<li>The CMJ is almost always higher than the SJ, so most people have an EUR above 1.00 (Van Hooren and Zolotarjova, 2017).</li>'
+    + '<li>Soccer, rugby union and Australian Rules football players had higher EUR values than softball players. EUR also rose from off-season to preseason in field hockey players (McGuigan et al., 2006).</li>'
+    + '<li>Bigger is not always better. The extra CMJ height may come mostly from having more time to build up muscle activation during the dip, with only a small part from stored elastic energy. So a large EUR can also mean the athlete is slow to build force from a standstill in the SJ (Van Hooren and Zolotarjova, 2017).</li>' /* beyond part 1 */
+    + '<li>In volleyball players the EUR showed only small links with sprint, change of direction and approach jump performance, and CMJ height on its own was the better predictor (Kozinc, Pleša and Šarabon, 2021).</li></ul>'
+    + '<p class="think"><b>Think about it.</b> Two players both have an EUR of 1.10. One jumps 30 cm in the SJ and the other jumps 45 cm. Why does the EUR alone not tell you which player is more powerful?</p>'
+    + '<button class="btn ghost" type="button" data-demo>See an example participant</button></section>';
   h += '<section class="card" aria-labelledby="l-cv"><h3 id="l-cv">Consistency, SD and CV%</h3>' + diagCV()
     + '<p>Each test has several trials. The <b>mean</b> is the average. The <b>standard deviation (SD)</b> shows how far the trials spread around the mean. This app uses the sample SD, which divides by n minus 1 because the trials are a sample of what you could produce.</p>'
     + '<p>The <b>coefficient of variation (CV%)</b> = SD ÷ mean × 100. It puts the spread on a percentage scale so you can compare tests measured in different units.</p>'
@@ -354,10 +389,12 @@ function renderLearn() {
     + '<p>Duchateau, J. and Enoka, R.M. (2016) &lsquo;Neural control of lengthening contractions&rsquo;, <i>Journal of Experimental Biology</i>, 219(2), pp. 197&ndash;204.</p>'
     + '<p>Flanagan, E.P. and Comyns, T.M. (2008) &lsquo;The use of contact time and the reactive strength index to optimize fast stretch-shortening cycle training&rsquo;, <i>Strength and Conditioning Journal</i>, 30(5), pp. 32&ndash;38.</p>'
     + '<p>Hopkins, W.G. (2000) &lsquo;Measures of reliability in sports medicine and science&rsquo;, <i>Sports Medicine</i>, 30(1), pp. 1&ndash;15.</p>'
+    + '<p>Kozinc, Ž., Pleša, J. and Šarabon, N. (2021) &lsquo;Questionable utility of the eccentric utilization ratio in relation to the performance of volleyball players&rsquo;, <i>International Journal of Environmental Research and Public Health</i>, 18(22), 11754.</p>'
     + '<p>Komi, P.V. (2000) &lsquo;Stretch-shortening cycle: a powerful model to study normal and fatigued muscle&rsquo;, <i>Journal of Biomechanics</i>, 33(10), pp. 1197&ndash;1206.</p>'
     + '<p>McGuigan, M.R. et al. (2006) &lsquo;Eccentric utilization ratios: effect of sport and phase of training&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 20(4), pp. 992&ndash;995.</p>'
     + '<p>Opar, D.A. et al. (2013) &lsquo;A novel device using the Nordic hamstring exercise to assess eccentric knee flexor strength: a reliability and retrospective injury study&rsquo;, <i>Journal of Orthopaedic and Sports Physical Therapy</i>, 43(9), pp. 636&ndash;640.</p>'
-    + '<p>Sale, D.G. (1988) &lsquo;Neural adaptation to resistance training&rsquo;, <i>Medicine and Science in Sports and Exercise</i>, 20(5 Suppl), pp. S135&ndash;S145.</p></section>';
+    + '<p>Sale, D.G. (1988) &lsquo;Neural adaptation to resistance training&rsquo;, <i>Medicine and Science in Sports and Exercise</i>, 20(5 Suppl), pp. S135&ndash;S145.</p>'
+    + '<p>Van Hooren, B. and Zolotarjova, J. (2017) &lsquo;The difference between countermovement and squat jump performances: a review of underlying mechanisms with practical applications&rsquo;, <i>Journal of Strength and Conditioning Research</i>, 31(7), pp. 2011&ndash;2020.</p></section>';
   return h;
 }
 
@@ -405,15 +442,30 @@ function liveHTML() {
   // derived metrics for this test
   const d = derived(), pick = { cmj: 'CMJ and SJ', sj: 'CMJ and SJ', nb: 'NordBord', br: 'Bridge' }[t.k];
   if (pick) { const rows = d.filter((r) => r.test === pick); h += '<h4>Derived metrics</h4><div class="derived">' + rows.map((r) => '<div class="dv"><span>' + r.metric + (r.limb ? ', ' + r.limb.toLowerCase() : '') + '</span><b>' + F(r.value, r.dp) + (r.value === null ? '' : ' ' + r.unit) + '</b></div>').join('') + '</div>'; if (rows.some((r) => r.unit === 'N/kg' && r.value === null) && mass() === null) h += '<p class="small muted">Enter body mass at the top to see force relative to body mass.</p>'; }
-  if (t.k === 'cmj' || t.k === 'sj') { const e = d[0].value; if (e !== null) h += '<p class="note"><b>Reading the EUR.</b> ' + eurText(e) + '</p>'; }
+  if (t.k === 'cmj' || t.k === 'sj') { const e = d[0].value; if (e !== null) h += eurBlock(e); }
   h += howPanel(t);
   return h;
 }
-function eurText(e) {
-  if (e > 1.02) return 'An EUR of ' + F(e, 2) + ' means your CMJ was ' + F((e - 1) * 100, 0) + '% higher than your SJ, so the countermovement added some height. This fits the idea that the stretch-shortening cycle helped.';
-  if (e >= 0.98) return 'An EUR of ' + F(e, 2) + ' means the CMJ and SJ were about the same. The countermovement added little. Check the SJ had no dip, and consider technique in both jumps.';
-  return 'An EUR of ' + F(e, 2) + ' means the SJ was higher than the CMJ, which is unusual. Check the SJ had no dip, and look at CMJ technique and depth.';
+const EUR_BANDS = [
+  { range: 'Below 1.00', name: 'SJ higher', text: 'The squat jump beat the countermovement jump. This is unusual, so check for a dip in the SJ and look at CMJ technique and depth.' },
+  { range: '1.00 to 1.04', name: 'Small boost', text: 'The dip added little height (under 5%). Check the SJ was truly still, then think about how quickly the CMJ dip turns into the push.' },
+  { range: '1.05 to 1.15', name: 'Clear boost', text: 'The dip added 5 to 15% more height. The pattern you would expect when the stretch-shortening cycle helps.' },
+  { range: 'Above 1.15', name: 'Large boost', text: 'The dip added a lot. This can mean good use of the stretch-shortening cycle, but it can also mean the SJ is relatively weak, so look at both jumps.' }
+];
+function eurScale(e) {
+  const lo = 0.9, hi = 1.3, X = (v) => 10 + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * 300, cuts = [lo, 1.0, 1.05, 1.15, hi], fills = ['#3f3f46', '#334155', '#1e3a5f', '#14532d'], b = Calc.eurBand(e);
+  let s = '<svg class="plot" viewBox="0 0 320 78" role="img" aria-label="' + esc('EUR scale from 0.90 to 1.30 with four bands' + (e !== null ? '. Your EUR of ' + F(e, 2) + ' is in the ' + EUR_BANDS[b].name.toLowerCase() + ' band' : '')) + '">';
+  for (let i = 0; i < 4; i++) s += '<rect x="' + X(cuts[i]) + '" y="26" width="' + (X(cuts[i + 1]) - X(cuts[i])) + '" height="18" fill="' + fills[i] + '" stroke="#0f172a"' + (b === i ? ' stroke-width="0"' : '') + '/>';
+  [1.0, 1.05, 1.15].forEach((c) => (s += svgText(X(c), 58, c.toFixed(2), { size: 10, c: SV.mut })));
+  s += svgText(X(0.95), 20, 'SJ higher', { size: 9.5, c: SV.mut }) + svgText(X(1.025), 20, 'Small', { size: 9.5, c: SV.mut }) + svgText(X(1.10), 20, 'Clear boost', { size: 9.5, c: SV.mut }) + svgText(X(1.225), 20, 'Large boost', { size: 9.5, c: SV.mut });
+  if (e !== null) s += '<path d="M' + X(e) + ' 46 l6 10 h-12z" fill="' + SV.amb + '"/><line x1="' + X(e) + '" y1="22" x2="' + X(e) + '" y2="46" stroke="' + SV.amb + '" stroke-width="3"/>' + svgText(X(e), 72, (e < lo || e > hi ? (e < lo ? '◀ ' : '') : '') + 'EUR ' + F(e, 2) + (e > hi ? ' ▶' : ''), { size: 11, w: 800, c: SV.amb });
+  return s + '</svg>';
 }
+function eurText(e) {
+  const b = EUR_BANDS[Calc.eurBand(e)], pct = (e - 1) * 100;
+  return 'An EUR of ' + F(e, 2) + ' means your CMJ was ' + (pct >= 0 ? F(pct, 0) + '% higher than' : F(-pct, 0) + '% lower than') + ' your SJ. That is in the <b>' + b.name.toLowerCase() + '</b> band (' + b.range.toLowerCase() + '). ' + b.text;
+}
+function eurBlock(e) { return '<div class="note"><b>Reading the EUR.</b> ' + eurText(e) + eurScale(e) + '<p class="small muted" style="margin:0">The bands are a teaching guide for this practical, not published norms. See the EUR card in Learn.</p></div>'; }
 function sdWorked(xs, dp, unit) {
   const c = Calc.clean(xs), n = c.length, m = Calc.mean(c), sum = c.reduce((a, b) => a + b, 0), ss = c.reduce((a, b) => a + (b - m) ** 2, 0), sd = Calc.sd(c), cv = Calc.cv(c), d2 = dp + 2;
   return 'Trials: ' + c.map((x) => F(x, dp)).join(', ') + ' ' + unit + '\nSum = ' + c.map((x) => F(x, dp)).join(' + ') + ' = ' + F(sum, dp) + '\nMean = ' + F(sum, dp) + ' ÷ ' + n + ' = ' + F(m, d2)
@@ -478,11 +530,12 @@ function bindCollect() {
 function renderResults() {
   const rows = allRows().filter((r) => r.s.n), d = derived();
   let h = '<h2>Results</h2><p class="muted">Participant ' + (S.p.code ? '<b>' + esc(S.p.code) + '</b>' : 'with no code yet') + (S.p.date ? ', ' + esc(S.p.date) : '') + (mass() !== null ? ', ' + F(mass(), 1) + ' kg' : '') + '.</p>';
-  if (!rows.length) return h + '<section class="card"><p>No data yet. Go to Collect to enter your trials.</p></section>';
+  if (!rows.length) return h + '<section class="card"><p>No data yet. Go to Collect to enter your trials, or look at a worked example first.</p><button class="btn" type="button" data-demo>Show example data</button></section>';
+  if (!demo) h += '<p><button class="btn ghost" type="button" data-demo>Show example data</button></p>';
   h += '<section class="card" aria-labelledby="r-t"><h3 id="r-t">Summary of all tests</h3><p class="small muted swipe">Swipe the table sideways to see the mean, SD and CV%.</p><div class="tablewrap" tabindex="0" role="region" aria-label="Summary table, scrolls sideways"><table><thead><tr><th scope="col">Test and variable</th><th scope="col">n</th><th scope="col">Best</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">CV%</th></tr></thead><tbody>'
     + rows.map((r) => '<tr><td>' + r.t.short + ', ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + r.v.label.toLowerCase().replace(/^(rsi|rsimod)$/i, (z) => r.v.label) + ' (' + r.v.unit + ')' + (r.derivedFrom ? '*' : '') + '</td><td>' + r.s.n + '</td><td>' + F(r.s.best, r.v.dp) + '</td><td>' + F(r.s.mean, r.v.dp + 1) + '</td><td>' + F(r.s.sd, r.v.dp + 1) + '</td><td>' + F(r.s.cv, 1) + '</td></tr>').join('')
     + '</tbody></table></div><p class="small muted">Best is the highest value, except contact and contraction time, where the lowest is best. SD is the sample SD (n − 1). n/a means not available, for example SD from one trial.' + (rows.some((r) => r.derivedFrom) ? ' *RSImod calculated from height and contraction time.' : '') + '</p></section>';
-  h += '<section class="card" aria-labelledby="r-d"><h3 id="r-d">Derived metrics</h3><div class="derived">' + d.map((r) => '<div class="dv"><span>' + r.test + ', ' + r.metric.charAt(0).toLowerCase() + r.metric.slice(1) + (r.limb ? ', ' + r.limb.toLowerCase() : '') + '</span><b>' + F(r.value, r.dp) + (r.value === null ? '' : ' ' + r.unit) + '</b></div>').join('') + '</div>' + (d[0].value !== null ? '<p class="note"><b>Reading the EUR.</b> ' + eurText(d[0].value) + '</p>' : '') + '</section>';
+  h += '<section class="card" aria-labelledby="r-d"><h3 id="r-d">Derived metrics</h3><div class="derived">' + d.map((r) => '<div class="dv"><span>' + r.test + ', ' + r.metric.charAt(0).toLowerCase() + r.metric.slice(1) + (r.limb ? ', ' + r.limb.toLowerCase() : '') + '</span><b>' + F(r.value, r.dp) + (r.value === null ? '' : ' ' + r.unit) + '</b></div>').join('') + '</div>' + (d[0].value !== null ? eurBlock(d[0].value) : '') + '</section>';
   h += '<section class="card" aria-labelledby="r-p"><h3 id="r-p">Trial by trial</h3><p class="small muted">Each circle is a trial, numbered in order. The dashed line and triangle mark the mean. Each plot has its own scale, so compare spread using the CV%, not the width of the plot.</p>'
     + rows.map((r) => dotPlot(r.xs, r.v, r.t.short + ', ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + (/^RSI/.test(r.v.label) ? r.v.label : r.v.label.toLowerCase()) + ' (' + r.v.unit + '), CV ' + F(r.s.cv, 1) + (r.s.cv === null ? '' : '%'))).join('') + '</section>';
   const cvs = rows.filter((r) => r.s.cv !== null).sort((a, b) => a.s.cv - b.s.cv), nm = (r) => r.t.short + ' ' + (r.v.limb && r.v.limb !== 'Both' ? r.v.limb.toLowerCase() + ' ' : '') + (/^RSI/.test(r.v.label) ? r.v.label : r.v.label.toLowerCase());
@@ -594,17 +647,19 @@ function bindExport() {
   if ($('cpSum')) $('cpSum').onclick = () => copyText(toTSV(summaryRows()));
   $('clr1').onclick = () => {
     $('clearBox').innerHTML = '<p class="note"><b>Are you sure?</b> This cannot be undone.</p><div class="row"><button class="btn danger" type="button" id="clr2">Yes, clear everything</button><button class="btn ghost" type="button" id="clr0">Cancel</button></div>';
-    $('clr2').onclick = () => { const keep = { sec: 'collect', test: 'cmj' }; Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, blank(), keep); Q = null; if (canStore) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } } save(); render(); toast('All data cleared'); };
+    $('clr2').onclick = () => { const keep = { sec: 'collect', test: 'cmj' }; Object.keys(REAL).forEach((k) => delete REAL[k]); Object.assign(REAL, blank(), keep); demo = false; S = REAL; Q = null; if (canStore) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } } save(); render(); toast('All data cleared'); };
     $('clr0').onclick = () => render();
     $('clr0').focus();
   };
 }
 
 // ================= shell =================
-function chip() { $('pchip').textContent = S.p.code ? 'Participant ' + S.p.code : 'No participant'; }
+function chip() { $('pchip').textContent = demo ? 'Example ' + S.p.code : S.p.code ? 'Participant ' + S.p.code : 'No participant'; }
 function render() {
   const m = $('main');
-  m.innerHTML = { learn: renderLearn, collect: renderCollect, results: renderResults, quiz: renderQuiz, export: renderExport }[S.sec]();
+  m.innerHTML = (demo ? '<div class="demo" role="status"><p><b>You are looking at example data</b> for a made-up participant, EX01. Your own data are safe and nothing here is saved.</p><button class="btn" type="button" id="demoOff">Back to my data</button></div>' : '') + { learn: renderLearn, collect: renderCollect, results: renderResults, quiz: renderQuiz, export: renderExport }[S.sec]();
+  if ($('demoOff')) $('demoOff').onclick = () => setDemo(false);
+  document.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => setDemo(true)));
   document.querySelectorAll('.nav button').forEach((b) => (b.dataset.sec === S.sec ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   if (S.sec === 'collect') bindCollect();
   if (S.sec === 'quiz') bindQuiz();
@@ -612,7 +667,7 @@ function render() {
   if (S.sec === 'results' && $('refl')) $('refl').oninput = (e) => { S.reflection = e.target.value; save(); };
   chip();
 }
-document.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => { S.sec = b.dataset.sec; save(); render(); window.scrollTo(0, 0); $('main').focus({ preventScroll: true }); }));
+document.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => { S.sec = REAL.sec = b.dataset.sec; save(); render(); window.scrollTo(0, 0); $('main').focus({ preventScroll: true }); }));
 
 // ================= test harness (?test) =================
 function runTests() {
@@ -627,7 +682,7 @@ function runTests() {
   t('cv [38,38.5,37.5] = 1.316%', Calc.cv([38, 38.5, 37.5]), 1.3158, 1e-3);
   t('cv single trial is n/a', Calc.cv([35]), null); t('cv zero mean is n/a', Calc.cv([0, 0, 0]), null);
   t('best high', Calc.best([30, 34, 32], 'high'), 34); t('best low (contact time)', Calc.best([210, 190, 200], 'low'), 190); t('best empty', Calc.best([], 'high'), null);
-  t('eur 40/36', Calc.eur(40, 36), 1.1111, 1e-4); t('eur missing SJ', Calc.eur(40, null), null); t('eur zero SJ', Calc.eur(40, 0), null);
+  t('eur 40/36', Calc.eur(40, 36), 1.1111, 1e-4); t('eur band 0.97 = SJ higher', Calc.eurBand(0.97), 0); t('eur band 1.00 = small', Calc.eurBand(1.0), 1); t('eur band 1.044 = small', Calc.eurBand(1.044), 1); t('eur band 1.046 shows as 1.05 = clear', Calc.eurBand(1.046), 2); t('eur band 1.05 = clear', Calc.eurBand(1.05), 2); t('eur band 1.15 = clear', Calc.eurBand(1.15), 2); t('eur band 1.16 = large', Calc.eurBand(1.16), 3); t('eur band null', Calc.eurBand(null), null); t('eur missing SJ', Calc.eur(40, null), null); t('eur zero SJ', Calc.eur(40, 0), null);
   t('rsi 30 cm, 200 ms = 1.5', Calc.rsi(30, 200), 1.5); t('rsi zero contact is n/a', Calc.rsi(30, 0), null); t('rsi empty', Calc.rsi(null, 200), null);
   t('rsimod 35 cm, 0.7 s = 0.5', Calc.rsimod(35, 0.7), 0.5);
   t('asym 300/270', Calc.asym(300, 270), { pct: 10, stronger: 'Left' });

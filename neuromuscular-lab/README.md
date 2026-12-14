@@ -17,6 +17,7 @@ The app is a single self-contained file, `index.html`, with inline CSS and vanil
 - **Learn** has one card per test. Each card covers what the test measures, which parts of the nervous system it relies on, a drawn diagram and a "think about it" question. The cards link to the matching steps of Part 1.
 - **Collect** holds the participant details (code, sex, body mass and date) and one screen per test. Each test takes 2 to 5 trials, with 3 as the default. The calculations update live as the student types.
 - **Results** shows a summary table, the derived metrics, a dot plot for each variable (every trial, with the mean marked) and a reflection box.
+- **Example data.** A "Show example data" button, on Results and on the EUR card in Learn, loads a made-up participant (EX01) so every screen can be seen filled in. The example is never saved and does not touch the student's own data. "Back to my data" returns to the student's entries.
 - **Quiz** has 20 shuffled multiple-choice questions with explanations, a score at the end and a retry.
 - **Export** offers:
   - a long-format CSV, with one row per trial
@@ -31,7 +32,7 @@ The app is a single self-contained file, `index.html`, with inline CSS and vanil
 | Mean | sum ÷ n |
 | SD | sample SD, √(Σ(x − mean)² ÷ (n − 1)). Shown as n/a with only one trial |
 | CV% | SD ÷ mean × 100, to 1 dp |
-| EUR | mean CMJ height ÷ mean SJ height |
+| EUR | mean CMJ height ÷ mean SJ height. Shown on a scale with four teaching bands: below 1.00, 1.00 to 1.04, 1.05 to 1.15 and above 1.15. These are a guide for the practical, not published norms |
 | RSI (drop jump) | jump height (m) ÷ contact time (s), for each trial |
 | RSImod (CMJ) | jump height (m) ÷ contraction time (s). Used when RSImod is left blank |
 | Asymmetry % | (stronger − weaker) ÷ stronger × 100, using each leg's mean, with the stronger side named |
