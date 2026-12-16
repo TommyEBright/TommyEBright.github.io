@@ -66,7 +66,7 @@ const HORM = {
   adh: { n: 'ADH', kind: 'pep', d: 'wat', dir: 1, tau: 2.4, pow: 1, does: 'keeps water in the body', how: 'ADH makes the kidneys hold on to water, so less is lost in urine.' },
   gh: { n: 'Growth hormone', kind: 'pep', d: null, does: 'growth, repair and fat release', how: 'Growth hormone helps release fat and supports repair, but not fast enough to rescue a dial now.' },
   pth: { n: 'PTH', kind: 'pep', d: 'cal', dir: 1, tau: 2.6, pow: 1, does: 'raises blood calcium', how: 'PTH releases calcium from bone and makes the kidneys keep it.' },
-  calci: { n: 'Calcitonin', kind: 'pep', d: 'cal', dir: -1, tau: 2.8, pow: 0.8, does: 'lowers blood calcium', how: 'Calcitonin moves calcium into bone.' },
+  calci: { n: 'Calcitonin', kind: 'pep', d: 'cal', dir: -1, tau: 2.8, pow: 0.8, does: 'lowers blood calcium', how: 'Calcitonin slows the release of calcium from bone.' },
   thy: { n: 'T3 and T4', kind: 'amine', d: null, does: 'set the metabolic rate', how: 'T3 and T4 change metabolic rate over days. They cannot help during a race.' },
   adr: { n: 'Adrenaline', kind: 'amine', d: 'drv', dir: 1, tau: 0.7, pow: 1, side: 0.2, does: 'raises drive within seconds', how: 'Adrenaline speeds up the heart almost at once. It also frees a little glucose.' }
 };
@@ -85,10 +85,10 @@ const DOSE = { s: ['Small', 7], m: ['Medium', 14], l: ['Large', 34] };
 const EVENTS = {
   gel: { h: 'Two gels at once', b: 'Glucose is pouring in from the gut.', r: [['glu', 4.6, 6]] },
   hill: { h: 'A long climb', b: 'Muscles are burning through glucose.', r: [['glu', -1.5, 12]] },
-  heat: { h: 'The sun comes out', b: 'Sweat rate doubles. Watch body water.', r: [['wat', -1.5, 13]], sun: 14 },
+  heat: { h: 'The sun comes out', b: 'Sweat rate climbs. Watch body water.', r: [['wat', -1.5, 13]], sun: 14 },
   miss: { h: 'Missed the drinks station', b: 'No water for this stretch.', r: [['wat', -3.6, 5]] },
   drink: { h: 'Drank far too much', b: 'The blood is getting diluted. Let the kidneys clear it.', r: [['wat', 4.4, 5]] },
-  rival: { h: 'A rival pulls alongside', b: 'The brain sends its own burst of adrenaline.', r: [['drv', 5.2, 5]] },
+  rival: { h: 'A rival pulls alongside', b: 'Sympathetic nerves trigger a burst of adrenaline.', r: [['drv', 5.2, 5]] },
   lull: { h: 'Nobody around', b: 'A quiet, lonely stretch. Drive is fading.', r: [['drv', -2.2, 8]] },
   calup: { h: 'Calcium arrives from the gut', b: 'Blood calcium is climbing.', r: [['cal', 3.8, 6]] },
   caldn: { h: 'Calcium is dropping', b: 'Muscles and nerves need it steady.', r: [['cal', -2.2, 8]] },
