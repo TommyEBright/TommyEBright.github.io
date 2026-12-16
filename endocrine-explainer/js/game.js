@@ -1,6 +1,114 @@
-// Homeostasis HQ, the game for The Endocrine System.
-// Students release hormones to keep an athlete in balance through three races. The numbers are tuned for play, not physiology.
-// The simulation (top half) knows nothing about the screen, so the races can be tuned in RACES, EVENTS and HORM alone.
+// Homeostasis HQ. Three short rounds: diagnose, predict, race day.
+// All the teaching content is in this first part. CON holds the hormones and cases, PRE holds the graphs.
+
+const TOPIC = { glu: { n: 'Blood glucose', step: 10, s: 'Pancreas and blood glucose' }, wat: { n: 'Water and sodium', step: 9, s: 'Adrenals and stress' }, cal: { n: 'Calcium', step: 8, s: 'Thyroid and calcium' }, str: { n: 'Stress and exercise', step: 9, s: 'Adrenals and stress' }, gro: { n: 'Growth and metabolism', step: 12, s: 'Hormones and training' }, fb: { n: 'Feedback loops', step: 6, s: 'Feedback loops' } };
+const HORM = {
+  insulin: { n: 'Insulin', kind: 'pep', how: 'Insulin moves glucose out of the blood and into muscle and fat.' },
+  glucagon: { n: 'Glucagon', kind: 'pep', how: 'Glucagon tells the liver to release glucose.' },
+  cortisol: { n: 'Cortisol', kind: 'ster', how: 'Cortisol works over hours to release amino acids and fat as fuel.' },
+  aldo: { n: 'Aldosterone', kind: 'ster', how: 'Aldosterone makes the kidneys keep sodium.' },
+  adh: { n: 'ADH', kind: 'pep', how: 'ADH makes the kidneys keep water.' },
+  gh: { n: 'Growth hormone', kind: 'pep', how: 'Growth hormone supports growth and repair over hours and days.' },
+  pth: { n: 'PTH', kind: 'pep', how: 'PTH raises blood calcium.' },
+  calci: { n: 'Calcitonin', kind: 'pep', how: 'Calcitonin lowers blood calcium.' },
+  thy: { n: 'T3 and T4', kind: 'amine', how: 'T3 and T4 set the metabolic rate over days and weeks.' },
+  adr: { n: 'Adrenaline', kind: 'amine', how: 'Adrenaline speeds up the heart and releases fuel within seconds.' },
+  hold: { n: 'Release nothing', kind: null, how: 'Holding back lets a level settle by itself.' }
+};
+const GLAND = [
+  { k: 'pan', n: 'Pancreas', o: 'pancreas', h: ['insulin', 'glucagon'], p: [232, 226] },
+  { k: 'med', n: 'Adrenal medulla', o: 'adrenal', h: ['adr'], p: [228, 210] },
+  { k: 'cor', n: 'Adrenal cortex', o: 'adrenal', h: ['cortisol', 'aldo'], p: [200, 210] },
+  { k: 'pit', n: 'Pituitary', o: 'pituitary', h: ['adh', 'gh'], p: [222, 66] },
+  { k: 'par', n: 'Parathyroids', o: 'para', h: ['pth'], p: [224, 120] },
+  { k: 'thy', n: 'Thyroid', o: 'thyroid', h: ['calci', 'thy'], p: [206, 110] }
+];
+// what each hormone does to a dial if it is the wrong choice
+const PUSH = { glu: { insulin: -16, glucagon: 16, cortisol: 6, adr: 7 }, wat: { adh: 14, aldo: 9 }, na: { aldo: 14, adh: -8 }, cal: { pth: 14, calci: -12 }, drv: { adr: 26 }, fuel: { insulin: -14, glucagon: 5, adr: 5 }, met: {}, rep: {} };
+const DIAL = { glu: 'Blood glucose', wat: 'Body water', na: 'Body sodium', cal: 'Blood calcium', drv: 'Heart rate', fuel: 'Fuel supply', met: 'Metabolic rate', rep: 'Growth and repair' };
+
+// Each case: [scene, title, signs]. r1 is used in round 1. race cases carry a stage (0 start, 1 course, 2 after) and the seconds before it costs the athlete.
+// lv 1 is clear, lv 2 is harder. grp stops two cases that contradict each other appearing together.
+const CON = {
+  glucagon: { top: 'glu', dial: 'glu', v: 15, lv: 1, grp: 'g', r1: ['run', 'Two hours into a long run', ['Hands are shaky', 'Losing concentration', 'Last ate five hours ago']],
+    race: [{ st: 1, sec: 24, t: 'The gel fell out of a pocket', s: ['Shaky, and losing focus', 'No food since the start'] }, { st: 2, sec: 34, t: 'Slept straight through dinner', s: ['Ten hours without food', 'The brain still needs fuel overnight'] }],
+    why: 'Glucagon tells the liver to break down glycogen and release glucose, so the brain and muscles are fuelled.', hint: 'The fuel in the blood is running low. Look in the pancreas. One of its hormones makes the liver release more.',
+    no: { insulin: 'Insulin would move even more glucose out of the blood. This athlete needs the opposite.', cortisol: 'Close. Cortisol helps make new glucose, but over hours. This needs a faster answer.', adr: 'Close. Adrenaline frees some glucose, but it also makes the body burn it faster. Find the hormone whose main job is to raise it.' } },
+  insulin: { top: 'glu', dial: 'glu', v: 85, lv: 1, grp: 'g', r1: ['rest', 'An hour after a large pasta meal', ['Resting on the sofa', 'Glucose is arriving from the gut', 'Muscle and liver have room to store it']],
+    race: [{ st: 0, sec: 34, t: 'A big race breakfast', s: ['Porridge, toast and juice an hour ago', 'Glucose is pouring in from the gut'] }, { st: 2, sec: 38, t: 'The recovery meal', s: ['Rice and fruit after the finish', 'Muscle glycogen stores need refilling'] }],
+    why: 'Insulin moves GLUT4 to the muscle cell membrane, so glucose can leave the blood and be stored as glycogen.', hint: 'There is plenty of glucose in the blood and space to store it. Look in the pancreas for the storage hormone.',
+    no: { glucagon: 'Glucagon would make the liver add more glucose. There is already plenty arriving from the gut.', cortisol: 'Cortisol releases stored fuel. This athlete needs to store it.', hold: 'Without a hormone to open the door, the glucose would stay in the blood.' } },
+  adh: { top: 'wat', dial: 'wat', v: 15, lv: 1, grp: 'w', r1: ['hot', 'A hot Saturday race', ['Mouth is dry and thirst is building', 'Heavy sweat loss', 'Blood is becoming more concentrated']],
+    race: [{ st: 0, sec: 36, t: 'A hot coach journey', s: ['Nothing to drink since last night', 'Urine is dark'] }, { st: 1, sec: 28, t: 'Missed the drinks station', s: ['Thirsty and sweating hard', 'Blood is becoming concentrated'] }],
+    why: 'ADH makes the kidneys take back more water, so less is lost in urine. It cannot replace sweat, so the athlete still needs a drink.', hint: 'The body needs to hold on to water. The hormone is made in the hypothalamus and released from the pituitary.',
+    no: { aldo: 'Close. Aldosterone saves sodium and works more slowly. Here the main problem is water.' } },
+  aldo: { top: 'wat', dial: 'na', v: 17, lv: 2, grp: 'w', r1: ['hot', 'Three hours in, with white marks on the kit', ['Has lost a lot of salty sweat', 'Blood pressure is drifting down', 'Drinks replaced the water but not the sodium']],
+    race: [{ st: 1, sec: 34, t: 'Crusted in salt', s: ['White salt marks on the kit', 'Sodium and blood volume are falling'] }, { st: 2, sec: 40, t: 'Hours of salty sweat', s: ['Finished with white marks on the kit', 'The kidneys need to save sodium'] }],
+    why: 'Aldosterone makes the kidneys keep sodium, and water follows. This helps to protect blood volume and blood pressure.', hint: 'The clue is sodium, not just water. Look in the adrenal cortex, which makes the steroid hormones.',
+    no: { adh: 'Close. ADH saves water without saving sodium, so the blood would become more diluted.', cortisol: 'Right gland. Cortisol mainly controls fuel. Its neighbour controls salt.' } },
+  adr: { top: 'str', dial: 'drv', v: 17, lv: 1, grp: 'd', r1: ['gun', 'On the start line', ['Heart rate is still close to rest', 'Airways need to open up', 'The gun goes in ten seconds']],
+    race: [{ st: 0, sec: 22, t: 'Ten seconds to the gun', s: ['Heart rate is still at rest', 'Muscles need fuel straight away'] }, { st: 1, sec: 20, t: 'A rival attacks', s: ['The pace suddenly jumps', 'The heart must respond within seconds'] }],
+    why: 'Adrenaline acts within seconds. Heart rate rises, airways widen and stored fuel is released.', hint: 'Seconds matter. The inner part of the adrenal gland is controlled directly by nerves.',
+    no: { cortisol: 'Close. Cortisol is also a stress hormone, but it is slow. This needs an answer in seconds.', thy: 'T3 and T4 raise metabolism, but over days and weeks. The race would be long finished.', glucagon: 'Glucagon helps with fuel, but it will not get the heart and lungs ready.' } },
+  pth: { top: 'cal', dial: 'cal', v: 16, lv: 2, grp: 'c', r1: ['rest', 'Weeks of training on a poor diet', ['Tingling in the fingers', 'Small muscle twitches', 'Very little calcium in the diet']],
+    race: [{ st: 1, sec: 34, t: 'Calcium is slipping', s: ['Blood calcium has dipped during hard work', 'Bone holds a large store'] }, { st: 2, sec: 36, t: 'Twitchy after the finish', s: ['Tingling fingers', 'Blood calcium is low'] }],
+    why: 'PTH releases calcium from bone, helps the kidneys to keep it, and raises absorption from the gut through vitamin D.', hint: 'Nerves and muscles are twitchy because a mineral is low. Look at the four small glands behind the thyroid.',
+    no: { calci: 'Calcitonin lowers blood calcium. This athlete needs it raised.', aldo: 'Aldosterone controls sodium. A different mineral is low here.' } },
+  cortisol: { top: 'str', dial: 'fuel', v: 18, lv: 2, grp: 'g', r1: ['run', 'Day three of a stage race', ['Under stress for hours every day', 'Glycogen stores are low', 'Needs amino acids and fat released for fuel']],
+    race: [{ st: 1, sec: 36, t: 'Hour four in the mountains', s: ['Hours of stress, and hours still to go', 'Needs amino acids and fat as fuel'] }],
+    why: 'Cortisol releases amino acids and fat, and helps the liver to make new glucose. It works over hours, so it suits long stress.', hint: 'This is slow, long-lasting stress. Look in the adrenal cortex for a steroid hormone that controls fuel.',
+    no: { glucagon: 'Close. Glucagon mainly acts on the liver. This athlete also needs amino acids released from protein.', adr: 'Close. Adrenaline suits seconds and minutes. This stress lasts for hours.', aldo: 'Right gland. Aldosterone controls salt. Its neighbour controls fuel.', gh: 'Close. Growth hormone helps to release fat, but it protects protein. This athlete also needs amino acids released.' } },
+  gh: { top: 'gro', dial: 'rep', v: 18, lv: 2, grp: 'r', r1: ['sleep', 'The night after a heavy lifting session', ['Has just entered deep sleep', 'Muscle and bone are adapting', 'Tissue needs to grow and repair']],
+    race: [{ st: 2, sec: 44, t: 'The first night of deep sleep', s: ['Muscle and bone need to recover', 'Fat can be used for fuel overnight'] }],
+    why: 'Growth hormone supports tissue growth and repair, partly through IGF-1. Its largest pulse usually comes in early deep sleep.', hint: 'Deep sleep is the clue. The anterior pituitary releases this hormone in pulses.',
+    no: { thy: 'Close. T3 and T4 support normal growth, but the clue here is deep sleep.', insulin: 'Close. Insulin helps to store nutrients after a meal. The clue here is deep sleep.', cortisol: 'Cortisol breaks protein down. This athlete is building tissue.' } },
+  thy: { top: 'gro', dial: 'met', v: 16, lv: 2, grp: 't', r1: ['rest', 'A check-up after a long winter', ['Feels cold all the time', 'Tired for several weeks', 'Resting metabolic rate has fallen']],
+    race: [{ st: 2, sec: 46, t: 'A month after the race', s: ['Always cold and tired', 'Metabolic rate has dropped'] }],
+    why: 'T3 and T4 raise metabolic rate and heat production. They work over days and weeks, not minutes.', hint: 'The problem has lasted for weeks and involves metabolic rate. Look at the gland in the front of the neck.',
+    no: { adr: 'Close. Adrenaline raises metabolism for minutes. This has lasted for weeks.', calci: 'Right gland. Calcitonin lowers calcium. Its other hormones set metabolic rate.', gh: 'Growth hormone supports repair. The clue here is a low metabolic rate.' } },
+  hold: { top: 'fb', dial: 'wat', v: 50, lv: 2, grp: 'w', r1: ['rest', 'A quiet afternoon', ['Blood glucose is 5 mmol/L', 'Calcium and body water are normal', 'Heart rate is steady at rest']],
+    race: [{ st: 0, sec: 34, v: 85, t: 'Nervous sipping', s: ['Two litres of water in an hour', 'Blood is becoming diluted'], why: 'ADH falls when the blood is diluted, so the kidneys let the extra water go. Releasing less is a form of control too.' }, { st: 1, sec: 28, v: 85, t: 'Water at every station', s: ['Drinking far more than they sweat', 'Blood is becoming diluted'], why: 'ADH should fall so the kidneys can let water go. The athlete also needs to stop drinking so much.' }, { st: 2, sec: 40, v: 70, grp: 'd', dial: 'drv', t: 'Cooling down in the shade', s: ['The race is over', 'Heart rate and breathing are settling'], why: 'The stress has passed, so adrenaline release falls. What is left clears within minutes.' }],
+    why: 'Everything is in range. Negative feedback keeps hormone release low until something changes.', hint: 'Check each sign again. Does anything need to be raised, or is the body already dealing with it?',
+    no: { adh: 'ADH makes the kidneys keep water. Look again at what the signs say about water.', aldo: 'Aldosterone makes the kidneys keep sodium and water. Look again at whether that is needed.', adr: 'Adrenaline would speed the heart up again. Look at which way things are heading.', insulin: 'Insulin would pull blood glucose down. Is there a reason to lower it?' } }
+};
+
+// Round 2 graphs. known is drawn first, opts[0] is always the right answer. Points are [x, y] on the axes given.
+const PRE = [
+  { k: 'meal', top: 'glu', t: 'Blood glucose after a meal', q: 'A healthy student eats a bowl of pasta at time zero, then rests. What happens next?', x: ['Minutes after eating', 0, 180, [0, 60, 120, 180]], y: ['mmol/L', 3, 12, [4, 6, 8, 10]], known: [[0, 5], [15, 5.9], [30, 7.2], [45, 7.6]],
+    opts: [['It falls back towards where it started', [[60, 7.2], [90, 6.1], [120, 5.4], [150, 5.1], [180, 5]]], ['It keeps climbing', [[60, 8.2], [90, 9.2], [120, 10.1], [150, 10.8], [180, 11.3]]], ['It stays high and flat', [[60, 7.7], [90, 7.75], [120, 7.75], [150, 7.75], [180, 7.75]]]],
+    why: 'The rise in glucose triggers insulin. Glucose moves into muscle, liver and fat, and insulin falls again as glucose settles. This is negative feedback.' },
+  { k: 'ride', top: 'glu', t: 'A long ride without food', q: 'A trained cyclist rides hard for three hours and drinks only water. What happens to blood glucose in the last hour?', x: ['Hours of cycling', 0, 3, [0, 1, 2, 3]], y: ['mmol/L', 1, 8, [2, 4, 6]], known: [[0, 5], [0.5, 4.9], [1, 4.8], [1.5, 4.6], [1.9, 4.2]],
+    opts: [['It falls', [[2.2, 3.7], [2.6, 3], [3, 2.5]]], ['It stays level', [[2.2, 4.2], [2.6, 4.2], [3, 4.2]]], ['It climbs', [[2.2, 4.6], [2.6, 5.5], [3, 6.3]]]],
+    why: 'Glucagon keeps asking the liver for glucose, but liver glycogen runs low. A hormone can only release fuel that is there, so the rider needs carbohydrate.' },
+  { k: 'ins', top: 'str', t: 'Insulin during steady exercise', q: 'A runner sets off at a steady pace without eating. What happens to insulin as the run goes on?', x: ['Minutes of running', 0, 60, [0, 20, 40, 60]], y: ['% of resting level', 0, 180, [50, 100, 150]], known: [[0, 100], [5, 94], [12, 82]],
+    opts: [['It falls and stays low', [[20, 70], [35, 58], [60, 50]]], ['It climbs above rest', [[20, 88], [35, 118], [60, 150]]], ['It goes back to the resting level', [[20, 84], [35, 96], [60, 100]]]],
+    why: 'Sympathetic nerves and adrenaline hold insulin back. Contracting muscle moves GLUT4 to its membrane without needing much insulin, so it can still take in glucose.' },
+  { k: 'int', top: 'str', t: 'Adrenaline as the pace rises', q: 'An athlete runs faster and faster in a lab test. What does blood adrenaline do at high intensity?', x: ['% of maximal oxygen uptake', 20, 100, [20, 40, 60, 80, 100]], y: ['Adrenaline', 0, 10, []], known: [[20, 1], [35, 1.1], [50, 1.4], [58, 1.7]],
+    opts: [['It rises steeply', [[70, 2.8], [80, 4.4], [90, 6.7], [100, 9.2]]], ['It keeps creeping up slowly', [[70, 2], [80, 2.3], [90, 2.6], [100, 2.9]]], ['It levels off, then drops', [[70, 1.8], [80, 1.6], [90, 1.2], [100, 0.8]]]],
+    why: 'Above moderate intensity the sympathetic nervous system drives the adrenal medulla much harder. Heart rate and fuel release rise to match.' },
+  { k: 'stop', top: 'str', t: 'After the sprint', q: 'A sprinter crosses the line and stops. What happens to adrenaline in the blood?', x: ['Minutes', 0, 30, [0, 10, 20, 30]], y: ['Adrenaline', 0, 10, []], known: [[0, 1], [1.5, 4], [3, 7.6], [4, 8]],
+    opts: [['It falls within minutes', [[6, 5.2], [9, 2.8], [14, 1.5], [22, 1.1], [30, 1]]], ['It stays high for the whole half hour', [[6, 8], [9, 7.9], [14, 7.8], [22, 7.7], [30, 7.6]]], ['It drifts down very slowly', [[6, 7.7], [9, 7.3], [14, 6.6], [22, 5.6], [30, 4.7]]]],
+    why: 'Adrenaline is cleared from the blood within minutes. Fast to start and fast to stop suits a short burst of stress.' },
+  { k: 'water', top: 'wat', t: 'ADH after a litre of water', q: 'A rested, hydrated student drinks a litre of water at time zero. What happens to ADH?', x: ['Minutes after drinking', 0, 180, [0, 60, 120, 180]], y: ['% of starting level', 0, 180, [50, 100, 150]], known: [[0, 100], [8, 98], [15, 90]],
+    opts: [['It drops, then recovers', [[30, 62], [50, 38], [80, 38], [120, 66], [180, 96]]], ['It climbs, then recovers', [[30, 104], [50, 138], [80, 148], [120, 122], [180, 102]]], ['It hardly changes', [[30, 88], [50, 89], [80, 90], [120, 91], [180, 91]]]],
+    why: 'The water dilutes the blood, so less ADH is released and the kidneys let the extra water go. As the blood returns to normal, so does ADH.' },
+  { k: 'lh', top: 'fb', t: 'The days around ovulation', q: 'Oestrogen has been high for two days. What does luteinising hormone (LH) do next?', x: ['Day of the cycle', 10, 18, [10, 12, 14, 16, 18]], y: ['LH', 0, 10, []], known: [[10, 1.2], [11, 1.3], [12, 1.6], [12.5, 2.2]],
+    opts: [['It surges, then drops', [[13, 5.5], [13.5, 9], [14, 7], [14.6, 3.2], [15.5, 1.6], [18, 1.1]]], ['It stays low', [[13, 2.2], [14, 2], [15.5, 1.8], [18, 1.6]]], ['It rises a little and stays there', [[13, 2.9], [14, 3.8], [15.5, 4.2], [18, 4.3]]]],
+    why: 'High oestrogen switches from holding LH back to driving it up. This is positive feedback. Ovulation follows, oestrogen falls and the loop ends.' },
+  { k: 'cort', top: 'str', t: 'Cortisol across a normal day', q: 'This student slept from 11 pm to 7 am. What happens to cortisol during the day?', x: ['Time of day', 0, 24, [0, 6, 12, 18, 24], ['midnight', '6 am', 'noon', '6 pm', 'midnight']], y: ['Cortisol', 0, 10, []], known: [[0, 1], [2, 1.4], [4, 3.2], [6, 6.6], [7.5, 8.6]],
+    opts: [['It falls through the day', [[9, 7.4], [12, 5], [16, 3.4], [20, 1.9], [24, 1]]], ['It stays high until bedtime', [[9, 8.8], [12, 8.7], [16, 8.5], [20, 8.2], [24, 6.8]]], ['It dips at noon and peaks in the evening', [[9, 6.9], [12, 3.4], [16, 5], [20, 8], [24, 8.8]]]],
+    why: 'Cortisol follows a daily rhythm set by the brain. It peaks around waking and is lowest around midnight, so the time of a blood sample matters.' },
+  { k: 'train', top: 'gro', t: 'Seven weeks of training', q: 'A beginner repeats the same hard five minute cycle test every week. What happens to the adrenaline response?', x: ['Weeks of training', 0, 7, [0, 1, 2, 3, 4, 5, 6, 7]], y: ['Adrenaline after the test', 0, 10, []], known: [[0, 6.6], [0.5, 6.3], [1, 5.6]],
+    opts: [['It shrinks, then levels off', [[2, 3.6], [3, 2.4], [4, 2.2], [5.5, 2.1], [7, 2.1]]], ['It grows every week', [[2, 6.2], [3, 7.2], [4, 8], [5.5, 8.9], [7, 9.4]]], ['It goes back to where it started', [[2, 5.6], [3, 6.1], [4, 6.5], [5.5, 6.6], [7, 6.6]]]],
+    why: 'The same work becomes less stressful. Most of the drop comes in the first three weeks of training.' },
+  { k: 'calc', top: 'cal', t: 'Blood calcium dips', q: 'Blood calcium has just fallen a little below normal. What happens over the next few hours?', x: ['Hours', 0, 6, [0, 2, 4, 6]], y: ['mmol/L', 1.9, 2.9, [2, 2.2, 2.4, 2.6, 2.8]], known: [[0, 2.4], [0.5, 2.34], [1, 2.22], [1.4, 2.18]],
+    opts: [['It returns to normal and settles', [[2, 2.22], [3, 2.32], [4.2, 2.39], [6, 2.4]]], ['It keeps falling', [[2, 2.12], [3, 2.05], [4.2, 1.99], [6, 1.95]]], ['It climbs well above normal', [[2, 2.3], [3, 2.52], [4.2, 2.7], [6, 2.82]]]],
+    why: 'Low calcium triggers PTH, which releases calcium from bone and helps the kidneys to keep it. As calcium recovers, PTH falls again. This is negative feedback.' }
+];
+const ASK = {
+  glu: 'Why does the same athlete need insulin after the finish but glucagon during the race?', wat: 'ADH and aldosterone both act on the kidneys. How would you tell which one an athlete needs?', cal: 'PTH protects blood calcium by using bone. What could that mean for an athlete who eats very little calcium?',
+  str: 'Adrenaline and cortisol are both stress hormones. Why is it useful to have a fast one and a slow one?', gro: 'Which hormones change within seconds, and which take weeks? Why does that matter for training?', fb: 'When is releasing nothing the right decision? Give one example from the game and one of your own.'
+};
 
 // ---------- drawing helpers, shared with endocrine.js ----------
 const $ = (id) => document.getElementById(id);
@@ -48,196 +156,172 @@ const ORG = {
   cells: (x) => [[-26, -8], [0, 8], [26, -10], [-12, 20], [18, 20]].forEach(([a, b]) => { x.beginPath(); x.ellipse(a, b, 15, 10, 0, 0, 7); x.fillStyle = '#ef4444'; x.fill(); x.beginPath(); x.ellipse(a, b, 7, 4, 0, 0, 7); x.fillStyle = '#b91c1c'; x.fill(); })
 };
 function organ(x, k, X, Y, s, dim) { x.save(); x.translate(X, Y); x.scale(s || 1, s || 1); if (dim) x.globalAlpha = dim; ORG[k](x); x.restore(); }
+// ---------- game state ----------
+const R1N = 4, R2N = 4, STAGE = [['At the start', 2], ['Out on the course', 3], ['After the race', 3]], SITE = 'https://tommyebright.github.io/endocrine-explainer/';
+let G = null, mode = 'home', gland = 'pan', open_ = [], sel = 0, clock = 0, dist = 0, lead = 0, fx = [], lastT = null, paused = false, sound = false, calm = 0, scene = 'run', shown = 80, pre = null, after_ = null;
+const seen = {}, see = (k) => (seen[k] = (seen[k] || 0) + 1), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fresh = (a, f) => shuffle(a).sort((p, q) => (seen[f(p)] || 0) - (seen[f(q)] || 0));
+const glandOf = (h) => GLAND.find((g) => g.h.includes(h));
 
-// ---------- the body ----------
-const GREEN = [40, 60], RED = [22, 78];
-const DIAL = {
-  glu: { n: 'Blood glucose', lo: 'low', hi: 'high', unit: 'fuel for brain and muscle', col: '#34d399' },
-  wat: { n: 'Body water', lo: 'dry', hi: 'diluted', unit: 'protects blood volume', col: '#38bdf8' },
-  cal: { n: 'Blood calcium', lo: 'low', hi: 'high', unit: 'for muscle and nerve', col: '#c084fc' },
-  drv: { n: 'Drive', lo: 'flat', hi: 'jittery', unit: 'fight or flight', col: '#fb7185' }
-};
-// tau is how slowly the hormone acts (seconds to its peak). pow scales the effect.
-const HORM = {
-  insulin: { n: 'Insulin', kind: 'pep', d: 'glu', dir: -1, tau: 2, pow: 1, does: 'lowers blood glucose', how: 'Insulin moves GLUT4 to the muscle membrane, so glucose leaves the blood.' },
-  glucagon: { n: 'Glucagon', kind: 'pep', d: 'glu', dir: 1, tau: 2, pow: 1, does: 'raises blood glucose', how: 'Glucagon tells the liver to break down glycogen and release glucose.' },
-  cortisol: { n: 'Cortisol', kind: 'ster', d: 'glu', dir: 1, tau: 6.5, pow: 1.25, does: 'raises glucose, slow but long', how: 'Cortisol helps the liver make new glucose. It is slow to start and lasts longer.' },
-  aldo: { n: 'Aldosterone', kind: 'ster', d: 'wat', dir: 1, tau: 5, pow: 1.15, does: 'keeps sodium and water, slower', how: 'Aldosterone makes the kidneys keep sodium, and water follows. It takes longer than ADH.' },
-  adh: { n: 'ADH', kind: 'pep', d: 'wat', dir: 1, tau: 2.4, pow: 1, does: 'keeps water in the body', how: 'ADH makes the kidneys hold on to water, so less is lost in urine.' },
-  gh: { n: 'Growth hormone', kind: 'pep', d: null, does: 'growth, repair and fat release', how: 'Growth hormone helps release fat and supports repair, but not fast enough to rescue a dial now.' },
-  pth: { n: 'PTH', kind: 'pep', d: 'cal', dir: 1, tau: 2.6, pow: 1, does: 'raises blood calcium', how: 'PTH releases calcium from bone and makes the kidneys keep it.' },
-  calci: { n: 'Calcitonin', kind: 'pep', d: 'cal', dir: -1, tau: 2.8, pow: 0.8, does: 'lowers blood calcium', how: 'Calcitonin slows the release of calcium from bone.' },
-  thy: { n: 'T3 and T4', kind: 'amine', d: null, does: 'set the metabolic rate', how: 'T3 and T4 change metabolic rate over days. They cannot help during a race.' },
-  adr: { n: 'Adrenaline', kind: 'amine', d: 'drv', dir: 1, tau: 0.7, pow: 1, side: 0.2, does: 'raises drive within seconds', how: 'Adrenaline speeds up the heart almost at once. It also frees a little glucose.' }
-};
-const GLAND = [
-  { k: 'pan', n: 'Pancreas', o: 'pancreas', h: ['insulin', 'glucagon'], p: [232, 226] },
-  { k: 'med', n: 'Adrenal medulla', o: 'adrenal', h: ['adr'], p: [228, 210] },
-  { k: 'cor', n: 'Adrenal cortex', o: 'adrenal', h: ['cortisol', 'aldo'], p: [200, 210] },
-  { k: 'pit', n: 'Pituitary', o: 'pituitary', h: ['adh', 'gh'], p: [222, 66] },
-  { k: 'par', n: 'Parathyroids', o: 'para', h: ['pth'], p: [224, 120] },
-  { k: 'thy', n: 'Thyroid', o: 'thyroid', h: ['calci', 'thy'], p: [206, 110] }
-];
-const DOSE = { s: ['Small', 7], m: ['Medium', 14], l: ['Large', 34] };
-
-// ---------- the races ----------
-// rate events: [dial, change per second, seconds]. tag is shown on the course.
-const EVENTS = {
-  gel: { h: 'Two gels at once', b: 'Glucose is pouring in from the gut.', r: [['glu', 4.6, 6]] },
-  hill: { h: 'A long climb', b: 'Muscles are burning through glucose.', r: [['glu', -1.5, 12]] },
-  heat: { h: 'The sun comes out', b: 'Sweat rate climbs. Watch body water.', r: [['wat', -1.5, 13]], sun: 14 },
-  miss: { h: 'Missed the drinks station', b: 'No water for this stretch.', r: [['wat', -3.6, 5]] },
-  drink: { h: 'Drank far too much', b: 'The blood is getting diluted. Let the kidneys clear it.', r: [['wat', 4.4, 5]] },
-  rival: { h: 'A rival pulls alongside', b: 'Sympathetic nerves trigger a burst of adrenaline.', r: [['drv', 5.2, 5]] },
-  lull: { h: 'Nobody around', b: 'A quiet, lonely stretch. Drive is fading.', r: [['drv', -2.2, 8]] },
-  calup: { h: 'Calcium arrives from the gut', b: 'Blood calcium is climbing.', r: [['cal', 3.8, 6]] },
-  caldn: { h: 'Calcium is dropping', b: 'Muscles and nerves need it steady.', r: [['cal', -2.2, 8]] },
-  cut: { h: 'The feedback loops are cut', b: 'Every automatic loop is off. You are back in control.', cut: true },
-  glyc: { h: 'Liver glycogen is running low', b: 'Glucagon now has only half its effect. What else raises glucose?', r: [], glyc: true },
-  kick: { h: 'The final kick', b: 'Everything is used faster from here to the line.', r: [['glu', -0.9, 60], ['drv', -1.2, 60]] }
-};
-const RACES = [
-  { n: 'Training run', km: 5, secs: 110, dials: ['glu'], drift: { glu: -1.1 }, start: { glu: 64 }, ghost: true, tut: true, waste: 2, intro: 'One dial and plenty of hints. Learn how a dose works before it counts.', ev: [[0, { h: 'Breakfast is still being absorbed', b: 'Glucose is rising before the run has even started.', r: [['glu', 3.1, 7]] }], [0.34, 'gel'], [0.56, 'hill'], [0.76, 'cut']] },
-  { n: 'Hot 10K', km: 10, secs: 210, dials: ['glu', 'wat', 'drv'], drift: { glu: -0.95, wat: -0.85, drv: -1.05 }, start: { glu: 52, wat: 54, drv: 50 }, waste: 4, intro: 'Three dials, rising heat and a drinks station that does not go to plan.', ev: [[0.1, 'heat'], [0.25, 'gel'], [0.37, 'miss'], [0.45, 'cut'], [0.54, 'rival'], [0.65, 'hill'], [0.76, 'cut'], [0.88, 'kick']] },
-  { n: 'The marathon', km: 42.2, secs: 270, dials: ['glu', 'wat', 'cal', 'drv'], drift: { glu: -0.9, wat: -0.78, cal: -0.62, drv: -0.9 }, start: { glu: 52, wat: 54, cal: 52, drv: 52 }, waste: 6, intro: 'All four dials and surprise events. No two marathons are the same.', pool: ['gel', 'hill', 'heat', 'miss', 'drink', 'rival', 'lull', 'calup', 'caldn'], slots: [0.08, 0.17, 0.27, 0.43, 0.52, 0.75], ev: [[0.36, 'cut'], [0.6, 'cut'], [0.69, 'glyc'], [0.8, 'cut'], [0.91, 'kick']] }
-];
-const LOOP_SECS = 24, STRAIN_MAX = 10;
-
-// ---------- the simulation ----------
-const left = (a, tau) => (1 + a / tau) * Math.exp(-a / tau);     // share of a dose still to act
-function newRun(i, rnd) {
-  const R = RACES[i]; let ev = R.ev.map(([at, e]) => ({ at, e: typeof e === 'string' ? EVENTS[e] : e }));
-  if (R.pool) { const p = R.pool.slice(); R.slots.forEach((at) => ev.push({ at, e: EVENTS[p.splice(Math.floor((rnd || Math.random)() * p.length), 1)[0]] })); ev.sort((a, b) => a.at - b.at); }
-  const D = {}; R.dials.forEach((d) => (D[d] = { v: R.start[d], loop: 0, on: false, touched: false, green: 0, out: 0 }));
-  return { i, R, ev, D, p: 0, t: 0, cp: 0, strain: 0, speed: 1, doses: [], mods: [], hist: [], wasted: {}, released: {}, used: 0, stops: 0, loops: 0, worst: null, glyc: false, sun: 0, now: null, log: [], over: false, failed: false };
+function newGame(duel) {
+  const keys = Object.keys(CON), lv = (n) => fresh(keys.filter((k) => CON[k].lv === n), (k) => 'c' + k).slice(0, R1N / 2);
+  G = { duel, timed: !$('calmclock').checked, who: 0, pts: [0, 0], cond: 75, log: [], missed: new Set(), weak: new Set(), r1: lv(1).concat(lv(2)), r: 1, i: 0, place: null };
+  shown = 75; lead = 0; hudSet(); intro(1);
 }
-const pending = (S, d) => S.doses.reduce((s, q) => s + (q.d === d ? q.amt * left(q.a, q.tau) : 0), 0);
-function waste(S, h) { S.wasted[h] = (S.wasted[h] || 0) + 1; }
-// Release a dose. Returns { ok, msg } so the screen can explain what happened.
-function release(S, h, size) {
-  const q = HORM[h], amt = DOSE[size][1]; S.used++; S.released[h] = (S.released[h] || 0) + 1;
-  if (!q.d) { waste(S, h); return { ok: false, msg: q.how }; }
-  if (!S.D[q.d]) { waste(S, h); return { ok: false, msg: q.n + ' ' + q.does + '. That dial is not part of this race.' }; }
-  const x = S.D[q.d], pre = x.v + pending(S, q.d), name = DIAL[q.d].n.toLowerCase(), k = h === 'glucagon' && S.glyc ? 0.5 : 1;
-  S.doses.push({ h, d: q.d, amt: amt * q.pow * q.dir * k, tau: q.tau, a: 0 }); if (q.side && S.D.glu) S.doses.push({ h, d: 'glu', amt: amt * q.side, tau: 1.5, a: 0, side: true });
-  x.touched = true;
-  const wrong = q.dir > 0 ? x.v > 60 : x.v < 40, heavy = q.dir > 0 ? pre > 58 : pre < 42, early = q.dir > 0 ? pre + amt * q.pow * k > 70 : pre - amt * q.pow < 30;
-  if (wrong) { waste(S, h); return { ok: false, msg: q.n + ' ' + q.does.split(',')[0] + '. The ' + name + ' dial was already too ' + (q.dir > 0 ? 'high' : 'low') + '.' }; }
-  if (heavy) { waste(S, h); return { ok: false, msg: 'There is already enough at work on ' + name + '. Give it time, or you will overshoot.' }; }
-  if (early) { waste(S, h); return { ok: false, msg: 'That is a lot of ' + (h === 'adh' || h === 'pth' ? q.n : q.n.toLowerCase()) + '. Watch for an overshoot.' }; }
-  return { ok: true, msg: h === 'glucagon' && S.glyc ? 'Liver glycogen is low, so glucagon does less. Cortisol can help make new glucose.' : q.how };
+// Round 3 is planned after rounds 1 and 2, so anything missed comes back in a new situation.
+function planRace() {
+  let best = null, top = -Infinity;
+  for (let n = 0; n < 500; n++) {
+    const used = new Set(), out = []; let sc = Math.random();
+    STAGE.forEach(([, count], st) => { const grp = new Set(), row = []; shuffle(Object.keys(CON)).forEach((c) => CON[c].race.forEach((v) => { const g = v.grp || CON[c].grp; if (v.st === st && row.length < count && !used.has(c) && !grp.has(g)) { used.add(c); grp.add(g); row.push({ c, v }); sc += (G.missed.has(c) ? 100 : 0) + (G.r1.includes(c) ? 0 : 8) + (G.weak.has(CON[c].top) ? 4 : 0) - 2 * (seen['v' + v.t] || 0); } })); out.push(row); });
+    if (out.every((r, st) => r.length === STAGE[st][1]) && sc > top) { top = sc; best = out; }
+  }
+  return best;
 }
-// Move the race on by dt seconds. Returns a list of things that just happened.
-function step(S, dt) {
-  const out = [], R = S.R; if (S.over || S.failed) return out;
-  S.t += dt; S.sun = Math.max(0, S.sun - dt);
-  S.ev.forEach((e) => { if (!e.done && S.p >= e.at) { e.done = true; const on = Object.values(S.D).some((d) => d.on); if (e.e.cut) { if (on) { Object.values(S.D).forEach((d) => { if (d.on) { d.on = false; d.loop = 0.2; } }); } else return; } if (e.e.glyc) S.glyc = true; if (e.e.sun) S.sun = e.e.sun; (e.e.r || []).forEach(([d, r, s]) => { if (S.D[d]) S.mods.push({ d, r, s }); }); out.push(['event', e.e]); } });
-  let amber = 0, red = 0;
-  R.dials.forEach((d) => {
-    const x = S.D[d]; let r = R.drift[d]; S.mods.forEach((m) => { if (m.d === d) r += m.r; });
-    if (x.on) r = r * 0.55 + (50 - x.v) * 0.1;                  // a loop steadies the dial but a big event can still push it out
-    if (x.v > 60 && r < 0) r *= 1.5;                                // what is in excess is cleared faster
-    let dv = r * dt; S.doses.forEach((q) => { if (q.d === d) dv += q.amt * (left(q.a, q.tau) - left(q.a + dt, q.tau)); });
-    x.v = clamp(x.v + dv, 2, 98);
-    const g = x.v >= GREEN[0] && x.v <= GREEN[1], isRed = x.v < RED[0] || x.v > RED[1]; if (g) x.green += dt; else x.out += dt; if (isRed) red++; else if (!g) amber++;
-    if (!x.on) { x.loop = clamp(x.loop + (g && x.touched ? dt / LOOP_SECS : g ? 0 : -dt / 30)); if (x.loop >= 1) { x.on = true; S.loops++; out.push(['loop', d]); } }
-    if (x.on && (x.v < 28 || x.v > 72)) { x.on = false; x.loop = 0.35; out.push(['broke', d]); }
-    const off = Math.abs(x.v - 50); if (!S.worst || off > S.worst.off) S.worst = { off, d, v: x.v, p: S.p };
-  });
-  S.mods.forEach((m) => (m.s -= dt)); S.mods = S.mods.filter((m) => m.s > 0); S.doses.forEach((q) => (q.a += dt)); S.doses = S.doses.filter((q) => left(q.a, q.tau) > 0.02);
-  S.strain = clamp(S.strain + (red ? red * 1.1 : -0.6) * dt, 0, STRAIN_MAX); S.speed = Math.max(0.45, 1 - 0.07 * amber - 0.2 * red);
-  S.p = Math.min(1, S.p + S.speed * dt / R.secs);
-  S.acc = (S.acc || 0) + dt; if (S.acc > 0.5) { S.acc = 0; S.hist.push([S.p, ...R.dials.map((d) => S.D[d].v)]); }
-  [1 / 3, 2 / 3].forEach((c) => { if (S.p >= c && S.cp < c) { S.cp = c; out.push(['check', c]); } });
-  if (S.strain >= STRAIN_MAX) { S.failed = true; S.stops++; S.bad = R.dials.filter((d) => S.D[d].v < RED[0] || S.D[d].v > RED[1]); out.push(['fail']); }
-  if (S.p >= 1) { S.over = true; out.push(['finish']); }
-  return out;
-}
-function resume(S) { S.failed = false; S.p = S.cp; S.strain = 0; S.doses = []; S.mods = []; S.sun = 0; S.hist = S.hist.filter((h) => h[0] <= S.cp); S.ev.forEach((e) => { if (e.at > S.cp) { e.done = false; if (e.e.glyc) S.glyc = false; } }); S.R.dials.forEach((d) => { const x = S.D[d]; x.v = 50; x.loop = Math.min(x.loop, 0.5); x.on = false; }); }
-function result(S) {
-  const ds = S.R.dials.map((d) => S.D[d]), green = ds.reduce((s, x) => s + x.green / (x.green + x.out), 0) / ds.length, w = Object.values(S.wasted).reduce((a, b) => a + b, 0);
-  const stars = [true, green >= 0.75, w <= S.R.waste && S.stops === 0], top = Object.entries(S.wasted).sort((a, b) => b[1] - a[1])[0];
-  return { green, w, stars, n: stars.filter(Boolean).length, top: top ? top[0] : null, wasted: top ? top[1] : 0, score: Math.max(0, Math.round(green * 1000 + S.loops * 25 - w * 25 - S.stops * 100)) };
-}
-
-// ---------- screen state ----------
-let S = null, gland = 'pan', mode = 'home', paused = false, slow = false, sound = false, tut = 0, lastT = null, clock = 0, uiT = 0, dist = 0, tilt = 0, note = { h: '', k: '', until: 0 }, coach = '', banner = 0, fx = [];
-const best = RACES.map(() => null);
-const WHY = {
-  glu: ['Blood glucose fell too low, so the brain ran short of fuel.', 'Blood glucose climbed far too high. The fuel was stuck in the blood.'],
-  wat: ['Body water ran too low. Blood volume fell and the heart had to work harder.', 'Too much water was held back, so the sodium in the blood was diluted.'],
-  cal: ['Blood calcium fell too low, and muscles and nerves became twitchy.', 'Blood calcium rose too high, and muscles and nerves became sluggish.'],
-  drv: ['Drive faded away. Heart rate and effort dropped.', 'Too much adrenaline. The heart was racing and fuel was being wasted.']
-};
-const ASK = {
-  glu: ['Blood glucose is falling. Which hormone tells the liver to release glucose?', 'Blood glucose is climbing. Which hormone lets muscle take it in?'],
-  wat: ['Body water is falling. Which hormone makes the kidneys hold on to water?', 'There is too much water. No hormone here removes it, so stop releasing and let the kidneys work.'],
-  cal: ['Calcium is falling. Which glands sit behind the thyroid?', 'Calcium is climbing. Which thyroid hormone lowers it?'],
-  drv: ['Drive is fading. Which hormone works within seconds?', 'Drive is too high. Adrenaline clears quickly, so wait.']
-};
-const OVER = {
-  insulin: 'Insulin kept working after glucose was back in the green. What would that feel like for a real athlete, and why do people who inject insulin have to plan for exercise?',
-  glucagon: 'Glucagon kept releasing glucose after you needed it. In the body, what would switch the alpha cells off?',
-  cortisol: 'Cortisol is slow and long. Why is it a poor choice when a dial needs fixing in seconds?',
-  aldo: 'Aldosterone is slower than ADH. When would the slower hormone be the better choice?', adh: 'ADH kept the kidneys holding on to water. Why can drinking far too much in a long race be dangerous?',
-  pth: 'PTH takes calcium from bone. What could happen to bone if PTH stayed high for months?', calci: 'Calcitonin lowers calcium. Why is it thought to matter less than PTH in adults?',
-  adr: 'Adrenaline is fast but fades quickly. What does it cost the athlete in fuel?', gh: 'Growth hormone could not fix a dial in time. When does it matter to an athlete?', thy: 'T3 and T4 work over days. What do they control, and why can they not help mid-race?'
-};
+function planPredict() { const out = [], p = fresh(PRE, (q) => 'p' + q.k); G.weak.forEach((t) => { const q = p.find((a) => a.top === t && !out.includes(a)); if (q && out.length < 2) out.push(q); }); p.forEach((q) => { if (out.length < R2N && !out.includes(q) && out.filter((a) => a.top === q.top).length < 1) out.push(q); }); p.forEach((q) => { if (out.length < R2N && !out.includes(q)) out.push(q); }); return shuffle(out); }
 
 // ---------- sound (off until it is switched on) ----------
 let AC = null;
 function beep(seq) { if (!sound) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); let t = AC.currentTime; seq.forEach(([f, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.8; }); } catch (e) { sound = false; } }
 
-// ---------- canvas set-up ----------
+// ---------- screens ----------
+const show = (id) => ['home', 'play', 'report'].forEach((k) => ($(k).hidden = k !== id));
+const over = (h) => { $('ov').innerHTML = h ? '<div class="pn" role="dialog" aria-modal="true">' + h + '</div>' : ''; $('ov').hidden = !h; const b = $('ov').querySelector('button'); if (b) b.focus(); };
+const bump = (n) => { G.cond = clamp(G.cond + n, 10, 100); hudSet(); };
+function hudSet() {
+  $('cond').style.width = G.cond + '%'; $('cond').className = G.cond >= 70 ? '' : G.cond >= 45 ? 'mid' : 'low'; $('condn').textContent = Math.round(G.cond);
+  $('score').innerHTML = G.duel ? [0, 1].map((w) => '<span class="pl' + (w === G.who && mode !== 'intro' ? ' on' : '') + '">Player ' + (w + 1) + ' <b>' + G.pts[w] + '</b></span>').join('') : '<span class="pl">Points <b>' + G.pts[0] + '</b></span>';
+}
+const turnLine = () => (G.duel ? '<p class="turn">Player ' + (G.who + 1) + ', your turn</p>' : '');
+const nextTurn = () => { if (G.duel) G.who = 1 - G.who; };
+const INTRO = [null,
+  ['Round 1', 'Diagnose', 'Read the signs. Pick a gland, then release the hormone the body needs. A wrong choice costs the athlete some condition, but you get another go.', 'Start round 1'],
+  ['Round 2', 'Predict', 'Each graph stops partway. Work out what the hormones will do, then choose the line that comes next.', 'Start round 2'],
+  ['Round 3', 'Race day', 'Now there is more than one problem at a time. Click a problem to choose it, and deal with the most urgent one first.', 'Start the race']];
+function intro(r) {
+  G.r = r; G.i = 0; mode = 'intro'; open_ = []; scene = r === 3 ? 'gun' : 'run'; show('play'); $('ctl').hidden = true; $('rname').textContent = INTRO[r][0]; $('dots').innerHTML = ''; hudSet(); const c = Math.round(G.cond);
+  let extra = r === 1 ? '' : r === 2 ? '<p class="mut">Your athlete has a condition of ' + c + ' out of 100.</p>' : '<p class="mut">' + (c >= 80 ? 'Your good decisions mean the athlete starts in great shape, with a condition of ' : c >= 55 ? 'The athlete starts a little tired, with a condition of ' : 'The athlete starts worn out and will need careful decisions, with a condition of ') + c + ' out of 100.' + (G.missed.size ? ' Watch out for problems you found hard earlier.' : '') + '</p>';
+  if (G.duel && r === 1) extra += '<p class="mut">You share one athlete and take turns to make decisions. The most points wins.</p>';
+  $('stage').innerHTML = '<div class="intro"><p class="rn">' + INTRO[r][0] + '</p><h2>' + INTRO[r][1] + '</h2><p>' + INTRO[r][2] + '</p>' + extra + '<button type="button" class="go" id="begin">' + INTRO[r][3] + '</button></div>';
+  $('begin').onclick = () => { if (r === 1) nextCase(); else if (r === 2) { G.pre = planPredict(); nextGraph(); } else { G.race = planRace(); nextStage(); } }; $('begin').focus({ preventScroll: true });
+}
+const dots = (n, i) => ($('dots').innerHTML = Array.from({ length: n }, (_, k) => '<i class="' + (k < i ? 'd' : k === i ? 'c' : '') + '"></i>').join(''));
+
+// ---------- rounds 1 and 3: problems to solve ----------
+const mk = (c, r, t, s, v) => ({ c, r, t, s, sec: v ? v.sec : 40, dial: (v && v.dial) || CON[c].dial, v: (v && v.v) || CON[c].v, from: (v && v.v) || CON[c].v, why: (v && v.why) || CON[c].why, u: 0, lost: 0, tries: 0, tried: [], hint: false, done: false, fb: '', kind: '', rev: false });
+const topUp = () => window.scrollTo(0, 0);
+function nextCase() {
+  topUp();   if (G.i >= R1N) return intro(2); const c = G.r1[G.i], [sc, t, s] = CON[c].r1; see('c' + c); dots(R1N, G.i); mode = 'treat'; scene = sc; open_ = [mk(c, 1, t, s)]; sel = 0; calm = 3; gland = null; $('ctl').hidden = false; paint(); hudSet();
+}
+function nextStage() {
+  topUp();   if (G.i >= 3) return report(); const st = G.i; dots(3, st); mode = 'treat'; scene = ['gun', 'race', 'after'][st]; open_ = G.race[st].map(({ c, v }) => { see('v' + v.t); return mk(c, 3, v.t, v.s, v); }); sel = 0; calm = 6; gland = null; $('ctl').hidden = false; paint(); hudSet();
+}
+const notes = (a) => (a.fb ? '<p class="fb ' + a.kind + '">' + a.fb + '</p>' : '') + (a.hint && !a.done ? '<p class="fb hi"><strong>Hint.</strong> ' + CON[a.c].hint + '</p>' : '');
+function cardHtml(a, i) {
+  const one = open_.length === 1, st = a.done ? ' done' : i === sel ? ' on' : '';
+  return '<article class="al' + st + (a.kind === 'no' && !a.done ? ' bad' : '') + '" data-a="' + i + '">' + '<header>' + (one ? '<h3>' + a.t + '</h3>' : '<h3><button type="button" class="pk" aria-pressed="' + (i === sel && !a.done) + '"' + (a.done ? ' disabled' : '') + '>' + a.t + '</button></h3>') + (!a.done && !a.hint && (one || i === sel) ? '<button type="button" class="hb1" data-hint="' + i + '">Give me a hint</button>' : '') + '</header>'
+    + (G.timed && !a.done ? '<div class="ur" title="How urgent this is"><b id="ur' + i + '"></b></div>' : '')
+    + '<div class="ab">' + (a.rev ? '<canvas id="dl' + i + '" role="img" aria-label="' + DIAL[a.dial] + (a.done ? ' is back in the green' : ' is out of the green') + '"></canvas>' : '') + (a.done && !one ? '' : '<ul>' + a.s.map((q) => '<li>' + q + '</li>').join('') + '</ul>') + '</div>'
+    + (one || a.done ? notes(a) : '')
+    + '</article>';
+}
+function paint() {
+  const all = open_.every((a) => a.done), last = G.r === 1 ? G.i === R1N - 1 : G.i === 2;
+  $('stage').innerHTML = '<div class="sr1">' + (G.r === 3 ? '<h2 class="sh">' + STAGE[G.i][0] + '</h2>' : '') + (all ? '' : turnLine()) + '</div>' + '<div class="als" data-n="' + open_.length + '">' + open_.map(cardHtml).join('') + '</div>' + (open_.length > 1 && !all ? notes(open_[sel]) : '')
+    + (all ? '<p class="nx"><button type="button" class="go" id="next">' + (G.r === 1 ? (last ? 'On to round 2' : 'Next athlete') : last ? 'See how you did' : G.i === 0 ? 'Start running' : 'Cross the finish line') + '</button></p>' : '');
+  $('stage').querySelectorAll('[data-a]').forEach((e) => (e.onclick = (ev) => { if (ev.target.closest('[data-hint]')) return; const i = +e.dataset.a; if (!open_[i].done && i !== sel) { sel = i; gland = null; paint(); const b = $('stage').querySelector('[data-a="' + i + '"] .pk'); if (b) b.focus({ preventScroll: true }); } }));
+  $('stage').querySelectorAll('[data-hint]').forEach((e) => (e.onclick = () => { open_[+e.dataset.hint].hint = true; paint(); }));
+  const n = $('next'); if (n) { n.onclick = () => { if (G.r === 3 && G.i === 1) G.place = placeOf(G.cond); G.i++; G.r === 1 ? nextCase() : nextStage(); }; n.focus({ preventScroll: true }); }
+  paintCtl(all);
+}
+const placeOf = (c) => (c >= 92 ? 1 : c >= 82 ? 2 : c >= 72 ? 3 : Math.min(12, 4 + Math.floor((72 - c) / 7)));
+function paintCtl(all) {
+  const a = open_[sel]; $('ctl').classList.toggle('off', !!all); const help = !all && a && a.hint ? (a.c === 'hold' ? 'hold' : glandOf(a.c).k) : '';
+  $('glands').innerHTML = GLAND.map((g) => '<button type="button" class="gl' + (g.k === gland ? ' on' : '') + (help === g.k && gland !== g.k ? ' glow' : '') + '" data-g="' + g.k + '" aria-pressed="' + (g.k === gland) + '"' + (all ? ' disabled' : '') + '><canvas id="gc-' + g.k + '" aria-hidden="true"></canvas>' + g.n + '</button>').join('') + '<button type="button" class="gl hold' + (help === 'hold' ? ' glow' : '') + '" data-h="hold"' + (all || (a && a.tried.includes('hold')) ? ' disabled' : '') + '>Release nothing and let the level settle</button>';
+  GLAND.forEach((g) => { const c = fit($('gc-' + g.k)); if (c) organ(c.x, g.o, c.W / 2, c.H / 2 + 1, Math.min(c.W / 92, c.H / 70)); });
+  const g = GLAND.find((q) => q.k === gland);
+  $('horms').innerHTML = all ? '' : g ? '<h3>' + g.n + ' can release</h3>' + g.h.map((h) => '<button type="button" class="hm" data-h="' + h + '"' + (a.tried.includes(h) ? ' disabled' : '') + '><canvas id="hc-' + h + '" aria-hidden="true"></canvas><strong>' + HORM[h].n + '</strong><span>' + (a.tried.includes(h) ? 'Already tried' : 'Release') + '</span></button>').join('') : '<p class="pick">Pick a gland to see its hormones.</p>';
+  if (g && !all) g.h.forEach((h) => { const c = fit($('hc-' + h)); if (c) horm(c.x, HORM[h].kind, c.W / 2, c.H / 2, 8); });
+  document.querySelectorAll('#ctl [data-g]').forEach((b) => (b.onclick = () => { gland = b.dataset.g; paintCtl(false); const f = $('glands').querySelector('[data-g="' + gland + '"]'); f.focus({ preventScroll: true }); }));
+  document.querySelectorAll('#ctl [data-h]').forEach((b) => (b.onclick = () => release(b.dataset.h)));
+}
+function release(h) {
+  if (mode !== 'treat') return; let a = open_[sel]; if (!a || a.done) return;
+  if (h !== a.c && h !== 'hold') { const o = open_.findIndex((q) => !q.done && q.c === h); if (o >= 0) { sel = o; a = open_[o]; } }   // it fixes another open problem, so give the credit there
+  const ok = h === a.c, who = G.who; a.rev = true; if (!a.first) a.first = h;
+  if (h !== 'hold') fly(h, sel);
+  if (ok) {
+    const clean = a.tries === 0 && !a.hint, n = clean ? 100 : a.tries <= 1 ? 50 : 20; a.done = true; a.kind = 'ok'; a.fb = '<strong>' + (h === 'hold' ? 'Good call.' : HORM[h].n + ' is right.') + '</strong> ' + a.why + ' <em>+' + n + '</em>';
+    G.pts[who] += n; bump(clean ? 3 : 0); beep(clean ? [[523, 0.09], [659, 0.09], [784, 0.16]] : [[523, 0.1], [659, 0.14]]);
+    G.log.push({ r: a.r, c: a.c, top: CON[a.c].top, t: a.t, first: a.first, clean, hint: a.hint, tries: a.tries, who }); if (!clean) { G.missed.add(a.c); G.weak.add(CON[a.c].top); }
+    sel = open_.findIndex((q) => !q.done); if (sel < 0) sel = 0; gland = null; nextTurn(); hudSet(); calm = 5;
+  } else {
+    const w = CON[a.c].no[h] || HORM[h].how + (h === 'hold' ? ' This athlete needs the body to act.' : ' That does not match these signs.'), close = /^Close/.test(w); a.tries++; a.tried.push(h); a.kind = 'no'; a.fb = (close || /^Right gland/.test(w) ? '' : '<strong>Not this one.</strong> ') + w; a.v = clamp(a.v + ((PUSH[a.dial] || {})[h] || 0), 4, 96);
+    if (a.tries >= 2) a.hint = true; bump(close ? -4 : -8); beep([[240, 0.12], [190, 0.16]]); calm = 5;
+  }
+  $('say').textContent = a.fb.replace(/<[^>]+>/g, ''); paint();
+}
+function fly(h, i) { const A = bodyPoint(glandOf(h).k); requestAnimationFrame(() => { const e = $('dl' + i) || $('stage'), b = e.getBoundingClientRect(); for (let k = 0; k < 9; k++) fx.push({ a: A, b: [b.left + b.width / 2 + (k % 3 - 1) * 10, b.top + b.height / 2], o: (k % 2 ? 1 : -1) * (14 + k * 5), t: 0, w: k * 0.05, d: 0.65, k: HORM[h].kind }); }); }
+
+// ---------- round 2: graphs ----------
+const LC = ['#7dd3fc', '#fdba74', '#c4b5fd'], AB = ['A', 'B', 'C'];
+function nextGraph() {
+  topUp();   if (G.i >= R2N) return intro(3); const p = G.pre[G.i]; see('p' + p.k); dots(R2N, G.i); mode = 'predict'; scene = 'run'; $('ctl').hidden = true; pre = { p, o: shuffle([0, 1, 2]), pick: null, u: 0 };
+  $('stage').innerHTML = turnLine() + '<div class="pr"><div><h3>' + p.t + '</h3><canvas id="gp" role="img" aria-label="Line graph. ' + p.y[0] + ' against ' + p.x[0].toLowerCase() + '. Three possible lines continue from the last point."></canvas></div><div class="po"><p class="q">' + p.q + '</p>' + pre.o.map((k, i) => '<button type="button" class="op" data-o="' + i + '" style="--c:' + LC[i] + '"><b>' + AB[i] + '</b><span>' + p.opts[k][0] + '</span></button>').join('') + '<div id="pw"></div></div></div>';
+  $('stage').querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => predict(+b.dataset.o))); hudSet(); drawGraph();
+}
+function predict(i) {
+  if (mode !== 'predict' || pre.pick !== null) return; const p = pre.p, ok = pre.o[i] === 0, at = pre.o.indexOf(0); pre.pick = i;
+  if (ok) { G.pts[G.who] += 100; bump(3); beep([[523, 0.09], [659, 0.09], [784, 0.16]]); } else { bump(-8); G.weak.add(p.top); beep([[240, 0.12], [190, 0.16]]); }
+  G.log.push({ r: 2, top: p.top, t: p.t, clean: ok, pick: p.opts[pre.o[i]][0], right: p.opts[0][0], who: G.who });
+  $('stage').querySelectorAll('[data-o]').forEach((b, k) => { b.disabled = true; b.classList.add(k === at ? 'yes' : k === i ? 'nope' : 'dim'); });
+  const last = G.i === R2N - 1, h = '<p class="fb ' + (ok ? 'ok' : 'no') + '"><strong>' + (ok ? 'Yes.' : 'It was ' + AB[at] + '.') + '</strong> ' + p.why + (ok ? ' <em>+100</em>' : '') + '</p>'; $('pw').innerHTML = h + '<button type="button" class="go" id="next">' + (last ? 'On to race day' : 'Next graph') + '</button>';
+  $('say').textContent = h.replace(/<[^>]+>/g, ''); $('next').onclick = () => { nextTurn(); G.i++; nextGraph(); }; $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' }); hudSet();
+}
+// smooth curve that never overshoots the points (monotone cubic)
+function curve(P) {
+  const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+  return (x) => { let i = 0; while (i < n - 2 && x > P[i + 1][0]) i++; const h = P[i + 1][0] - P[i][0], t = clamp((x - P[i][0]) / h), a = t * t * (3 - 2 * t), b = t * (1 - t) * (1 - t), c = t * t * (t - 1); return P[i][1] * (1 - a) + P[i + 1][1] * a + h * (m[i] * b + m[i + 1] * c); };
+}
+function drawGraph() {
+  const cv = $('gp'), c = cv && fit(cv); if (!c) return; const { x, W, H } = c, p = pre.p, L = 46, R = W - 34, T = 26, B = H - 42, [xn, x0, x1, xt, xl] = p.x, [yn, y0, y1, yt] = p.y, X = (v) => L + (v - x0) / (x1 - x0) * (R - L), Y = (v) => B - (v - y0) / (y1 - y0) * (B - T), mut = '#a9b6ca';
+  yt.forEach((v) => { line(x, [[L, Y(v)], [R, Y(v)]], '#26344f', 1); txt(x, String(v), L - 7, Y(v) + 4, { size: 12.5, col: mut, align: 'right' }); }); line(x, [[L, T], [L, B], [R, B]], '#52637f', 2); if (!yt.length) { txt(x, 'high', L - 7, T + 8, { size: 12.5, col: mut, align: 'right' }); txt(x, 'low', L - 7, B, { size: 12.5, col: mut, align: 'right' }); }
+  xt.forEach((v, i) => txt(x, xl ? xl[i] : String(v), X(v), B + 17, { size: 12.5, col: mut, align: xl && i === xt.length - 1 ? 'right' : xl && !i ? 'left' : 'center' })); txt(x, xn, (L + R) / 2, H - 6, { size: 13, w: 600, col: '#d5deea', align: 'center' }); txt(x, yn, 4, 15, { size: 13, w: 600, col: '#d5deea' });
+  const K = p.known, e = K[K.length - 1], ex = X(e[0]); x.fillStyle = 'rgba(148,163,184,.08)'; x.fillRect(ex, T, R - ex, B - T);
+  const path = (P, a, b, col, lw, dash) => { const f = curve(P), q = []; for (let i = 0; i <= 60; i++) { const v = a + (b - a) * i / 60; q.push([X(v), Y(f(v))]); } line(x, q, col, lw, dash); return q[60]; };
+  const at = pre.o.indexOf(0), ends = []; pre.o.forEach((k, i) => { const P = K.concat(p.opts[k][1]), f = curve(P), gone = pre.pick !== null && i !== pre.pick && i !== at; if (pre.pick !== null) x.globalAlpha = gone ? 0.18 : i === at ? 0.45 : 0.7; path(P, e[0], x1, LC[i], 3, [8, 7]); ends.push([i, Y(f(x1)), x.globalAlpha]); x.globalAlpha = 1; });
+  ends.sort((a, b) => a[1] - b[1]); for (let i = 1; i < 3; i++) if (ends[i][1] - ends[i - 1][1] < 22) ends[i][1] = ends[i - 1][1] + 22; const ov = ends[2][1] - (B + 2); if (ov > 0) for (let i = 2, lim = B + 2; i >= 0; i--) { ends[i][1] = Math.min(ends[i][1], lim); lim = ends[i][1] - 22; } ends.forEach(([i, y, a]) => { x.globalAlpha = a; txt(x, AB[i], R + 9, y + 6, { size: 18, w: 800, col: LC[i] }); x.globalAlpha = 1; });
+  path(K, K[0][0], e[0], '#fde047', 4); let z = [ex, Y(e[1])]; if (pre.pick !== null) z = path(K.concat(p.opts[0][1]), e[0], e[0] + (x1 - e[0]) * ease(pre.u), '#fde047', 4.5); dot(x, z[0], z[1], 6, '#fde047', 'rgba(253,224,71,.25)');
+}
+
+// ---------- the report ----------
+const gone = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function report() {
+  mode = 'report'; fx = []; $('ctl').hidden = true; show('report'); window.scrollTo(0, 0); const L = G.log, clean = L.filter((l) => l.clean).length, ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'), [a, b] = G.pts;
+  beep([[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.35]]);
+  const rows = Object.keys(TOPIC).map((k) => { const q = L.filter((l) => l.top === k), c = q.filter((l) => l.clean).length; return { k, n: q.length, c, part: q.length ? c / q.length : 2, lastOk: q.length ? q[q.length - 1].clean : false }; }).filter((r) => r.n), st = (r) => (r.c === r.n ? ['Secure', 's1'] : r.c && r.lastOk ? ['Getting there', 's2'] : ['Look again', 's3']);
+  const fixed = [...new Set(L.filter((l) => l.r === 3 && l.clean && L.some((m) => m.r === 1 && m.c === l.c && !m.clean)).map((l) => l.c))], weak = rows.slice().sort((p, q) => p.part - q.part).slice(0, 2);
+  const row = (l) => '<tr><td>' + l.r + '</td><td>' + l.t + '</td><td>' + (l.r === 2 ? l.pick : HORM[l.first].n) + '</td><td>' + (l.clean ? 'Right first time' : l.r === 2 ? l.right : HORM[l.c].n + (l.tries ? '' : ', with a hint')) + '</td></tr>';
+  $('report').innerHTML = '<h2>' + (G.duel ? (a === b ? 'It is a draw' : 'Player ' + (a > b ? 1 : 2) + ' wins') : 'Your athlete finished ' + ord(G.place) + ' of 12') + '</h2>'
+    + '<p class="lead">' + (G.duel ? 'Player 1 scored ' + a + ' and player 2 scored ' + b + '. Your athlete finished ' + ord(G.place) + ' of 12. Together you' : 'You scored ' + a + ' points and') + ' got ' + clean + ' of ' + L.length + ' decisions right first time.</p>'
+    + (fixed.length ? '<p class="fb ok"><strong>You learned as you played.</strong> You missed ' + fixed.map((c) => (c === 'hold' ? 'when to release nothing' : ['adh', 'pth', 'thy'].includes(c) ? HORM[c].n : HORM[c].n.toLowerCase())).join(' and ') + ' in round 1, then got ' + (fixed.length > 1 ? 'them' : 'it') + ' right first time on race day.</p>' : '')
+    + '<h3>What you know so far</h3><div class="tw"><table><thead><tr><th scope="col">Topic</th><th scope="col">Right first time</th><th scope="col">Where you are</th><th scope="col">Go over it again</th></tr></thead><tbody>' + rows.map((r) => { const s = st(r); return '<tr><th scope="row">' + TOPIC[r.k].n + '</th><td>' + r.c + ' of ' + r.n + '</td><td><span class="stt ' + s[1] + '">' + s[0] + '</span></td><td>' + (r.c === r.n ? '' : '<a href="' + SITE + '#' + TOPIC[r.k].step + '" target="_blank" rel="noopener">' + TOPIC[r.k].s + '</a>') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    + '<section class="qk"><h3>Talk about it</h3>' + weak.map((r) => '<p>' + ASK[r.k] + '</p>').join('') + '</section>'
+    + '<details class="rl"><summary>See every decision</summary><div class="tw"><table><thead><tr><th scope="col">Round</th><th scope="col">Situation</th><th scope="col">First answer</th><th scope="col">Result</th></tr></thead><tbody>' + L.map(row).join('') + '</tbody></table></div></details>'
+    + '<p class="bt"><button type="button" class="go" id="again">Play again</button><button type="button" class="gh" id="prt">Print or save this report</button><button type="button" class="gh" id="toh">Back to the start</button></p>';
+  $('again').onclick = () => newGame(G.duel); $('prt').onclick = () => { $('report').querySelector('details').open = true; window.print(); }; $('toh').onclick = home; $('again').focus({ preventScroll: true });
+}
+
+// ---------- drawing ----------
 function fit(cv) { const W = cv.clientWidth, H = cv.clientHeight, d = window.devicePixelRatio || 1; if (!W || !H) return null; if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); } const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); return { x, W, H }; }
-
-// ---------- the course ----------
-function runner(x, X, Y, ph, st, dead, sc) {
-  const limb = (a, b, L, w, col, ox, oy) => { const kx = ox + L * Math.sin(a), ky = oy + L * Math.cos(a), fx_ = kx + L * Math.sin(a - b), fy = ky + L * Math.cos(a - b); line(x, [[ox, oy], [kx, ky], [fx_, fy]], col, w); return [fx_, fy]; };
-  x.save(); x.translate(X, Y); x.scale(sc, sc); if (dead) { line(x, [[-6, -4], [-12, -24], [2, -38]], '#1e3a8a', 8); line(x, [[2, -38], [20, -54]], '#f43f5e', 13); line(x, [[18, -50], [14, -28], [4, -26]], '#fdba74', 5); dot(x, 30, -58, 9, '#fdba74'); x.restore(); return; }
-  const bob = Math.abs(Math.sin(ph)) * 4, lean = 0.12 + st * 0.35, hx = 0, hy = -40 - bob, sx = hx + 27 * Math.sin(lean), sy = hy - 27 * Math.cos(lean);
-  const leg = (p, c) => { const f = limb(Math.sin(p) * 0.75 + 0.12, 0.25 + 1.15 * Math.max(0, Math.sin(p + 2.2)), 20, 8, c, hx, hy); line(x, [[f[0], f[1]], [f[0] + 8, f[1] + 1]], '#f8fafc', 5); };
-  const armf = (p, c) => limb(Math.sin(p) * 0.8, -1.5, 14, 5, c, sx, sy + 3);
-  armf(ph, '#e0965a'); leg(ph + Math.PI, '#172554'); line(x, [[hx, hy], [sx, sy]], '#f43f5e', 14); leg(ph, '#1e3a8a'); armf(ph + Math.PI, '#fdba74');
-  dot(x, sx + 5, sy - 13, 9.5, '#fdba74'); x.beginPath(); x.arc(sx + 4, sy - 15, 10, Math.PI * 0.95, Math.PI * 1.95); x.fillStyle = '#451a03'; x.fill(); x.restore();
-}
-function drawCourse() {
-  const c = fit($('course')); if (!c) return; const { x, W, H } = c, gy = H - 42, sun = S.sun > 0, i = S.i, hurt = S.strain / STRAIN_MAX;
-  const g = x.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, sun ? '#fbbf24' : i === 2 ? '#7dd3fc' : '#93c5fd'); g.addColorStop(1, sun ? '#fef3c7' : '#e0f2fe'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  if (sun || i === 1) { const r = sun ? 24 + 2 * Math.sin(clock * 4) : 17; dot(x, W - 90, 40, r, '#fde047', 'rgba(253,224,71,.35)'); }
-  const far = (k, sp, col, f) => { x.fillStyle = col; const w = k, off = (dist * sp) % w; for (let a = -1; a < W / w + 1; a++) f(a * w - off, a + Math.floor(dist * sp / w)); };
-  if (i === 2) far(74, 8, '#bfd4ea', (X, n) => { const h = 34 + ((n * 37) % 45 + 45) % 45; x.fillRect(X, gy - h, 62, h); x.fillStyle = '#dbeafe'; for (let a = 0; a < 3; a++) for (let b = 0; b < Math.floor(h / 15); b++) x.fillRect(X + 9 + a * 17, gy - h + 7 + b * 14, 8, 7); x.fillStyle = '#bfd4ea'; });
-  else far(260, 8, i ? '#a7c4a0' : '#a7d8b4', (X) => { x.beginPath(); x.ellipse(X + 130, gy + 18, 170, 70, 0, 0, 7); x.fill(); });
-  x.save(); x.translate(W * 0.34, gy); x.rotate(-tilt * 0.07); x.translate(-W * 0.34, -gy);
-  far(170, 60, '#15803d', (X, n) => { const h = 40 + (((n * 53) % 22) + 22) % 22; x.fillStyle = '#78350f'; x.fillRect(X + 60, gy - 14, 6, 16); x.fillStyle = i === 1 ? '#4d7c0f' : '#15803d'; x.beginPath(); x.ellipse(X + 63, gy - h * 0.62, 17, h * 0.5, 0, 0, 7); x.fill(); });
-  if (i === 2 || S.p > 0.9) far(34, 60, '#f472b6', (X, n) => { const k = ((n % 4) + 4) % 4, up = 3 * Math.abs(Math.sin(clock * 5 + n)); dot(x, X, gy - 17 - up, 5, '#fcd9bd'); rr(x, X - 5, gy - 12 - up, 10, 14, 3, ['#f472b6', '#60a5fa', '#fbbf24', '#a78bfa'][k]); });
-  x.fillStyle = '#475569'; x.fillRect(-80, gy, W + 160, 90); far(90, 60, '#e2e8f0', (X) => x.fillRect(X, gy + 12, 42, 3));
-  const at = (p) => W * 0.34 + (p - S.p) * S.R.secs * 60; S.ev.forEach((e) => { if (e.e === EVENTS.miss || e.e === EVENTS.drink) { const X = at(e.at) + 20; if (X > -80 && X < W + 80) { rr(x, X, gy - 24, 56, 24, 3, '#fff', '#0284c7', 2); txt(x, 'WATER', X + 28, gy - 8, { size: 11, w: 800, align: 'center', col: '#0369a1' }); } } });
-  const fin = at(1); if (fin < W + 60) { line(x, [[fin, gy], [fin, gy - 74]], '#0f172a', 5); line(x, [[fin + 70, gy], [fin + 70, gy - 74]], '#0f172a', 5); for (let a = 0; a < 14; a++) for (let b = 0; b < 3; b++) { x.fillStyle = (a + b) % 2 ? '#0f172a' : '#fff'; x.fillRect(fin + a * 5, gy - 80 + b * 5, 5, 5); } }
-  runner(x, W * 0.34, gy + 2, dist * 0.62, hurt, S.failed, Math.min(1.15, (gy - 4) / 92)); x.restore();
-  if (hurt > 0.25) { const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.6); v.addColorStop(0, 'rgba(220,38,38,0)'); v.addColorStop(1, 'rgba(220,38,38,' + (0.6 * hurt * (0.8 + 0.2 * Math.sin(clock * 7))) + ')'); x.fillStyle = v; x.fillRect(0, 0, W, H); }
-  // distance bar
-  const bx = 16, bw = W - 32, by = H - 14; rr(x, bx, by, bw, 7, 4, 'rgba(255,255,255,.35)'); rr(x, bx, by, Math.max(7, bw * S.p), 7, 4, '#fde047'); [1 / 3, 2 / 3].forEach((q) => { const X = bx + bw * q; line(x, [[X, by + 8], [X, by - 10]], '#fff', 2); x.beginPath(); x.moveTo(X, by - 10); x.lineTo(X + 11, by - 6); x.lineTo(X, by - 2); x.fillStyle = S.cp >= q - 0.01 ? '#4ade80' : '#fff'; x.fill(); }); dot(x, bx + bw * S.p, by + 3, 6, '#f43f5e'); 
-}
-
-// ---------- dials ----------
-const ANG = (v) => Math.PI * (1 + clamp(v, 0, 100) / 100);
-function drawDial(d) {
-  const c = fit($('dc-' + d)); if (!c) return; const { x, W, H } = c, v = S.D[d].v, cx = W / 2, cy = H - 12, r = Math.min(W / 2 - 16, H - 24), lw = r * 0.22;
-  x.lineCap = 'butt'; [[0, RED[0], '#ef4444'], [RED[0], GREEN[0], '#f59e0b'], [GREEN[0], GREEN[1], '#22c55e'], [GREEN[1], RED[1], '#f59e0b'], [RED[1], 100, '#ef4444']].forEach(([a, b, col]) => { const on = v >= a && v < b; x.beginPath(); x.arc(cx, cy, r, ANG(a) + 0.012, ANG(b) - 0.012); x.strokeStyle = on ? col : hexA(col, 0.32); x.lineWidth = lw; x.stroke(); });
-  if (S.R.ghost) { const gv = clamp(v + pending(S, d), 0, 100); if (Math.abs(gv - v) > 1.5) { const a = ANG(gv); line(x, [[cx, cy], [cx + r * 0.95 * Math.cos(a), cy + r * 0.95 * Math.sin(a)]], 'rgba(255,255,255,.45)', 3, [5, 5]); } }
-  const a = ANG(v); line(x, [[cx, cy], [cx + r * Math.cos(a), cy + r * Math.sin(a)]], '#fff', 4.5); dot(x, cx, cy, 8, '#fff'); dot(x, cx, cy, 4, '#0f172a');
-  txt(x, DIAL[d].lo, 4, H - 2, { size: 11.5, w: 600, col: '#94a3b8' }); txt(x, DIAL[d].hi, W - 4, H - 2, { size: 11.5, w: 600, col: '#94a3b8', align: 'right' });
-}
-
-// ---------- the body ----------
 const BV = { w: 236, h: 350, x: 96, y: 14 };
 function drawBody() {
   const c = fit($('body')); if (!c) return; const { x, W, H } = c, s = Math.min(W / BV.w, H / BV.h); x.save(); x.translate((W - BV.w * s) / 2, (H - BV.h * s) / 2); x.scale(s, s); x.translate(-BV.x, -BV.y);
   const L = [[[[214, 84], [214, 120]], 30], [[[166, 152], [146, 220], [138, 296]], 25], [[[262, 152], [282, 220], [290, 296]], 25], [[[190, 310], [187, 400]], 36], [[[238, 310], [241, 400]], 36]], T = new Path2D('M160,142 Q214,120 268,142 Q274,160 262,200 Q256,240 262,272 Q264,312 256,322 L172,322 Q164,312 166,272 Q172,240 166,200 Q154,160 160,142 Z');
   x.globalAlpha = 1; L.forEach(([p, w]) => line(x, p, '#64748b', w + 4)); x.strokeStyle = '#64748b'; x.lineWidth = 4; x.stroke(T); x.beginPath(); x.ellipse(214, 58, 30, 36, 0, 0, 7); x.stroke(); L.forEach(([p, w]) => line(x, p, '#1e293b', w)); x.fillStyle = '#1e293b'; x.fill(T); x.beginPath(); x.ellipse(214, 58, 30, 36, 0, 0, 7); x.fill();
   organ(x, 'brain', 214, 46, 0.6, 0.6); organ(x, 'para', 214, 116, 0.5); organ(x, 'adrenal', 214, 240, 0.85); organ(x, 'pancreas', 232, 232, 0.62); organ(x, 'pituitary', 222, 68, 0.42);
-  const g = GLAND.find((q) => q.k === gland), r = 15 + 3 * Math.sin(clock * 5); x.beginPath(); x.arc(g.p[0], g.p[1], r, 0, 7); x.strokeStyle = '#fde047'; x.lineWidth = 3; x.stroke(); const right = g.p[0] >= 214; tag2(x, g.n, right ? 324 : 104, g.p[1] - (g.p[1] > 200 ? 36 : 24), right ? 'right' : 'left'); x.restore();
+  const g = GLAND.find((q) => q.k === gland); if (!g) { x.restore(); return; } const r = 15 + 3 * Math.sin(clock * 5); x.beginPath(); x.arc(g.p[0], g.p[1], r, 0, 7); x.strokeStyle = '#fde047'; x.lineWidth = 3; x.stroke(); const right = g.p[0] >= 214; tag2(x, g.n, right ? 324 : 104, g.p[1] - (g.p[1] > 200 ? 36 : 24), right ? 'right' : 'left'); x.restore();
 }
 function tag2(x, s, X, Y, al) { font(x, { w: 800, size: 13 }); const w = x.measureText(s).width + 14, L = al === 'right' ? X - w : X; rr(x, L, Y - 16, w, 23, 7, '#fde047'); txt(x, s, L + 7, Y, { w: 800, size: 13, col: '#0f172a' }); }
 function bodyPoint(k) { const g = GLAND.find((q) => q.k === k), cv = $('body'), r = cv.getBoundingClientRect(); if (r.width < 10) { const b = document.querySelector('[data-g="' + k + '"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; } const s = Math.min(r.width / BV.w, r.height / BV.h); return [r.left + (r.width - BV.w * s) / 2 + (g.p[0] - BV.x) * s, r.top + (r.height - BV.h * s) / 2 + (g.p[1] - BV.y) * s]; }
@@ -246,108 +330,57 @@ function drawFx(dt) {
   fx.forEach((f) => { const u = seg(f.t, f.w, f.w + f.d); if (u <= 0) return; const e = ease(u), mx = (f.a[0] + f.b[0]) / 2 + f.o, my = Math.min(f.a[1], f.b[1]) + Math.abs(f.a[1] - f.b[1]) * 0.45, X = (1 - e) ** 2 * f.a[0] + 2 * (1 - e) * e * mx + e * e * f.b[0], Y = (1 - e) ** 2 * f.a[1] + 2 * (1 - e) * e * my + e * e * f.b[1]; c.x.globalAlpha = 1 - 0.7 * seg(u, 0.85, 1); horm(c.x, f.k, X, Y, 8, f.c); c.x.globalAlpha = 1; });
 }
 
-// ---------- text on the screen ----------
-const FXC = { pep: '#38bdf8', ster: '#fb923c', amine: '#c4b5fd' };
-const ico = (k) => '<svg viewBox="-10 -10 20 20" class="hi" aria-hidden="true">' + (k === 'pep' ? '<circle r="7" fill="' + FXC.pep + '"/>' : k === 'ster' ? '<path d="M8 0 4 7-4 7-8 0-4-7 4-7Z" fill="' + FXC.ster + '"/>' : '<path d="M0-8 8 6-8 6Z" fill="' + FXC.amine + '"/>') + '</svg>';
-const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-const stars = (a) => [0, 1, 2].map((i) => '<span class="' + (a && a[i] ? 'st on' : 'st') + '">&#9733;</span>').join('');
-function tell(h, k, secs) { note = { h, k: k || '', until: clock + (secs || 6) }; paintMsg(); }
-function paintMsg() { const on = clock < note.until, h = on ? note.h : coach || 'Click a gland, choose a hormone, then pick a dose. Hormones take time to work.', k = on ? note.k : coach ? 'coach' : ''; const m = $('msg'); if (m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; } m.className = 'msg ' + k; }
-function paintGlands() {
-  $('glands').innerHTML = GLAND.map((g, i) => '<button type="button" class="gl' + (g.k === gland ? ' on' : '') + ((tut === 1 || tut === 4) && g.k === 'pan' && gland !== 'pan' ? ' glow' : '') + '" data-g="' + g.k + '" aria-pressed="' + (g.k === gland) + '"><canvas width="88" height="72" data-o="' + g.o + '"></canvas><span>' + g.n + '</span><kbd>' + (i + 1) + '</kbd></button>').join('');
-  $('glands').querySelectorAll('canvas').forEach((cv) => { const x = cv.getContext('2d'); x.scale(2, 2); organ(x, cv.dataset.o, 22, 19, 0.46); });
-  $('glands').querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => pickGland(b.dataset.g)));
+const SH = [['#f43f5e', '#1e3a8a'], ['#0ea5e9', '#334155'], ['#f59e0b', '#14532d'], ['#a78bfa', '#312e81']];
+function person(x, X, Y, ph, o = {}) {
+  const [top, leg_] = SH[o.c || 0], run = !o.rest, tired = o.tired || 0, skin = o.c === 2 ? '#8d5524' : o.c === 1 ? '#e0ac69' : '#fdba74';
+  const limb = (a, b, L, w, col, ox, oy) => { const kx = ox + L * Math.sin(a), ky = oy + L * Math.cos(a), hx = kx + L * Math.sin(a - b), hy = ky + L * Math.cos(a - b); line(x, [[ox, oy], [kx, ky], [hx, hy]], col, w); return [hx, hy]; };
+  x.save(); x.translate(X, Y); x.scale(o.s || 1, o.s || 1); const bob = run ? Math.abs(Math.sin(ph)) * 4 : Math.sin(clock * 2) * 0.6, lean = run ? 0.12 + tired * 0.35 : 0.03, hy = -40 - bob, sx = 27 * Math.sin(lean), sy = hy - 27 * Math.cos(lean);
+  const leg = (p, c) => { const f = run ? limb(Math.sin(p) * 0.75 + 0.12, 0.25 + 1.15 * Math.max(0, Math.sin(p + 2.2)), 20, 8, c, 0, hy) : limb(p ? -0.12 : 0.14, 0.02, 20, 8, c, 0, hy); line(x, [[f[0], f[1]], [f[0] + 8, f[1] + 1]], '#f8fafc', 5); }, arm = (p, c) => (run ? limb(Math.sin(p) * 0.8, -1.5, 14, 5, c, sx, sy + 3) : limb(p ? -0.2 : 0.25, -0.35, 14, 5, c, sx, sy + 3));
+  arm(run ? ph : 0, skin); leg(run ? ph + Math.PI : 1, '#172554'); line(x, [[0, hy], [sx, sy]], top, 14); leg(run ? ph : 0, leg_); arm(run ? ph + Math.PI : 1, skin);
+  dot(x, sx + 5, sy - 13, 9.5, skin); x.beginPath(); x.arc(sx + 4, sy - 15, 10, Math.PI * 0.95, Math.PI * 1.95); x.fillStyle = o.c === 1 ? '#111827' : '#451a03'; x.fill(); x.restore();
 }
-function paintHorms() {
-  const g = GLAND.find((q) => q.k === gland), KEY = [['q', 'w', 'e'], ['a', 's', 'd']];
-  $('horms').innerHTML = '<h3>Hormones from the ' + g.n.toLowerCase() + '</h3>' + g.h.map((h, i) => { const q = HORM[h]; return '<div class="hm"><div class="ht">' + ico(q.kind) + '<div><strong>' + q.n + '</strong><span>' + q.does + '</span></div></div><div class="ds">' + Object.entries(DOSE).map(([s, [l]], j) => '<button type="button" data-h="' + h + '" data-s="' + s + '" class="d-' + s + ((tut === 2 && h === 'insulin' && s === 'm') || (tut === 4 && h === 'glucagon' && s === 'm') ? ' glow' : '') + '">' + l + '<kbd>' + KEY[i][j].toUpperCase() + '</kbd></button>').join('') + '</div></div>'; }).join('');
-  $('horms').querySelectorAll('[data-h]').forEach((b) => (b.onclick = () => dose(b.dataset.h, b.dataset.s)));
+const ahead = () => (shown - 72) * 3.2;
+function drawCourse() {
+  const c = fit($('course')); if (!c || !G) return; const { x, W, H } = c, gy = H - 18, night = scene === 'sleep', hot = scene === 'hot', go = scene === 'run' || hot || scene === 'race', tired = clamp((70 - shown) / 70), ax = W * 0.4, s = Math.min(1.25, (gy - 6) / 90);
+  const g = x.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, night ? '#0f172a' : hot ? '#fbbf24' : '#93c5fd'); g.addColorStop(1, night ? '#312e81' : hot ? '#fef3c7' : '#e0f2fe'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  if (night) { for (let i = 0; i < 26; i++) dot(x, (i * 137) % W, (i * 53) % (gy * 0.7), 1.3, 'rgba(255,255,255,.7)'); dot(x, W - 80, 34, 15, '#fef9c3'); dot(x, W - 73, 30, 13, '#141b38'); } else dot(x, W - 80, 36, hot ? 23 : 16, '#fde047', 'rgba(253,224,71,.35)');
+  const far = (w, sp, f) => { const off = (dist * sp) % w; for (let a = -1; a < W / w + 1; a++) f(a * w - off, a + Math.floor(dist * sp / w)); };
+  far(260, 8, (X) => { x.fillStyle = night ? '#1e1b4b' : '#a7d8b4'; x.beginPath(); x.ellipse(X + 130, gy + 18, 170, 66, 0, 0, 7); x.fill(); });
+  if (!night) far(170, 60, (X, n) => { const h = 42 + (((n * 53) % 22) + 22) % 22; x.fillStyle = '#78350f'; x.fillRect(X + 60, gy - 14, 6, 16); x.fillStyle = hot ? '#4d7c0f' : '#15803d'; x.beginPath(); x.ellipse(X + 63, gy - h * 0.62, 17, h * 0.5, 0, 0, 7); x.fill(); });
+  x.fillStyle = night ? '#1e293b' : scene === 'rest' ? '#86a873' : '#475569'; x.fillRect(0, gy, W, H - gy); if (go || scene === 'gun') far(90, 60, (X) => { x.fillStyle = '#e2e8f0'; x.fillRect(X, gy + 8, 42, 3); });
+  const arch = (X, label) => { const T = Math.max(4, gy - 96 * s); line(x, [[X - 62 * s, gy], [X - 62 * s, T + 8]], '#0f172a', 6); line(x, [[X + 62 * s, gy], [X + 62 * s, T + 8]], '#0f172a', 6); rr(x, X - 68 * s, T, 136 * s, 22 * s, 4, '#0f172a'); txt(x, label, X, T + 16 * s, { size: 14 * s, w: 800, col: '#fde047', align: 'center' }); };
+  if (scene === 'gun') { arch(ax + 150 * s, 'START'); [[1, -138], [2, -92], [3, -46]].forEach(([k, d]) => person(x, ax + d * s, gy, 0, { rest: true, c: k, s: s * 0.94 })); }
+  if (scene === 'after') arch(ax - 130 * s, 'FINISH');
+  if (scene === 'race') [[1, 34], [2, 150], [3, -90]].forEach(([k, d], i) => person(x, ax + d + 26 - ahead() + Math.sin(clock * 0.7 + i * 2) * 8, gy - 2, dist * 2.6 + i * 1.7, { c: k, s: s * 0.94 }));
+  if (night) { const B = ax - 70; rr(x, B, gy - 30, 165, 18, 5, '#78350f'); rr(x, B + 4, gy - 44, 157, 18, 7, '#f1f5f9'); rr(x, B + 8, gy - 54, 40, 15, 7, '#fff'); dot(x, B + 34, gy - 58, 10, '#fdba74'); x.beginPath(); x.arc(B + 31, gy - 61, 10, Math.PI * 0.75, Math.PI * 1.75); x.fillStyle = '#451a03'; x.fill(); rr(x, B + 48, gy - 56 - Math.sin(clock * 1.4) * 1.5, 112, 28, 12, '#0ea5e9'); txt(x, 'z', B + 52, gy - 70, { size: 14, w: 700, col: '#e0e7ff' }); txt(x, 'z', B + 64, gy - 80, { size: 18, w: 700, col: '#e0e7ff' }); }
+  else person(x, ax, gy, dist * 2.6, { rest: !go, s, tired });
+  if (tired > 0.25 && go) { const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.6); v.addColorStop(0, 'rgba(220,38,38,0)'); v.addColorStop(1, 'rgba(220,38,38,' + 0.5 * tired + ')'); x.fillStyle = v; x.fillRect(0, 0, W, H); }
 }
-function pickGland(k) { gland = k; if (tut === 1 && k === 'pan') { tut = 2; coach = 'Insulin lowers glucose. Release a <strong>medium</strong> dose.'; note.until = 0; } const had = $('glands').contains(document.activeElement); paintGlands(); if (had) $('glands').querySelector('[data-g="' + k + '"]').focus(); paintHorms(); paintMsg(); beep([[420, 0.06]]); }
-function dose(h, s) {
-  if (!S || S.over || S.failed || paused || mode !== 'play') return; const q = HORM[h], r = release(S, h, s), a = bodyPoint(gland), n = { s: 5, m: 9, l: 16 }[s];
-  const card = q.d && S.D[q.d] ? $('dial-' + q.d) : $('msg'), b = card.getBoundingClientRect(); for (let i = 0; i < n; i++) fx.push({ a, b: [b.left + b.width / 2 + (Math.random() - 0.5) * 50, b.top + b.height / 2], o: (Math.random() - 0.5) * 160, t: 0, w: i * 0.05, d: 0.6 + q.tau * 0.09, k: q.kind, c: FXC[q.kind] });
-  const was = tut; tell(r.msg, r.ok ? 'ok' : 'no', 6.5); beep(r.ok ? [[520, 0.08], [700, 0.1]] : [[240, 0.12], [190, 0.16]]);
-  if (tut === 2 && h === 'insulin') { tut = 3; coach = 'Insulin takes a few seconds. The <strong>faint needle</strong> shows where the dial is heading, so wait before you release more.'; } else if (tut === 4 && h === 'glucagon') { tut = 5; coach = 'That is the pair. Keep the dial in the <strong>green</strong> and the loop meter fills. When it is full, the body takes over.'; }
-  if (tut !== was) paintHorms();
-}
-function buildDials() {
-  $('dials').style.setProperty('--n', S.R.dials.length); $('dials').dataset.n = S.R.dials.length;
-  $('dials').innerHTML = S.R.dials.map((d) => '<section class="dial" id="dial-' + d + '" aria-label="' + DIAL[d].n + '"><header><h3>' + DIAL[d].n + '</h3><span class="stat" id="stat-' + d + '"></span></header><canvas id="dc-' + d + '"></canvas><div class="loop" id="loop-' + d + '"><span class="lt"></span><i><b></b></i></div><div class="act" id="act-' + d + '"></div></section>').join('');
-}
-function paintHud() {
-  $('km').textContent = (S.p * S.R.km).toFixed(1) + ' of ' + S.R.km + ' km'; $('time').textContent = fmt(S.t); $('strain').style.width = S.strain / STRAIN_MAX * 100 + '%'; $('strain').parentNode.classList.toggle('hot', S.strain > 4);
-  S.R.dials.forEach((d) => {
-    const x = S.D[d], lo = x.v < GREEN[0], hi = x.v > GREEN[1], red = x.v < RED[0] || x.v > RED[1], el = $('dial-' + d); el.className = 'dial ' + (red ? 'red' : lo || hi ? 'amber' : 'green') + (x.on ? ' auto' : ''); const s = $('stat-' + d), l = red ? (lo ? 'Far too low' : 'Far too high') : lo ? 'Low' : hi ? 'High' : 'In balance'; if (s.textContent !== l) s.textContent = l;
-    const L = $('loop-' + d); L.querySelector('b').style.width = (x.on ? 100 : x.loop * 100) + '%'; const lt = x.on ? 'Feedback loop on' : 'Feedback loop'; if (L.firstChild.textContent !== lt) L.firstChild.textContent = lt;
-    const by = {}; S.doses.forEach((q) => { if (q.d === d) by[q.h] = (by[q.h] || 0) + Math.abs(q.amt) * left(q.a, q.tau); }); const h = Object.entries(by).map(([k, v]) => '<span class="' + HORM[k].kind + '">' + HORM[k].n + ' ' + (v > 14 ? '&#9679;&#9679;&#9679;' : v > 6 ? '&#9679;&#9679;' : '&#9679;') + '</span>').join('') || '<em>no hormone at work</em>'; const A = $('act-' + d); if (A.dataset.h !== h) { A.innerHTML = h; A.dataset.h = h; }
-  }); paintMsg();
-}
-function showBanner(h, b) { $('banner').innerHTML = '<strong>' + h + '</strong><span>' + b + '</span>'; $('banner').classList.add('on'); banner = clock + 6; }
-
-// ---------- flow ----------
-function show(m) { mode = m; fx = []; $('fx').width = 0; ['home', 'play', 'debrief'].forEach((k) => ($(k).hidden = k !== m)); window.scrollTo(0, 0); }
-function over(h) { $('ov').innerHTML = h ? '<div class="pn" role="dialog" aria-modal="true">' + h + '</div>' : ''; $('ov').hidden = !h; const b = $('ov').querySelector('button'); if (b) b.focus({ preventScroll: true }); }
-function home() { S = null; over(''); $('cards').innerHTML = RACES.map((r, i) => '<article class="rc"><p class="rn">Race ' + (i + 1) + '</p><h3>' + r.n + '</h3><p class="sts">' + stars(best[i] && best[i].stars) + '</p><p>' + r.intro + '</p><p class="meta">' + r.km + ' km, about ' + Math.max(2, Math.round(r.secs / 60)) + ' minutes. ' + r.dials.map((d) => DIAL[d].n).join(', ') + '.</p>' + (best[i] ? '<p class="bs">Best score ' + best[i].score + '</p>' : '') + '<button type="button" class="go" data-r="' + i + '">' + (best[i] ? 'Race again' : 'Start') + '</button></article>').join(''); $('cards').querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => start(+b.dataset.r))); show('home'); }
-function start(i) {
-  S = newRun(i); gland = S.R.tut ? 'thy' : 'pan'; paused = false; tut = S.R.tut ? 1 : 0; coach = tut ? 'Breakfast is still being absorbed, so glucose is climbing. Open the <strong>pancreas</strong>.' : ''; note.until = 0; dist = 0; tilt = 0; fx = []; banner = 0; $('banner').classList.remove('on'); over(''); $('rname').textContent = S.R.n; $('pause').textContent = 'Pause'; show('play'); buildDials(); paintGlands(); paintHorms(); paintHud(); beep([[440, 0.1], [440, 0.1], [880, 0.25]]);
-}
-function setPause(on) { if (mode !== 'play' || S.failed || S.over) return; paused = on; $('pause').textContent = on ? 'Resume' : 'Pause'; over(on ? '<h2>Paused</h2><p>The body waits for you. A good moment to talk about your plan.</p><p class="bt"><button type="button" class="go" id="o1">Resume</button><button type="button" class="gh" id="o2">Start this race again</button><button type="button" class="gh" id="o3">All races</button></p>' : ''); if (on) { $('o1').onclick = () => setPause(false); $('o2').onclick = () => start(S.i); $('o3').onclick = home; } }
-function setSlow(on) { slow = on; $('slow').setAttribute('aria-pressed', on); }
-function failed() { beep([[300, 0.2], [220, 0.2], [150, 0.4]]); over('<h2>The athlete has stopped</h2>' + S.bad.map((d) => '<p>' + WHY[d][S.D[d].v < 50 ? 0 : 1] + '</p>').join('') + '<p class="mut">' + (S.cp ? 'You passed a checkpoint at ' + (S.cp * S.R.km).toFixed(1) + ' km, so you start again from there.' : 'You have not reached a checkpoint yet, so you start again from the line.') + (S.stops > 1 && !slow ? ' Slow speed gives you more time to think.' : '') + '</p><p class="bt"><button type="button" class="go" id="o1">Carry on</button>' + (slow ? '' : '<button type="button" class="gh" id="o2">Carry on at slow speed</button>') + '<button type="button" class="gh" id="o3">All races</button></p>'); const go = () => { over(''); resume(S); tut = 0; coach = ''; note.until = 0; paintHorms(); }; $('o1').onclick = go; if ($('o2')) $('o2').onclick = () => { setSlow(true); go(); }; $('o3').onclick = home; }
-function hint() { if (!S || paused) return; let b = null, m = -1; S.R.dials.forEach((d) => { const v = S.D[d].v + 0.6 * pending(S, d), o = Math.abs(v - 50); if (!S.D[d].on && o > m) { m = o; b = [d, v]; } }); if (!b || m < 7) return tell('Nothing needs you yet. Watch which way each needle is moving.', 'coach'); tell(ASK[b[0]][b[1] < 50 ? 0 : 1], 'coach', 8); }
-
-// ---------- debrief ----------
-function debrief() {
-  const r = result(S), w = S.worst, was = best[S.i]; if (!was || r.score > was.score || r.n > was.stars.filter(Boolean).length) best[S.i] = { stars: !was || r.n >= was.stars.filter(Boolean).length ? r.stars : was.stars, score: Math.max(r.score, was ? was.score : 0) };
-  beep(r.n === 3 ? [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.35]] : [[523, 0.14], [659, 0.3]]);
-  $('db').innerHTML = '<div class="dh"><div><p class="rn">' + S.R.n + ' debrief</p><h2>' + (r.n === 3 ? 'Perfect balance' : r.n === 2 ? 'A strong finish' : 'You made it to the line') + '</h2></div><p class="sts big">' + stars(r.stars) + '</p></div>'
-    + '<ul class="why"><li class="y">Finished the race in ' + fmt(S.t) + (S.stops ? ', with ' + S.stops + (S.stops === 1 ? ' stop' : ' stops') : '') + '</li><li class="' + (r.stars[1] ? 'y' : 'n') + '">In the green for ' + Math.floor(r.green * 100) + '% of the race (75% earns a star)</li><li class="' + (r.stars[2] ? 'y' : 'n') + '">' + r.w + (r.w === 1 ? ' dose' : ' doses') + ' wasted' + (S.stops ? ' and the athlete stopped' : '') + ' (' + S.R.waste + ' or fewer with no stops earns a star)</li></ul>'
-    + '<p class="sc">Score <strong>' + r.score + '</strong></p><h3>Your race</h3><canvas id="gr" role="img" aria-label="Graph of each dial during the race, with the green zone and the worst moment marked"></canvas><p class="lg">' + S.R.dials.map((d) => '<span><i style="background:' + DIAL[d].col + '"></i>' + DIAL[d].n + '</span>').join('') + '</p>'
-    + '<div class="cols"><section><h3>Your worst moment</h3><p>At ' + (w.p * S.R.km).toFixed(1) + ' km, ' + DIAL[w.d].n.toLowerCase() + ' was ' + (w.v < GREEN[0] || w.v > GREEN[1] ? 'too ' + (w.v < 50 ? 'low' : 'high') : 'furthest from its set point, but still in the green') + '. ' + (w.v < GREEN[0] || w.v > GREEN[1] ? 'What caused it, an event or a dose you gave earlier?' : 'That is excellent control.') + '</p></section>'
-    + '<section class="qk"><h3>Talk about it</h3><p>' + (r.top ? 'The hormone you wasted most was <strong>' + (['adh', 'pth', 'thy'].includes(r.top) ? HORM[r.top].n : HORM[r.top].n.toLowerCase()) + '</strong>, ' + r.wasted + (r.wasted === 1 ? ' time' : ' times') + '. ' + OVER[r.top] : 'You did not waste a single dose. Explain to another team how you decided when to wait.') + '</p></section></div>'
-    + '<details class="rl"><summary>What really happens in the body</summary><div><p>The body releases these hormones by itself, all the time, in tiny amounts. You were doing the job of the <strong>negative feedback loops</strong>, which detect a change, respond and then stop.</p><p>Drive is a stand-in for how ready the body is for action. It is not one substance that the body measures.</p><p>Some things are exaggerated so you can practise. Blood calcium hardly changes in a real race. ADH and aldosterone protect water over minutes to hours, not seconds, and they cannot replace drinking. During steady exercise insulin falls, and contracting muscle takes up glucose without it. Cortisol works over a much longer time than in the game.</p><p>Go back to <a href="./#6">Feedback loops</a>, <a href="./#10">Pancreas and blood glucose</a> or <a href="./#11">A three hour ride</a> to check any part of it.</p></div></details>'
-    + '<p class="bt">' + (S.i < 2 ? '<button type="button" class="go" id="nx">Next race, ' + RACES[S.i + 1].n + '</button>' : '') + '<button type="button" class="' + (S.i < 2 ? 'gh' : 'go') + '" id="ag">Race again</button><button type="button" class="gh" id="hm">All races</button></p>';
-  show('debrief'); if ($('nx')) $('nx').onclick = () => start(S.i + 1); $('ag').onclick = () => start(S.i); $('hm').onclick = home; drawGraph();
-}
-function drawGraph() {
-  if (mode !== 'debrief' || !S) return; const c = fit($('gr')); if (!c) return; const { x, W, H } = c, X = (p) => 44 + (W - 60) * p, Y = (v) => 12 + (H - 46) * (1 - v / 100);
-  x.fillStyle = 'rgba(34,197,94,.2)'; x.fillRect(X(0), Y(60), X(1) - X(0), Y(40) - Y(60)); [[RED[1], 'high'], [RED[0], 'low']].forEach(([v, l]) => { line(x, [[X(0), Y(v)], [X(1), Y(v)]], 'rgba(239,68,68,.5)', 1.2, [4, 5]); txt(x, l, 38, Y(v) + 4, { size: 11.5, align: 'right', col: '#94a3b8' }); }); txt(x, 'green', 38, Y(50) + 4, { size: 11.5, align: 'right', col: '#4ade80' });
-  line(x, [[X(0), Y(0)], [X(1), Y(0)]], '#64748b', 1.5); for (let i = 0; i <= 5; i++) txt(x, (S.R.km * i / 5).toFixed(S.R.km > 20 ? 0 : 0) + (i === 5 ? ' km' : ''), X(i / 5), H - 14, { size: 11.5, align: i === 5 ? 'right' : 'center', col: '#94a3b8' });
-  S.ev.forEach((e) => { if (e.done && e.at > 0.02) { line(x, [[X(e.at), Y(97)], [X(e.at), Y(0)]], 'rgba(148,163,184,.35)', 1.2); } });
-  S.R.dials.forEach((d, i) => { const p = S.hist.map((h) => [X(h[0]), Y(h[i + 1])]); if (p.length > 1) line(x, p, DIAL[d].col, 3); });
-  const w = S.worst; x.beginPath(); x.arc(X(w.p), Y(w.v), 10, 0, 7); x.strokeStyle = '#fde047'; x.lineWidth = 3; x.stroke(); txt(x, 'worst moment', clamp(X(w.p) + 15, 50, W - 100), clamp(Y(w.v) + (w.v < 50 ? 16 : -8), 14, H - 34), { size: 12, w: 700, col: '#fde047' });
+function drawAlert(a, i) {
+  const u = $('ur' + i); if (u) { u.style.width = Math.min(100, a.u * 100) + '%'; u.className = a.u >= 1 ? 'x' : a.u > 0.6 ? 'm' : ''; } const cv = $('dl' + i), c = cv && fit(cv); if (!c) return;
+  const { x, W, H } = c, cx = W / 2, cy = H - 24, r = Math.min(W / 2 - 14, H - 34), A = (v) => Math.PI * (1 + clamp(v, 0, 100) / 100), v = a.sv === undefined ? a.from : a.sv; x.lineCap = 'butt';
+  [[0, 22, '#ef4444'], [22, 40, '#f59e0b'], [40, 60, '#22c55e'], [60, 78, '#f59e0b'], [78, 100, '#ef4444']].forEach(([p, q, col]) => { x.beginPath(); x.arc(cx, cy, r, A(p) + 0.012, A(q) - 0.012); x.strokeStyle = v >= p && v < q ? col : hexA(col, 0.32); x.lineWidth = r * 0.22; x.stroke(); });
+  line(x, [[cx, cy], [cx + r * Math.cos(A(v)), cy + r * Math.sin(A(v))]], '#fff', 4); dot(x, cx, cy, 6, '#fff'); txt(x, DIAL[a.dial], cx, H - 4, { size: 12.5, w: 700, col: '#d5deea', align: 'center' });
 }
 
-// ---------- main loop ----------
-function advance(dt) {
-  const frozen = tut === 1 || tut === 2 || tut === 4;
-  if (!frozen) {
-    dist += dt * S.speed; const hill = S.mods.some((m) => m.d === 'glu' && m.r < 0 && m.s < 13 && m.r < -1.2); tilt += ((hill ? 1 : 0) - tilt) * Math.min(1, dt * 2);
-    for (const [k, v] of step(S, dt)) {
-      if (k === 'event') { showBanner(v.h, v.b); beep([[660, 0.1], [500, 0.14]]); if (v.cut && tut) { tut = 0; coach = ''; paintHorms(); } }
-      else if (k === 'loop') { tell('You have earned the <strong>feedback loop</strong> for ' + DIAL[v].n.toLowerCase() + '. The body now makes small corrections by itself.', 'ok', 8); beep([[523, 0.1], [784, 0.2]]); if (tut === 5 || tut === 3) { tut = 0; coach = ''; } }
-      else if (k === 'broke') { tell('The change was too big for the ' + DIAL[v].n.toLowerCase() + ' loop. Take over by hand.', 'no', 7); beep([[300, 0.2]]); }
-      else if (k === 'check') showBanner('Checkpoint', 'Safe here. If the athlete stops, you start again from this point.');
-      else if (k === 'fail') failed(); else if (k === 'finish') return debrief();
-    }
-    if (tut === 3 && S.D.glu.v < 43 && pending(S, 'glu') > -3) { tut = 4; coach = 'Breakfast has gone and the muscles are using glucose, so it is falling. Which pancreas hormone <strong>raises</strong> it?'; note.until = 0; paintGlands(); paintHorms(); }
-  }
+// ---------- the clock ----------
+function step(dt) {
+  clock += dt; const go = scene === 'run' || scene === 'hot' || scene === 'race'; if (go && !still) dist += dt * (1.5 + 1.6 * shown / 100); shown += (G.cond - shown) * Math.min(1, dt * 1.6);
+  if (mode === 'treat') { calm = Math.max(0, calm - dt); open_.forEach((a) => { if (a.rev) { const to = a.done ? 50 : a.v; if (a.sv === undefined) a.sv = a.from; a.sv += (to - a.sv) * Math.min(1, dt * 2.2); } if (!a.done && G.timed && !calm) { a.u += dt / a.sec; if (a.u >= 1 && a.lost < 6) { const d = Math.min(6 - a.lost, dt * 0.7); a.lost += d; bump(-d); } } }); }
+  if (mode === 'predict' && pre.pick !== null && pre.u < 1) pre.u = Math.min(1, pre.u + dt / (still ? 0.01 : 1.6));
 }
-function frame(ts) {
-  const dt = lastT === null ? 0 : Math.min(0.1, (ts - lastT) / 1000); lastT = ts; 
-  if (mode === 'play') { if (!paused) clock += dt; if (!paused && !S.failed) advance(dt * (slow ? 0.55 : 1)); if (mode === 'play') { drawCourse(); S.R.dials.forEach(drawDial); drawBody(); drawFx(paused ? 0 : dt); uiT += dt; if (uiT > 0.15) { uiT = 0; paintHud(); } if (banner && clock > banner) { banner = 0; $('banner').classList.remove('on'); } } }
-  requestAnimationFrame(frame);
+function frame(t) {
+  const dt = Math.min(0.1, lastT === null ? 0 : (t - lastT) / 1000); lastT = t;
+  if (G && !$('play').hidden) { if (!paused) step(dt); drawCourse(); if (mode === 'treat') { open_.forEach(drawAlert); if (!$('ctl').hidden) drawBody(); } if (mode === 'predict') drawGraph(); }
+  drawFx(dt); requestAnimationFrame(frame);
 }
-$('body').addEventListener('pointerdown', (e) => { const L = GLAND.map((g) => { const p = bodyPoint(g.k); return [Math.hypot(e.clientX - p[0], e.clientY - p[1]), g.k]; }).sort((a, b) => a[0] - b[0]); if (L[0][0] < 34) pickGland(L[0][1]); });
-$('pause').onclick = () => setPause(!paused); $('slow').onclick = () => setSlow(!slow); $('hint').onclick = hint; $('quit').onclick = home;
+
+// ---------- buttons ----------
+function home() { G = null; mode = 'home'; open_ = []; over(''); paused = false; show('home'); window.scrollTo(0, 0); }
+function setPause(p) { paused = p; over(p ? '<h2>Paused</h2><p>The clock has stopped, so take time to talk it through.</p><p class="bt"><button type="button" class="go" id="res">Carry on</button></p>' : ''); if (p) $('res').onclick = () => setPause(false); }
+$('solo').onclick = () => newGame(false); $('duel').onclick = () => newGame(true); $('pause').onclick = () => setPause(true);
+$('quit').onclick = () => { paused = true; over('<h2>Leave this game?</h2><p>Your points will be lost.</p><p class="bt"><button type="button" class="go" id="stay">Keep playing</button><button type="button" class="gh" id="leave">Leave</button></p>'); $('stay').onclick = () => setPause(false); $('leave').onclick = home; };
 $('snd').onclick = () => { sound = !sound; $('snd').setAttribute('aria-pressed', sound); $('snd').textContent = sound ? 'Sound on' : 'Sound off'; beep([[600, 0.1]]); };
-document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || mode !== 'play') return; const k = e.key.toLowerCase();
-  if (k === 'p' || k === 'escape') { setPause(!paused); e.preventDefault(); return; } if (paused || S.failed) return;
-  if (k >= '1' && k <= '6') pickGland(GLAND[+k - 1].k); else if (k === 'h') hint(); else { const a = 'qwe'.indexOf(k), b = 'asd'.indexOf(k), g = GLAND.find((q) => q.k === gland), h = a >= 0 ? g.h[0] : b >= 0 ? g.h[1] : null; if (h && !e.repeat) dose(h, 'sml'[a >= 0 ? a : b]); }
-});
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) setPause(true); });
-window.addEventListener('resize', () => { fx = []; drawGraph(); });
-home(); requestAnimationFrame(frame);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'home' && mode !== 'report') setPause(!paused); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'treat' && !paused) setPause(true); });
+requestAnimationFrame(frame);
