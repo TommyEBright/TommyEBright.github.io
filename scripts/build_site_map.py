@@ -95,6 +95,10 @@ GROUPS = [
   ('Tool pages', [
     ('physiology-tools.html', 'Physiology Tools', False),
   ]),
+  ('SESC53 · Endocrine system', [
+    ('endocrine-explainer/index.html', 'The Endocrine System', False),
+    ('endocrine-explainer/game.html', 'Homeostasis HQ (endocrine game)', False),
+  ]),
   ('SESH58 · Nutrition Lab', [
     ('sesh58-nutrition-lab/index.html', 'SESH58 Nutrition Lab'),
     ('sesh58-nutrition-lab/fuel-calculator.html', 'Energy Availability and Fuelling'),

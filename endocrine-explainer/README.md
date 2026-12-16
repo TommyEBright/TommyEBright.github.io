@@ -25,6 +25,15 @@ An interactive teaching resource on hormones in sport and exercise (SESC53), in 
 - `js/endocrine.js` holds every step. Reorder the `ST` list near the bottom to change the order.
 - `sw.js` keeps the page working offline. Change `VERSION` in it, and the `?v=` numbers in `index.html`, whenever a file changes.
 
+## Homeostasis HQ (the game)
+
+`game.html`, `css/game.css` and `js/game.js`. Students release hormones to keep an athlete in balance through three races.
+Change the speed, events and dials in `RACES` and `EVENTS`, the hormones in `HORM`, and the size of each dose in `DOSE`, all near the top
+of `js/game.js`. One race earns up to three stars (finish, 75% of the time in the green, few wasted doses and no stops). Scores are kept
+only while the page is open. The numbers are tuned for play, not physiology.
+
+Keys: `1` to `6` pick a gland, `Q` `W` `E` and `A` `S` `D` release its first and second hormone, `H` gives a hint, `P` pauses.
+
 ## Teaching
 
 Press `P` for presenter view and the left and right arrow keys to change step. Lecturer notes are at the bottom of step 1.

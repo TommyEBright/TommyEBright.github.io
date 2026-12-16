@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homeostasis HQ</title>
+<meta name="description" content="Release the right hormone from the right gland and keep an athlete in balance to the finish line.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/game.css?v=1.0.0">
+</head>
+<body>
+<main>
+  <section id="home">
+    <header class="hero">
+      <img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University">
+      <a class="gh" href="./">Back to The Endocrine System</a>
+    </header>
+    <h1>Homeostasis HQ</h1>
+    <p class="lead">You are the control room inside an athlete's body. Release the right hormone, from the right gland, at the right time, and get them to the finish line in balance.</p>
+    <ol class="how">
+      <li><strong>Watch the dials.</strong> Keep every needle in the green.</li>
+      <li><strong>Pick a gland, a hormone and a dose.</strong> Adrenaline acts within seconds. Cortisol is slow and lasts longer.</li>
+      <li><strong>Wait for it to work.</strong> Release too much and the dial overshoots.</li>
+      <li><strong>Earn the feedback loop.</strong> Hold a dial in the green and the body starts to control it for you.</li>
+    </ol>
+    <div id="cards" class="cards"></div>
+    <details class="rl"><summary>Lecturer notes</summary><div>
+      <p><strong>Set-up.</strong> Pairs or threes on one laptop work well. Give each student a role, such as reading the dials, choosing the gland or choosing the dose, and swap after each race.</p>
+      <p><strong>Suggested order.</strong> Everyone plays the training run first, because it teaches the controls. Then race the hot 10K, stop and compare debriefs, and finish with the marathon.</p>
+      <p><strong>Questions to ask.</strong> When did you overshoot, and why? What changed when the feedback loop switched on? Why is it useful for the body to have fast and slow hormones?</p>
+      <p><strong>Good to know.</strong> Pause stops the clock so you can talk. Slow speed helps anyone who wants more time. Sound is off until you switch it on. Stars and scores are not saved, and they clear when the page is closed or reloaded. The speeds and sizes of the changes are set for play and are not real values.</p>
+    </div></details>
+    <p class="foot">This game is simplified for learning and is not medical advice. Plymouth Marjon University.</p>
+  </section>
+
+  <section id="play" hidden>
+    <div class="hud">
+      <h2 id="rname"></h2><span id="km"></span><span id="time"></span>
+      <span class="strain"><span>Strain</span><i><b id="strain"></b></i></span>
+      <span class="hb"><button type="button" id="hint">Hint<kbd>H</kbd></button><button type="button" id="slow" aria-pressed="false">Slow speed</button><button type="button" id="snd" aria-pressed="false">Sound off</button><button type="button" id="pause">Pause</button><button type="button" id="quit">Quit</button></span>
+    </div>
+    <div class="cw"><canvas id="course" role="img" aria-label="The athlete running the course, with distance and checkpoints along the bottom"></canvas><div id="banner" role="status"></div></div>
+    <div id="dials"></div>
+    <p id="msg" class="msg" aria-live="polite"></p>
+    <div class="ctl"><canvas id="body" role="img" aria-label="Map of the glands in the body. The buttons beside it do the same job."></canvas><div id="glands"></div><div id="horms"></div></div>
+  </section>
+
+  <section id="debrief" hidden><div id="db"></div></section>
+</main>
+<div id="ov" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script type="module" src="js/game.js?v=1.0.0"></script>
+</body>
+</html>
