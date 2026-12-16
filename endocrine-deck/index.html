@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Endocrine System</title>
+<meta name="description" content="Lecture slides for the endocrine system: glands, hormone types, how hormones work, and hormones in exercise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/deck.css?v=1">
+<style>
+  /* additions for this deck */
+  .g2,.g3,.g4{display:grid;gap:20px;align-items:stretch}.g2{grid-template-columns:1fr 1fr}.g2.gap{gap:44px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+  .stack{display:flex;flex-direction:column;gap:18px}
+  .card sub,.card sup,h2 sub,table sub,table sup,.fb sub,.fb sup{line-height:0}
+  .card ul li,.card ol li{margin-bottom:6px}.card ol{margin:0;padding-left:26px}
+  .card.lg h3{font-size:28px;margin-bottom:10px}.card.lg p,.card.lg ul,.card.lg ol{font-size:24px;line-height:1.4;color:#33444c}
+  .card .lgp{font-size:24px}.em{font-size:38px;vertical-align:-4px;margin-right:8px}
+  .key.big{font-size:34px;line-height:1.35;padding:24px 32px;margin-top:46px}
+  ol.nl{list-style:none;margin:30px 0 0;padding:0}ol.nl li{display:flex;align-items:center;font-size:34px;margin-bottom:26px}ol.nl .num{width:52px;height:52px;font-size:26px;margin-right:22px}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:19px;flex:none}
+  .glands{display:flex;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:30px 26px 22px;margin-top:20px}.glands figure{margin:0;text-align:center;font-size:21px;font-weight:700;color:#33444c}
+  table.t{width:100%;border-collapse:collapse;font-size:22px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 12px 9px 0;text-align:left;vertical-align:top;line-height:1.35}table.t tr:last-child td{border-bottom:0}table.t th{font-size:19px;color:var(--teal-d);border-bottom:2px solid var(--teal)}
+  table.t.big{font-size:24px}table.t.big td{vertical-align:middle;padding:13px 14px 13px 0}table.t.met{font-size:19px;table-layout:fixed}table.t.met th{font-size:18px}table.t.met td{padding:9px 14px 9px 0;line-height:1.32}h2 sub{font-size:.55em}.xl .card.lg h3{font-size:34px;margin-bottom:14px}.xl .card.lg p,.xl .card.lg ul{font-size:29px;line-height:1.42}.xl .card.lg li{margin-bottom:12px}.card.xlc ul{font-size:29px}.card.xlc li{margin-bottom:14px}.card.xlc h3{font-size:34px}.xl .card{padding:24px 28px}table.t .small{font-size:18px}
+  .gl{display:grid;grid-template-columns:1fr 360px;gap:30px}.gl>div{display:flex;flex-direction:column;gap:18px}
+  .pic{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;font-size:21px;font-weight:700;color:#33444c;text-align:center;align-self:start}.gl .pic{min-height:420px}
+  .pic.sm{flex-direction:row;gap:20px;padding:6px 20px;align-self:stretch}
+  .two{display:grid;grid-template-columns:1fr 1fr}
+  .ct{text-align:center;font-size:30px;margin:0 0 16px;color:var(--navy)}
+  .flow{display:flex;align-items:stretch}.flow .fb{flex:1}.ar{align-self:center;font-size:38px;font-weight:800;color:var(--teal);padding:0 12px;line-height:1}.ad{font-size:34px;font-weight:800;color:var(--teal);text-align:center;line-height:1;padding:7px 0}
+  .fb{background:#fff;border:3px solid var(--teal);border-radius:14px;padding:13px 16px;text-align:center;font-size:24px;line-height:1.25;display:flex;flex-direction:column;justify-content:center}.fb span{font-size:20px;color:#33444c}.fb.out{background:#e3f4f2}.fb.in{border-color:var(--amber);background:#fff8e3}
+  .fbk{position:relative;height:34px;margin:8px 130px 0;border:3px dashed var(--red);border-top:0;border-radius:0 0 14px 14px;text-align:center}.fbk::before{content:"";position:absolute;left:-10px;top:-7px;border:8px solid transparent;border-top:0;border-bottom:13px solid var(--red)}.fbk span{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);background:#fff;padding:0 14px;color:var(--red);font-size:21px;font-weight:700;white-space:nowrap}
+  .fw{margin-top:28px}
+  .minis{display:flex;gap:12px}.mini{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:19px;line-height:1.35}.mini b,.mini span{display:block}.mini b{color:var(--teal-d);margin-bottom:4px}
+  .pill{display:inline-block;border-radius:999px;padding:4px 14px;font-weight:700;font-size:18px}.pill.no{background:#fbe3e3;color:#a32626}.pill.yes{background:#dff3e7;color:#1d6e3f}
+  .legend{display:flex;align-items:center;gap:10px;margin-top:20px!important}.dot{width:18px;height:18px;border-radius:50%;display:inline-block;margin-left:22px}.legend .dot:first-child{margin-left:0}
+  .cellfig{width:100%;height:auto}.five{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}.five li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:21px;line-height:1.35;display:flex;gap:10px}
+  .pg{display:grid;grid-template-columns:270px 1fr 250px;gap:20px}.pg .pic{align-self:stretch}
+  .cyc{display:grid;grid-template-columns:780px 1fr;gap:26px}.cyc .card{padding:12px 18px}.cyc .card h3{font-size:22px;margin-bottom:4px}.cyc .card ul{font-size:19px;line-height:1.35}.cyc .card li{margin-bottom:2px}.cyc .stack{gap:12px}.cyc .key{padding:10px 18px;font-size:22px}
+  .taskg{position:absolute;left:60px;right:60px;top:196px}.taskg .stack{gap:16px}.taskg .card{padding:14px 22px}.taskg .card.lg h3{font-size:25px;margin-bottom:6px}.taskg .card.lg ul,.taskg .card.lg ol{font-size:22px}.taskg li{margin-bottom:4px}
+  .chips{display:flex;gap:12px}.chips span{background:#fff;border:2px solid var(--teal);border-radius:999px;padding:5px 18px;font-weight:700;font-size:21px}
+</style>
+</head>
+<body>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<main class="stage" aria-label="Lecture slides">
+
+<!-- 1 -->
+<section class="slide divider" data-title="The endocrine system">
+  <div class="part">Sport and Exercise Science &middot; Lecture</div>
+  <div class="big">The endocrine system</div>
+  <div class="sub" style="top:380px">SESC53 Anatomy and Physiology<br>Dr Matthew Ellis</div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="Learning outcomes">
+  <header class="head"><h2>Learning outcomes</h2><div class="kicker">By the end of today you should be able to</div></header>
+  <div class="body" style="top:160px">
+<ol class="nl"><li><span class="num">1</span>Explain the main functions of the endocrine system</li><li><span class="num">2</span>Explain the role of hormones in the body</li></ol>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="What is the endocrine system?">
+  <header class="head"><h2>What is the endocrine system?</h2></header>
+  <div class="body" style="top:124px">
+<div class="glands"><figure><svg viewBox="-52 -52 104 104" width="130" height="130" role="img" aria-label="Pituitary"><path d="M0,-30 V-8" stroke="#6366f1" stroke-width="7" stroke-linecap="round"/><ellipse cx="-9" cy="8" rx="17" ry="16" fill="#a78bfa"/><ellipse cx="13" cy="8" rx="11" ry="14" fill="#c4b5fd"/></svg><figcaption>Pituitary</figcaption></figure><figure><svg viewBox="-52 -52 104 104" width="130" height="130" role="img" aria-label="Thyroid"><path d="M-6,-2 C-10,-30 -34,-32 -32,-4 C-32,18 -18,28 -8,12 L8,12 C18,28 32,18 32,-4 C34,-32 10,-30 6,-2 Z" fill="#f87171" stroke="#b91c1c" stroke-width="2"/></svg><figcaption>Thyroid</figcaption></figure><figure><svg viewBox="-52 -52 104 104" width="130" height="130" role="img" aria-label="Parathyroids"><g opacity=".45"><path d="M-6,-2 C-10,-30 -34,-32 -32,-4 C-32,18 -18,28 -8,12 L8,12 C18,28 32,18 32,-4 C34,-32 10,-30 6,-2 Z" fill="#f87171" stroke="#b91c1c" stroke-width="2"/></g><circle cx="-20" cy="-14" r="5.5" fill="#15803d"/><circle cx="20" cy="-14" r="5.5" fill="#15803d"/><circle cx="-20" cy="8" r="5.5" fill="#15803d"/><circle cx="20" cy="8" r="5.5" fill="#15803d"/></svg><figcaption>Parathyroids</figcaption></figure><figure><svg viewBox="-52 -52 104 104" width="130" height="130" role="img" aria-label="Adrenals"><path d="M-22,-28 C6,-34 6,34 -22,28 C-34,26 -30,12 -28,0 C-30,-12 -34,-26 -22,-28 Z M22,-28 C-6,-34 -6,34 22,28 C34,26 30,12 28,0 C30,-12 34,-26 22,-28 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/><path d="M-30,-24 Q-18,-50 -2,-24 Q-16,-34 -30,-24 Z M30,-24 Q18,-50 2,-24 Q16,-34 30,-24 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/></svg><figcaption>Adrenals</figcaption></figure><figure><svg viewBox="-52 -52 104 104" width="130" height="130" role="img" aria-label="Pancreas"><path d="M-42,4 C-44,-14 -24,-16 -12,-8 C6,-4 22,-18 44,-14 C46,-6 26,2 10,8 C-6,16 -20,22 -30,20 C-40,18 -42,12 -42,4 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/></svg><figcaption>Pancreas</figcaption></figure><figure><svg viewBox="-52 -52 104 104" width="130" height="130" role="img" aria-label="Ovaries"><ellipse cx="-24" cy="0" rx="17" ry="12" fill="#f9a8d4" stroke="#be185d" stroke-width="2"/><circle cx="-28" cy="-2" r="3.5" fill="#be185d"/><circle cx="-18" cy="3" r="2.5" fill="#be185d"/><ellipse cx="24" cy="0" rx="17" ry="12" fill="#f9a8d4" stroke="#be185d" stroke-width="2"/><circle cx="20" cy="-2" r="3.5" fill="#be185d"/><circle cx="30" cy="3" r="2.5" fill="#be185d"/></svg><figcaption>Ovaries</figcaption></figure><figure><svg viewBox="-52 -52 104 104" width="130" height="130" role="img" aria-label="Testes"><ellipse cx="-14" cy="0" rx="11" ry="15" fill="#bae6fd" stroke="#0369a1" stroke-width="2"/><ellipse cx="14" cy="0" rx="11" ry="15" fill="#bae6fd" stroke="#0369a1" stroke-width="2"/></svg><figcaption>Testes</figcaption></figure></div><div class="key big step">Cells, tissues and glands that release chemical messengers (<b>hormones</b>) into the bloodstream.</div>
+  </div>
+  <aside class="notes"><p>Ask the question first. The definition appears on the next click.</p></aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="The endocrine system">
+  <header class="head"><h2>The endocrine system</h2></header>
+  <div class="body" style="top:124px">
+<div class="g2 xl"><div class="card t-teal lg"><h3>What it does</h3><ul><li>Works with the nervous system to maintain <b>homeostasis</b></li><li>Controls physiological activity</li><li>Slower and less direct, because hormones travel in the blood</li><li>Some effects last a long time, such as weeks</li></ul></div><div class="stack"><div class="card t-amber lg"><h3><span class="em">&#127950;&#65039;</span> Nervous system</h3><p>Fast and direct</p></div><div class="card t-aer lg"><h3><span class="em">&#128012;</span> Endocrine system</h3><p>Slower, but longer lasting</p></div></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="Hormone types">
+  <header class="head"><h2>Hormone types</h2></header>
+  <div class="body" style="top:124px">
+<div class="g3 xl"><div class="card t-aer lg"><h3>Protein or peptide</h3><ul><li>Made from chains of amino acids</li><li>More than 100 amino acids = protein</li><li>The most abundant type of hormone</li><li>Includes all pituitary and pancreas hormones</li></ul></div><div class="card t-fat lg"><h3>Steroid</h3><ul><li>Made from cholesterol</li><li>Lipid soluble</li><li>Mainly from the adrenal cortex</li><li>Also from the gonads</li></ul></div><div class="card t-pcr lg"><h3>Amino acid (tyrosine)</h3><ul><li>Catecholamines, from the adrenal medulla</li><li>Thyroid hormones (T<sub>3</sub> and T<sub>4</sub>)</li></ul></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="How are glands stimulated?">
+  <header class="head"><h2>How are glands stimulated?</h2><div class="kicker">Three kinds of signal can switch a gland on.</div></header>
+  <div class="body" style="top:160px">
+<div class="g3"><div><h3 class="ct">Neural</h3><div class="vflow"><div class="fb "><b>Nerve signal</b></div><div class="ad">&darr;</div><div class="fb "><b>Adrenal medulla</b></div><div class="ad">&darr;</div><div class="fb out"><b>Adrenaline</b><span>released into the blood</span></div></div></div><div><h3 class="ct">Hormonal</h3><div class="vflow"><div class="fb "><b>Hormone in the blood</b><span>from another gland</span></div><div class="ad">&darr;</div><div class="fb "><b>Second gland</b></div><div class="ad">&darr;</div><div class="fb out"><b>Second hormone</b><span>released into the blood</span></div></div></div><div><h3 class="ct">Humoral</h3><div class="vflow"><div class="fb "><b>Nutrient in the blood</b><span>such as glucose</span></div><div class="ad">&darr;</div><div class="fb "><b>Gland detects the change</b></div><div class="ad">&darr;</div><div class="fb out"><b>Hormone</b><span>released into the blood</span></div></div></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-title="How do hormones travel?">
+  <header class="head"><h2>How do hormones travel?</h2></header>
+  <div class="body" style="top:124px">
+<div class="g3 xl"><div class="card t-aer lg"><h3>Protein or peptide</h3><ul><li>Most travel freely and unbound</li><li>They mix well with water</li></ul></div><div class="card t-fat lg"><h3>Steroid</h3><ul><li>Bound to plasma proteins, mainly made in the liver</li><li>Become active when unbound</li><li>Longer half-life</li></ul></div><div class="card t-pcr lg"><h3>Amino acid (tyrosine)</h3><ul><li>Adrenaline and noradrenaline travel mostly freely</li><li>Thyroid hormones need a carrier protein</li></ul></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="Endocrine, paracrine, autocrine and synaptic">
+  <header class="head"><h2>Endocrine, paracrine, autocrine and synaptic</h2><div class="kicker">Four ways that cells signal to each other.</div></header>
+  <div class="body" style="top:160px">
+<div class="g4"><div class="card t-red "><h3>Endocrine</h3><svg viewBox="0 0 280 120" style="width:100%;margin-bottom:12px"><rect x="0" y="46" width="280" height="30" fill="#fbe3e3"/><path d="M0 46H280M0 76H280" stroke="#d64545" stroke-width="2"/><circle cx="34" cy="18" r="17" fill="#fde68a" stroke="#d97706" stroke-width="2.5"/><circle cx="34" cy="18" r="9" fill="#d97706" opacity=".55"/><circle cx="244" cy="102" r="17" fill="#bfdbfe" stroke="#1f8fc4" stroke-width="2.5"/><circle cx="244" cy="102" r="9" fill="#1f8fc4" opacity=".55"/><circle cx="48" cy="42" r="4.5" fill="#d64545"/><circle cx="74" cy="58" r="4.5" fill="#d64545"/><circle cx="106" cy="66" r="4.5" fill="#d64545"/><circle cx="140" cy="56" r="4.5" fill="#d64545"/><circle cx="172" cy="66" r="4.5" fill="#d64545"/><circle cx="206" cy="60" r="4.5" fill="#d64545"/><circle cx="228" cy="82" r="4.5" fill="#d64545"/></svg><p>Molecules enter the <b>blood</b> and act on target cells anywhere in the body.</p></div><div class="card t-aer "><h3>Paracrine</h3><svg viewBox="0 0 280 120" style="width:100%;margin-bottom:12px"><circle cx="50" cy="60" r="26" fill="#fde68a" stroke="#d97706" stroke-width="2.5"/><circle cx="50" cy="60" r="9" fill="#d97706" opacity=".55"/><circle cx="225" cy="28" r="22" fill="#bfdbfe" stroke="#1f8fc4" stroke-width="2.5"/><circle cx="225" cy="28" r="9" fill="#1f8fc4" opacity=".55"/><circle cx="225" cy="92" r="22" fill="#bfdbfe" stroke="#1f8fc4" stroke-width="2.5"/><circle cx="225" cy="92" r="9" fill="#1f8fc4" opacity=".55"/><circle cx="92" cy="46" r="4.5" fill="#d64545"/><circle cx="108" cy="70" r="4.5" fill="#d64545"/><circle cx="128" cy="50" r="4.5" fill="#d64545"/><circle cx="146" cy="74" r="4.5" fill="#d64545"/><circle cx="162" cy="44" r="4.5" fill="#d64545"/><circle cx="184" cy="62" r="4.5" fill="#d64545"/><circle cx="192" cy="34" r="4.5" fill="#d64545"/><circle cx="192" cy="86" r="4.5" fill="#d64545"/></svg><p>Molecules spread locally and act on <b>neighbouring</b> cells.</p></div><div class="card t-cho "><h3>Autocrine</h3><svg viewBox="0 0 280 120" style="width:100%;margin-bottom:12px"><circle cx="130" cy="64" r="32" fill="#fde68a" stroke="#d97706" stroke-width="2.5"/><circle cx="130" cy="64" r="9" fill="#d97706" opacity=".55"/><path d="M160 44 C214 10 222 106 168 84" fill="none" stroke="#1d2b33" stroke-width="3"/><path d="M164 82l16 -4l-6 14z" fill="#1d2b33"/><circle cx="186" cy="34" r="4.5" fill="#d64545"/><circle cx="204" cy="52" r="4.5" fill="#d64545"/><circle cx="206" cy="72" r="4.5" fill="#d64545"/><circle cx="190" cy="88" r="4.5" fill="#d64545"/></svg><p>Molecules act on the <b>same cell</b> that released them.</p></div><div class="card t-fat "><h3>Synaptic</h3><svg viewBox="0 0 280 120" style="width:100%;margin-bottom:12px"><circle cx="36" cy="60" r="26" fill="#fde68a" stroke="#d97706" stroke-width="2.5"/><circle cx="36" cy="60" r="9" fill="#d97706" opacity=".55"/><path d="M62 60H164" stroke="#d97706" stroke-width="6"/><path d="M164 60l22 -20v40z" fill="#fde68a" stroke="#d97706" stroke-width="2.5"/><circle cx="240" cy="60" r="26" fill="#bfdbfe" stroke="#1f8fc4" stroke-width="2.5"/><circle cx="240" cy="60" r="9" fill="#1f8fc4" opacity=".55"/><circle cx="194" cy="50" r="4.5" fill="#d64545"/><circle cx="202" cy="62" r="4.5" fill="#d64545"/><circle cx="195" cy="72" r="4.5" fill="#d64545"/></svg><p>Neurotransmitters cross a <b>synapse</b> to act on neurons, muscles or glands.</p></div></div><p class="small legend"><span class="dot" style="background:#d64545"></span>Signal molecule <span class="dot" style="background:#fde68a;border:2px solid #d97706"></span>Signalling cell <span class="dot" style="background:#bfdbfe;border:2px solid #1f8fc4"></span>Target cell</p>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="Hormones and receptors">
+  <header class="head"><h2>Hormones and receptors</h2><div class="kicker">The receptor is the lock and the hormone is the key.</div></header>
+  <div class="body" style="top:160px">
+<div class="g2"><div class="stack"><div class="card t-teal lg"><h3>Affinity</h3><p>How strongly the hormone binds to the receptor</p></div><div class="card t-teal lg"><h3>Specificity</h3><p>The hormone must match the receptor</p></div><div class="card t-teal lg"><h3>Target tissues</h3><p>Only cells with the right receptor respond. Each cell has about 2,000 to 10,000 receptors.</p></div></div><div class="card t-amber lg"><h3>Where each type binds</h3><table class="t"><tr><td><b>Peptides and catecholamines</b></td><td>Receptors on the cell membrane</td></tr><tr><td><b>Steroids</b></td><td>Pass into the cell and bind in the cytoplasm or nucleus</td></tr><tr><td><b>Thyroid hormones</b></td><td>Need membrane transporters to enter the cell</td></tr></table></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-title="How steroid hormones work">
+  <header class="head"><h2>How steroid hormones work</h2><div class="kicker">They pass through the cell membrane and act on DNA.</div></header>
+  <div class="body" style="top:160px">
+<svg viewBox="0 0 1320 300" class="cellfig" role="img" aria-label="A steroid hormone enters the cell, binds to a receptor and acts on DNA in the nucleus"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="5" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7z" fill="#4f626b"/></marker></defs><rect x="200" y="12" width="1110" height="276" rx="60" fill="#f2f7f8" stroke="#7b55b8" stroke-width="7"/><text x="232" y="266" font-size="18" font-weight="700" fill="#7b55b8">Cell membrane</text><ellipse cx="800" cy="150" rx="185" ry="112" fill="#ece4f7" stroke="#7b55b8" stroke-width="4"/><text x="800" y="242" text-anchor="middle" font-size="18" font-weight="700" fill="#7b55b8">Nucleus</text><polygon points="107.0,140.0 98.5,154.7 81.5,154.7 73.0,140.0 81.5,125.3 98.5,125.3" fill="#e08a2a" stroke="#fff" stroke-width="2"/><text x="90" y="190" text-anchor="middle" font-size="18" font-weight="700">Steroid</text><path d="M118 140H300" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah)"/><polygon points="347.0,140.0 338.5,154.7 321.5,154.7 313.0,140.0 321.5,125.3 338.5,125.3" fill="#e08a2a" stroke="#fff" stroke-width="2"/><path d="M356 140H420" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah)"/><path d="M436 140 q0 34 26 34 q26 0 26 -34 l-12 0 q-2 18 -14 18 q-12 0 -14 -18z" fill="#1f8fc4"/><polygon points="479.0,140.0 470.5,154.7 453.5,154.7 445.0,140.0 453.5,125.3 470.5,125.3" fill="#e08a2a" stroke="#fff" stroke-width="2"/><text x="462" y="204" text-anchor="middle" font-size="18" font-weight="700">Receptor</text><path d="M500 140H640" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah)"/><path d="M672 120q16 -26 32 0t32 0t32 0M672 120q16 26 32 0t32 0t32 0" fill="none" stroke="#0b3a4c" stroke-width="5"/><text x="720" y="172" text-anchor="middle" font-size="18" font-weight="700">DNA</text><path d="M782 120H828" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah)"/><path d="M846 122 q11 -22 22 0 t22 0 t22 0" fill="none" stroke="#c43c6b" stroke-width="6" stroke-linecap="round"/><text x="880" y="172" text-anchor="middle" font-size="18" font-weight="700">mRNA</text><path d="M924 130H1030" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah)"/><path d="M1046 132 q11 -22 22 0 t22 0 t22 0" fill="none" stroke="#c43c6b" stroke-width="6" stroke-linecap="round"/><path d="M1124 130H1170" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah)"/><circle cx="1196" cy="122" r="10" fill="#2e9e5b"/><circle cx="1213" cy="138" r="10" fill="#2e9e5b"/><circle cx="1230" cy="122" r="10" fill="#2e9e5b"/><circle cx="1247" cy="138" r="10" fill="#2e9e5b"/><circle cx="1264" cy="122" r="10" fill="#2e9e5b"/><text x="1230" y="180" text-anchor="middle" font-size="18" font-weight="700">Protein</text><circle cx="228" cy="96" r="17" fill="#0b3a4c"/><text x="228" y="103" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">1</text><circle cx="462" cy="92" r="17" fill="#0b3a4c"/><text x="462" y="99" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">2</text><circle cx="720" cy="72" r="17" fill="#0b3a4c"/><text x="720" y="79" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">3</text><circle cx="1078" cy="84" r="17" fill="#0b3a4c"/><text x="1078" y="91" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">4</text><circle cx="1230" cy="84" r="17" fill="#0b3a4c"/><text x="1230" y="91" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">5</text></svg><ol class="five"><li><span class="num">1</span><span>The steroid hormone <b>enters</b> the cell.</span></li><li><span class="num">2</span><span>It <b>binds</b> to a receptor in the cytoplasm or nucleus.</span></li><li><span class="num">3</span><span>The hormone and receptor <b>activate DNA</b>, which forms mRNA.</span></li><li><span class="num">4</span><span>The <b>mRNA leaves</b> the nucleus.</span></li><li><span class="num">5</span><span>The mRNA directs <b>protein synthesis</b>.</span></li></ol>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-title="How non-steroid hormones work">
+  <header class="head"><h2>How non-steroid hormones work</h2><div class="kicker">Most cannot pass through the membrane, so they use a second messenger.</div></header>
+  <div class="body" style="top:160px">
+<svg viewBox="0 0 1320 300" class="cellfig" role="img" aria-label="A non-steroid hormone binds to a receptor on the membrane and a second messenger carries the signal inside"><defs><marker id="ah2" markerWidth="8" markerHeight="8" refX="5" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7z" fill="#4f626b"/></marker></defs><rect x="200" y="12" width="1110" height="276" rx="60" fill="#f2f7f8" stroke="#7b55b8" stroke-width="7"/><text x="232" y="266" font-size="18" font-weight="700" fill="#7b55b8">Cell membrane</text><circle cx="80" cy="140" r="17" fill="#1f8fc4"/><text x="80" y="190" text-anchor="middle" font-size="18" font-weight="700">Hormone</text><path d="M106 140H156" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah2)"/><circle cx="184" cy="140" r="17" fill="#1f8fc4" stroke="#fff" stroke-width="2"/><path d="M176 112h28v56h-28q22 -28 0 -56z" fill="#e08a2a"/><text x="222" y="196" font-size="18" font-weight="700">Receptor</text><path d="M226 140H330" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah2)"/><rect x="340" y="108" width="180" height="64" rx="14" fill="#fff" stroke="#e08a2a" stroke-width="3"/><text x="430.0" y="137" text-anchor="middle" font-size="20" font-weight="700">Adenylyl cyclase</text><text x="430.0" y="160" text-anchor="middle" font-size="17">(enzyme)</text><rect x="610" y="108" width="170" height="64" rx="14" fill="#fff8e3" stroke="#f2a900" stroke-width="3"/><text x="695.0" y="137" text-anchor="middle" font-size="20" font-weight="700">ATP &rarr; cAMP</text><text x="695.0" y="160" text-anchor="middle" font-size="17">second messenger</text><rect x="870" y="108" width="180" height="64" rx="14" fill="#fff" stroke="#1f8fc4" stroke-width="3"/><text x="960.0" y="137" text-anchor="middle" font-size="20" font-weight="700">Protein kinases</text><text x="960.0" y="160" text-anchor="middle" font-size="17">active</text><rect x="1130" y="108" width="150" height="64" rx="14" fill="#eef8f2" stroke="#2e9e5b" stroke-width="3"/><text x="1205.0" y="146" text-anchor="middle" font-size="20" font-weight="700">Cell changes</text><path d="M526 140H600" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah2)"/><path d="M786 140H860" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah2)"/><path d="M1056 140H1120" fill="none" stroke="#4f626b" stroke-width="4" marker-end="url(#ah2)"/><circle cx="80" cy="84" r="17" fill="#0b3a4c"/><text x="80" y="91" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">1</text><circle cx="228" cy="84" r="17" fill="#0b3a4c"/><text x="228" y="91" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">2</text><circle cx="430" cy="76" r="17" fill="#0b3a4c"/><text x="430" y="83" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">3</text><circle cx="695" cy="76" r="17" fill="#0b3a4c"/><text x="695" y="83" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">4</text><circle cx="960" cy="76" r="17" fill="#0b3a4c"/><text x="960" y="83" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">5</text></svg><ol class="five"><li><span class="num">1</span><span>The hormone <b>cannot pass</b> through the cell membrane.</span></li><li><span class="num">2</span><span>It <b>binds</b> to a receptor on the membrane.</span></li><li><span class="num">3</span><span>This <b>activates adenylyl cyclase</b> inside the membrane.</span></li><li><span class="num">4</span><span>Adenylyl cyclase turns <b>ATP into cAMP</b>.</span></li><li><span class="num">5</span><span>cAMP <b>activates protein kinases</b>, which change the cell.</span></li></ol>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-title="Hypothalamus and pituitary gland">
+  <header class="head"><h2>Hypothalamus and pituitary gland</h2><div class="kicker">The hypothalamus is the &ldquo;master control centre&rdquo;. It tells the anterior pituitary what to release.</div></header>
+  <div class="body" style="top:160px">
+<div class="gl"><div><table class="t big"><tr><th></th><th>Anterior pituitary</th><th class="step" data-step="a">Also called</th><th class="step" data-step="b">Acts on</th></tr><tr><td><span class="num">1</span></td><td><b>Thyrotropin</b></td><td class="step" data-step="a">Thyroid-stimulating hormone (TSH)</td><td class="step" data-step="b">Thyroid</td></tr><tr><td><span class="num">2</span></td><td><b>Corticotropin</b></td><td class="step" data-step="a">Adrenocorticotropic hormone (ACTH)</td><td class="step" data-step="b">Adrenal cortex</td></tr><tr><td><span class="num">3</span></td><td><b>Growth hormone</b></td><td class="step" data-step="a">GH</td><td class="step" data-step="b">Liver, bone, muscle, fat</td></tr><tr><td><span class="num">4</span></td><td><b>Prolactin</b></td><td class="step" data-step="a">PRL</td><td class="step" data-step="b">Breast</td></tr><tr><td><span class="num">5</span></td><td><b>Gonadotropins</b></td><td class="step" data-step="a">Luteinising hormone (LH) and follicle-stimulating hormone (FSH)</td><td class="step" data-step="b">Ovaries and testes</td></tr></table><div class="key" style="margin-top:22px"><b>-tropin</b> means it usually acts on another gland to release a hormone.</div></div><figure class="pic"><svg viewBox="-52 -52 104 104" width="280" height="280" role="img" aria-label="Pituitary gland"><path d="M0,-30 V-8" stroke="#6366f1" stroke-width="7" stroke-linecap="round"/><ellipse cx="-9" cy="8" rx="17" ry="16" fill="#a78bfa"/><ellipse cx="13" cy="8" rx="11" ry="14" fill="#c4b5fd"/></svg><figcaption>Pituitary gland</figcaption></figure></div>
+  </div>
+  <aside class="notes"><p>Show the list first and ask what each one controls. The other names appear on the next click, then where each one acts.</p></aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="1. Thyroid">
+  <header class="head"><h2>1. Thyroid</h2></header>
+  <div class="body" style="top:124px">
+<div class="gl"><div><div class="card t-red lg"><h3>Where it is</h3><p>It sits on the front of the trachea.</p></div><div class="card t-red lg"><h3>What T<sub>3</sub> and T<sub>4</sub> help to regulate</h3><div class="two"><ul><li>Metabolism</li><li>Energy levels</li><li>Response to catecholamines</li><li>Heart rate</li></ul><ul><li>Weight</li><li>Skin, hair and nail growth</li><li>Brain development</li><li>Muscle and bone health</li></ul></div></div><div class="card t-red lg"><h3>Calcitonin</h3><p>Also made by the thyroid. It lowers blood calcium (Ca<sup>2+</sup>).</p></div></div><figure class="pic"><svg viewBox="-52 -52 104 104" width="300" height="300" role="img" aria-label="Thyroid gland"><path d="M-6,-2 C-10,-30 -34,-32 -32,-4 C-32,18 -18,28 -8,12 L8,12 C18,28 32,18 32,-4 C34,-32 10,-30 6,-2 Z" fill="#f87171" stroke="#b91c1c" stroke-width="2"/></svg><figcaption>Thyroid gland</figcaption></figure></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="1. Thyroid hormones and metabolism">
+  <header class="head"><h2>1. Thyroid hormones and metabolism</h2></header>
+  <div class="body" style="top:124px">
+<div class="g2"><div class="card t-red lg"><h3>T<sub>3</sub> (triiodothyronine) and T<sub>4</sub> (thyroxine)</h3><ul><li>Two non-steroid hormones</li><li>Can raise basal metabolic rate by 60 to 100%</li><li>Increase protein synthesis</li><li>Increase the size and number of mitochondria</li><li>Increase glucose uptake by cells</li></ul></div><div class="card t-red lg"><h3>Fuel use</h3><ul><li>Enhance glycolysis and gluconeogenesis</li><li>Increase free fatty acid (FFA) release</li></ul><p class="lgp" style="margin-top:18px"><b>In exercise.</b> Acute exercise can raise TSH from the anterior pituitary, which stimulates the thyroid.</p></div></div><div class="fw"><div class="flow"><div class="fb "><b>Hypothalamus</b><span>TRH</span></div><div class="ar">&rarr;</div><div class="fb "><b>Anterior pituitary</b><span>TSH</span></div><div class="ar">&rarr;</div><div class="fb "><b>Thyroid</b><span>T<sub>3</sub> and T<sub>4</sub></span></div><div class="ar">&rarr;</div><div class="fb out"><b>Cells</b><span>higher metabolic rate</span></div></div><div class="fbk"><span>Negative feedback</span></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-title="2. Adrenal glands">
+  <header class="head"><h2>2. Adrenal glands</h2><div class="kicker"><b>Adreno</b> = adrenal gland &nbsp;&middot;&nbsp; <b>cortico</b> = cortex (outside) &nbsp;&middot;&nbsp; <b>tropic</b> = acts on another gland</div></header>
+  <div class="body" style="top:160px">
+<div class="gl"><div><div class="card t-fat lg"><h3>Cortex (outside)</h3><table class="t"><tr><td><b>Cortisol</b><br><span class="small">glucocorticoid</span></td><td>Raises blood glucose, suppresses the immune system and supports the stress response</td></tr><tr><td><b>Aldosterone</b><br><span class="small">mineralocorticoid</span></td><td>Increases sodium (Na<sup>+</sup>) reabsorption, which raises blood pressure and blood volume</td></tr><tr><td><b>Androgens</b></td><td>Male sex hormones, made in small amounts in both sexes</td></tr></table></div><div class="card t-amber lg"><h3>Medulla (inside)</h3><p><b>Catecholamines</b>, which are adrenaline and noradrenaline. They drive fight or flight.</p></div></div><figure class="pic"><svg viewBox="-52 -52 104 104" width="300" height="300" role="img" aria-label="Adrenal glands on the kidneys"><path d="M-22,-28 C6,-34 6,34 -22,28 C-34,26 -30,12 -28,0 C-30,-12 -34,-26 -22,-28 Z M22,-28 C-6,-34 -6,34 22,28 C34,26 30,12 28,0 C30,-12 34,-26 22,-28 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/><path d="M-30,-24 Q-18,-50 -2,-24 Q-16,-34 -30,-24 Z M30,-24 Q18,-50 2,-24 Q16,-34 30,-24 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/></svg><figcaption>Adrenal glands on the kidneys</figcaption></figure></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-title="2. Adrenal medulla">
+  <header class="head"><h2>2. Adrenal medulla</h2><div class="kicker">Adrenaline (about 80%) and noradrenaline (about 20%), also called epinephrine and norepinephrine.</div></header>
+  <div class="body" style="top:160px">
+<div class="gl"><div><div class="card t-amber lg xlc"><h3>Effects</h3><ul><li>Increase heart rate and force of contraction</li><li>Increase glycogenolysis</li><li>Increase release of glucose and free fatty acids (FFA)</li><li>Increase blood pressure</li><li>Increase respiration</li></ul></div></div><figure class="pic"><svg viewBox="-52 -52 104 104" width="300" height="300" role="img" aria-label="Adrenal glands on the kidneys"><path d="M-22,-28 C6,-34 6,34 -22,28 C-34,26 -30,12 -28,0 C-30,-12 -34,-26 -22,-28 Z M22,-28 C-6,-34 -6,34 22,28 C34,26 30,12 28,0 C30,-12 34,-26 22,-28 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/><path d="M-30,-24 Q-18,-50 -2,-24 Q-16,-34 -30,-24 Z M30,-24 Q18,-50 2,-24 Q16,-34 30,-24 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/></svg><figcaption>Adrenal glands on the kidneys</figcaption></figure></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-title="2. What affects aldosterone?">
+  <header class="head"><h2>2. What affects aldosterone?</h2><div class="kicker">Four factors act on the adrenal cortex.</div></header>
+  <div class="body" style="top:160px">
+<div class="g4"><div class="card t-red "><h3>1. High pressure</h3><p>Blood pressure or volume <b>rises</b></p><p>The <b>heart</b> releases atrial natriuretic factor</p><p><span class="pill no">Reduces aldosterone</span></p></div><div class="card t-fat "><h3>2. Low volume</h3><p>Blood volume or Na<sup>+</sup> <b>falls</b>, or K<sup>+</sup> <b>rises</b></p><p>The <b>kidneys</b> release renin, which leads to angiotensin&nbsp;II</p><p><span class="pill yes">Increases aldosterone</span></p></div><div class="card t-amber "><h3>3. Stress</h3><p>The <b>hypothalamus</b> releases CRH</p><p>The <b>anterior pituitary</b> releases ACTH</p><p><span class="pill yes">Increases aldosterone</span></p></div><div class="card t-pcr "><h3>4. Blood Na<sup>+</sup> and K<sup>+</sup></h3><p>Na<sup>+</sup> <b>falls</b> and K<sup>+</sup> <b>rises</b></p><p>This acts <b>directly</b> on the adrenal cortex</p><p><span class="pill yes">Increases aldosterone</span></p></div></div><div class="fw"><div class="flow"><div class="fb "><b>Adrenal cortex</b><span>zona glomerulosa releases aldosterone</span></div><div class="ar">&rarr;</div><div class="fb "><b>Kidneys</b><span>keep more Na<sup>+</sup> and water, lose more K<sup>+</sup></span></div><div class="ar">&rarr;</div><div class="fb out"><b>Blood</b><span>volume and pressure rise</span></div></div></div>
+  </div>
+  <div class="credit">Adapted from McArdle, Katch and Katch (2015)</div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-title="2. What affects cortisol?">
+  <header class="head"><h2>2. What affects cortisol?</h2><div class="kicker">Stress and the circadian rhythm start the chain.</div></header>
+  <div class="body" style="top:160px">
+<div class="flow"><div class="fb "><b>Stress, circadian rhythm</b></div><div class="ar">&rarr;</div><div class="fb "><b>Hypothalamus</b><span>CRH</span></div><div class="ar">&rarr;</div><div class="fb "><b>Anterior pituitary</b><span>ACTH</span></div><div class="ar">&rarr;</div><div class="fb out"><b>Adrenal cortex</b><span>Cortisol</span></div></div><div class="fbk"><span>Negative feedback</span></div><div style="margin-top:34px"><div class="g4"><div class="card t-amber "><h3>Many tissues</h3><p>&darr; glucose uptake</p><p>&darr; amino acid uptake</p></div><div class="card t-amber "><h3>Adipose tissue</h3><p>&uarr; fat breakdown</p></div><div class="card t-amber "><h3>Muscle</h3><p>&uarr; protein breakdown</p><p>&darr; protein synthesis</p></div><div class="card t-amber "><h3>Liver</h3><p>&uarr; gluconeogenesis</p></div></div></div>
+  </div>
+  <div class="credit">Adapted from McArdle, Katch and Katch (2015)</div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-title="3. Growth hormone">
+  <header class="head"><h2>3. Growth hormone</h2><div class="kicker">Released from the anterior pituitary. It increases growth and protein synthesis.</div></header>
+  <div class="body" style="top:160px">
+<div class="flow"><div class="fb "><b>Hypothalamus</b><span>GHRH starts it, somatostatin stops it</span></div><div class="ar">&rarr;</div><div class="fb "><b>Anterior pituitary</b></div><div class="ar">&rarr;</div><div class="fb out"><b>Growth hormone</b></div></div><div class="fbk"><span>Negative feedback</span></div><div style="margin-top:34px"><div class="g2"><div class="card t-aer lg"><h3>Direct actions (oppose insulin)</h3><ul><li>Adipose tissue releases fat (triglyceride breakdown)</li><li>Less glucose enters cells, which helps maintain blood glucose</li></ul></div><div class="card t-pcr lg"><h3>Indirect actions (growth)</h3><ul><li>The liver releases somatomedins, such as IGF-1</li><li>Cartilage forms and the skeleton grows</li><li>Protein synthesis and cell growth increase</li></ul></div></div></div>
+  </div>
+  <div class="credit">Adapted from McArdle, Katch and Katch (2015)</div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 20 -->
+<section class="slide" data-title="4. Prolactin and 5. Gonadotropins">
+  <header class="head"><h2>4. Prolactin and 5. Gonadotropins</h2></header>
+  <div class="body" style="top:124px">
+<div class="pg"><div class="card t-cho lg"><h3>4. Prolactin</h3><p>Milk production</p></div><div class="stack"><div class="card t-gly lg"><h3>5. Gonadotropins in the ovaries</h3><table class="t"><tr><td><b>LH</b></td><td>Triggers ovulation and stimulates progesterone</td></tr><tr><td><b>FSH</b></td><td>Stimulates follicles to grow and make oestrogen</td></tr></table></div><div class="card t-aer lg"><h3>5. Gonadotropins in the testes</h3><table class="t"><tr><td><b>LH</b></td><td>Stimulates Leydig cells, which produce testosterone</td></tr><tr><td><b>FSH</b></td><td>Stimulates Sertoli cells, which make androgen-binding protein</td></tr></table><p class="lgp" style="margin-top:8px">Together they support sperm production.</p></div></div><figure class="pic"><svg viewBox="-52 -52 104 104" width="190" height="190" role="img" aria-label="Ovaries"><ellipse cx="-24" cy="0" rx="17" ry="12" fill="#f9a8d4" stroke="#be185d" stroke-width="2"/><circle cx="-28" cy="-2" r="3.5" fill="#be185d"/><circle cx="-18" cy="3" r="2.5" fill="#be185d"/><ellipse cx="24" cy="0" rx="17" ry="12" fill="#f9a8d4" stroke="#be185d" stroke-width="2"/><circle cx="20" cy="-2" r="3.5" fill="#be185d"/><circle cx="30" cy="3" r="2.5" fill="#be185d"/></svg><figcaption>Ovaries</figcaption><svg viewBox="-52 -52 104 104" width="190" height="190" role="img" aria-label="Testes"><ellipse cx="-14" cy="0" rx="11" ry="15" fill="#bae6fd" stroke="#0369a1" stroke-width="2"/><ellipse cx="14" cy="0" rx="11" ry="15" fill="#bae6fd" stroke="#0369a1" stroke-width="2"/></svg><figcaption>Testes</figcaption></figure></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 21 -->
+<section class="slide" data-title="Posterior pituitary and parathyroid glands">
+  <header class="head"><h2>Posterior pituitary and parathyroid glands</h2></header>
+  <div class="body" style="top:124px">
+<div class="g2"><div class="stack"><div class="card t-pcr lg"><h3>Oxytocin</h3><p>Linked with building relationships. Tells smooth muscle to contract, such as in the uterus and breast.</p></div><div class="card t-pcr lg"><h3>Antidiuretic hormone (ADH)</h3><p>Reduces water loss in urine, such as when dehydrated.</p></div><figure class="pic sm"><svg viewBox="-52 -52 104 104" width="170" height="170" role="img" aria-label="Pituitary gland"><path d="M0,-30 V-8" stroke="#6366f1" stroke-width="7" stroke-linecap="round"/><ellipse cx="-9" cy="8" rx="17" ry="16" fill="#a78bfa"/><ellipse cx="13" cy="8" rx="11" ry="14" fill="#c4b5fd"/></svg><figcaption>Posterior pituitary</figcaption></figure></div><div class="stack"><div class="card t-cho lg" style="min-height:334px"><h3>Parathyroid hormone</h3><p>Opposes calcitonin from the thyroid. It increases blood calcium (Ca<sup>2+</sup>).</p></div><figure class="pic sm"><svg viewBox="-52 -52 104 104" width="170" height="170" role="img" aria-label="Parathyroid glands"><g opacity=".45"><path d="M-6,-2 C-10,-30 -34,-32 -32,-4 C-32,18 -18,28 -8,12 L8,12 C18,28 32,18 32,-4 C34,-32 10,-30 6,-2 Z" fill="#f87171" stroke="#b91c1c" stroke-width="2"/></g><circle cx="-20" cy="-14" r="5.5" fill="#15803d"/><circle cx="20" cy="-14" r="5.5" fill="#15803d"/><circle cx="-20" cy="8" r="5.5" fill="#15803d"/><circle cx="20" cy="8" r="5.5" fill="#15803d"/></svg><figcaption>Parathyroid glands, behind the thyroid</figcaption></figure></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 22 -->
+<section class="slide" data-title="Kidneys and pancreas">
+  <header class="head"><h2>Kidneys and pancreas</h2></header>
+  <div class="body" style="top:124px">
+<div class="g2"><div class="stack"><div class="card t-red lg"><h3>Renin</h3><p>Works with aldosterone to raise blood pressure and blood volume.</p></div><div class="card t-red lg"><h3>Erythropoietin (EPO)</h3><p>Increases red blood cell production.</p></div><figure class="pic sm"><svg viewBox="-52 -52 104 104" width="170" height="170" role="img" aria-label="Kidneys"><path d="M-22,-28 C6,-34 6,34 -22,28 C-34,26 -30,12 -28,0 C-30,-12 -34,-26 -22,-28 Z M22,-28 C-6,-34 -6,34 22,28 C34,26 30,12 28,0 C30,-12 34,-26 22,-28 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/></svg><figcaption>Kidneys</figcaption></figure></div><div class="stack"><div class="card t-amber lg"><h3>Exocrine and endocrine</h3><p>The exocrine part releases its products into ducts. The endocrine part releases hormones into the blood.</p></div><div class="card t-amber lg"><h3>Insulin and glucagon</h3><p>Insulin lowers blood glucose when it is high. Glucagon raises it when it is low.</p></div><figure class="pic sm"><svg viewBox="-52 -52 104 104" width="170" height="170" role="img" aria-label="Pancreas"><path d="M-42,4 C-44,-14 -24,-16 -12,-8 C6,-4 22,-18 44,-14 C46,-6 26,2 10,8 C-6,16 -20,22 -30,20 C-40,18 -42,12 -42,4 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/></svg><figcaption>Pancreas</figcaption></figure></div></div>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 23 -->
+<section class="slide" data-title="Insulin and glucagon compared">
+  <header class="head"><h2>Insulin and glucagon compared</h2><div class="kicker">Both work by negative feedback. The result switches off the signal that started it.</div></header>
+  <div class="body" style="top:160px">
+<div class="g2 gap"><div class="vflow"><div class="fb in"><b>&uarr; Plasma glucose</b></div><div class="ad">&darr;</div><div class="fb "><b>&uarr; Insulin</b><span>beta cells in the pancreas</span></div><div class="ad">&darr;</div><div class="minis"><div class="mini"><b>Most tissues</b><span>&uarr; glucose uptake</span></div><div class="mini"><b>Liver and muscle</b><span>&uarr; glycogen synthesis</span><span>&darr; glycogenolysis</span></div><div class="mini"><b>Liver</b><span>&darr; gluconeogenesis</span></div></div><div class="ad">&darr;</div><div class="fb out"><b>&darr; Plasma glucose</b></div></div><div class="vflow"><div class="fb in"><b>&darr; Plasma glucose</b></div><div class="ad">&darr;</div><div class="fb "><b>&uarr; Glucagon</b><span>alpha cells in the pancreas</span></div><div class="ad">&darr;</div><div class="minis"><div class="mini"><b>Liver</b><span>&uarr; gluconeogenesis</span><span>&uarr; glycogenolysis</span></div><div class="mini"><b>Adipose tissue</b><span>&uarr; lipolysis</span><span>&uarr; plasma fatty acids</span></div></div><div class="ad">&darr;</div><div class="fb out"><b>&uarr; Plasma glucose</b><span>and glucose is spared</span></div></div></div>
+  </div>
+  <div class="credit">Adapted from Stanfield (2011)</div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 24 -->
+<section class="slide" data-title="Metabolic effects of hormones">
+  <header class="head"><h2>Metabolic effects of hormones</h2></header>
+  <div class="body" style="top:124px">
+<table class="t met"><colgroup><col style="width:130px"><col style="width:165px"><col style="width:300px"><col style="width:205px"><col style="width:95px"><col style="width:195px"><col></colgroup><tr><th>Hormone</th><th>Released from</th><th>Main trigger</th><th>Carbohydrate</th><th>Plasma glucose</th><th>Fat</th><th>Protein</th></tr><tr><td><b>Insulin</b></td><td>Pancreas (beta cells)</td><td>&uarr; glucose, &uarr; amino acids</td><td>&uarr; glucose uptake<br>&uarr; glycogen stores</td><td>&darr;</td><td>&uarr; triglyceride stores</td><td>&uarr; amino acid uptake<br>&uarr; protein synthesis</td></tr><tr><td><b>Glucagon</b></td><td>Pancreas (alpha cells)</td><td>&darr; glucose, &uarr; amino acids</td><td>&uarr; glycogenolysis<br>&uarr; gluconeogenesis</td><td>&uarr;</td><td>&uarr; lipolysis</td><td>&uarr; proteolysis</td></tr><tr><td><b>Adrenaline</b></td><td>Adrenal medulla</td><td>Sympathetic nerves (stress, exercise)</td><td>&uarr; glycogenolysis</td><td>&uarr;</td><td>&uarr; lipolysis</td><td>None</td></tr><tr><td><b>Growth hormone</b></td><td>Anterior pituitary</td><td>GHRH (&darr; glucose, &uarr; amino acids, sleep, stress, exercise)</td><td>&darr; glucose uptake</td><td>&uarr;</td><td>&uarr; lipolysis</td><td>&uarr; amino acid uptake<br>&uarr; protein synthesis</td></tr><tr><td><b>T<sub>3</sub> and T<sub>4</sub></b></td><td>Thyroid</td><td>TSH (TRH from the hypothalamus)</td><td>&uarr; glycolysis</td><td>None</td><td>&uarr; lipolysis</td><td>&uarr; protein synthesis</td></tr><tr><td><b>Cortisol</b></td><td>Adrenal cortex</td><td>ACTH (CRH from the hypothalamus, stress)</td><td>&darr; glucose uptake<br>&uarr; gluconeogenesis</td><td>&uarr;</td><td>&uarr; lipolysis</td><td>&darr; amino acid uptake<br>&uarr; proteolysis</td></tr></table>
+  </div>
+  <div class="credit">Adapted from Stanfield (2011)</div>
+  <aside class="notes"></aside>
+</section>
+
+<!-- 25 -->
+<section class="slide" data-title="Hormones during cycling at 65% V&#775;O2max">
+  <header class="head"><h2>Hormones during cycling at 65% V&#775;O<sub>2max</sub></h2></header>
+  <div class="body" style="top:124px">
+<div class="cyc"><svg viewBox="0 0 780 530" role="img" aria-label="Line graph of the percentage change in adrenaline, noradrenaline, glucagon, cortisol and glucose over 180 minutes of cycling"><path d="M70 467.5H640" stroke="#d2dfe2" stroke-width="1"/><text x="60" y="473.5" text-anchor="end" font-size="17" fill="#4f626b">-50</text><path d="M70 405.0H640" stroke="#4f626b" stroke-width="2"/><text x="60" y="411.0" text-anchor="end" font-size="17" fill="#4f626b">0</text><path d="M70 342.5H640" stroke="#d2dfe2" stroke-width="1"/><text x="60" y="348.5" text-anchor="end" font-size="17" fill="#4f626b">50</text><path d="M70 280.0H640" stroke="#d2dfe2" stroke-width="1"/><text x="60" y="286.0" text-anchor="end" font-size="17" fill="#4f626b">100</text><path d="M70 217.5H640" stroke="#d2dfe2" stroke-width="1"/><text x="60" y="223.5" text-anchor="end" font-size="17" fill="#4f626b">150</text><path d="M70 155.0H640" stroke="#d2dfe2" stroke-width="1"/><text x="60" y="161.0" text-anchor="end" font-size="17" fill="#4f626b">200</text><path d="M70 92.5H640" stroke="#d2dfe2" stroke-width="1"/><text x="60" y="98.5" text-anchor="end" font-size="17" fill="#4f626b">250</text><path d="M70 30.0H640" stroke="#d2dfe2" stroke-width="1"/><text x="60" y="36.0" text-anchor="end" font-size="17" fill="#4f626b">300</text><text x="70.0" y="493.5" text-anchor="middle" font-size="17" fill="#4f626b">0</text><text x="163.0" y="493.5" text-anchor="middle" font-size="17" fill="#4f626b">30</text><text x="256.0" y="493.5" text-anchor="middle" font-size="17" fill="#4f626b">60</text><text x="349.0" y="493.5" text-anchor="middle" font-size="17" fill="#4f626b">90</text><text x="442.0" y="493.5" text-anchor="middle" font-size="17" fill="#4f626b">120</text><text x="535.0" y="493.5" text-anchor="middle" font-size="17" fill="#4f626b">150</text><text x="628.0" y="493.5" text-anchor="middle" font-size="17" fill="#4f626b">180</text><path d="M70.0 405.0 L116.5 352.5 L163.0 322.5 L209.5 295.0 L256.0 257.5 L349.0 186.2 L442.0 158.8 L628.0 92.5" fill="none" stroke="#e08a2a" stroke-width="4" stroke-linejoin="round"/><circle cx="70.0" cy="405.0" r="5.5" fill="#e08a2a"/><circle cx="116.5" cy="352.5" r="5.5" fill="#e08a2a"/><circle cx="163.0" cy="322.5" r="5.5" fill="#e08a2a"/><circle cx="209.5" cy="295.0" r="5.5" fill="#e08a2a"/><circle cx="256.0" cy="257.5" r="5.5" fill="#e08a2a"/><circle cx="349.0" cy="186.2" r="5.5" fill="#e08a2a"/><circle cx="442.0" cy="158.8" r="5.5" fill="#e08a2a"/><circle cx="628.0" cy="92.5" r="5.5" fill="#e08a2a"/><text x="642" y="98.5" font-size="18" font-weight="700" fill="#e08a2a">Adrenaline</text><path d="M70.0 405.0 L116.5 352.5 L163.0 346.2 L209.5 308.8 L256.0 237.5 L349.0 207.5 L442.0 190.0 L628.0 170.0" fill="none" stroke="#d64545" stroke-width="4" stroke-linejoin="round"/><circle cx="70.0" cy="405.0" r="5.5" fill="#d64545"/><circle cx="116.5" cy="352.5" r="5.5" fill="#d64545"/><circle cx="163.0" cy="346.2" r="5.5" fill="#d64545"/><circle cx="209.5" cy="308.8" r="5.5" fill="#d64545"/><circle cx="256.0" cy="237.5" r="5.5" fill="#d64545"/><circle cx="349.0" cy="207.5" r="5.5" fill="#d64545"/><circle cx="442.0" cy="190.0" r="5.5" fill="#d64545"/><circle cx="628.0" cy="170.0" r="5.5" fill="#d64545"/><text x="642" y="176.0" font-size="18" font-weight="700" fill="#d64545">Noradrenaline</text><path d="M70.0 405.0 L116.5 285.0 L163.0 273.8 L209.5 260.0 L256.0 246.2 L349.0 253.8 L442.0 275.0 L628.0 272.5" fill="none" stroke="#2e9e5b" stroke-width="4" stroke-linejoin="round"/><circle cx="70.0" cy="405.0" r="5.5" fill="#2e9e5b"/><circle cx="116.5" cy="285.0" r="5.5" fill="#2e9e5b"/><circle cx="163.0" cy="273.8" r="5.5" fill="#2e9e5b"/><circle cx="209.5" cy="260.0" r="5.5" fill="#2e9e5b"/><circle cx="256.0" cy="246.2" r="5.5" fill="#2e9e5b"/><circle cx="349.0" cy="253.8" r="5.5" fill="#2e9e5b"/><circle cx="442.0" cy="275.0" r="5.5" fill="#2e9e5b"/><circle cx="628.0" cy="272.5" r="5.5" fill="#2e9e5b"/><text x="642" y="278.5" font-size="18" font-weight="700" fill="#2e9e5b">Glucagon</text><path d="M70.0 405.0 L116.5 417.5 L163.0 217.5 L209.5 236.2 L256.0 277.5 L349.0 306.2 L442.0 372.5 L628.0 402.5" fill="none" stroke="#7b55b8" stroke-width="4" stroke-linejoin="round"/><circle cx="70.0" cy="405.0" r="5.5" fill="#7b55b8"/><circle cx="116.5" cy="417.5" r="5.5" fill="#7b55b8"/><circle cx="163.0" cy="217.5" r="5.5" fill="#7b55b8"/><circle cx="209.5" cy="236.2" r="5.5" fill="#7b55b8"/><circle cx="256.0" cy="277.5" r="5.5" fill="#7b55b8"/><circle cx="349.0" cy="306.2" r="5.5" fill="#7b55b8"/><circle cx="442.0" cy="372.5" r="5.5" fill="#7b55b8"/><circle cx="628.0" cy="402.5" r="5.5" fill="#7b55b8"/><text x="642" y="428.5" font-size="18" font-weight="700" fill="#7b55b8">Cortisol</text><path d="M70.0 405.0 L116.5 405.0 L163.0 397.5 L209.5 393.8 L256.0 391.2 L349.0 391.2 L442.0 390.0 L628.0 402.5" fill="none" stroke="#3d6fd1" stroke-width="4" stroke-linejoin="round"/><circle cx="70.0" cy="405.0" r="5.5" fill="#3d6fd1"/><circle cx="116.5" cy="405.0" r="5.5" fill="#3d6fd1"/><circle cx="163.0" cy="397.5" r="5.5" fill="#3d6fd1"/><circle cx="209.5" cy="393.8" r="5.5" fill="#3d6fd1"/><circle cx="256.0" cy="391.2" r="5.5" fill="#3d6fd1"/><circle cx="349.0" cy="391.2" r="5.5" fill="#3d6fd1"/><circle cx="442.0" cy="390.0" r="5.5" fill="#3d6fd1"/><circle cx="628.0" cy="402.5" r="5.5" fill="#3d6fd1"/><text x="642" y="393.5" font-size="18" font-weight="700" fill="#3d6fd1">Glucose</text><text x="349" y="521.5" text-anchor="middle" font-size="18" font-weight="700">Time (min)</text><text transform="translate(14 248.75) rotate(-90)" text-anchor="middle" font-size="18" font-weight="700">Change (%)</text></svg><div class="stack"><div class="card t-teal "><h3>Main points</h3><ul><li>Catecholamines and glucagon increase glycogenolysis</li><li>Cortisol increases protein catabolism and gluconeogenesis</li></ul></div><div class="card t-amber "><h3>Short, high intensity</h3><ul><li>Catecholamines increase</li><li>Muscle uses its own glycogen</li><li>Plasma glucose is high</li></ul></div><div class="card t-aer "><h3>Long duration</h3><ul><li>The liver matches what the muscles need</li><li>Glucose intake matters when glucose release from the liver slows</li></ul></div><div class="key"><b>What happens to insulin?</b></div></div></div>
+  </div>
+  <div class="credit">Redrawn from a textbook figure. Values are approximate.</div>
+  <aside class="notes"><p>Insulin falls during prolonged exercise. This helps the liver release glucose, and muscle contraction still moves glucose into the working muscles.</p></aside>
+</section>
+
+<!-- 26 -->
+<section class="slide task" data-title="Who am I? Hormones edition">
+  <div class="badge">YOUR TURN</div><div class="who" style="left:310px">In pairs &middot; Maximum 10 questions</div>
+  <div class="prompt" style="top:124px">Who am I? Hormones edition</div>
+  <div class="g2 taskg">
+    <div class="stack">
+      <div class="card t-amber lg"><h3>How to play</h3><ol><li>Person 1 secretly chooses one hormone</li><li>Person 2 asks yes or no questions only</li><li>Swap roles once the hormone is guessed</li></ol></div>
+      <div class="card t-red lg"><h3>Rules</h3><ul><li>You may not ask &ldquo;Is it insulin?&rdquo;</li><li>Ask about where it is released, what it does, or exercise</li><li>Answers can only be yes or no</li></ul></div>
+    </div>
+    <div class="stack">
+      <div class="card t-teal lg"><h3>Helpful question starters</h3><ul><li>Am I released from the pancreas, adrenal glands or pituitary?</li><li>Do I increase heart rate or energy availability?</li><li>Do I increase or reduce blood glucose?</li><li>Am I released during exercise?</li><li>Am I more important during intense exercise?</li><li>Do I travel in the blood?</li></ul></div>
+      <div class="card t-aer lg"><h3>Hormones to choose from</h3><p class="chips"><span>Adrenaline</span><span>Cortisol</span><span>Insulin</span><span>Glucagon</span></p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Goal: use your understanding to work out which hormone you are.</p></aside>
+</section>
+
+<!-- 27 -->
+<section class="slide" data-title="References">
+  <header class="head"><h2>References</h2></header>
+  <div class="body" style="top:124px">
+<p>McArdle, W.D., Katch, F.I. and Katch, V.L. (2015) <i>Exercise physiology: nutrition, energy, and human performance</i>. 8th edn. Philadelphia, PA: Lippincott Williams and Wilkins.</p><p>Stanfield, C.L. (2011) <i>Principles of human physiology</i>. Pearson. Chapter 21.</p>
+  </div>
+  <aside class="notes"></aside>
+</section>
+
+</main>
+
+<div class="progress" aria-hidden="true"></div>
+<nav class="hud" aria-label="Slide controls">
+  <button type="button" data-act="prev" aria-label="Previous">‹ Prev</button>
+  <span class="count" aria-live="off"></span>
+  <button type="button" data-act="next" aria-label="Next">Next ›</button>
+  <button type="button" data-act="overview">Overview</button>
+  <button type="button" data-act="presenter">Presenter view</button>
+  <button type="button" data-act="full">Full screen</button>
+  <button type="button" data-act="help" aria-label="Help">?</button>
+</nav>
+<div class="blackout" aria-hidden="true"></div>
+
+<div class="overlay" id="overview" role="dialog" aria-label="All slides">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>All slides</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+  <div class="ov-grid"></div>
+</div>
+
+<div class="overlay" id="help" role="dialog" aria-label="Help">
+  <div class="help-box">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Presenting this deck</h2><button type="button" class="btn sm" data-close>Close (Esc)</button></div>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next reveal or next slide (clickers work)</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Back</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Presenter view: notes, timer, next slide (opens a second window; drag it to your laptop screen)</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Overview of all slides</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
+      <tr><td><kbd>B</kbd> or <kbd>.</kbd></td><td>Black screen</td></tr>
+      <tr><td>Type a number, then <kbd>Enter</kbd></td><td>Jump to that slide</td></tr>
+    </table>
+    <p><a href="?handout" target="_blank" rel="noopener">Open the printable handout</a> (print or save it as a PDF).</p>
+  </div>
+</div>
+
+<script>
+  // Marjon band label on every content slide
+  document.querySelectorAll('.slide:not(.divider)').forEach(function (s) {
+    var b = document.createElement('div'); b.className = 'brand'; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = 'Plymouth Marjon University <span>The Endocrine System</span>'; s.appendChild(b);
+  });
+</script>
+<script src="assets/deck.js?v=1"></script>
+</body>
+</html>

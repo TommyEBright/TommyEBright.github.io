@@ -96,6 +96,7 @@ GROUPS = [
     ('physiology-tools.html', 'Physiology Tools', False),
   ]),
   ('SESC53 · Endocrine system', [
+    ('endocrine-deck/', 'The Endocrine System (lecture slides)', False),
     ('endocrine-explainer/index.html', 'The Endocrine System', False),
     ('endocrine-explainer/game.html', 'Homeostasis HQ (endocrine game)', False),
   ]),
