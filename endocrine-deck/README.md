@@ -1,6 +1,6 @@
 # The Endocrine System
 
-27-slide lecture deck for SESC53, rebuilt from the original Canva slides in the same design as the nervous system deck. Plain HTML and CSS; no data is collected.
+27-slide lecture deck, rebuilt from the original Canva slides in the same design as the nervous system deck. Plain HTML and CSS; no data is collected.
 
 ## Keys
 
