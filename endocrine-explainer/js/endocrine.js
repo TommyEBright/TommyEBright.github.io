@@ -60,8 +60,28 @@ const keypts = (a) => '<div class="box key"><h3>Key points</h3><ol>' + a.map((i)
 const askRoom = (q, a) => '<div class="box ask"><h3>Ask the room</h3><p>' + q + '</p><details><summary>Suggested answer</summary><p>' + a + '</p></details></div>';
 const oops = (h) => box('oops', 'Common mistake', '<p>' + h + '</p>');
 const NOW = '<div class="box now" id="nowNote" aria-live="polite"></div>';
-// A video that loads only when it is opened. by = who made it.
-const vid = (id, title, by) => '<details class="vid" data-id="' + id + '"><summary>Watch it explained: ' + title + '</summary><div><div class="vframe"></div><p class="small muted" style="margin:.4rem 0 0">' + by + ', YouTube. <a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">Open on YouTube</a></p></div></details>';
+// Videos for each step, shown in a box at the end of the step. Each is [YouTube id, title, who made it, length in seconds, start in seconds].
+// They load only when a student clicks one. Shortest first within each step.
+const DM = 'Dr Matt and Dr Mike';
+const VIDS = [
+  [['gpK5EC_Zme8', 'Introduction to the endocrine system', 'Ben Jane', 420], ['vLCg_kyuyw4', 'Overview of the endocrine system', DM, 1058, 439]],
+  [['b6m35PlH7t8', 'Endocrine system and nervous system compared', DM, 238]],
+  [['czS7-JF1kOE', 'Endocrine glands and cells', DM, 353]],
+  [['f_Z1zsR9lFM', 'Introduction to the endocrine system', 'Khan Academy', 576], ['91Gzi3-xxzY', 'Principles of endocrine physiology', DM, 1159, 845]],
+  [['emvHaBiRY8Q', 'The endocrine system and receptors', 'Amoeba Sisters', 563]],
+  [['5Hq4eoqsVbk', 'Control of hormone release', DM, 190], ['YE-a7XiEYB4', 'FSH and LH (gonadotropins)', DM, 657]],
+  [['FDatRYxlgQI', 'The anterior pituitary gland', DM, 259], ['fqz4WOwfz4Q', 'The hypothalamic pituitary axis', DM, 264], ['JBUA1NcRchs', 'Dehydration and ADH', DM, 584], ['2JNrEnUWX4s', 'Hypothalamic and pituitary hormones', DM, 1688], ['zJu6CsuFSpg', 'Introduction to the endocrine system', DM, 2040, 1855]],
+  [['uxCw4qovZXE', 'Calcium and phosphate balance', DM, 690], ['0kbKre47qdk', 'Calcium and phosphate absorption', DM, 1022], ['BsXMjOK5IR8', 'PTH and vitamin D', DM, 1268], ['FCngwKqLaT0', 'The thyroid gland and its hormones', DM, 2185], ['C4q4YkRokVs', 'Thyroid hormone explained', DM, 2321]],
+  [['FOxJIDCyaPY', 'ACTH and the adrenal gland', DM, 313], ['-6MFCy_dFew', 'Corticosteroids (glucocorticoids)', DM, 323], ['e7uGKpRTk1U', 'Anti-inflammatory steroids', DM, 327], ['T5ScIqPnqf8', 'Stress physiology and cortisol', DM, 1822]],
+  [['-hTWA2SKYbM', 'Type 2 diabetes', DM, 489], ['ksomgJMqxgI', 'Insulin secretion', DM, 900], ['ECAZ8hjeASI', 'Types of diabetes', DM, 913], ['r-sDGEswYQY', 'Type 1 and type 2 diabetes compared', DM, 2723]],
+  [], [],
+  [['jkFfuSV5jNQ', 'The whole endocrine system, a podcast for revision', DM, 9567]]
+];
+const clockOf = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const lengthOf = (s) => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr ' + (m % 60) + ' min'; };
+const vids = (k) => !VIDS[k] || !VIDS[k].length ? '' : '<section class="vids" aria-labelledby="vh' + k + '"><h3 id="vh' + k + '">Videos for this step</h3><p class="small muted">Optional. Pick one to watch it here.</p><div class="vbtns">'
+  + VIDS[k].map(([id, t, by, len, st], i) => '<button type="button" class="vb" data-v="' + i + '" aria-pressed="false"><span>' + t + '</span><small>' + lengthOf(len) + ' &middot; ' + by + '</small></button>').join('')
+  + '</div><div class="vbox" hidden><div class="vframe"></div><p class="small muted vcap"></p></div></section>';
 
 // ---------- endocrine drawing helpers ----------
 // Each hormone type keeps one shape and colour all the way through: peptide = blue circle, steroid = orange hexagon, amine = purple triangle.
@@ -198,7 +218,6 @@ const S1 = (() => {
       + keypts(['The <strong>endocrine system</strong> is a set of glands that release hormones into the blood.', 'It works with the nervous system to keep the body in balance (<strong>homeostasis</strong>).', 'Exercise pushes the body out of balance. Hormones release fuel, protect fluid and later help the body adapt.', 'Some effects take seconds (adrenaline). Others take days or weeks (EPO).'])
       + askRoom('A midfielder plays 90 minutes on a hot day without drinking much. Name the change, the gland, the hormone and the target.', 'Change: sweating lowers body water, so the blood becomes more concentrated. Gland: the posterior pituitary releases antidiuretic hormone (ADH), which is made in the hypothalamus. Target: the kidneys hold on to more water, so there is less, darker urine.')
       + oops('Mixing up endocrine and exocrine. <strong>Endocrine</strong> glands release hormones into the blood. <strong>Exocrine</strong> glands release their product through a duct onto a surface, such as sweat or digestive enzymes. The pancreas does both.')
-      + vid('gpK5EC_Zme8', 'introduction to the endocrine system', 'Ben Jane')
       + stuck('<p><strong>Not just glands.</strong> The heart, kidneys, fat tissue, gut and even contracting muscle also release hormones or hormone-like messengers. The classic glands are the ones whose main job is making hormones.</p><p><strong>Tiny amounts.</strong> Hormones work at very low concentrations in the blood. Step 5 shows how one molecule can still have a large effect.</p>')
       + '<details class="stuck lect"><summary>Lecturer notes on running this as a lecture</summary><div>'
       + '<p><strong>Session learning outcomes.</strong> By the end of the session, students should be able to:</p><ol><li>Describe how hormonal control differs from nervous control</li><li>Identify the main endocrine glands, their hormones and their effects</li><li>Explain how peptide, steroid and amine hormones travel and act on their target cells</li><li>Explain negative and positive feedback using examples</li><li>Describe how the hypothalamus and pituitary control other glands</li><li>Explain how hormones control blood glucose and blood calcium</li><li>Describe how hormones respond to exercise and apply this to training</li></ol>'
@@ -392,7 +411,6 @@ const S4 = (() => {
       + keypts(['<strong>Peptides and proteins</strong> are the most common. They dissolve in blood and last minutes.', '<strong>Steroids</strong> are made from cholesterol. They do not mix with water, so they travel on <strong>carrier proteins</strong> made by the liver.', '<strong>Amines</strong> are made from tyrosine. Adrenaline behaves like a peptide, thyroid hormones behave more like steroids.', 'Only the <strong>free</strong> part of a hormone is active. The bound part is a reserve, which gives a longer <strong>half-life</strong>.'])
       + askRoom('Only a small share of the testosterone in blood is free. Why would a blood test that only reports total testosterone miss part of the story?', 'Free testosterone is the part that can leave the blood and act on muscle. Two athletes could have the same total but different amounts of carrier protein, so different amounts of active hormone.')
       + oops('Thinking all amines behave the same way. Adrenaline works on the membrane and is gone in a couple of minutes. Thyroid hormones go inside the cell and last for days.')
-      + vid('f_Z1zsR9lFM', 'intro to the endocrine system', 'Khan Academy')
       + stuck('<p><strong>What half-life means.</strong> It is the time for half of the hormone to be removed. With a half-life of 1 minute, 100 units of adrenaline become 50 after 1 minute, 25 after 2 minutes and about 3 after 5 minutes. Cortisol has a half-life of about 60 to 90 minutes, so it is still raised long after a session ends (Betts et al., 2022).</p><p>The peptide line on the graph uses a half-life of 6 minutes as an example. Real peptides vary.</p><p><strong>Exceptions to the pattern.</strong> Some peptides also travel on binding proteins, such as IGF-1 (step 12). Melatonin is an amine made from a different amino acid, tryptophan. The idea that only free hormone is active is called the free hormone hypothesis, and how well it holds for testosterone is still debated (Goldman et al., 2017).</p>')
       + chips(['Peptide', 'Steroid', 'Amine', 'Catecholamine', 'Carrier protein', 'Half-life', 'Cholesterol', 'Tyrosine'])
       + say('<p>Peptide hormones are chains of amino acids that dissolve in blood. Steroids are made from cholesterol and travel on carrier proteins, so they last longer. Amines are made from tyrosine. Adrenaline travels free and thyroid hormones need a carrier.</p>'),
@@ -490,7 +508,6 @@ const S5 = (() => {
       + keypts(['A hormone only acts on cells with a matching receptor (<strong>specificity</strong>).', 'Peptides and adrenaline bind <strong>on the membrane</strong> and use a <strong>second messenger</strong>.', 'Each stage switches on many more molecules. This is <strong>amplification</strong>.', 'Steroids go <strong>through the membrane</strong> and switch on <strong>genes</strong>.', 'Cells can change their number of receptors (<strong>up-regulation</strong> and <strong>down-regulation</strong>).'])
       + askRoom('Adrenaline can make the heart beat faster within seconds, but testosterone takes weeks to change muscle size. Use the two routes to explain why.', 'Adrenaline uses membrane receptors and a second messenger to switch on proteins that are already in the cell, so the effect is quick and short. Testosterone works through genes, so new protein has to be built, which takes much longer but lasts longer.')
       + oops('Saying that peptide hormones enter the cell. They stay outside. Only their message goes in.')
-      + vid('emvHaBiRY8Q', 'endocrine system and receptors', 'Amoeba Sisters')
       + stuck('<p><strong>Thyroid hormones are a special case.</strong> T3 and T4 are amines, but they enter the cell through a transporter in the membrane and bind to receptors already attached to the DNA. So they act more like steroids.</p><p><strong>Not every membrane route uses cAMP.</strong> Some hormones use calcium as the second messenger. Insulin uses a receptor that is itself an enzyme (a tyrosine kinase).</p><p><strong>Steroids can also act quickly.</strong> Some fast effects that do not involve genes have been described, but gene activation is the main route to know.</p>')
       + chips(['Receptor', 'Affinity', 'Specificity', 'Second messenger', 'cAMP', 'Amplification', 'Direct gene activation', 'Down-regulation'])
       + say('<p>Peptide hormones bind to receptors on the cell membrane and trigger a second messenger such as cAMP, which switches on enzymes already in the cell. The effect is fast. Steroid hormones pass through the membrane, bind to a receptor inside and switch on genes so new proteins are made. The effect is slower but lasts longer.</p>'),
@@ -606,7 +623,6 @@ const S7 = (() => {
       + keypts(['The <strong>hypothalamus</strong> links the nervous and endocrine systems.', 'The <strong>anterior</strong> pituitary <strong>makes</strong> its hormones and is controlled by releasing hormones in the blood.', 'The <strong>posterior</strong> pituitary makes no hormones of its own. It <strong>stores and releases</strong> ADH and oxytocin, and is controlled by nerves.', 'The end product turns the chain down (<strong>negative feedback</strong>).', 'An axis is named after its glands, for example the <strong>HPA axis</strong> (hypothalamus, pituitary, adrenal).'])
       + askRoom('An athlete injects testosterone. Follow the sex hormone chain back up. What happens to GnRH, LH and the testes?', 'The hypothalamus and pituitary sense plenty of testosterone, so GnRH, LH and FSH fall. Without LH the testes make less of their own testosterone, and without FSH sperm production falls. Recovery after stopping can take months.')
       + oops('Mixing up the releasing hormone with the pituitary hormone. Corticotropin-<strong>releasing</strong> hormone (CRH) comes from the hypothalamus. Corticotropin (ACTH) comes from the pituitary.')
-      + vid('zJu6CsuFSpg', 'introduction to the endocrine system', 'Dr Matt and Dr Mike')
       + stuck('<p><strong>Stop signals.</strong> The hypothalamus can also hold the pituitary back. Somatostatin (growth hormone-inhibiting hormone) reduces GH, and dopamine reduces prolactin.</p><p><strong>What the ending -tropin tells you.</strong> These hormones act on another gland. Thyro<em>tropin</em> goes to the thyroid, cortico<em>tropin</em> to the adrenal cortex and gonado<em>tropins</em> to the gonads.</p><p><strong>Growth hormone does two jobs.</strong> It acts directly on fat and muscle, and it also tells the liver to release IGF-1 (step 12).</p>')
       + chips(['Hypothalamus', 'Anterior pituitary', 'Posterior pituitary', 'Releasing hormone', 'Tropic hormone', 'HPA axis'])
       + say('<p>The hypothalamus sends releasing hormones to the anterior pituitary, which releases its own hormones to control other glands. The final hormone feeds back to turn the chain down. The posterior pituitary is different. It stores ADH and oxytocin made in the hypothalamus and releases them when nerves tell it to.</p>'),
@@ -967,7 +983,13 @@ const ST = [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13];
 let cur = 0, T = 0, last = null, playing = true, lastNote = '';
 function restart() { T = 0; if (ST[cur].reset) ST[cur].reset(); }
 function bindVideos(root) {
-  root.querySelectorAll('details.vid').forEach((d) => d.addEventListener('toggle', () => { const f = d.querySelector('.vframe'); if (d.open && !f.firstChild) f.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + d.dataset.id + '?rel=0" title="Video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>'; }));
+  const box = root.querySelector('.vbox'); if (!box) return; const list = VIDS[cur], btns = root.querySelectorAll('.vb');
+  const play = (i, from) => { const [id, t, by, , st] = list[i], s = from === undefined ? st || 0 : from;
+    box.querySelector('.vframe').innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0' + (s ? '&start=' + s : '') + '" title="' + t + ', ' + by + '" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    box.querySelector('.vcap').innerHTML = by + ', YouTube. ' + (s ? 'Starts at ' + clockOf(s) + '. <button type="button" class="linkish" id="vstart">Watch from the start</button> &middot; ' : '') + '<a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">Open on YouTube</a>';
+    const b0 = box.querySelector('#vstart'); if (b0) b0.onclick = () => play(i, 0); };
+  btns.forEach((b) => (b.onclick = () => { const i = +b.dataset.v, on = b.getAttribute('aria-pressed') === 'true'; btns.forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    if (on) { box.hidden = true; box.querySelector('.vframe').innerHTML = ''; return; } b.setAttribute('aria-pressed', 'true'); box.hidden = false; play(i); }));
 }
 function refreshCtrls() {
   const st = ST[cur]; if (st.board) return;
@@ -983,7 +1005,7 @@ function render() {
   $('stepCount').textContent = 'Step ' + (cur + 1) + ' of ' + ST.length;
   $('stepTitle').textContent = st.title;
   const q = st.q;
-  $('stepBody').innerHTML = st.body + (q ? '<div class="quiz"><p class="q">Quick check: ' + q.q + '</p><div class="opts">' + q.o.map((o, k) => [Math.random(), '<button type="button" data-o="' + k + '">' + o + '</button>']).sort((m, n) => m[0] - n[0]).map((m) => m[1]).join('') + '</div><p class="fb" hidden></p></div>' : '');
+  $('stepBody').innerHTML = st.body + vids(cur) + (q ? '<div class="quiz"><p class="q">Quick check: ' + q.q + '</p><div class="opts">' + q.o.map((o, k) => [Math.random(), '<button type="button" data-o="' + k + '">' + o + '</button>']).sort((m, n) => m[0] - n[0]).map((m) => m[1]).join('') + '</div><p class="fb" hidden></p></div>' : '');
   $('stepBody').querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => {
     const k = +b.dataset.o, fb = $('stepBody').querySelector('.fb');
     $('stepBody').querySelectorAll('[data-o]').forEach((o) => o.classList.remove('right', 'wrong'));

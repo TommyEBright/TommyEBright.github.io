@@ -205,3 +205,15 @@ body.present .stepcard { font-size: 1.05rem; }
   .progress button { flex: none; }
   #stepBody table.sum, .pre table.sum { display: block; overflow-x: auto; font-size: .84rem; }
 }
+
+/* Videos for each step */
+.vids { background: #fff7f7; border: 1px solid #fecaca; border-radius: .6rem; padding: .7rem .9rem .8rem; margin: .9rem 0 .4rem; }
+.vids h3 { margin: 0; font-size: 1rem; color: #7f1d1d; } .vids > p { margin: .1rem 0 .55rem; }
+.vbtns { display: flex; flex-wrap: wrap; gap: .4rem; }
+.vb { font: inherit; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: .05rem; background: #fff; border: 1px solid #fca5a5; border-radius: .5rem; padding: .35rem .75rem .4rem; color: #7f1d1d; min-height: 44px; }
+.vb span { font-weight: 600; font-size: .92rem; } .vb span::before { content: "\25B6\00a0\00a0"; font-size: .78em; } .vb small { font-size: .78rem; color: #6b4b4b; }
+.vb:hover { background: #fee2e2; } .vb[aria-pressed="true"] { background: #fee2e2; border-color: #b91c1c; box-shadow: inset 0 0 0 1px #b91c1c; } .vb[aria-pressed="true"] span::before { content: "\25A0\00a0\00a0"; }
+.vbox { margin-top: .6rem; } .vcap { margin: .4rem 0 0; }
+.linkish { font: inherit; background: none; border: 0; padding: 0; color: #1d4ed8; text-decoration: underline; cursor: pointer; }
+.vb:focus-visible, .linkish:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+@media (max-width: 560px) { .vb { flex: 1 1 100%; } }
