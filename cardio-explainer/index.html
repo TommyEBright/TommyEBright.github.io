@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cardiovascular System</title>
+<meta name="description" content="How the heart, blood vessels and blood deliver oxygen in sport and exercise, one step at a time.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="mlogo" src="icons/marjon-logo-white.svg" alt="Plymouth Marjon University"><div>
+    <h1><img src="icons/icon-192.png" alt="">The Cardiovascular System</h1>
+    <p>How the heart and blood vessels deliver oxygen, one step at a time.</p>
+  </div></div>
+  <nav class="jumps" aria-label="Resources">
+    <a class="jbtn" href="./" aria-current="page">The cardiovascular system</a>
+    <a class="jbtn" href="../cv-testing-deck/">Lecture slides</a>
+    <a class="jbtn" href="../endocrine-explainer/">The endocrine system</a>
+    <a class="jbtn" href="../emg-explainer/nervous-system.html">The nervous system</a>
+    <button type="button" class="jbtn" id="presentBtn" aria-pressed="false">Presenter view</button>
+  </nav>
+</header>
+
+<main>
+  <nav class="progress" id="progress" aria-label="Steps"></nav>
+
+  <div class="layout">
+    <section class="card graphcard">
+      <div class="pre" id="pre" hidden></div>
+      <div class="graphwrap" id="wrap">
+        <canvas id="cv" role="img" aria-label="Animated diagram for this step. The text beside it describes the same ideas."></canvas>
+      </div>
+      <p class="hintswipe">Swipe the diagram sideways to see all of it.</p>
+      <div class="ctrls" id="ctrls"></div>
+      <div class="board" id="board" hidden></div>
+    </section>
+
+    <section class="card stepcard">
+      <div class="card-body">
+        <p class="stepcount muted small" id="stepCount"></p>
+        <h2 id="stepTitle"></h2>
+        <div id="stepBody"></div>
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back">&larr; Back</button>
+          <button type="button" class="btn" id="next">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot muted small">The diagrams are simplified and slowed right down, and they are for learning, not for medical advice. Further reading in OpenStax <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/19-introduction" target="_blank" rel="noopener">Anatomy and Physiology 2e, chapters 19 and 20</a>. Videos by Dr Matt and Dr Mike, Khan Academy, Amoeba Sisters, Alila Medical Media, Neural Academy and the Institute of Human Anatomy (YouTube). Plymouth Marjon University.</footer>
+</main>
+<script type="module" src="js/cardio.js?v=1.0.0"></script>
+</body>
+</html>
