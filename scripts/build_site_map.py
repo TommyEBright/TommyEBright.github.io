@@ -112,6 +112,9 @@ GROUPS = [
   ('Cardiovascular system', [
     ('cardio-explainer/index.html', 'The Cardiovascular System', False),
   ]),
+  ('Respiratory system', [
+    ('resp-explainer/index.html', 'The Respiratory System', False),
+  ]),
   ('SESH58 · Nutrition Lab', [
     ('sesh58-nutrition-lab/index.html', 'SESH58 Nutrition Lab'),
     ('sesh58-nutrition-lab/fuel-calculator.html', 'Energy Availability and Fuelling'),
