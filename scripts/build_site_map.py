@@ -24,7 +24,7 @@ GROUPS = [
   ]),
   ('Level 4 course notes', [
     ('pages/biomechanics-hub.html', 'Biomechanics'),
-    ('pages/biomechanics/index.html', 'Biomechanics — Coming Soon'),
+    ('pages/biomechanics/index.html', 'Biomechanics, coming soon'),
     ('pages/biomechanics/01-intro.html', 'Introduction to Biomechanics'),
     ('pages/biomechanics/02-qualitative.html', 'Qualitative Phase Analysis'),
     ('pages/biomechanics/03-neuromuscular.html', 'Neuromuscular System'),
@@ -43,7 +43,7 @@ GROUPS = [
     ('planes-axes-levers.html', 'Planes, Axes & Levers'),
     ('camera-setup.html', '2D Camera Set-up'),
     ('marker-placement.html', 'Marker Placement Explorer'),
-    ('sesc02-qualitative-phase-analysis.html', 'Qualitative Phase Analysis'),
+    ('sesc02-qualitative-phase-analysis.html', 'Qualitative Phase Analysis Tool'),
     ('sesc02-phase-analysis.html', 'Qualitative Phase Analysis'),
     ('sesc02-pva-explorer.html', 'Position, Velocity and Acceleration', False),
     ('sesc02-integration-explorer.html', 'Integration: Acceleration to Velocity to Position', False),
@@ -63,11 +63,12 @@ GROUPS = [
     ('imtp-analyser.html', 'Isometric Force–Time Analyser'),
     ('vbt.html', 'Velocity-Based Training', False),
     ('coaching-cards.html', 'Coaching Cards'),
+    ('signal-explainer/index.html', 'Sampling and Filtering', False),
     ('force-analyser/index.html', 'Force Analysis', False),
     ('force-explainer/index.html', 'Force to Motion', False),
     ('kinematic-explainer/index.html', 'Position to Motion', False),
-    ('emg-explainer/index.html', 'Signal to Activation', False),
-    ('emg-explainer/origin.html', 'Where the Signal Comes From', False),
+    ('emg-explainer/origin.html', 'Where the Signal Comes From (nervous system Part 2)', False),
+    ('emg-explainer/index.html', 'Signal to Activation (nervous system Part 3)', False),
     ('screening-protocol-builder.html', 'Screening Protocol Builder'),
   ]),
   ('Field testing & jump analysis', [
@@ -87,16 +88,24 @@ GROUPS = [
     ('projectile-analyser/index.html', 'Projectile Motion', False),
     ('projectile-explainer/index.html', 'Release to Landing', False),
     ('tools/biomechanics/projectile.html', 'Projectile Motion Explorer'),
-    ('tools/projectile.html', 'Projectile Motion Explorer'),
     ('paper-ball-challenge.html', 'Paper Ball Challenge'),
+    ('analyst-challenge/index.html', 'Analyst Challenge (performance analysis)', False),
   ]),
  ]),
  ('Physiology', 'teaching.html#physiology', [
   ('Tool pages', [
     ('physiology-tools.html', 'Physiology Tools', False),
   ]),
+  ('RSEC01 · Nervous system', [
+    ('nervous-system-deck/', 'The Nervous System (lecture slides)', False),
+    ('nervous-system-deck/presenter.html', 'The Nervous System (presenter view)', False),
+    ('emg-explainer/nervous-system.html', 'The Nervous System (Part 1)', False),
+    ('emg-explainer/escape-room.html', 'Lockdown at the Neuro Lab (Part 1 escape room)', False),
+    ('neuromuscular-lab/index.html', 'Neuromuscular Function Lab (practical)', False),
+  ]),
   ('SESC53 · Endocrine system', [
     ('endocrine-deck/', 'The Endocrine System (lecture slides)', False),
+    ('endocrine-deck/presenter.html', 'The Endocrine System (presenter view)', False),
     ('endocrine-explainer/index.html', 'The Endocrine System', False),
     ('endocrine-explainer/game.html', 'Homeostasis HQ (endocrine game)', False),
   ]),
@@ -136,10 +145,13 @@ GROUPS = [
     ('Matt Examples/SESH54_endurance_lab.html', 'Endurance Adaptations Lab'),
     ('Matt Examples/blood-lactate-analysis.html', 'Exercise Thresholds Analysis'),
     ('Matt Examples/trimp.html', 'Training Load Calculator'),
+    ('Matt Examples/load-monitor.html', 'Team Load Monitor (GPS and session RPE)'),
     ('Matt Examples/asr-profiler.html', 'Speed Reserve Profiler'),
     ('Matt Examples/asr-programming.html', 'ASR Programming Guide'),
     ('sesh54-asr-deck/index.html', 'MAS and the Anaerobic Speed Reserve (slides)', False),
     ('sesh54-asr-deck/presenter.html', 'MAS and the Anaerobic Speed Reserve (presenter view)', False),
+    ('sesh54-fatigue-deck/index.html', 'Fatigue and Human Performance, Zig vs Sam (slides)', False),
+    ('sesh54-fatigue-deck/presenter.html', 'Fatigue and Human Performance, Zig vs Sam (presenter view)', False),
   ]),
  ]),
  ('Research, statistics & teaching', 'research-projects.html', [
@@ -149,7 +161,7 @@ GROUPS = [
   ('Teaching & research', [
     ('teaching.html', 'Teaching & Learning'),
     ('research.html', 'Research'),
-    ('research-projects.html', 'Research & Projects — Bright & Ellis · SES'),
+    ('research-projects.html', 'Research & Projects, Bright & Ellis'),
     ('project.html', 'Projects'),
     ('research-philosophy/index.html', 'Research Philosophy Explorer'),
     ('critical-writing-check/index.html', 'Critical Writing Check', False),
@@ -178,9 +190,9 @@ GROUPS = [
   ]),
   ('SESD55 · Decks', [
     ('sesd55-quant-deck/index.html', 'Quantitative data analysis'),
+    ('sesd55-quant-deck/presenter.html', 'Quantitative data analysis (presenter view)'),
     ('ael-seminar-deck/index.html', 'The AEL Study', False),
     ('ael-seminar-deck/presenter.html', 'The AEL Study (presenter view)', False),
-    ('sesd55-quant-deck/presenter.html', 'Presenter view'),
   ]),
  ]),
  ('Outreach · CASES Poster Day', None, [
@@ -194,6 +206,9 @@ GROUPS = [
   ]),
  ]),
 ]
+
+# deliberately left out: a redirect, a test page and a duplicate of tools/biomechanics/projectile.html
+SKIP = ('kick-analyser/index.html', 'pulse-lab/tests.html', 'tools/projectile.html')
 
 def title(path):
     t = open(os.path.join(ROOT, path.split("#")[0]), encoding="utf-8", errors="ignore").read()
@@ -259,11 +274,11 @@ def main():
         out.append("</section>")
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Site Map — Dr. Tommy Bright</title>
+<title>Site Map · Dr. Tommy Bright</title>
 <style>:root{{color-scheme:light dark}}body{{font:16px/1.6 system-ui,sans-serif;max-width:900px;margin:0 auto;padding:24px 20px}}
 h2{{margin-top:2em;border-bottom:2px solid #8886}}h3{{margin-bottom:.2em}}ul{{columns:2;margin-top:.2em}}@media(max-width:600px){{ul{{columns:1}}}}</style>
 </head><body><p><a href="index.html">← Home</a></p><h1>Site map</h1>
-<p>Every page, grouped by topic. The same links appear at the bottom of each page.</p>
+<p>Every page, grouped by topic. Most pages also link back here at the bottom.</p>
 {chr(10).join(out)}
 <section><h2>Downloads &amp; resources</h2><ul>{DL}</ul></section>
 </body></html>"""
@@ -275,7 +290,8 @@ h2{{margin-top:2em;border-bottom:2px solid #8886}}h3{{margin-bottom:.2em}}ul{{co
     t = re.sub(r"(</body>)", lambda m: blk + "\n" + m.group(1), t, count=1, flags=re.I)
     open(p, "w", encoding="utf-8").write(t)
     missing = [f for f in os.popen(f"cd '{ROOT}' && git ls-files '*.html'").read().split("\n")
-               if f and not f.startswith("Matt Examples") and f not in seen and f not in ("index.html","site-map.html")]
+               if f and not f.startswith("Matt Examples") and f not in seen and f not in ("index.html","site-map.html")
+               and f not in SKIP and f.replace('index.html', '') not in seen]
     print(f"linked {len(seen)} pages; unmapped: {missing}")
 
 main()
